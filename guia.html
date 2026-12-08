@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Guia do Sistema · Central de Estudos</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("mh-estudos-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="design-system/tokens.css?v=4" />
+  <link rel="stylesheet" href="design-system/componentes.css?v=4" />
+  <style>
+    .gu-hero { display: flex; flex-direction: column; gap: var(--space-4); }
+    .gu-hero__pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--on-strong-track); }
+    @media (max-width: 720px) { .gu-hero__pillars { grid-template-columns: 1fr; } }
+    .gu-pillar { display: flex; align-items: flex-start; gap: 10px; }
+    .gu-pillar__ico { width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--on-strong-faint); color: var(--text-on-strong-accent); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .gu-pillar__title { font-size: 13px; font-weight: 700; color: var(--text-on-strong); }
+    .gu-pillar__desc { font-size: 12px; color: var(--text-on-strong-muted); line-height: 1.45; margin-top: 2px; }
+
+    .gu-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-3); }
+    @media (max-width: 960px) { .gu-steps { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .gu-steps { grid-template-columns: 1fr; } }
+    .gu-step { padding: var(--space-4); border-radius: var(--radius-md); background: var(--surface-card); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 10px; }
+    .gu-step__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .gu-step__ico { width: 34px; height: 34px; border-radius: var(--radius-sm); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .gu-step__ico--blue { background: var(--surface-info); color: var(--study-concept); }
+    .gu-step__ico--teal { background: color-mix(in srgb, var(--study-extra) 14%, var(--surface-card)); color: var(--study-extra); }
+    .gu-step__ico--green { background: var(--surface-success); color: var(--text-success); }
+    .gu-step__ico--amber { background: color-mix(in srgb, var(--study-warn) 14%, var(--surface-card)); color: var(--study-warn); }
+    .gu-step__ico--purple { background: color-mix(in srgb, var(--study-trick) 14%, var(--surface-card)); color: var(--study-trick); }
+    .gu-step__ico--red { background: var(--surface-danger); color: var(--text-danger); }
+    .gu-step__num { font-size: 11px; font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    .gu-step__title { font-size: 14px; font-weight: 700; color: var(--text-primary); line-height: 1.3; margin: 0; }
+    .gu-step__desc { font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; margin: 0; }
+
+    .gu-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); align-items: start; }
+    @media (max-width: 820px) { .gu-grid-2 { grid-template-columns: 1fr; } }
+    .gu-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
+    @media (max-width: 820px) { .gu-grid-3 { grid-template-columns: 1fr; } }
+
+    .gu-feat { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-page); border: 1px solid var(--border-subtle); display: flex; align-items: flex-start; gap: 12px; }
+    .gu-feat__title { font-size: 13.5px; font-weight: 700; color: var(--text-primary); margin: 0 0 3px; }
+    .gu-feat__desc { font-size: 12.5px; color: var(--text-secondary); line-height: 1.45; margin: 0; }
+    .gu-kbd { display: inline-flex; align-items: center; justify-content: center; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--border-subtle); background: var(--surface-card); font-size: 11px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+    .gu-example { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-page); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 8px; }
+    .gu-ex-row { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.45; }
+    .gu-ex-ok { color: var(--text-success); font-weight: 700; flex-shrink: 0; }
+    .gu-ex-bad { color: var(--text-danger); font-weight: 700; flex-shrink: 0; }
+
+    .gu-prompt { padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-page); border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .gu-prompt__text { font-size: 13px; color: var(--text-primary); line-height: 1.45; font-weight: 500; }
+    .gu-prompt__tag { font-size: 11px; font-weight: 700; color: var(--text-action); margin-bottom: 2px; display: block; }
+    .mh-pro :is(a, button):focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+  </style>
+</head>
+<body class="mh-pro">
+  <header class="mh-topbar">
+    <div class="mh-topbar__in">
+      <a class="mh-brand" href="index.html">
+        <span class="mh-brand__mark" aria-hidden="true">E</span>
+        <span class="mh-brand__name">Central de Estudos</span>
+      </a>
+      <nav aria-label="Caminho">
+        <ol class="mh-crumbs">
+          <li><a href="index.html">Acervo</a></li>
+          <li aria-current="page">Guia do sistema</li>
+        </ol>
+      </nav>
+      <button id="theme-switch" class="mh-btn mh-btn--quiet mh-btn--sm" type="button" aria-pressed="false" aria-label="Ativar tema escuro" title="Alternar tema claro/escuro" style="margin-left:auto;width:36px;height:36px;padding:0;border-radius:var(--radius-md);border:1px solid var(--border-subtle);background:var(--surface-page)"></button>
+    </div>
+  </header>
+
+  <main class="mh-main">
+    <div class="mh-pagehead">
+      <div class="mh-pagehead__titles">
+        <h1 class="mh-h1">Guia do sistema</h1>
+      </div>
+      <div class="mh-actions">
+        <a href="index.html" class="mh-btn mh-btn--quiet mh-btn--sm" aria-label="Voltar ao acervo" title="Voltar ao acervo" style="width:36px;height:36px;padding:0;border-radius:var(--radius-md);text-decoration:none">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 8H3.5M7 4.5L3.5 8L7 11.5"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <!-- HERO: A INTENÇÃO -->
+    <section class="mh-card mh-card--strong gu-hero" aria-label="Intenção da metodologia">
+      <div>
+        <span class="mh-tag mh-tag--action" style="margin-bottom:10px">Por que este sistema existe</span>
+        <h2 class="mh-h2" style="color:var(--text-on-strong);margin:0 0 8px">Estudo ativo no lugar de aula passiva</h2>
+        <p style="margin:0;font-size:14px;line-height:1.6;color:var(--text-on-strong-muted);max-width:760px">
+          Assistir videoaula ou ler PDF grifando dá sensação de que você entendeu, porque o texto faz sentido na hora. Mas na prova ninguém lê a regra para você — você precisa <strong style="color:var(--text-on-strong)">puxar da memória, distinguir exceções e justificar sob pressão</strong>. Este sistema transforma a conversa com a IA + as telas de treino em um ciclo rápido de prática, erro e domínio real.
+        </p>
+      </div>
+      <div class="gu-hero__pillars">
+        <div class="gu-pillar">
+          <span class="gu-pillar__ico">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </span>
+          <div>
+            <div class="gu-pillar__title">1 regra por vez</div>
+            <div class="gu-pillar__desc">Linguagem simples antes do juridiquês, com exemplos concretos ✓ e ✗.</div>
+          </div>
+        </div>
+        <div class="gu-pillar">
+          <span class="gu-pillar__ico">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>
+          </span>
+          <div>
+            <div class="gu-pillar__title">Bruto vs. Domínio Real</div>
+            <div class="gu-pillar__desc">Chute certo não engana seu placar: vai direto para o Caderno de Erros.</div>
+          </div>
+        </div>
+        <div class="gu-pillar">
+          <span class="gu-pillar__ico">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          </span>
+          <div>
+            <div class="gu-pillar__title">Piscina até 85%, depois Alto-Mar</div>
+            <div class="gu-pillar__desc">Aqui você ganha base e reflexo rápido para ir forte para as bancas no Tec.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FLUXO DE UTILIZAÇÃO EM 5 PASSOS -->
+    <section class="mh-stack" aria-label="Fluxo passo a passo">
+      <div class="mh-sectionhead">
+        <h2 class="mh-h2">Como estudar um assunto em 5 passos</h2>
+        <span class="mh-sectionhead__aside">Do zero até o Tec Concursos</span>
+      </div>
+      <div class="gu-steps">
+        <article class="gu-step">
+          <div class="gu-step__head">
+            <span class="gu-step__ico gu-step__ico--blue">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </span>
+            <span class="gu-step__num">PASSO 1</span>
+          </div>
+          <h3 class="gu-step__title">Bate-bola (GrillMe)</h3>
+          <p class="gu-step__desc">Peça no chat para estudar o assunto do zero. A IA explica 1 regra simples e já manda 2 ou 3 situações para você responder e justificar antes de avançar.</p>
+        </article>
+
+        <article class="gu-step">
+          <div class="gu-step__head">
+            <span class="gu-step__ico gu-step__ico--teal">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16"/><path d="M20 19a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2l-4 .002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+            </span>
+            <span class="gu-step__num">PASSO 2</span>
+          </div>
+          <h3 class="gu-step__title">Mapa Mental visual</h3>
+          <p class="gu-step__desc">Com a base entendida, gere o Mapa Mental do assunto. Cores fixas separam conceito, regra, atenção, proibição e pegadinha de prova.</p>
+        </article>
+
+        <article class="gu-step">
+          <div class="gu-step__head">
+            <span class="gu-step__ico gu-step__ico--green">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>
+            </span>
+            <span class="gu-step__num">PASSO 3</span>
+          </div>
+          <h3 class="gu-step__title">Baterias de reflexo</h3>
+          <p class="gu-step__desc">Comece pelo <strong>Treino rápido</strong> (Certo/Errado) para ganhar velocidade e depois suba para <strong>Nível banca</strong> (FGV, Cebraspe, FCC) e <strong>Revisão completa</strong>.</p>
+        </article>
+
+        <article class="gu-step">
+          <div class="gu-step__head">
+            <span class="gu-step__ico gu-step__ico--red">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+            </span>
+            <span class="gu-step__num">PASSO 4</span>
+          </div>
+          <h3 class="gu-step__title">Extrair o Caldo</h3>
+          <p class="gu-step__desc">Ao terminar a bateria, clique em <strong>Copiar métricas</strong> e cole no chat. A IA agrupa os erros pela raiz e ataca cada ponto por 4 ângulos até virar acerto sólido.</p>
+        </article>
+
+        <article class="gu-step">
+          <div class="gu-step__head">
+            <span class="gu-step__ico gu-step__ico--purple">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            </span>
+            <span class="gu-step__num">PASSO 5</span>
+          </div>
+          <h3 class="gu-step__title">85%+ → Tec &amp; Simulado</h3>
+          <p class="gu-step__desc">Bateu 85% de domínio real? O assunto está pronto para questões reais no Tec Concursos. Use o <strong>Simulado misto</strong> e o <strong>Caderno</strong> para manter ativo.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- EXEMPLO PRÁTICO + PDFs DO CURSINHO -->
+    <div class="gu-grid-2">
+      <section class="mh-card mh-stack" aria-label="Exemplo do método GrillMe">
+        <div class="mh-row" style="gap:10px;align-items:center">
+          <span class="gu-step__ico gu-step__ico--blue">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </span>
+          <div>
+            <h2 class="mh-h2">Como funciona na prática (sem enrolação)</h2>
+            <p class="mh-hint" style="margin:2px 0 0">Sempre linguagem simples + contraste ✓ e ✗</p>
+          </div>
+        </div>
+        <div class="gu-example">
+          <div style="font-size:12px;font-weight:700;color:var(--text-secondary)">Exemplo — Crase antes de verbo</div>
+          <div class="gu-ex-row"><span class="gu-ex-bad">✗</span><span><em>"Não se usa crase antes de infinitivo."</em> — Vago; não cria reflexo.</span></div>
+          <div class="gu-ex-row"><span class="gu-ex-ok">✓</span><span><strong>Regra simples:</strong> verbo não aceita artigo feminino ("a" + verbo nunca vira "à"). <em>Ex.: Começou a estudar (✗ à estudar).</em></span></div>
+          <div class="gu-ex-row"><span class="gu-ex-ok">✓</span><span><strong>Pegadinha de banca:</strong> quando há substantivo feminino escondido antes, volta a ter crase (<em>"Ficou à espera de..."</em>).</span></div>
+        </div>
+      </section>
+
+      <section class="mh-card mh-stack" aria-label="Usando PDFs do cursinho">
+        <div class="mh-row" style="gap:10px;align-items:center">
+          <span class="gu-step__ico gu-step__ico--amber">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
+          </span>
+          <div>
+            <h2 class="mh-h2">Usando PDFs do seu cursinho</h2>
+            <p class="mh-hint" style="margin:2px 0 0">Base do curso + cruzamento crítico (sem se prender só ao PDF)</p>
+          </div>
+        </div>
+        <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--text-secondary);display:flex;flex-direction:column;gap:6px">
+          <li>Salve os PDFs em <code style="color:var(--text-primary);font-weight:600">materias/&lt;Materia&gt;/&lt;Assunto&gt;/fontes/</code> (eles ficam fora do catálogo e ignorados no Git).</li>
+          <li>A IA usa o PDF como <strong>âncora de edital</strong>, mas traduz o juridiquês, preenche lacunas e adiciona pegadinhas de FGV/Cebraspe.</li>
+          <li>Quadros <strong>"Importante / Atenção"</strong> do curso e seus <strong>grifos/comentários</strong> ganham prioridade máxima nas baterias.</li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- RECURSOS DA TELA DE BATERIA -->
+    <section class="mh-card mh-stack" aria-label="Recursos da tela de bateria">
+      <div class="mh-sectionhead">
+        <h2 class="mh-h2">Dominando a tela de bateria</h2>
+        <span class="mh-sectionhead__aside">Atalhos rápidos e fluxo estilo Tec</span>
+      </div>
+      <div class="gu-grid-3">
+        <div class="gu-feat">
+          <span class="gu-step__ico gu-step__ico--blue">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+          </span>
+          <div>
+            <h3 class="gu-feat__title">1x seleciona · 2x risca</h3>
+            <p class="gu-feat__desc">Na múltipla escolha, <span class="gu-kbd">1–5</span> ou <span class="gu-kbd">A–E</span> uma vez seleciona; na segunda vez, risca a alternativa sem responder. <span class="gu-kbd">Enter</span> confirma.</p>
+          </div>
+        </div>
+
+        <div class="gu-feat">
+          <span class="gu-step__ico gu-step__ico--amber">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+          </span>
+          <div>
+            <h3 class="gu-feat__title">Grade (G) &amp; Revisar (M)</h3>
+            <p class="gu-feat__desc">Aperte <span class="gu-kbd">G</span> para abrir o mapa 1..N colorido por acerto/erro e <span class="gu-kbd">M</span> para marcar a questão com bandeirinha.</p>
+          </div>
+        </div>
+
+        <div class="gu-feat">
+          <span class="gu-step__ico gu-step__ico--purple">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8"/><path d="M8 13h6"/></svg>
+          </span>
+          <div>
+            <h3 class="gu-feat__title">Modo Prova livre</h3>
+            <p class="gu-feat__desc">Alterne no topo para o ícone de prancheta. Pule questões, volte com <span class="gu-kbd">← Anterior</span>, mude respostas e consolide só em <strong>Finalizar prova</strong>.</p>
+          </div>
+        </div>
+
+        <div class="gu-feat">
+          <span class="gu-step__ico gu-step__ico--red">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </span>
+          <div>
+            <h3 class="gu-feat__title">Na dúvida / chutei (0)</h3>
+            <p class="gu-feat__desc">Pressione <span class="gu-kbd">0</span> antes (ou logo após acertar no Treino). Mesmo acertando, a questão vai para o Caderno de Erros e não infla seu Domínio Real.</p>
+          </div>
+        </div>
+
+        <div class="gu-feat">
+          <span class="gu-step__ico gu-step__ico--teal">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 13h6"/><path d="M9 17h3"/></svg>
+          </span>
+          <div>
+            <h3 class="gu-feat__title">Nota pessoal (N)</h3>
+            <p class="gu-feat__desc">Aperte <span class="gu-kbd">N</span> para anotar seu próprio macete na questão. A nota fica salva e aparece junto quando ela cair no Caderno de Erros.</p>
+          </div>
+        </div>
+
+        <div class="gu-feat">
+          <span class="gu-step__ico gu-step__ico--green">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </span>
+          <div>
+            <h3 class="gu-feat__title">Modo Zen (Z) &amp; Filtros</h3>
+            <p class="gu-feat__desc"><span class="gu-kbd">Z</span> esconde tudo (encoste o mouse no topo para descer a barra). No Acervo, refaça <strong>Só erradas</strong> ou <strong>Só inéditas</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AS 4 TELAS DO SISTEMA -->
+    <section class="mh-card mh-stack" aria-label="Mapa das telas">
+      <div class="mh-sectionhead">
+        <h2 class="mh-h2">Onde fica cada coisa</h2>
+        <span class="mh-sectionhead__aside">Atalhos rápidos para navegar</span>
+      </div>
+      <div class="gu-grid-2">
+        <a href="index.html" class="gu-feat" style="text-decoration:none">
+          <span class="gu-step__ico gu-step__ico--blue">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </span>
+          <div>
+            <h3 class="gu-feat__title">Acervo (Início)</h3>
+            <p class="gu-feat__desc">Filtros por matéria/tipo/banca, termômetro por assunto, notas pessoais de assunto, modal de estatísticas (`Zerar bateria`) e backup `.json`.</p>
+          </div>
+        </a>
+
+        <a href="caderno-erros.html" class="gu-feat" style="text-decoration:none">
+          <span class="gu-step__ico gu-step__ico--red">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="m10 10 4 4"/><path d="m14 10-4 4"/></svg>
+          </span>
+          <div>
+            <h3 class="gu-feat__title">Caderno de Erros e Chutes</h3>
+            <p class="gu-feat__desc">Toda questão errada ou marcada como chute vem para cá. Acerte <strong>2 vezes sem chute</strong> para superar (com toast de 4s de Desfazer se remover sem querer).</p>
+          </div>
+        </a>
+
+        <a href="simulado.html" class="gu-feat" style="text-decoration:none">
+          <span class="gu-step__ico gu-step__ico--purple">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>
+          </span>
+          <div>
+            <h3 class="gu-feat__title">Simulado Misto</h3>
+            <p class="gu-feat__desc">Misture várias matérias e assuntos de 10Q até 100Q (inclusive usando só sua fila de erros &amp; chutes) para treinar troca de chave igual à prova.</p>
+          </div>
+        </a>
+
+        <a href="painel.html" class="gu-feat" style="text-decoration:none">
+          <span class="gu-step__ico gu-step__ico--green">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          </span>
+          <div>
+            <h3 class="gu-feat__title">Painel de Evolução</h3>
+            <p class="gu-feat__desc">Visão consolidada por matéria, ranking automático dos seus piores subtópicos e gráfico de evolução das tentativas.</p>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- PROMPTS PRONTOS PARA COPIAR -->
+    <section class="mh-card mh-stack" aria-label="Prompts recomendados">
+      <div class="mh-sectionhead">
+        <h2 class="mh-h2">O que pedir para a IA no chat (clique para copiar)</h2>
+        <span class="mh-sectionhead__aside">Exemplos prontos para extrair o máximo</span>
+      </div>
+      <div class="mh-stack" id="prompts-list" style="gap:var(--space-2)"></div>
+    </section>
+  </main>
+
+  <script>
+    const elThemeSwitch = document.getElementById("theme-switch");
+    const ICO_SUN = '<svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+    const ICO_MOON = '<svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+
+    function syncThemeUi() {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      elThemeSwitch.setAttribute("aria-pressed", isDark ? "true" : "false");
+      elThemeSwitch.setAttribute("aria-label", isDark ? "Ativar tema claro" : "Ativar tema escuro");
+      elThemeSwitch.innerHTML = isDark ? ICO_SUN : ICO_MOON;
+    }
+
+    elThemeSwitch.addEventListener("click", () => {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      const next = isDark ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("mh-estudos-theme", next);
+      syncThemeUi();
+    });
+
+    const PROMPTS = [
+      { tag: "1. Começar assunto do zero (GrillMe)", text: "Quero estudar [Assunto] do zero no modo GrillMe, 1 regra por vez com exemplos ✓ e ✗." },
+      { tag: "2. Estudar usando PDF do cursinho", text: "Use o PDF em materias/[Materia]/[Assunto]/fontes/ como base, priorize os destaques e cruze com pegadinhas de FGV e Cebraspe." },
+      { tag: "3. Gerar Mapa Mental", text: "Gera o Mapa Mental de [Assunto] destacando as regras principais, exceções e pegadinhas de banca." },
+      { tag: "4. Gerar Bateria Nível Banca", text: "Gera uma bateria Nível Banca de 20 questões sobre [Assunto] no estilo FGV e Cebraspe." },
+      { tag: "5. Extrair o Caldo (após bateria)", text: "Colei minhas métricas e erros da bateria aqui. Roda o protocolo Extrair o Caldo nos meus pontos fracos." }
+    ];
+
+    const elPrompts = document.getElementById("prompts-list");
+    PROMPTS.forEach((p) => {
+      const row = document.createElement("div");
+      row.className = "gu-prompt";
+      const left = document.createElement("div");
+      left.innerHTML = `<span class="gu-prompt__tag">${p.tag}</span><span class="gu-prompt__text">${p.text}</span>`;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mh-btn mh-btn--secondary mh-btn--sm";
+      btn.textContent = "Copiar";
+      btn.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(p.text); } catch (e) {}
+        btn.textContent = "Copiado";
+        setTimeout(() => { btn.textContent = "Copiar"; }, 1800);
+      });
+      row.appendChild(left);
+      row.appendChild(btn);
+      elPrompts.appendChild(row);
+    });
+
+    syncThemeUi();
+  </script>
+</body>
+</html>

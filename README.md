@@ -8,6 +8,7 @@ Plataforma estática offline-first (HTML, CSS e JS puros) para estudo ativo de c
 - **[caderno-erros.html](caderno-erros.html)** — Fila de erros e chutes (2 acertos sem chute superam a questão), treino focado no estilo Tec (`1x seleciona · 2x risca`), `← Anterior`, nota pessoal na questão e remoção com toast de `Desfazer` (4s).
 - **[simulado.html](simulado.html)** — Montador de simulado misto por fonte (`Banco completo` ou `Só erros & chutes`), matérias, assuntos, formato (`Tudo`, `Treino rápido`, `Nível banca`) e quantidade (`10Q` a `100Q`).
 - **[painel.html](painel.html)** — Painel consolidado de evolução: 4 KPIs gerais, comparativo por matéria, ranking de pontos fracos, gráfico de evolução recente e últimas baterias realizadas.
+- **[guia.html](guia.html)** — Guia visual da metodologia, fluxo em 5 passos, atalhos das baterias, uso de PDFs e prompts prontos para copiar.
 - **`materias/<Materia>/<Assunto>/`** — Mapas mentais (`mapa-mental-*.html`) e baterias (`bateria-XX-*.html`).
 
 ## Recursos das baterias e mapas
