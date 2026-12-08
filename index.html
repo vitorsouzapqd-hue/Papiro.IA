@@ -76,6 +76,7 @@
     .estudos-row--mapa { background: var(--surface-page); }
     .estudos-row .mh-list__item { flex: 1; min-width: 0; border-top: 0; padding: 14px 16px; gap: 14px; background: transparent; }
     .estudos-list-lead-mapa { background: var(--surface-info); color: var(--text-info); }
+    .estudos-list-lead-mastered { background: var(--surface-success); color: var(--text-success); box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-success) 24%, transparent), 0 0 12px color-mix(in srgb, var(--text-success) 28%, transparent); }
     .estudos-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
     .estudos-metric { text-align: right; font-variant-numeric: tabular-nums; flex-shrink: 0; min-width: 112px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
     .estudos-metric__main { font-size: 15px; font-weight: 700; line-height: 1.25; color: var(--text-primary); }
@@ -887,11 +888,11 @@
             }
 
             const leadClass = isMastered
-              ? "mh-list__lead mh-list__lead--done"
+              ? "mh-list__lead estudos-list-lead-mastered"
               : isMap
                 ? "mh-list__lead estudos-list-lead-mapa"
                 : "mh-list__lead";
-            const leadIcon = isMastered ? ICO_CHECK : (isMap ? ICO_MAP : ICO_BOLT);
+            const leadIcon = isMap ? ICO_MAP : ICO_BOLT;
 
             const row = document.createElement("div");
             row.className = isMap ? "estudos-row estudos-row--mapa" : "estudos-row";
