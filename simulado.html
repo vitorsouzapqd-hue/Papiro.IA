@@ -70,11 +70,13 @@
     <main class="mh-main">
       <div class="mh-pagehead">
         <div class="mh-pagehead__titles">
-          <span class="mh-eyebrow">Troca de Chave · Revisão misturada</span>
+          <span class="mh-eyebrow">Treino misto · Várias matérias</span>
           <h1 class="mh-h1">Monte seu simulado entre matérias</h1>
         </div>
         <div class="mh-actions">
-          <a href="index.html" class="mh-btn mh-btn--secondary mh-btn--sm" style="text-decoration:none">Voltar ao acervo</a>
+          <a href="index.html" class="mh-btn mh-btn--quiet mh-btn--sm" aria-label="Voltar ao acervo" title="Voltar ao acervo" style="width:36px;height:36px;padding:0;border-radius:var(--radius-md);text-decoration:none">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 8H3.5M7 4.5L3.5 8L7 11.5"/></svg>
+          </a>
         </div>
       </div>
 
@@ -260,7 +262,7 @@
         });
 
         elCounts.innerHTML = "";
-        [10, 20, 30, 50].forEach(function (n) {
+        [10, 20, 30, 50, 100].forEach(function (n) {
           elCounts.appendChild(makeChip(n + "Q", selectedCount === n, "radio", function () {
             selectedCount = n;
             renderChips();
