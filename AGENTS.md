@@ -7,12 +7,23 @@ Projeto estático offline-first (HTML/CSS/JS puros, sem build) para estudos de c
 - `index.html`: Acervo principal (filtros, notas por assunto, modal de estatísticas, backup JSON).
 - `caderno-erros.html`: Lista e treino focado de erros/chutes salvos.
 - `simulado.html`: Montador de simulados multi-assunto.
+- `painel.html`: Painel consolidado de evolução e pontos fracos.
 - `core/bateria-engine.js`: Engine única das baterias (`window.mhInitBateria`).
 - `core/mapa-engine.js`: Engine única dos mapas mentais (`window.mhInitMapa`).
-- `core/estudos-runtime.js`: Camada de `localStorage` (todas as chaves usam prefixo `mh-estudos-`).
-- `core/catalog.js`: Catálogo central (`window.ESTUDOS_CATALOG`), consumido por `index.html`, `simulado.html` e `check-catalog.py`.
-- `materias/<Materia>/<Assunto>/`: Páginas de conteúdo (`bateria-XX-*.html`, `mapa.html`) e materiais-base opcionais em `fontes/` (`*.pdf`, `*.indice.md`).
+- `core/estudos-runtime.js`: Camada de `localStorage` (`mh-estudos-*`), toast e backup.
+- `core/catalog.js`: Catálogo central (`window.ESTUDOS_CATALOG`), consumido por `index.html`, `simulado.html`, `painel.html` e `check-catalog.py`.
+- `materias/<Materia>/<Assunto>/`: Páginas de conteúdo (`bateria-XX-*.html`, `mapa-mental-*.html`) e materiais-base opcionais em `fontes/` (`*.pdf`, `*.indice.md`).
+- `metodologia/`: Módulos didáticos e templates HTML (leia apenas o necessário pelo roteamento abaixo).
 - `design-system/`: `tokens.css`, `componentes.css`, `REGRAS.md`, `fonts/`, `icons/lucide.min.js`, `tools/`.
+
+## Roteamento pedagógico (leia só o módulo necessário)
+
+1. **Explicar assunto do zero (GrillMe), analisar erros ("Extrair o Caldo") ou usar PDFs de `fontes/`:**
+   - Leia `metodologia/pedagogia-grillme.md`.
+2. **Gerar Bateria (`Treino rápido`, `Nível banca` ou `Revisão completa`):**
+   - Leia `metodologia/padrao-baterias.md`, `metodologia/perfil-bancas.md` e o template (`metodologia/bateria-papum-template.html` ou `metodologia/bateria-nota9-template.html`).
+3. **Gerar Mapa Mental interativo (`HTML`):**
+   - Leia `metodologia/padrao-mapas.md`, `metodologia/perfil-bancas.md` e `metodologia/mapa-mental-template.html`.
 
 ## Regras de arquitetura e prevenção de bugs
 

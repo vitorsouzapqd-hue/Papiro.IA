@@ -41,12 +41,19 @@ Estudos/
 │   ├── fonts/                 # Inter local
 │   ├── icons/                 # Lucide local
 │   └── tools/                 # check-design-system.py, check-bateria.py, check-catalog.py
+├── metodologia/               # Pedagogia GrillMe, padrão de bancas e templates HTML
 └── materias/
     └── <Materia>/<Assunto>/
         ├── mapa-mental-*.html
         ├── bateria-XX-*.html
         └── fontes/            # Opcional: PDFs do cursinho (*.pdf ignorado no Git)
 ```
+
+## Como gerar uma cópia limpa para outra pessoa
+
+1. Copie a pasta do repositório sem as subpastas dentro de `materias/`.
+2. Deixe `core/catalog.js` com `window.ESTUDOS_CATALOG = [];`.
+3. A outra pessoa abre a pasta no Antigravity, Codex ou Claude Code com toda a metodologia pronta em `AGENTS.md` + `metodologia/`.
 
 ## Como rodar localmente
 
