@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Painel de Evolução · Central de Estudos</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("mh-estudos-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="design-system/tokens.css?v=3" />
+  <link rel="stylesheet" href="design-system/componentes.css?v=3" />
+  <script src="core/estudos-runtime.js"></script>
+  <script src="core/catalog.js"></script>
+  <style>
+    .pn-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
+    @media (max-width: 720px) { .pn-kpis { grid-template-columns: repeat(2, 1fr); } }
+    .pn-kpi { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-card); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 3px; font-variant-numeric: tabular-nums; }
+    .pn-kpi__lbl { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+    .pn-kpi__val { font-size: 22px; font-weight: 700; color: var(--text-primary); line-height: 1.2; }
+    .pn-kpi__sub { font-size: 12px; color: var(--text-secondary); }
+    .pn-grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: var(--space-4); align-items: start; }
+    @media (max-width: 820px) { .pn-grid-2 { grid-template-columns: 1fr; } }
+    .pn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+    .pn-row { padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-page); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 6px; font-variant-numeric: tabular-nums; }
+    .pn-row__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+    .pn-row__title { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+    .pn-row__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: 12px; color: var(--text-secondary); }
+    .pn-bars-wrap { min-height: 150px; padding-top: var(--space-3); }
+    .pn-empty { padding: var(--space-5); text-align: center; color: var(--text-secondary); font-size: 13px; }
+    .mh-pro :is(a, button):focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+  </style>
+</head>
+<body class="mh-pro">
+  <header class="mh-topbar">
+    <div class="mh-topbar__in">
+      <a class="mh-brand" href="index.html">
+        <span class="mh-brand__mark" aria-hidden="true">H</span>
+        <span class="mh-brand__name">Central de Estudos</span>
+      </a>
+      <nav aria-label="Caminho">
+        <ol class="mh-crumbs">
+          <li><a href="index.html">Acervo</a></li>
+          <li aria-current="page">Painel de evolução</li>
+        </ol>
+      </nav>
+      <button id="theme-switch" class="mh-btn mh-btn--quiet mh-btn--sm" type="button" aria-pressed="false" aria-label="Ativar tema escuro" title="Alternar tema claro/escuro" style="margin-left:auto;width:36px;height:36px;padding:0;border-radius:var(--radius-md);border:1px solid var(--border-subtle);background:var(--surface-page)"></button>
+    </div>
+  </header>
+
+  <main class="mh-main">
+    <div class="mh-pagehead">
+      <div class="mh-pagehead__titles">
+        <span class="mh-eyebrow">Visão consolidada · Dados salvos</span>
+        <h1 class="mh-h1">Painel de evolução</h1>
+      </div>
+      <div class="mh-actions">
+        <button id="btn-copy-diag" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Copiar diagnóstico</button>
+        <a href="caderno-erros.html" class="mh-btn mh-btn--primary mh-btn--sm" style="text-decoration:none">Abrir Caderno de Erros</a>
+      </div>
+    </div>
+
+    <section class="pn-kpis" aria-label="Indicadores gerais">
+      <div class="pn-kpi">
+        <span class="pn-kpi__lbl">Questões resolvidas</span>
+        <span id="kpi-questions" class="pn-kpi__val">0</span>
+        <span id="kpi-attempts" class="pn-kpi__sub">0 baterias registradas</span>
+      </div>
+      <div class="pn-kpi">
+        <span class="pn-kpi__lbl">Domínio real médio</span>
+        <span id="kpi-real" class="pn-kpi__val">—</span>
+        <span id="kpi-brute" class="pn-kpi__sub">Bruto: —</span>
+      </div>
+      <div class="pn-kpi">
+        <span class="pn-kpi__lbl">Tempo acumulado</span>
+        <span id="kpi-time" class="pn-kpi__val">00:00</span>
+        <span id="kpi-pace" class="pn-kpi__sub">Ritmo: —</span>
+      </div>
+      <div class="pn-kpi">
+        <span class="pn-kpi__lbl">Superação no Caderno</span>
+        <span id="kpi-resolved" class="pn-kpi__val">0</span>
+        <span id="kpi-pending" class="pn-kpi__sub">0 pendências ativas</span>
+      </div>
+    </section>
+
+    <div class="pn-grid-2">
+      <section class="mh-card mh-stack" aria-label="Raio-X por matéria">
+        <div class="mh-row" style="justify-content:space-between;align-items:center">
+          <div>
+            <h2 class="mh-h2">Desempenho por matéria</h2>
+            <p class="mh-hint" style="margin:2px 0 0">Consolidado das últimas tentativas em cada matéria</p>
+          </div>
+        </div>
+        <ul id="subjects-list" class="pn-list"></ul>
+      </section>
+
+      <section class="mh-card mh-stack" aria-label="Top pontos fracos">
+        <div class="mh-row" style="justify-content:space-between;align-items:center">
+          <div>
+            <h2 class="mh-h2">Top pontos fracos</h2>
+            <p class="mh-hint" style="margin:2px 0 0">Subtópicos com menor domínio real ou mais pendências</p>
+          </div>
+        </div>
+        <ul id="weak-list" class="pn-list"></ul>
+      </section>
+    </div>
+
+    <div class="pn-grid-2">
+      <section class="mh-card mh-stack" aria-label="Evolução das tentativas">
+        <div>
+          <h2 class="mh-h2">Evolução recente (% real)</h2>
+          <p class="mh-hint" style="margin:2px 0 0">Últimas tentativas registradas nas baterias</p>
+        </div>
+        <div id="trend-wrap" class="pn-bars-wrap"></div>
+      </section>
+
+      <section class="mh-card mh-stack" aria-label="Atividade recente">
+        <div>
+          <h2 class="mh-h2">Últimas baterias feitas</h2>
+          <p class="mh-hint" style="margin:2px 0 0">Ordenadas da mais recente para a mais antiga</p>
+        </div>
+        <ul id="recent-list" class="pn-list"></ul>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const CATALOG = window.ESTUDOS_CATALOG || [];
+    const elThemeSwitch = document.getElementById("theme-switch");
+    const ICO_SUN = '<svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+    const ICO_MOON = '<svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+
+    function syncThemeUi() {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      elThemeSwitch.setAttribute("aria-pressed", isDark ? "true" : "false");
+      elThemeSwitch.setAttribute("aria-label", isDark ? "Ativar tema claro" : "Ativar tema escuro");
+      elThemeSwitch.innerHTML = isDark ? ICO_SUN : ICO_MOON;
+    }
+
+    elThemeSwitch.addEventListener("click", () => {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      const next = isDark ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("mh-estudos-theme", next);
+      syncThemeUi();
+    });
+
+    function parseDurationSec(mmss) {
+      const parts = String(mmss || "").split(":");
+      if (parts.length !== 2) return 0;
+      return (Number(parts[0] || 0) * 60) + Number(parts[1] || 0);
+    }
+
+    function formatTimeLong(totalSec) {
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = Math.round(totalSec % 60);
+      if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function toneColor(pctVal) {
+      if (pctVal >= 85) return "var(--text-success)";
+      if (pctVal >= 70) return "var(--study-warn)";
+      return "var(--text-danger)";
+    }
+
+    function buildAnalytics() {
+      const historyMap = window.mhEstudosGetHistory ? window.mhEstudosGetHistory() : {};
+      const issues = window.mhEstudosGetIssues ? window.mhEstudosGetIssues() : [];
+      const resolvedCount = Number(localStorage.getItem("mh-estudos-resolved-count") || "0");
+
+      let totalQuestions = 0;
+      let totalBruteHits = 0;
+      let totalRealHits = 0;
+      let totalSec = 0;
+      let totalAttempts = 0;
+      let doneBatteries = 0;
+
+      const bySubject = [];
+      const weakCats = {};
+      const recentRuns = [];
+      const trendPoints = [];
+
+      const issuesBySubject = {};
+      issues.forEach((it) => {
+        const subj = it.subject || "Geral";
+        issuesBySubject[subj] = (issuesBySubject[subj] || 0) + 1;
+        const wkKey = `${subj}::${it.cat || "Geral"}`;
+        if (!weakCats[wkKey]) {
+          weakCats[wkKey] = { subject: subj, cat: it.cat || "Geral", sure: 0, total: 0, issues: 0 };
+        }
+        weakCats[wkKey].issues += 1;
+      });
+
+      CATALOG.forEach((subjObj) => {
+        let sHits = 0;
+        let sRealHits = 0;
+        let sTotal = 0;
+        let sSec = 0;
+        let sDone = 0;
+        let sTotalBats = 0;
+        let sReadyTopics = 0;
+
+        subjObj.topics.forEach((tObj) => {
+          let tReal = 0;
+          let tTot = 0;
+          tObj.items.forEach((it) => {
+            if (it.kind !== "bateria") return;
+            sTotalBats += 1;
+            const rec = historyMap[it.href];
+            if (!rec || !rec.lastScore) return;
+            doneBatteries += 1;
+            sDone += 1;
+
+            const parts = String(rec.lastScore).split("/");
+            const hits = Number(parts[0] || 0);
+            const tot = Number(parts[1] || 0);
+            const realPct = typeof rec.lastRealPct === "number" ? rec.lastRealPct : Number(rec.lastPct || 0);
+            const guesses = rec.lastSummary && typeof rec.lastSummary.guessesCount === "number"
+              ? rec.lastSummary.guessesCount
+              : Math.max(0, hits - Math.round((realPct / 100) * tot));
+            const sure = Math.max(0, hits - guesses);
+            const sec = parseDurationSec(rec.lastTime);
+
+            sHits += hits;
+            sRealHits += sure;
+            sTotal += tot;
+            sSec += sec;
+            tReal += sure;
+            tTot += tot;
+
+            const attemptsInBat = Array.isArray(rec.history) && rec.history.length ? rec.history.length : 1;
+            totalAttempts += attemptsInBat;
+            totalQuestions += tot * attemptsInBat;
+            totalBruteHits += hits;
+            totalRealHits += sure;
+            totalSec += sec;
+
+            if (Array.isArray(rec.history)) {
+              rec.history.forEach((h, idx) => {
+                trendPoints.push({
+                  label: h.date || rec.lastDate || "—",
+                  title: `${subjObj.subject} · ${it.title}`,
+                  pct: typeof h.realPct === "number" ? h.realPct : Number(h.pct || 0),
+                  order: (rec.lastTimestamp || 0) - ((rec.history.length - 1 - idx) * 60000)
+                });
+              });
+            }
+
+            if (rec.lastSummary && Array.isArray(rec.lastSummary.categories)) {
+              rec.lastSummary.categories.forEach((c) => {
+                if (typeof c.total !== "number" || c.total <= 0) return;
+                const wkKey = `${subjObj.subject}::${c.name}`;
+                if (!weakCats[wkKey]) {
+                  weakCats[wkKey] = { subject: subjObj.subject, cat: c.name, sure: 0, total: 0, issues: 0 };
+                }
+                weakCats[wkKey].sure += Number(c.sure || 0);
+                weakCats[wkKey].total += Number(c.total || 0);
+              });
+            }
+
+            recentRuns.push({
+              subject: subjObj.subject,
+              topic: tObj.topic,
+              title: it.title,
+              href: it.href,
+              score: rec.lastScore,
+              pct: Number(rec.lastPct || 0),
+              realPct,
+              time: rec.lastTime || "—",
+              avgSec: rec.lastAvgSec,
+              date: rec.lastDate || "—",
+              ts: Number(rec.lastTimestamp || 0)
+            });
+          });
+          if (tTot > 0 && Math.round((tReal / tTot) * 100) >= 85) {
+            sReadyTopics += 1;
+          }
+        });
+
+        const sRealPct = sTotal > 0 ? Math.round((sRealHits / sTotal) * 100) : null;
+        const sBrutePct = sTotal > 0 ? Math.round((sHits / sTotal) * 100) : null;
+        const sAvgSec = sTotal > 0 && sSec > 0 ? (sSec / sTotal).toFixed(1).replace(".", ",") + "s/Q" : "—";
+        bySubject.push({
+          subject: subjObj.subject,
+          done: sDone,
+          totalBats: sTotalBats,
+          questions: sTotal,
+          realPct: sRealPct,
+          brutePct: sBrutePct,
+          avgSec: sAvgSec,
+          readyTopics: sReadyTopics,
+          totalTopics: subjObj.topics.length,
+          issues: issuesBySubject[subjObj.subject] || 0
+        });
+      });
+
+      const lastRealSum = recentRuns.reduce((acc, r) => acc + r.realPct, 0);
+      const lastBruteSum = recentRuns.reduce((acc, r) => acc + r.pct, 0);
+      const avgReal = recentRuns.length ? Math.round(lastRealSum / recentRuns.length) : null;
+      const avgBrute = recentRuns.length ? Math.round(lastBruteSum / recentRuns.length) : null;
+      const lastTotalQ = recentRuns.reduce((acc, r) => acc + Number(String(r.score).split("/")[1] || 0), 0);
+      const avgPace = lastTotalQ > 0 && totalSec > 0 ? `${(totalSec / lastTotalQ).toFixed(1).replace(".", ",")}s/Q` : "—";
+
+      const weakRanked = Object.values(weakCats)
+        .filter((w) => w.total > 0 || w.issues > 0)
+        .map((w) => {
+          const pct = w.total > 0 ? Math.round((w.sure / w.total) * 100) : Math.max(0, 100 - (w.issues * 20));
+          return Object.assign({}, w, { pct });
+        })
+        .sort((a, b) => a.pct - b.pct || b.issues - a.issues)
+        .slice(0, 6);
+
+      trendPoints.sort((a, b) => a.order - b.order);
+      recentRuns.sort((a, b) => b.ts - a.ts);
+
+      return {
+        totalQuestions,
+        totalAttempts,
+        doneBatteries,
+        avgReal,
+        avgBrute,
+        totalSec,
+        avgPace,
+        resolvedCount,
+        pendingCount: issues.length,
+        bySubject,
+        weakRanked,
+        trendPoints: trendPoints.slice(-12),
+        recentRuns: recentRuns.slice(0, 8)
+      };
+    }
+
+    function render() {
+      const data = buildAnalytics();
+
+      document.getElementById("kpi-questions").textContent = data.totalQuestions.toLocaleString("pt-BR");
+      document.getElementById("kpi-attempts").textContent = `${data.doneBatteries} baterias · ${data.totalAttempts} tentativas`;
+      document.getElementById("kpi-real").textContent = data.avgReal !== null ? `${data.avgReal}%` : "—";
+      document.getElementById("kpi-brute").textContent = data.avgBrute !== null ? `Bruto: ${data.avgBrute}%` : "Nenhuma bateria concluída";
+      document.getElementById("kpi-time").textContent = formatTimeLong(data.totalSec);
+      document.getElementById("kpi-pace").textContent = `Ritmo médio: ${data.avgPace}`;
+      document.getElementById("kpi-resolved").textContent = String(data.resolvedCount);
+      document.getElementById("kpi-pending").textContent = `${data.pendingCount} pendências ativas`;
+
+      const elSubjList = document.getElementById("subjects-list");
+      elSubjList.innerHTML = "";
+      data.bySubject.forEach((s) => {
+        const li = document.createElement("li");
+        li.className = "pn-row";
+        const pctLabel = s.realPct !== null ? `${s.realPct}% real` : "Não iniciada";
+        const pctTone = s.realPct !== null ? toneColor(s.realPct) : "var(--text-secondary)";
+        const barW = s.realPct !== null ? s.realPct : 0;
+        li.innerHTML = `
+          <div class="pn-row__top">
+            <span class="pn-row__title">${s.subject}</span>
+            <span style="font-size:13px;font-weight:700;color:${pctTone}">${pctLabel}</span>
+          </div>
+          <div class="mh-progress" aria-hidden="true">
+            <div class="mh-progress__bar" style="width:${barW}%;background:${pctTone}"></div>
+          </div>
+          <div class="pn-row__meta">
+            <span>${s.done}/${s.totalBats} baterias · ${s.readyTopics}/${s.totalTopics} assuntos prontos</span>
+            <span>${s.avgSec} · ${s.issues} pendências</span>
+          </div>
+        `;
+        elSubjList.appendChild(li);
+      });
+
+      const elWeakList = document.getElementById("weak-list");
+      elWeakList.innerHTML = "";
+      if (!data.weakRanked.length) {
+        elWeakList.innerHTML = '<li class="pn-empty">Resolva ao menos uma bateria para mapear seus pontos fracos.</li>';
+      } else {
+        data.weakRanked.forEach((w) => {
+          const li = document.createElement("li");
+          li.className = "pn-row";
+          const tone = toneColor(w.pct);
+          const detail = w.total > 0 ? `${w.sure}/${w.total} certas sem chute` : "Registrado no Caderno";
+          li.innerHTML = `
+            <div class="pn-row__top">
+              <span class="pn-row__title">${w.cat}</span>
+              <span style="font-size:13px;font-weight:700;color:${tone}">${w.pct}%</span>
+            </div>
+            <div class="pn-row__meta">
+              <span>${w.subject} · ${detail}</span>
+              <span>${w.issues} ${w.issues === 1 ? "pendência" : "pendências"}</span>
+            </div>
+          `;
+          elWeakList.appendChild(li);
+        });
+      }
+
+      const elTrend = document.getElementById("trend-wrap");
+      if (!data.trendPoints.length) {
+        elTrend.innerHTML = '<div class="pn-empty">Sem histórico de tentativas ainda.</div>';
+      } else {
+        const colsHtml = data.trendPoints.map((pt, idx) => {
+          const isLast = idx === data.trendPoints.length - 1;
+          const v = Math.max(6, Math.min(100, pt.pct));
+          return `
+            <div class="mh-bars__col" tabindex="0"${isLast ? ' aria-current="true"' : ''} aria-label="${pt.title}: ${pt.pct}% em ${pt.label}">
+              <div class="mh-bars__plot">
+                <span class="mh-bars__tip"><b>${pt.pct}%</b> · ${pt.label}</span>
+                <div class="mh-bars__bar" style="--v:${v}"></div>
+              </div>
+              <span class="mh-bars__label">${pt.label}</span>
+            </div>
+          `;
+        }).join("");
+        elTrend.innerHTML = `<div class="mh-bars" style="--n:${data.trendPoints.length};--h:132px">${colsHtml}</div>`;
+      }
+
+      const elRecent = document.getElementById("recent-list");
+      elRecent.innerHTML = "";
+      if (!data.recentRuns.length) {
+        elRecent.innerHTML = '<li class="pn-empty">Nenhuma bateria concluída ainda.</li>';
+      } else {
+        data.recentRuns.forEach((r) => {
+          const li = document.createElement("li");
+          li.className = "pn-row";
+          const avgTxt = typeof r.avgSec === "number" ? `${String(r.avgSec).replace(".", ",")}s/Q` : "—";
+          li.innerHTML = `
+            <div class="pn-row__top">
+              <a href="${r.href}" class="pn-row__title" style="text-decoration:none">${r.topic}: ${r.title}</a>
+              <span style="font-size:13px;font-weight:700;color:${toneColor(r.realPct)}">${r.realPct}% real</span>
+            </div>
+            <div class="pn-row__meta">
+              <span>${r.subject} · ${r.score} (${r.pct}% bruto)</span>
+              <span>${r.time} (${avgTxt}) · ${r.date}</span>
+            </div>
+          `;
+          elRecent.appendChild(li);
+        });
+      }
+
+      document.getElementById("btn-copy-diag").onclick = async () => {
+        const lines = [
+          "=== PAINEL DE EVOLUÇÃO ===",
+          `Questões: ${data.totalQuestions} | Domínio real médio: ${data.avgReal ?? "—"}% | Tempo: ${formatTimeLong(data.totalSec)} (${data.avgPace}) | Superadas: ${data.resolvedCount} | Pendências: ${data.pendingCount}`,
+          "",
+          "## Por matéria",
+          ...data.bySubject.map((s) => `- ${s.subject}: ${s.realPct !== null ? s.realPct + "% real" : "Não iniciada"} (${s.done}/${s.totalBats} baterias, ${s.issues} pendências)`),
+          "",
+          "## Top pontos fracos",
+          ...(data.weakRanked.length ? data.weakRanked.map((w) => `- ${w.subject} · ${w.cat}: ${w.pct}% (${w.issues} pendências)`) : ["- Nenhum"])
+        ];
+        try { await navigator.clipboard.writeText(lines.join("\n")); } catch (e) {}
+        const btn = document.getElementById("btn-copy-diag");
+        btn.textContent = "Copiado";
+        setTimeout(() => { btn.textContent = "Copiar diagnóstico"; }, 2000);
+      };
+    }
+
+    syncThemeUi();
+    render();
+  </script>
+</body>
+</html>
