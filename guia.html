@@ -21,10 +21,10 @@
     .gu-pillar { display: flex; align-items: flex-start; gap: 10px; }
     .gu-pillar__ico { width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--on-strong-faint); color: var(--text-on-strong-accent); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .gu-pillar__title { font-size: 13px; font-weight: 700; color: var(--text-on-strong); }
-    .gu-pillar__desc { font-size: 12px; color: var(--text-on-strong-muted); line-height: 1.45; margin-top: 2px; }
+    .gu-pillar__desc { font-size: 12.5px; color: var(--text-on-strong-muted); line-height: 1.5; margin-top: 2px; }
 
     .gu-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-3); }
-    @media (max-width: 960px) { .gu-steps { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 1020px) { .gu-steps { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 560px) { .gu-steps { grid-template-columns: 1fr; } }
     .gu-step { padding: var(--space-4); border-radius: var(--radius-md); background: var(--surface-card); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 10px; }
     .gu-step__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -37,7 +37,7 @@
     .gu-step__ico--red { background: var(--surface-danger); color: var(--text-danger); }
     .gu-step__num { font-size: 11px; font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
     .gu-step__title { font-size: 14px; font-weight: 700; color: var(--text-primary); line-height: 1.3; margin: 0; }
-    .gu-step__desc { font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; margin: 0; }
+    .gu-step__desc { font-size: 12.5px; color: var(--text-secondary); line-height: 1.55; margin: 0; }
 
     .gu-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); align-items: stretch; }
     @media (max-width: 820px) { .gu-grid-2 { grid-template-columns: 1fr; } }
@@ -45,19 +45,20 @@
     @media (max-width: 820px) { .gu-grid-3 { grid-template-columns: 1fr; } }
 
     .gu-feat { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-page); border: 1px solid var(--border-subtle); display: flex; align-items: flex-start; gap: 12px; }
-    .gu-feat__title { font-size: 13.5px; font-weight: 700; color: var(--text-primary); margin: 0 0 3px; }
-    .gu-feat__desc { font-size: 12.5px; color: var(--text-secondary); line-height: 1.45; margin: 0; }
+    .gu-feat__title { font-size: 13.5px; font-weight: 700; color: var(--text-primary); margin: 0 0 4px; }
+    .gu-feat__desc { font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; margin: 0; }
     .gu-kbd { display: inline-flex; align-items: center; justify-content: center; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--border-subtle); background: var(--surface-card); font-size: 11px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 
     .gu-carousel { display: flex; flex-direction: column; gap: 10px; flex: 1; }
     .gu-example { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-page); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 8px; flex: 1; }
-    .gu-ex-row { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.45; }
+    .gu-ex-row { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.5; }
     .gu-ex-ok { color: var(--text-success); font-weight: 700; flex-shrink: 0; }
     .gu-ex-bad { color: var(--text-danger); font-weight: 700; flex-shrink: 0; }
     .gu-car-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .gu-car-dots { display: inline-flex; align-items: center; gap: 6px; }
     .gu-car-dot { width: 7px; height: 7px; border-radius: 99px; border: 0; padding: 0; background: var(--border-subtle); cursor: pointer; transition: width 0.16s ease, background 0.16s ease; }
     .gu-car-dot[aria-current="true"] { width: 18px; background: var(--action); }
+    .gu-list-bullets { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.65; color: var(--text-secondary); display: flex; flex-direction: column; gap: 8px; }
     .mh-pro :is(a, button):focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
   </style>
 </head>
@@ -90,13 +91,13 @@
       </div>
     </div>
 
-    <!-- HERO: A INTENÇÃO -->
+    <!-- HERO: O QUE É E POR QUE EXISTE -->
     <section class="mh-card mh-card--strong gu-hero" aria-label="Intenção da metodologia">
       <div>
         <span class="mh-tag mh-tag--action" style="margin-bottom:10px">Por que este sistema existe?</span>
-        <h2 class="mh-h2" style="color:var(--text-on-strong);margin:0 0 8px">Aprender fazendo, sem piloto automático</h2>
-        <p style="margin:0;font-size:14px;line-height:1.6;color:var(--text-on-strong-muted)">
-          Ver videoaula ou ler PDF grifando dá aquela sensação boa de que você entendeu tudo. Só que na hora da prova o texto some e sobra o que você consegue <strong style="color:var(--text-on-strong)">puxar da memória e justificar sozinho</strong>. Este sistema existe para te tirar do modo espectador: você conversa com a IA no chat de jeito natural, responde na hora, vê onde errou e treina até virar reflexo.
+        <h2 class="mh-h2" style="color:var(--text-on-strong);margin:0 0 8px">Um tutor particular no chat + uma central de treino na tela</h2>
+        <p style="margin:0;font-size:14px;line-height:1.65;color:var(--text-on-strong-muted)">
+          Se você está abrindo isto pela primeira vez, a ideia é simples: ver videoaula ou ler PDF grifando dá aquela sensação gostosa de que você entendeu tudo, porque a explicação do professor faz sentido enquanto você acompanha. Só que na hora da prova o texto some, e o que vale é o que você consegue <strong style="color:var(--text-on-strong)">puxar da memória, diferenciar nas pegadinhas e justificar sozinho</strong>. Aqui a IA funciona como um professor particular no chat, e este site organiza tudo em mapas visuais, baterias de treino e um caderno vivo dos seus erros para você aprender na prática, sem piloto automático.
         </p>
       </div>
       <div class="gu-hero__pillars">
@@ -106,7 +107,7 @@
           </span>
           <div>
             <div class="gu-pillar__title">Uma regra por vez</div>
-            <div class="gu-pillar__desc">Primeiro em português claro, depois o termo técnico da banca com exemplos ✓ e ✗.</div>
+            <div class="gu-pillar__desc">Nada de textão gigante de uma vez. A IA explica em português claro, dá exemplos ✓ e ✗ e já testa você na hora.</div>
           </div>
         </div>
         <div class="gu-pillar">
@@ -114,8 +115,8 @@
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>
           </span>
           <div>
-            <div class="gu-pillar__title">Bruto vs. Domínio Real</div>
-            <div class="gu-pillar__desc">Acertou no chute? Conta no bruto, mas a questão vai direto para o Caderno de Erros.</div>
+            <div class="gu-pillar__title">Placar Bruto vs. Domínio Real</div>
+            <div class="gu-pillar__desc">Acertou no chute? O sistema separa a sorte da certeza, registra o chute e manda a questão para o seu Caderno de Erros.</div>
           </div>
         </div>
         <div class="gu-pillar">
@@ -123,8 +124,8 @@
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
           </span>
           <div>
-            <div class="gu-pillar__title">Base aqui, banca no Tec</div>
-            <div class="gu-pillar__desc">Chegou em ~85% real? Hora de ir para as questões reais no Tec Concursos.</div>
+            <div class="gu-pillar__title">Base aqui, prova real no Tec</div>
+            <div class="gu-pillar__desc">Você treina aqui até bater cerca de 85% de domínio real no assunto. Depois disso, já tem base firme para encarar o Tec Concursos.</div>
           </div>
         </div>
       </div>
@@ -134,7 +135,7 @@
     <section class="mh-stack" aria-label="Fluxo passo a passo">
       <div class="mh-sectionhead">
         <h2 class="mh-h2">Como estudar um assunto do começo ao fim</h2>
-        <span class="mh-sectionhead__aside">Basta pedir normalmente no chat</span>
+        <span class="mh-sectionhead__aside">Você não precisa decorar comandos: basta conversar normalmente no chat</span>
       </div>
       <div class="gu-steps">
         <article class="gu-step">
@@ -145,7 +146,7 @@
             <span class="gu-step__num">PASSO 1</span>
           </div>
           <h3 class="gu-step__title">Bate-bola no chat</h3>
-          <p class="gu-step__desc">Diga qual matéria quer aprender do zero. A IA explica uma regra curta por vez e manda 2 ou 3 situações rápidas para você responder e explicar o porquê.</p>
+          <p class="gu-step__desc">Diga à IA qual matéria quer aprender do zero (ex.: "quero estudar crase"). Ela explica uma única regra em linguagem simples, mostra exemplos e faz 2 ou 3 perguntinhas rápidas. Só depois que você acerta e justifica é que ela passa para a próxima regra.</p>
         </article>
 
         <article class="gu-step">
@@ -155,8 +156,8 @@
             </span>
             <span class="gu-step__num">PASSO 2</span>
           </div>
-          <h3 class="gu-step__title">Mapa Mental para bater o olho</h3>
-          <p class="gu-step__desc">Entendeu a lógica? Peça o Mapa Mental do assunto. Cada cor tem um papel fixo para você enxergar regra, exceção e pegadinha num segundo.</p>
+          <h3 class="gu-step__title">Mapa Mental visual</h3>
+          <p class="gu-step__desc">Quando a lógica básica estiver clara, peça o Mapa Mental do assunto. A IA cria uma página interativa onde cada cor tem um sentido fixo (conceito, regra permitida, atenção, proibição e pegadinha) para você revisar batendo o olho.</p>
         </article>
 
         <article class="gu-step">
@@ -166,8 +167,8 @@
             </span>
             <span class="gu-step__num">PASSO 3</span>
           </div>
-          <h3 class="gu-step__title">Baterias para ganhar reflexo</h3>
-          <p class="gu-step__desc"><strong>Treino rápido</strong> (Certo ou Errado) dá velocidade; <strong>Nível banca</strong> (FGV, Cebraspe, FCC) traz múltipla escolha; <strong>Revisão completa</strong> mistura os dois formatos para testar tudo junto.</p>
+          <h3 class="gu-step__title">Baterias em 3 níveis</h3>
+          <p class="gu-step__desc"><strong>Treino rápido</strong> traz questões diretas de Certo ou Errado para ganhar velocidade. <strong>Nível banca</strong> traz múltipla escolha (A a E) no estilo FGV, Cebraspe ou FCC. <strong>Revisão completa</strong> mistura os dois formatos na mesma bateria para testar o assunto inteiro.</p>
         </article>
 
         <article class="gu-step">
@@ -178,7 +179,7 @@
             <span class="gu-step__num">PASSO 4</span>
           </div>
           <h3 class="gu-step__title">Destrinchar os erros</h3>
-          <p class="gu-step__desc">Terminou a bateria? Clique em <strong>Copiar métricas</strong> e jogue no chat. A IA junta os erros parecidos e trabalha cada padrão por vários ângulos até você parar de errar.</p>
+          <p class="gu-step__desc">Ao terminar qualquer bateria, clique em <strong>Copiar métricas</strong> e cole no chat. Em vez de repetir a mesma pergunta boba, a IA agrupa os erros pela raiz e ataca cada ponto por ângulos diferentes até você dominar de verdade.</p>
         </article>
 
         <article class="gu-step">
@@ -189,7 +190,7 @@
             <span class="gu-step__num">PASSO 5</span>
           </div>
           <h3 class="gu-step__title">85%+ → Hora do Tec</h3>
-          <p class="gu-step__desc">Passou de 85% real? Vá resolver questões reais no Tec Concursos. Deixe o <strong>Simulado misto</strong> e o <strong>Caderno</strong> para manter o assunto fresco.</p>
+          <p class="gu-step__desc">Passou de 85% de domínio real (sem chute)? Esse assunto já está pronto para questões reais de prova no Tec Concursos. Use o <strong>Simulado misto</strong> e o <strong>Caderno de Erros</strong> daqui para não deixar o conteúdo esfriar.</p>
         </article>
       </div>
     </section>
@@ -203,7 +204,7 @@
           </span>
           <div>
             <h2 class="mh-h2">Como a explicação funciona na prática</h2>
-            <p class="mh-hint" style="margin:2px 0 0">Passe os exemplos para ver em várias matérias</p>
+            <p class="mh-hint" style="margin:2px 0 0">Passe os 5 exemplos para ver o contraste entre decorar e entender</p>
           </div>
         </div>
         <div class="gu-carousel">
@@ -223,13 +224,13 @@
           </span>
           <div>
             <h2 class="mh-h2">Usando os PDFs do seu cursinho</h2>
-            <p class="mh-hint" style="margin:2px 0 0">O PDF guia o conteúdo, mas a IA cruza com o que cai na prova</p>
+            <p class="mh-hint" style="margin:2px 0 0">O PDF guia o conteúdo, mas a IA cruza com o que realmente cai na prova</p>
           </div>
         </div>
-        <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.65;color:var(--text-secondary);display:flex;flex-direction:column;gap:8px">
-          <li>Quer estudar com o seu material? Basta anexar o PDF no chat ou pedir para a IA guardar o arquivo na pasta do assunto — você não precisa organizar nada na mão.</li>
-          <li>A IA segue a ordem e o conteúdo do seu curso, mas traduz o texto difícil para português simples, preenche o que ficou raso e avisa quando FGV ou Cebraspe cobram diferente.</li>
-          <li>Quadros de <strong>"Importante"</strong> do curso e os trechos que você mesmo grifou ou comentou no PDF viram prioridade nas perguntas e baterias.</li>
+        <ul class="gu-list-bullets">
+          <li><strong>Você não precisa organizar nada na mão:</strong> se quiser estudar pelo material do seu curso, basta mandar o PDF no chat ou pedir para a IA guardar o arquivo na pasta daquela matéria.</li>
+          <li><strong>Sem leitura robótica de apostila:</strong> a IA usa o seu PDF como referência para não fugir do edital, mas traduz termos pesados para linguagem simples, preenche o que ficou resumido demais e avisa quando FGV ou Cebraspe cobram diferente.</li>
+          <li><strong>O que você destacou vira prioridade:</strong> quadros de "Importante" ou "Atenção" do curso e os trechos que você mesmo grifou ou comentou no PDF ganham destaque nas explicações e nas baterias de questões.</li>
         </ul>
       </section>
     </div>
@@ -238,7 +239,7 @@
     <section class="mh-card mh-stack" aria-label="Recursos da tela de bateria">
       <div class="mh-sectionhead">
         <h2 class="mh-h2">Recursos e atalhos na hora de resolver questões</h2>
-        <span class="mh-sectionhead__aside">Tudo pensado para ir rápido pelo teclado ou mouse</span>
+        <span class="mh-sectionhead__aside">Tudo pensado para você treinar rápido pelo teclado ou pelo mouse</span>
       </div>
       <div class="gu-grid-3">
         <div class="gu-feat">
@@ -247,7 +248,7 @@
           </span>
           <div>
             <h3 class="gu-feat__title">1x seleciona, 2x risca</h3>
-            <p class="gu-feat__desc">Na múltipla escolha, apertar <span class="gu-kbd">1–5</span> ou <span class="gu-kbd">A–E</span> uma vez marca a opção; apertar de novo risca ela sem responder. <span class="gu-kbd">Enter</span> envia.</p>
+            <p class="gu-feat__desc">Na múltipla escolha, clicar ou apertar <span class="gu-kbd">1–5</span> / <span class="gu-kbd">A–E</span> uma vez seleciona a opção. Apertar de novo risca a alternativa para eliminar sem responder. <span class="gu-kbd">Enter</span> confirma.</p>
           </div>
         </div>
 
@@ -257,7 +258,7 @@
           </span>
           <div>
             <h3 class="gu-feat__title">Grade (G) e Bandeirinha (M)</h3>
-            <p class="gu-feat__desc">Aperte <span class="gu-kbd">G</span> para pular direto para qualquer questão e <span class="gu-kbd">M</span> para marcar as que você quer revisar depois.</p>
+            <p class="gu-feat__desc">Aperte <span class="gu-kbd">G</span> para abrir o mapa com todas as questões coloridas por acerto ou erro e pular para qualquer número. Aperte <span class="gu-kbd">M</span> para marcar questões que quer revisar depois.</p>
           </div>
         </div>
 
@@ -267,7 +268,7 @@
           </span>
           <div>
             <h3 class="gu-feat__title">Modo Prova sem travas</h3>
-            <p class="gu-feat__desc">Troque para a prancheta no topo para simular prova real: pule questões, volte no <span class="gu-kbd">← Anterior</span>, mude a marcação e corrija só ao finalizar.</p>
+            <p class="gu-feat__desc">No topo da bateria, troque para o ícone de prancheta se quiser simular prova real: você pula questões, volta no <span class="gu-kbd">← Anterior</span>, troca respostas e só vê o resultado ao clicar em Finalizar prova.</p>
           </div>
         </div>
 
@@ -277,7 +278,7 @@
           </span>
           <div>
             <h3 class="gu-feat__title">Marcar chute (0)</h3>
-            <p class="gu-feat__desc">Teclou <span class="gu-kbd">0</span> antes (ou logo depois de acertar no Treino)? A questão vai para o Caderno mesmo certa, para você não se enganar com sorte.</p>
+            <p class="gu-feat__desc">Teclou <span class="gu-kbd">0</span> antes (ou logo depois de acertar no Treino)? A questão entra no Caderno de Erros mesmo certa. Assim você sabe quanto acertou de verdade e quanto foi sorte.</p>
           </div>
         </div>
 
@@ -287,7 +288,7 @@
           </span>
           <div>
             <h3 class="gu-feat__title">Sua própria nota (N)</h3>
-            <p class="gu-feat__desc">Aperte <span class="gu-kbd">N</span> para escrever um lembrete seu na questão. Ele fica salvo ali e acompanha a questão quando ela for para o Caderno.</p>
+            <p class="gu-feat__desc">Aperte <span class="gu-kbd">N</span> para escrever um lembrete seu em qualquer questão. Essa anotação fica salva e aparece junto quando a questão cair no Caderno de Erros.</p>
           </div>
         </div>
 
@@ -297,7 +298,7 @@
           </span>
           <div>
             <h3 class="gu-feat__title">Modo Zen (Z) e Refazer</h3>
-            <p class="gu-feat__desc"><span class="gu-kbd">Z</span> limpa a tela (encoste o mouse no topo para a barra descer). No Acervo, você pode refazer só as que errou ou só as inéditas.</p>
+            <p class="gu-feat__desc"><span class="gu-kbd">Z</span> esconde tempo e barra para você focar só na questão (encoste o mouse no topo para a barra descer). No Acervo, você pode refazer só as que errou ou só as inéditas.</p>
           </div>
         </div>
       </div>
@@ -306,8 +307,8 @@
     <!-- AS 4 TELAS DO SISTEMA -->
     <section class="mh-card mh-stack" aria-label="Mapa das telas">
       <div class="mh-sectionhead">
-        <h2 class="mh-h2">Onde fica cada tela</h2>
-        <span class="mh-sectionhead__aside">Clique para ir direto</span>
+        <h2 class="mh-h2">Para que serve cada tela do site</h2>
+        <span class="mh-sectionhead__aside">Clique em qualquer cartão para abrir</span>
       </div>
       <div class="gu-grid-2">
         <a href="index.html" class="gu-feat" style="text-decoration:none">
@@ -316,7 +317,7 @@
           </span>
           <div>
             <h3 class="gu-feat__title">Acervo (Início)</h3>
-            <p class="gu-feat__desc">Onde ficam suas matérias, filtros, anotações por assunto, botão de zerar bateria e o backup dos seus dados.</p>
+            <p class="gu-feat__desc">É a sua biblioteca organizada por matéria e assunto. Mostra seu progresso, notas pessoais de cada tema, estatísticas detalhadas, botão para zerar uma bateria e backup dos seus dados.</p>
           </div>
         </a>
 
@@ -326,7 +327,7 @@
           </span>
           <div>
             <h3 class="gu-feat__title">Caderno de Erros e Chutes</h3>
-            <p class="gu-feat__desc">Junta tudo que você errou ou chutou. Acertou 2 vezes seguidas sem chutar, sai da lista (e se remover sem querer, tem 4s para desfazer).</p>
+            <p class="gu-feat__desc">Reúne automaticamente tudo o que você errou ou chutou. Para sair da lista, você precisa acertar a questão 2 vezes sem chutar (e se remover sem querer, tem 4 segundos para desfazer).</p>
           </div>
         </a>
 
@@ -336,7 +337,7 @@
           </span>
           <div>
             <h3 class="gu-feat__title">Simulado Misto</h3>
-            <p class="gu-feat__desc">Mistura matérias e assuntos de 10Q até 100Q (inclusive puxando só seus erros) para treinar mudança de assunto igual à prova.</p>
+            <p class="gu-feat__desc">Permite montar baterias de 10 até 100 questões misturando várias matérias e assuntos de uma vez (inclusive só com os seus erros), treinando a mudança rápida de raciocínio igual à prova.</p>
           </div>
         </a>
 
@@ -346,7 +347,7 @@
           </span>
           <div>
             <h3 class="gu-feat__title">Painel de Evolução</h3>
-            <p class="gu-feat__desc">Mostra seu comparativo entre matérias, onde você está perdendo mais pontos e o histórico das últimas baterias.</p>
+            <p class="gu-feat__desc">Reúne os números de todas as matérias num lugar só: compara seu domínio real entre disciplinas, lista os subtópicos onde você mais perde pontos e mostra o gráfico das últimas tentativas.</p>
           </div>
         </a>
       </div>

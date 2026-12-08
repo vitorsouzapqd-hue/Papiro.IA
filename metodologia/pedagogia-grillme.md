@@ -1,7 +1,7 @@
 # Pedagogia, GrillMe e Protocolo "Extrair o Caldo"
 
 ## 1. Perfil Didático do Aluno
-- Responder sempre em **Português do Brasil (PT-BR)**.
+- Responder sempre em **Português do Brasil (PT-BR)**, sem usar travessões (`—`) em textos corridos.
 - **Explicar primeiro em linguagem do dia a dia**, com analogias concretas, antes de usar juridiquês ou gramatiquês. Traduzir o termo técnico apenas para o aluno reconhecê-lo na prova.
 - **Incluir exemplos concretos `✓` / `✗` em tudo** — inclusive dentro de alertas de pegadinha.
 - **Não "comer" conteúdo de edital:** quando um assunto tiver uma lista clássica cobrada em prova (ex.: as 9 características do IP), apresentar todos os itens e diferenciá-los explicitamente, sem omitir termos por simplificação excessiva.

@@ -46,7 +46,8 @@ Interprete a intenção natural do usuário sem exigir comandos técnicos (ele n
    - Use apenas tokens `var(--...)` de `design-system/tokens.css` e classes `mh-` de `design-system/componentes.css`.
    - Nunca use cores soltas (`#hex`, `rgb()`, `hsl()`), fontes externas ou `font-family` literal.
    - Suporte obrigatório a `data-theme="light"` e `data-theme="dark"` no `<html>`.
-   - Formatos PT-BR (`1.200`, `1,40`, `dd/mm`).
+   - **Formatos PT-BR.** Milhar com ponto (`1.200`), decimal com vírgula (`1,40`), datas `dd/mm`.
+- **Sem travessões (`—`) em textos corridos:** use vírgula, ponto ou parênteses nas explicações e telas.
 5. **Teclado e modais**:
    - Atalhos globais de `keydown` devem ignorar eventos quando o foco estiver em `INPUT`, `TEXTAREA` ou `SELECT`.
 6. **Persistência**:
