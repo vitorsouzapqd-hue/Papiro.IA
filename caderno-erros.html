@@ -14,14 +14,14 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="design-system/tokens.css?v=2" />
-  <link rel="stylesheet" href="design-system/componentes.css?v=2" />
+  <link rel="stylesheet" href="design-system/tokens.css?v=4" />
+  <link rel="stylesheet" href="design-system/componentes.css?v=4" />
   <script src="core/estudos-runtime.js"></script>
   <style>
     .ce-theme-ctrl { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 13px; font-weight: 600; color: var(--text-secondary); }
     .ce-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
     @media (max-width: 639px) { .ce-kpis { grid-template-columns: 1fr; } }
-    .ce-kpi { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-card); border: 1px solid var(--border-subtle); display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); font-variant-numeric: tabular-nums; }
+    .ce-kpi { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-card); border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); font-variant-numeric: tabular-nums; }
     .ce-kpi__lbl { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
     .ce-kpi__val { font-size: 22px; font-weight: 800; color: var(--text-primary); line-height: 1.1; }
     .ce-filters-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
@@ -454,7 +454,7 @@
 
         const isBin = it.options.length === 2;
         const gab = isBin ? it.options[it.correct] : `${LETTERS[it.correct]}) ${it.options[it.correct]}`;
-        const kindTagCls = it.kind === "chute" ? "mh-tag--info" : "mh-tag--outline";
+        const kindTagCls = it.kind === "chute" ? "mh-tag--info" : "mh-tag--danger";
         const kindLabel = it.kind === "chute" ? "Chute" : "Erro";
 
         const head = document.createElement("div");
@@ -588,7 +588,7 @@
       elDrillProgressFill.style.width = `${Math.round(((drillIdx + 1) / drillDeck.length) * 100)}%`;
       elDrillMeta.textContent = `${item.subject || "Geral"} · ${item.cat}`;
       elDrillKindBadge.textContent = item.kind === "chute" ? "Veio de chute" : "Veio de erro";
-      elDrillKindBadge.className = `mh-tag ${item.kind === "chute" ? "mh-tag--info" : "mh-tag--outline"}`;
+      elDrillKindBadge.className = `mh-tag ${item.kind === "chute" ? "mh-tag--info" : "mh-tag--danger"}`;
       elDrillQ.textContent = item.q;
       const savedQNote = window.mhEstudosGetQuestionNote ? window.mhEstudosGetQuestionNote(item.q) : "";
       elDrillQnoteInput.value = savedQNote;

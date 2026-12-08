@@ -164,6 +164,7 @@ textarea.mh-input { height: auto; min-height: 96px; padding: 10px 12px; line-hei
    ========================================================= */
 .mh-tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: var(--radius-pill); background: var(--surface-muted); color: var(--text-primary); font-size: 12px; font-weight: 600; line-height: 1.35; white-space: nowrap; }
 .mh-tag--success { background: var(--surface-success); color: var(--text-success); }
+.mh-tag--danger { background: var(--surface-danger); color: var(--text-danger); }
 .mh-tag--info { background: var(--surface-info); color: var(--text-info); }
 .mh-tag--outline { background: transparent; color: var(--text-action); box-shadow: inset 0 0 0 1px var(--text-action); }
 .mh-tag--strong { background: var(--surface-strong); color: var(--text-on-strong); }
