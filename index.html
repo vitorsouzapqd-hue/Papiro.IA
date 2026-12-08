@@ -36,10 +36,13 @@
     .estudos-stat-mini__val { font-size: 16px; font-weight: 700; color: var(--text-on-strong); line-height: 1.2; }
     .estudos-stat-mini__lbl { font-size: 11px; color: var(--text-on-strong-muted); }
     .estudos-menu { position: relative; }
-    .estudos-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+    .estudos-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .estudos-menu > summary::-webkit-details-marker { display: none; }
-    .estudos-menu__panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 196px; padding: var(--space-2); background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 4px; }
-    .estudos-menu__item { width: 100%; justify-content: flex-start; text-align: left; }
+    .estudos-menu__chev { width: 14px; height: 14px; color: var(--text-secondary); transition: transform 0.16s ease; }
+    .estudos-menu[open] .estudos-menu__chev { transform: rotate(180deg); color: var(--text-action); }
+    .estudos-menu__panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 210px; padding: 6px; background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 2px; }
+    .estudos-menu__item { width: 100%; justify-content: flex-start; text-align: left; border-radius: var(--radius-sm); }
+    .estudos-menu__item:hover { background: var(--surface-page); }
     .estudos-empty { padding: var(--space-6); text-align: center; color: var(--text-secondary); display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
     .estudos-empty[hidden] { display: none; }
     .estudos-active-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: 10px 14px; border-radius: var(--radius-md); background: var(--surface-card); border: 1px solid var(--border-subtle); font-size: 13px; color: var(--text-secondary); }
@@ -142,7 +145,10 @@
           <a id="link-caderno-erros" href="caderno-erros.html" class="mh-btn mh-btn--primary mh-btn--sm" style="text-decoration:none">Caderno de erros e chutes (0)</a>
           <a href="simulado.html" class="mh-btn mh-btn--secondary mh-btn--sm" style="text-decoration:none">Simulado misto</a>
           <details id="data-menu" class="estudos-menu">
-            <summary class="mh-btn mh-btn--quiet mh-btn--sm">Dados ▾</summary>
+            <summary class="mh-btn mh-btn--quiet mh-btn--sm">
+              <span>Dados</span>
+              <svg class="estudos-menu__chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
             <div class="estudos-menu__panel">
               <button id="btn-copy-xray" type="button" class="mh-btn mh-btn--quiet mh-btn--sm estudos-menu__item">Copiar raio-X geral</button>
               <button id="btn-export-backup" type="button" class="mh-btn mh-btn--quiet mh-btn--sm estudos-menu__item">Exportar backup (.json)</button>
@@ -251,7 +257,10 @@
       </div>
     </main>
 
-    <button id="btn-scroll-top" type="button" class="mh-btn mh-btn--secondary mh-btn--sm estudos-scroll-top" hidden aria-label="Voltar ao topo">↑ Topo</button>
+    <button id="btn-scroll-top" type="button" class="mh-btn mh-btn--secondary mh-btn--sm estudos-scroll-top" style="border-radius:var(--radius-pill);gap:6px" hidden aria-label="Voltar ao topo">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+      <span>Topo</span>
+    </button>
 
     <div id="report-modal-backdrop" class="estudos-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
       <div class="mh-card estudos-modal">
@@ -536,6 +545,9 @@
       if (!e.target.closest(".mh-select")) {
         document.querySelectorAll(".estudos-select-menu").forEach((m) => { m.hidden = true; });
         document.querySelectorAll(".estudos-select-btn").forEach((b) => { b.setAttribute("aria-expanded", "false"); });
+      }
+      if (elDataMenu && elDataMenu.open && !elDataMenu.contains(e.target)) {
+        elDataMenu.open = false;
       }
     });
 
