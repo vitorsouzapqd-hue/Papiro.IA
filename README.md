@@ -1,0 +1,65 @@
+# Central de Estudos
+
+Plataforma estática offline-first (HTML, CSS e JS puros) para estudo ativo de concursos públicos com mapas mentais interativos, baterias cronometradas, caderno de erros, simulado misto e painel de evolução.
+
+## Telas do sistema
+
+- **[index.html](index.html)** — Acervo principal por matéria e assunto, busca, filtros customizados, termômetro de domínio real, notas por assunto, modal de estatísticas (`Zerar bateria`, `Só erradas`, `Só inéditas`) e backup/restauração em JSON.
+- **[caderno-erros.html](caderno-erros.html)** — Fila de erros e chutes (2 acertos sem chute superam a questão), treino focado no estilo Tec (`1x seleciona · 2x risca`), `← Anterior`, nota pessoal na questão e remoção com toast de `Desfazer` (4s).
+- **[simulado.html](simulado.html)** — Montador de simulado misto por fonte (`Banco completo` ou `Só erros & chutes`), matérias, assuntos, formato (`Tudo`, `Treino rápido`, `Nível banca`) e quantidade (`10Q` a `100Q`).
+- **[painel.html](painel.html)** — Painel consolidado de evolução: 4 KPIs gerais, comparativo por matéria, ranking de pontos fracos, gráfico de evolução recente e últimas baterias realizadas.
+- **`materias/<Materia>/<Assunto>/`** — Mapas mentais (`mapa-mental-*.html`) e baterias (`bateria-XX-*.html`).
+
+## Recursos das baterias e mapas
+
+- **Modos Treino e Prova:** feedback imediato no Modo Treino; navegação livre, pulo (`Pular →`), alteração de resposta e consolidação apenas em `Finalizar prova` no Modo Prova.
+- **Fluxo estilo Tec:** `1` clique/tecla seleciona, `2` risca a alternativa, `3` desrisca; confirmação por `Responder` ou `Enter`.
+- **Navegação e revisão:** botão `← Anterior`, grade rápida `1..N` (`G`), bandeirinha `Revisar` (`M`), anotação pessoal por questão (`N`), `Estou na dúvida / chutei` (`0`), `Modo Zen` (`Z`), `Pausar` (`P`) e `Sem salvar`.
+- **Atalhos e proteção:** `keydown` ignora atalhos quando o foco está em campos de texto (`INPUT`, `TEXTAREA`, `SELECT`).
+- **Toast de desfazer (4s):** disponível em `Já dominei`, `Limpar caderno`, `Zerar bateria` e `Limpar histórico`.
+- **Tema claro e escuro:** alternância rápida pelo botão sol/lua na barra superior (`mh-estudos-theme`).
+
+## Estrutura de pastas
+
+```text
+Estudos/
+├── index.html
+├── caderno-erros.html
+├── simulado.html
+├── painel.html
+├── AGENTS.md                  # Instruções para Codex, Claude Code e Antigravity
+├── CLAUDE.md                  # Aponta para AGENTS.md
+├── core/
+│   ├── bateria-engine.js      # Engine das baterias (window.mhInitBateria)
+│   ├── mapa-engine.js         # Engine dos mapas mentais (window.mhInitMapa)
+│   ├── estudos-runtime.js     # Persistência localStorage (mh-estudos-*), toast e backup
+│   └── catalog.js             # Catálogo único (window.ESTUDOS_CATALOG)
+├── design-system/
+│   ├── tokens.css / tokens.json
+│   ├── componentes.css
+│   ├── REGRAS.md / CHECKLIST.md
+│   ├── fonts/                 # Inter local
+│   ├── icons/                 # Lucide local
+│   └── tools/                 # check-design-system.py, check-bateria.py, check-catalog.py
+└── materias/
+    └── <Materia>/<Assunto>/
+        ├── mapa-mental-*.html
+        ├── bateria-XX-*.html
+        └── fontes/            # Opcional: PDFs do cursinho (*.pdf ignorado no Git)
+```
+
+## Como rodar localmente
+
+```powershell
+python -m http.server 8765
+```
+
+Acesse `http://localhost:8765/index.html`.
+
+## Validação
+
+```powershell
+python design-system/tools/check-design-system.py .
+python design-system/tools/check-bateria.py .
+python design-system/tools/check-catalog.py .
+```
