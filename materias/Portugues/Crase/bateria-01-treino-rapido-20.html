@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crase: Fixação das regras essenciais · Central de Estudos</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("mh-estudos-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="../../../design-system/tokens.css?v=2" />
+  <script src="../../../core/estudos-runtime.js"></script>
+  <script src="../../../core/bateria-engine.js"></script>
+  <style>
+    :root {
+      --background: var(--surface-page);
+      --card: var(--surface-card);
+      --foreground: var(--text-primary);
+      --muted: var(--surface-muted);
+      --muted-foreground: var(--text-secondary);
+      --border: var(--border-subtle);
+      --primary: var(--action);
+      --primary-foreground: var(--text-on-action);
+      --success: var(--text-success);
+      --warning: var(--study-warn);
+      --error: var(--text-danger);
+    }
+    body { font-size: 16px; line-height: 1.55; caret-color: var(--primary); }
+    h1 { font-size: 1.5rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { font-size: 1.15rem; line-height: 1.48; font-weight: 600; letter-spacing: -0.01em; }
+    ::selection { background-color: color-mix(in srgb, var(--primary) 26%, transparent); color: var(--foreground); }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    @media (max-width: 639px) { button { min-height: 44px; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app"></div>
+  <script>
+const BANK = [
+      {
+        topic: "Verbo",
+        q: "O atendimento presencial começará à partir da próxima segunda-feira.",
+        answer: false,
+        why: "'Partir' é verbo. Antes de verbo nunca vai crase: o certo é 'a partir da próxima segunda-feira'."
+      },
+      {
+        topic: "Paralelismo",
+        q: "A secretaria funciona de segunda a sexta, mas o protocolo atende das 13h a 17h.",
+        answer: false,
+        why: "A segunda parte quebrou a balança: começou com 'das' (com artigo), então precisa fechar com 'às' ('das 13h às 17h')."
+      },
+      {
+        topic: "Hora + preposição",
+        q: "A reunião extraordinária foi adiada para às 16 horas.",
+        answer: false,
+        why: "Já existe a preposição 'para' antes da hora, então não sobra espaço para crase: o certo é 'para as 16 horas'."
+      },
+      {
+        topic: "Àquele antes de masculino",
+        q: "O coordenador pediu atenção àquele aviso fixado no mural.",
+        answer: true,
+        why: "Troque por 'esse': 'pediu atenção A esse aviso'. Como pediu 'a', junta tudo em 'àquele' — mesmo 'aviso' sendo masculino."
+      },
+      {
+        topic: "Palavra escondida",
+        q: "Minha redação ficou muito parecida à que tirou nota máxima no último exame.",
+        answer: true,
+        why: "Há uma palavra feminina escondida: 'parecida à [redação] que tirou nota máxima' (= 'parecido AO que tirou' no masculino)."
+      },
+      {
+        topic: "Cidade + verbo visitar",
+        q: "Nas férias, visitamos à charmosa Gramado.",
+        answer: false,
+        why: "Quem visita, visita algo (sem 'a': 'visitamos o belo lugar'). Mesmo a cidade estando especificada, o verbo 'visitar' proíbe a crase."
+      },
+      {
+        topic: "Cidade especificada",
+        q: "No próximo mês, voltaremos à bela Salvador dos casarões históricos.",
+        answer: true,
+        why: "'Voltaremos' pede 'a' (voltaremos AO lugar) e Salvador ganhou um detalhe ('volto DA bela Salvador'). Os dois lados somam: crase certa!"
+      },
+      {
+        topic: "Pronomes indefinidos",
+        q: "O servidor garantiu que não contou o resultado à ninguém antes do edital.",
+        answer: false,
+        why: "'Ninguém' é pronome indefinido e nunca aceita artigo 'a' antes. O correto é 'a ninguém'."
+      },
+      {
+        topic: "Tratamento (senhora)",
+        q: "O atendente entregou a senha à senhora que aguardava na recepção.",
+        answer: true,
+        why: "Diferente de 'Vossa Excelência', 'senhora', 'senhorita' e 'dona' aceitam artigo ('entregou AO senhor' → 'à senhora')."
+      },
+      {
+        topic: "Tratamento (Vossa Senhoria)",
+        q: "Encaminhamos o requerimento à Vossa Senhoria dentro do prazo legal.",
+        answer: false,
+        why: "'Vossa Senhoria' e 'Vossa Excelência' não aceitam artigo 'a' na frente, então a crase é proibida ('a Vossa Senhoria')."
+      },
+      {
+        topic: "Possessivo sem substantivo",
+        q: "Não me refiro à minha sala, mas sim à sua.",
+        answer: true,
+        why: "A palavra 'sala' sumiu depois de 'sua' ('não me refiro AO meu quarto, mas sim AO seu'). Nesse caso, a crase vira obrigatória."
+      },
+      {
+        topic: "Verbo direto + possessivo",
+        q: "Na semana passada, visitei à minha avó no interior.",
+        answer: false,
+        why: "Teste com homem: 'visitei O meu avô' (não deu 'ao'). Sem 'a' pedido pelo verbo, a crase é proibida mesmo antes de 'minha'."
+      },
+      {
+        topic: "Possessivo (facultativa)",
+        q: "Enviei o comprovante à minha gerente ainda pela manhã.",
+        answer: true,
+        why: "'Enviei AO meu gerente' pede 'a', e 'gerente' está escrito depois de 'minha'. Logo, tanto 'a minha' quanto 'à minha' estão certas."
+      },
+      {
+        topic: "Porcentagem",
+        q: "A taxa de aprovação subiu à 18% nesta edição do concurso.",
+        answer: false,
+        why: "Porcentagem e número solto de quantidade não usam artigo nem crase: o certo é 'subiu a 18%'."
+      },
+      {
+        topic: "Número especificado",
+        q: "A banca entregou os certificados às duas primeiras colocadas.",
+        answer: true,
+        why: "Aqui o número está especificado ('as duas primeiras colocadas'). No masculino: 'entregou AOS dois primeiros colocados' → tem crase."
+      },
+      {
+        topic: "Distância",
+        q: "A universidade oferece vários cursos à distância.",
+        answer: false,
+        why: "'A distância' só leva crase quando diz exatamente quanto ('à distância de 50 metros'). Sem medida, fica sem crase: 'a distância'."
+      },
+      {
+        topic: "Expressão feminina",
+        q: "À medida em que os meses passam, o ritmo de estudo melhora.",
+        answer: false,
+        why: "Essa mistura não existe: o certo é 'À medida que...' (com crase) ou 'Na medida em que...' (sem crase)."
+      },
+      {
+        topic: "Casa",
+        q: "Cheguei a casa cansado, mas logo saí para ir à Casa da Moeda.",
+        answer: true,
+        why: "'Casa' sozinha (próprio lar) fica sem crase ('a casa'); quando especifica qual instituição é ('Casa da Moeda'), ganha crase."
+      },
+      {
+        topic: "Terra",
+        q: "Após semanas em alto-mar, os marinheiros finalmente desceram à terra.",
+        answer: false,
+        why: "'Terra' no sentido de chão firme (oposto de bordo) não leva crase: o certo é 'desceram a terra'."
+      },
+      {
+        topic: "A qual",
+        q: "A norma à qual obedecemos foi publicada no Diário Oficial.",
+        answer: true,
+        why: "Troque 'norma' por masculino ('decreto'): 'O decreto AO QUAL obedecemos'. Deu 'ao qual', então tem crase em 'à qual'."
+      }
+    ];
+    window.mhInitBateria({
+      title: "Crase: Fixação das regras essenciais",
+      shuffleOnStart: true,
+      bank: BANK
+    });
+  </script>
+</body>
+</html>

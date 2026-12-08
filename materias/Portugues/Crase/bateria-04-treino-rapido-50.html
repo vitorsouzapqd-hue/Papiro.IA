@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crase: Regência, paralelismo e locuções · Central de Estudos</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("mh-estudos-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="../../../design-system/tokens.css?v=2" />
+  <script src="../../../core/estudos-runtime.js"></script>
+  <script src="../../../core/bateria-engine.js"></script>
+  <style>
+    :root {
+      --background: var(--surface-page);
+      --card: var(--surface-card);
+      --foreground: var(--text-primary);
+      --muted: var(--surface-muted);
+      --muted-foreground: var(--text-secondary);
+      --border: var(--border-subtle);
+      --primary: var(--action);
+      --primary-foreground: var(--text-on-action);
+      --success: var(--text-success);
+      --warning: var(--study-warn);
+      --error: var(--text-danger);
+    }
+    body { font-size: 16px; line-height: 1.55; caret-color: var(--primary); }
+    h1 { font-size: 1.5rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { font-size: 1.15rem; line-height: 1.48; font-weight: 600; letter-spacing: -0.01em; }
+    ::selection { background-color: color-mix(in srgb, var(--primary) 26%, transparent); color: var(--foreground); }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    @media (max-width: 639px) { button { min-height: 44px; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app"></div>
+  <script>
+const BANK = [
+      {
+        q: "A equipe técnica assistiu à cirurgia de emergência sem sair da sala.",
+        answer: true,
+        why: "No sentido de ver / presenciar, 'assistir' pede 'a': assistiu AO procedimento / À cirurgia."
+      },
+      {
+        q: "O médico assistiu à idosa durante toda a internação.",
+        answer: false,
+        why: "No sentido de cuidar / dar assistência, 'assistir' não pede 'a': 'assistiu a idosa' (sem crase)."
+      },
+      {
+        q: "O projeto de lei visa à ampliação das vagas nas creches.",
+        answer: true,
+        why: "No sentido de ter como objetivo, 'visar' pede 'a': visa AO aumento / À ampliação."
+      },
+      {
+        q: "O fiscal visou à carteira de trabalho antes de devolvê-la.",
+        answer: false,
+        why: "No sentido de assinar / dar visto, 'visar' não pede 'a': 'visou o documento / a carteira'."
+      },
+      {
+        q: "Ele sempre aspirou à carreira de delegado federal.",
+        answer: true,
+        why: "No sentido de desejar / almejar, 'aspirar' pede 'a': aspirou AO cargo / À carreira."
+      },
+      {
+        q: "Os bombeiros aspiraram à fumaça tóxica ao entrar no galpão.",
+        answer: false,
+        why: "No sentido de respirar / cheirar, 'aspirar' não pede 'a': 'aspiraram o ar / a fumaça'."
+      },
+      {
+        q: "Os funcionários obedeceram à nova portaria do ministério.",
+        answer: true,
+        why: "Quem obedece, obedece A algo: obedeceram AO decreto / À nova portaria."
+      },
+      {
+        q: "A empresa cumpriu à exigência feita pelo órgão ambiental.",
+        answer: false,
+        why: "Quem cumpre, cumpre algo (sem preposição 'a'): 'cumpriu o acordo / a exigência'."
+      },
+      {
+        q: "O réu respondeu à todas as perguntas da promotora.",
+        answer: false,
+        why: "'Todas' é pronome indefinido (não aceita artigo) e 'a' no singular antes de plural nunca leva crase: 'a todas'."
+      },
+      {
+        q: "A ouvidoria respondeu à reclamação enviada pelo cidadão.",
+        answer: true,
+        why: "Responder (a algo) pede 'a': respondeu AO pedido / À reclamação."
+      },
+      {
+        q: "O cliente pagou à conta de energia no aplicativo do banco.",
+        answer: false,
+        why: "Paga-se ALGO sem crase ('pagou a conta'). A crase só aparece ao pagar A ALGUÉM."
+      },
+      {
+        q: "O patrão pagou à diarista logo após o término do serviço.",
+        answer: true,
+        why: "Paga-se A ALGUÉM com preposição 'a': pagou AO diarista / À diarista."
+      },
+      {
+        q: "A diretora perdoou à dívida da aluna bolsista.",
+        answer: false,
+        why: "Perdoa-se ALGO sem crase ('perdoou a dívida'). Crase só para a pessoa perdoada."
+      },
+      {
+        q: "O pai perdoou à filha pelo atraso na entrega da chave.",
+        answer: true,
+        why: "Perdoa-se A ALGUÉM com preposição 'a': perdoou AO filho / À filha."
+      },
+      {
+        q: "Agradeci à gentileza da recepcionista ao sair do prédio.",
+        answer: false,
+        why: "Agradece-se ALGO sem crase: 'agradeci o favor / a gentileza'."
+      },
+      {
+        q: "Os alunos agradeceram à professora pela aula de revisão.",
+        answer: true,
+        why: "Agradece-se A ALGUÉM com preposição 'a': agradeceram AO professor / À professora."
+      },
+      {
+        q: "Prefiro revisar por questões à reler a apostila inteira.",
+        answer: false,
+        why: "'Reler' é verbo — antes de verbo nunca se usa crase: 'a reler'."
+      },
+      {
+        q: "A banca preferiu a prova objetiva à redação dissertativa.",
+        answer: true,
+        why: "Prefere-se uma coisa A outra: preferiu o exame AO texto / À redação."
+      },
+      {
+        q: "O escrivão procedeu à leitura do termo de audiência.",
+        answer: true,
+        why: "'Proceder' (dar início / executar) pede 'a': procedeu AO exame / À leitura."
+      },
+      {
+        q: "A equipe realizou à vistoria do prédio antes da inauguração.",
+        answer: false,
+        why: "Quem realiza, realiza algo (sem 'a'): 'realizou o exame / a vistoria'."
+      },
+      {
+        q: "O advogado recorreu à instância superior contra a multa.",
+        answer: true,
+        why: "Quem recorre, recorre A alguém/órgão: recorreu AO tribunal / À instância."
+      },
+      {
+        q: "Os estagiários visitaram à biblioteca central da universidade.",
+        answer: false,
+        why: "Quem visita, visita algo (sem 'a'): 'visitaram o museu / a biblioteca'."
+      },
+      {
+        q: "Todos os diretores compareceram à cerimônia de posse.",
+        answer: true,
+        why: "Quem comparece, comparece A algum lugar: compareceram AO evento / À cerimônia."
+      },
+      {
+        q: "O trem chegou à estação central com dez minutos de atraso.",
+        answer: true,
+        why: "Quem chega, chega A algum lugar: chegou AO terminal / À estação."
+      },
+      {
+        q: "A empresa aderiu à campanha de doação de alimentos.",
+        answer: true,
+        why: "Quem adere, adere A algo: aderiu AO programa / À campanha."
+      },
+      {
+        q: "Esse atraso equivale à perda de metade dos pontos da etapa.",
+        answer: true,
+        why: "Quem equivale, equivale A algo: equivale AO corte / À perda."
+      },
+      {
+        q: "O relatório aludiu à queda na arrecadação do trimestre.",
+        answer: true,
+        why: "'Aludir' (fazer referência) pede 'a': aludiu AO aumento / À queda."
+      },
+      {
+        q: "Ele dedicou-se à estudos avançados durante todo o ano.",
+        answer: false,
+        why: "'A' no singular antes de palavra no plural ('estudos') nunca leva crase: 'a estudos'."
+      },
+      {
+        q: "O sindicato opôs-se à proposta de alteração da jornada.",
+        answer: true,
+        why: "Quem se opõe, opõe-se A algo: opôs-se AO projeto / À proposta."
+      },
+      {
+        q: "Ninguém resistiu à sobremesa servida após o almoço.",
+        answer: true,
+        why: "Quem resiste, resiste A algo: resistiu AO doce / À sobremesa."
+      },
+      {
+        q: "O encontro ficou agendado para às 16 horas de sexta-feira.",
+        answer: false,
+        why: "Já existe a preposição 'para' antes da hora; não entra outra preposição 'a': 'para as 16 horas'."
+      },
+      {
+        q: "A portaria permanecerá fechada após às 22 horas.",
+        answer: false,
+        why: "Já existe a preposição 'após'; não ocorre crase: 'após as 22 horas'."
+      },
+      {
+        q: "O curso intensivo acontece de 19h à 22h, de terça a quinta.",
+        answer: false,
+        why: "Sem artigo no início ('de 19h'), não entra artigo no fim: 'de 19h a 22h' (ou 'das 19h às 22h')."
+      },
+      {
+        q: "O museu recebe visitantes das 10h às 18h aos sábados.",
+        answer: true,
+        why: "Paralelismo perfeito: 'das ... às ...' com artigo nos dois lados."
+      },
+      {
+        q: "Na próxima semana viajaremos à Brasília para o congresso.",
+        answer: false,
+        why: "Quem volta, volta DE Brasília (não volta DA Brasília). Sem artigo, sem crase: 'a Brasília'."
+      },
+      {
+        q: "Nas férias, a família foi à bela Florianópolis descansar.",
+        answer: true,
+        why: "Cidade especificada pelo adjetivo ('bela Florianópolis') passa a aceitar artigo e crase."
+      },
+      {
+        q: "O prédio foi construído à vista da lagoa principal da cidade.",
+        answer: true,
+        why: "A locução feminina 'à vista de' leva crase obrigatoriamente."
+      },
+      {
+        q: "O pagamento foi efetuado à prazo em doze parcelas fixas.",
+        answer: false,
+        why: "'Prazo' é palavra masculina — não leva crase: 'a prazo'."
+      },
+      {
+        q: "Os candidatos ficaram frente à frente na sala de espera.",
+        answer: false,
+        why: "Expressões com palavras repetidas não levam crase: 'frente a frente'."
+      },
+      {
+        q: "À medida que o tempo passava, a prova ficava mais clara.",
+        answer: true,
+        why: "A locução proporcional feminina 'à medida que' exige crase."
+      },
+      {
+        q: "A medida que a água subia, os moradores saíam das casas.",
+        answer: false,
+        why: "No sentido proporcional, a forma correta é com crase: 'À medida que'."
+      },
+      {
+        q: "O desenho foi pintado à óleo sobre tela pelo artista local.",
+        answer: false,
+        why: "'Óleo' é palavra masculina — não leva crase: 'a óleo'."
+      },
+      {
+        q: "O candidato estava disposto à resolver todos os exercícios.",
+        answer: false,
+        why: "'Resolver' é verbo — antes de verbo nunca há crase: 'a resolver'."
+      },
+      {
+        q: "A regra aplica-se à qualquer servidor em exercício no órgão.",
+        answer: false,
+        why: "'Qualquer' é pronome indefinido e não aceita artigo nem crase: 'a qualquer'."
+      },
+      {
+        q: "O parecer referiu-se àquela norma publicada no mês anterior.",
+        answer: true,
+        why: "'Referir-se' pede 'a' + 'aquela' = 'àquela'."
+      },
+      {
+        q: "O palestrante não deu atenção à perguntas fora do tema.",
+        answer: false,
+        why: "'A' no singular antes de palavra no plural ('perguntas') não leva crase: 'a perguntas' ou 'às perguntas'."
+      },
+      {
+        q: "O edital faz referência àquela decisão do Supremo Tribunal.",
+        answer: true,
+        why: "'Referência' pede 'a' + 'aquela' = 'àquela'."
+      },
+      {
+        q: "Não contei o segredo à ninguém da minha equipe.",
+        answer: false,
+        why: "'Ninguém' é pronome indefinido — nunca leva crase: 'a ninguém'."
+      },
+      {
+        q: "Solicitamos à Vossa Senhoria a prorrogação do prazo.",
+        answer: false,
+        why: "Pronomes de tratamento como 'Vossa Senhoria' não aceitam artigo nem crase: 'a Vossa Senhoria'."
+      },
+      {
+        q: "Esta redação ficou bem parecida à que escrevi no simulado.",
+        answer: true,
+        why: "'Parecida' pede 'a' + artigo 'a' antes de 'que' (substituindo 'redação'): 'à [redação] que'."
+      }
+    ];
+    window.mhInitBateria({
+      title: "Crase: Regência, paralelismo e locuções",
+      shuffleOnStart: false,
+      bank: BANK
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,871 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mapa Mental Didático — Elementos do Ato Administrativo</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+    <script>
+    (function () {
+      var saved = localStorage.getItem("mh-estudos-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="../../../design-system/tokens.css?v=2" />
+  <style>
+    :root {
+      --background: var(--surface-page);
+      --card: var(--surface-card);
+      --foreground: var(--text-primary);
+      --muted: var(--surface-muted);
+      --muted-foreground: var(--text-secondary);
+      --border: var(--border-subtle);
+      --primary: var(--action);
+      --primary-foreground: var(--text-on-action);
+      --success: var(--text-success);
+      --warning: var(--study-warn);
+      --error: var(--text-danger);
+      --chart-1: var(--study-concept);
+      --chart-2: var(--study-allow);
+      --chart-3: var(--study-warn);
+      --chart-4: var(--study-trick);
+      --chart-5: var(--study-extra);
+      --chart-6: var(--study-forbid);
+    }
+    .mindmap-canvas {
+      background-color: var(--background);
+    }
+
+    @media (min-width: 860px) {
+      .split-shell {
+        flex-direction: row !important;
+      }
+      .review-dock {
+        width: 390px;
+        flex-shrink: 0;
+        min-height: 0;
+        max-height: none !important;
+        border-top: 0 !important;
+        border-left: 1px solid var(--border);
+      }
+      .dock-collapse-btn {
+        display: none;
+      }
+    }
+
+    .pill-node {
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .pill-node:hover {
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="h-screen flex flex-col overflow-hidden bg-[var(--background)]">
+    <!-- HEADER FIXO -->
+    <header class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] px-4 py-3 space-y-2.5 z-20">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2"><a href="../../../index.html" aria-label="Voltar à Central de Estudos" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors duration-200 shrink-0 no-underline"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 8H3.5M7 4.5L3.5 8L7 11.5"/></svg><span>Início</span></a>
+            <span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">
+              Explicado do Zero • CO-FI-FO-MO-OB
+            </span>
+            <span class="text-xs text-[var(--muted-foreground)]">
+              Linguagem simples + termos que caem na prova
+            </span>
+          </div>
+          <h1 class="text-base sm:text-lg font-bold text-[var(--foreground)] mt-0.5 truncate">
+            Os 5 Elementos do Ato Administrativo
+          </h1>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex items-center gap-1 bg-[var(--background)] border border-[var(--border)] rounded-lg p-1">
+          <button id="btn-mode-map" type="button"
+            class="px-3 py-1 rounded-md text-xs font-medium transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]">
+            Mapa Mental
+          </button>
+          <button id="btn-mode-matrix" type="button"
+            class="px-3 py-1 rounded-md text-xs font-medium transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            Tabela Resumo
+          </button>
+          <button id="btn-mode-quiz" type="button"
+            class="px-3 py-1 rounded-md text-xs font-medium transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            Treino V/F (10)
+          </button>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div id="map-controls" class="flex flex-wrap items-center gap-2">
+        <input id="search-input" type="search"
+          placeholder="Buscar (ex.: delegação, motivação, cargo em comissão, conserto, FO-CO)..."
+          class="flex-1 min-w-[210px] px-3 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+        <button id="btn-only-traps" type="button"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors">
+          Só Pegadinhas
+        </button>
+        <button id="btn-expand-all" type="button"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">
+          Abrir tudo
+        </button>
+        <button id="btn-collapse-all" type="button"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">
+          Fechar tudo
+        </button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: MAPA + FICHA FIXA -->
+    <main id="view-map" class="flex-1 min-h-0 flex flex-col split-shell overflow-hidden">
+      <section class="flex-1 min-h-0 overflow-auto mindmap-canvas relative p-4 sm:p-6">
+        <div id="mindmap-stage" class="relative min-w-0 mx-auto max-w-4xl">
+          <svg id="mindmap-svg" class="pointer-events-none absolute inset-0 w-full h-full z-0" aria-hidden="true"></svg>
+
+          <div class="relative z-10 flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-10">
+            <!-- Root Node -->
+            <div class="shrink-0 flex sm:justify-center">
+              <div id="root-node"
+                class="bg-[var(--card)] border-2 border-[var(--primary)] rounded-2xl px-5 py-4 shadow-sm max-w-[240px]">
+                <div class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">Pense em 5 perguntas</div>
+                <div class="text-base font-bold text-[var(--foreground)] mt-0.5 leading-tight">
+                  CO-FI-FO-MO-OB
+                </div>
+                <p class="text-xs text-[var(--muted-foreground)] mt-1.5 leading-snug">
+                  Para uma decisão pública valer, ela precisa responder certo: Quem? Para quê? Como? Por quê? O quê?
+                </p>
+                <div class="mt-2.5 pt-2 border-t border-[var(--card-border)] flex flex-wrap gap-1">
+                  <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--card-border)]">CE-NO-RA</span>
+                  <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--card-border)]">FO-CO</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Branches -->
+            <div id="branches-col" class="flex-1 min-w-0 space-y-5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FICHA FIXA -->
+      <aside id="detail-panel"
+        class="review-dock shrink-0 bg-[var(--card)] border-t border-[var(--border)] flex flex-col max-h-[45vh] z-20">
+        <div class="shrink-0 px-4 py-2.5 border-b border-[var(--card-border)] flex items-center justify-between gap-2 bg-[var(--card)]">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full bg-[var(--primary)] shrink-0"></span>
+            <span class="text-xs font-bold uppercase tracking-wide text-[var(--foreground)] truncate">
+              Explicação do Tópico
+            </span>
+            <span id="detail-badge"
+              class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] shrink-0">
+              —
+            </span>
+          </div>
+          <button id="btn-toggle-dock" type="button"
+            class="dock-collapse-btn px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] shrink-0">
+            Minimizar
+          </button>
+        </div>
+        <div id="detail-body" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 text-sm leading-relaxed"></div>
+      </aside>
+    </main>
+
+    <!-- VIEW 2: TABELA RESUMO -->
+    <section id="view-matrix" class="hidden flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
+      <div class="max-w-5xl mx-auto space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <h2 class="text-base font-bold text-[var(--foreground)]">Tabela Rápida: O que você precisa bater o olho e saber</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+            Compare os 5 elementos sem complicação: se tem escolha ou não, qual erro pode dar e se tem conserto.
+          </p>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] bg-[var(--background)] text-xs uppercase text-[var(--muted-foreground)]">
+                <th class="p-3 font-bold">Elemento (Pergunta)</th>
+                <th class="p-3 font-bold">O gestor pode escolher?</th>
+                <th class="p-3 font-bold">Qual o erro comum?</th>
+                <th class="p-3 font-bold">Tem conserto depois?</th>
+                <th class="p-3 font-bold">Dica de prova</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-body" class="divide-y divide-[var(--card-border)] text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wide text-[var(--primary)]">Abuso de Poder (2 tipos que a prova troca)</div>
+            <div class="text-sm text-[var(--foreground)] space-y-1.5">
+              <p><strong>Excesso de Poder:</strong> erro em <strong>QUEM PODE</strong> (Competência). O agente até trabalha lá, mas passou do limite do que podia fazer.</p>
+              <p><strong>Desvio de Poder:</strong> erro em <strong>PARA QUÊ</strong> (Finalidade). O agente até podia assinar aquele ato, mas usou para um objetivo errado (ex.: vingança).</p>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wide text-[var(--primary)]">O que NUNCA pode passar para outro — CE-NO-RA (Art. 13)</div>
+            <ul class="text-sm text-[var(--foreground)] list-disc pl-5 space-y-1">
+              <li><strong>CE</strong> — Matéria de <strong>Competência Exclusiva</strong> (a lei disse que só você faz).</li>
+              <li><strong>NO</strong> — Criar atos de caráter <strong>Normativo</strong> (regras gerais para todo mundo).</li>
+              <li><strong>RA</strong> — Julgar <strong>Recursos Administrativos</strong> (quando alguém recorre da decisão).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: TREINO V/F -->
+    <section id="view-quiz" class="hidden flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
+      <div class="max-w-3xl mx-auto space-y-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-[var(--foreground)]">Treino Rápido — Certo ou Errado (10 questões)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">
+              Enunciados do jeito que caem na prova, mas com resposta explicada em português claro.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="quiz-score" class="text-xs font-mono px-2.5 py-1 rounded bg-[var(--background)] border border-[var(--border)]">
+              Acertos: 0 / 0
+            </span>
+            <button id="btn-reset-quiz" type="button"
+              class="px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]">
+              Reiniciar
+            </button>
+          </div>
+        </div>
+        <div id="quiz-list" class="space-y-3"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const MIND_MAP = [
+      {
+        id: "competencia",
+        title: "1. Competência (Quem?)",
+        short: "Quem tem poder pela lei para assinar",
+        colorVar: "--chart-1",
+        nodes: [
+          {
+            id: "comp-carac",
+            title: "Regras básicas de quem assina",
+            keyword: "Sempre vem da lei • Sem escolha",
+            tag: "Sem escolha",
+            trap: true,
+            detail: "Competência responde a uma pergunta simples: quem tem permissão da lei para tomar aquela decisão?\n\nUm policial aplica multa, mas não pode demitir um médico do posto de saúde. Quem define isso é sempre a lei.\n\nNa prova, aparecem 4 palavras difíceis sobre ela (traduzindo):\n• Irrenunciável: o chefe não pode abrir mão do poder dele.\n• Intransferível (em regra): não pode passar para outro de qualquer jeito (só se a lei deixar).\n• Imprescritível: mesmo se passar anos sem usar aquele poder, ele não caduca.\n• Improrrogável: duas pessoas não podem combinar entre si trocar de poder sem lei autorizando.",
+            examples: ["Um secretário que nunca aplicou uma multa prevista em lei não perde o direito de aplicar anos depois"],
+            law: "Lei 9.784/99, art. 11: a competência é irrenunciável e exercida pelo órgão a que foi atribuída, salvo delegação e avocação previstas em lei.",
+            examTrap: "Não confunda: em regra não pode transferir, MAS existem duas exceções na lei — delegação (passar para frente) e avocação (puxar para cima)."
+          },
+          {
+            id: "comp-delegacao",
+            title: "Delegação (passar para frente)",
+            keyword: "Pode ser para baixo ou para o lado • CE-NO-RA",
+            tag: "Cai muito!",
+            trap: true,
+            detail: "Delegar é emprestar temporariamente uma parte do seu trabalho para outro órgão ou colega assinar.\n\n• Pode ser para um subordinado (vertical) OU para alguém do mesmo nível que não obedece a você (horizontal).\n• Precisa ser publicada oficialmente e você pode pegar o poder de volta a qualquer momento.\n• Quem responde pelo ato é quem ASSINOU (o delegado). Se alguém entrar na Justiça contra o ato, o processo vai contra quem assinou, não contra quem emprestou (Súmula 510 do STF).\n\nO que NÃO pode delegar de jeito nenhum (guarde: CE-NO-RA — art. 13 da Lei 9.784/99):\n• CE = Competência Exclusiva;\n• NO = Atos NOrmativos (regras gerais, tipo decreto/portaria geral);\n• RA = Decisão de Recursos Administrativos.",
+            examples: ["Um ministro delega a assinatura de autorizações simples para um diretor", "Não pode delegar o julgamento de um recurso de multa"],
+            law: "Lei 9.784/99, arts. 12 a 14 + Súmula 510 do STF.",
+            examTrap: "Duas pegadinhas aqui: (1) Delegar NÃO exige que o outro seja seu subordinado; (2) Mandado de segurança vai contra quem praticou o ato delegado, e não contra quem delegou."
+          },
+          {
+            id: "comp-avocacao",
+            title: "Avocação (puxar para cima)",
+            keyword: "Só chefe puxa de subordinado • Caso raro",
+            tag: "Art. 15",
+            trap: true,
+            detail: "Avocar é o oposto de delegar: é quando o chefe decide puxar de volta para ele um caso que normalmente era do subordinado.\n\nComo é algo mais delicado, a lei exige 3 coisas:\n1. Só pode de cima para baixo (chefe puxando do subordinado — nunca entre colegas do mesmo nível).\n2. Só pode em casos raros/excepcionais e de forma temporária.\n3. Tem que explicar por escrito o motivo forte para isso.\n\nSe a lei disser que aquela tarefa é exclusiva do subordinado, o chefe NÃO pode avocar.",
+            examples: ["Um diretor avoca um processo disciplinar de uma unidade local porque há risco de favorecimento ali"],
+            law: "Lei 9.784/99, art. 15.",
+            examTrap: "Compare para não errar: Delegação pode ir para baixo OU para o lado. Avocação é SEMPRE de baixo para cima (vertical)."
+          },
+          {
+            id: "comp-vicios",
+            title: "3 tipos de problema com quem assinou",
+            keyword: "Excesso de poder × Usurpador × Agente de fato",
+            tag: "Super Pegadinha",
+            trap: true,
+            detail: "1. Excesso de poder: a pessoa É funcionário público mesmo, mas passou do limite que a lei dava (ex.: um fiscal só podia multar, mas resolveu quebrar a loja). Em regra, o superior pode consertar depois se a competência não era exclusiva.\n\n2. Usurpação de função: um golpista que NÃO é funcionário público veste um uniforme falso e finge ser fiscal. Isso é crime (art. 328 do Código Penal) e tudo que ele fez é tratado como se NUNCA tivesse existido (ato inexistente).\n\n3. Função de fato (agente aparente): a pessoa parecia ser funcionária normal e trabalhou atendendo gente, mas depois descobrem um erro na contratação dela (ex.: diploma inválido). Para não prejudicar os cidadãos inocentes que confiaram nela, o que ela já assinou CONTINUA VALENDO.",
+            examples: ["Golpista usando crachá falso na rua = usurpação (não vale nada)", "Servidor que assumiu cargo com erro no edital = função de fato (atos com cidadãos continuam valendo)"],
+            law: "Código Penal, art. 328 (usurpação) + Teoria da Aparência / Boa-fé de terceiros (função de fato).",
+            examTrap: "A prova troca os dois últimos: Usurpador = não vale nada (inexistente). Agente de fato = atos são mantidos válidos para proteger quem confiou de boa-fé."
+          }
+        ]
+      },
+      {
+        id: "finalidade",
+        title: "2. Finalidade (Para quê?)",
+        short: "Qual o objetivo previsto na lei",
+        colorVar: "--chart-2",
+        nodes: [
+          {
+            id: "fin-dupla",
+            title: "Objetivo geral + objetivo específico",
+            keyword: "Sem escolha • Tem que seguir a lei",
+            tag: "Sem escolha",
+            trap: true,
+            detail: "Todo ato público tem que ter dois alvos certos ao mesmo tempo:\n1. O bem comum / interesse da população (finalidade geral);\n2. O objetivo exato que a lei pensou para aquele tipo de ato (finalidade específica).\n\nAqui o gestor NÃO tem liberdade nenhuma: a finalidade vem sempre pronta na lei.",
+            examples: ["Remover (transferir) um servidor de cidade existe para atender à falta de pessoal na outra cidade, nunca para castigar"],
+            law: "Princípio da impessoalidade (art. 37 da Constituição) + Lei 4.717/65, art. 2º, 'e'.",
+            examTrap: "Mesmo que o chefe diga que fez algo pensando no bem geral (ex.: aplicou multa sem base só para arrecadar mais dinheiro para a prefeitura), se fugiu do objetivo específico da lei, o ato é ilegal!"
+          },
+          {
+            id: "fin-desvio",
+            title: "Desvio de Poder / Desvio de Finalidade",
+            keyword: "Objetivo errado • Não tem conserto",
+            tag: "Abuso de Poder",
+            trap: true,
+            detail: "Acontece quando quem assinou ATÉ TINHA poder para fazer aquele ato, mas usou o ato para um objetivo proibido ou diferente do que a lei queria — por exemplo, para se vingar de um inimigo político ou favorecer um amigo.\n\nNão confunda os dois tipos de Abuso de Poder:\n• Excesso de poder = erro na Competência (passou do limite do cargo).\n• Desvio de poder = erro na Finalidade (usou o cargo para o objetivo errado).",
+            examples: ["Prefeito desapropria o terreno de um adversário político só para prejudicá-lo na eleição"],
+            law: "Lei 4.717/65, art. 2º, parágrafo único, 'e'.",
+            examTrap: "Desvio de finalidade NÃO tem conserto depois (é vício insanável): o ato tem que ser anulado."
+          }
+        ]
+      },
+      {
+        id: "forma",
+        title: "3. Forma (Como?)",
+        short: "Jeito como o ato aparece + explicação escrita",
+        colorVar: "--chart-3",
+        nodes: [
+          {
+            id: "forma-regra",
+            title: "Como o ato é feito para aparecer",
+            keyword: "Quase sempre escrito • Às vezes gesto/sinal",
+            tag: "Em regra fixa",
+            trap: false,
+            detail: "Forma é o jeito como a decisão sai da cabeça do agente público e aparece no mundo real.\n\n• Regra: deve ser por escrito, em português, com data e assinatura (art. 22 da Lei 9.784/99).\n• Exceções: quando a lei permite ou a situação é urgente, pode ser falado (ordem verbal), por gesto/apito (guarda de trânsito mandando parar) ou por luz/placa (semáforo).\n\nNo processo administrativo vale o 'formalismo moderado': a Administração não deve anular tudo por um detalhe bobo se o objetivo foi cumprido sem prejudicar ninguém.",
+            examples: ["Uma portaria publicada no Diário Oficial", "O apito do agente de trânsito mandando você encostar"],
+            law: "Lei 9.784/99, art. 22.",
+            examTrap: "Quando a lei exige expressamente uma forma específica (ex.: publicação oficial ou documento assinado), aí não dá para pular essa etapa."
+          },
+          {
+            id: "forma-motivacao",
+            title: "Motivação e Motivação Aliunde",
+            keyword: "Explicação escrita • Fica na FORMA!",
+            tag: "Pegadinha Clássica",
+            trap: true,
+            detail: "Atenção redobrada aqui!\n\nMotivação é o texto escrito onde a autoridade explica as razões da decisão ('estou negando seu pedido por causa do fato X e da lei Y'). Como ela é a explicação escrita, ela faz parte da FORMA, e NÃO do elemento Motivo!\n\nO art. 50 da Lei 9.784/99 lista vários casos em que essa explicação escrita é obrigatória (ex.: negar direito, aplicar punição, julgar recurso, dispensar licitação, anular ou revogar ato).\n\nMotivação aliunde (ou per relationem): é só um nome em latim para algo bem simples — 'explicar usando um papel anterior'. Em vez de escrever tudo de novo, o chefe escreve: 'Concordo com os argumentos do Parecer nº 15, que passam a valer como minha explicação aqui.' Isso É PERMITIDO pela lei!",
+            examples: ["Chefe julga recurso dizendo: 'Nego o pedido com base nos motivos já explicados no Parecer jurídico anexo'"],
+            law: "Lei 9.784/99, art. 50 e § 1º.",
+            examTrap: "As duas perguntas favoritas de prova: (1) Motivação pertence à FORMA (não ao Motivo); (2) Motivação aliunde (por referência a parecer anterior) É VÁLIDA."
+          },
+          {
+            id: "forma-vicio",
+            title: "Quando um erro na Forma tem conserto?",
+            keyword: "Tem conserto se não for regra essencial",
+            tag: "FO-CO",
+            trap: true,
+            detail: "Se alguém esqueceu uma formalidade pequena que não era obrigatória para a essência do ato e não prejudicou ninguém, dá para corrigir depois (convalidar).\n\nMas se a lei diz que aquela forma é obrigatória para o ato existir/valer (ex.: assinatura ou forma exigida em licitação), o erro não tem conserto.",
+            examples: ["Esqueceram um número de protocolo ou carimbo secundário em um despacho interno — dá para regularizar"],
+            law: "Lei 9.784/99, art. 55.",
+            examTrap: "Lembre do mnemônico FO-CO: erros pequenos de FOrma e COmpetência são os únicos que aceitam conserto."
+          }
+        ]
+      },
+      {
+        id: "motivo",
+        title: "4. Motivo (Por quê?)",
+        short: "Fato da vida real + Regra da lei",
+        colorVar: "--chart-4",
+        nodes: [
+          {
+            id: "motivo-conceito",
+            title: "Motivo × Motivação × Móvel",
+            keyword: "Fato+Lei × Texto escrito × Intenção",
+            tag: "Não confunda!",
+            trap: true,
+            detail: "Esses 3 nomes parecidos causam muita confusão. Veja como é simples:\n\n1. MOTIVO: é o que aconteceu na vida real (fato) somado ao que a lei diz sobre isso (direito). Ex.: o motorista passou no sinal vermelho (fato) + a lei diz que isso dá multa (direito).\n\n2. MOTIVAÇÃO: é o texto escrito explicando esse motivo no documento (faz parte da FORMA).\n\n3. MÓVEL: é o sentimento ou intenção secreta dentro da cabeça do chefe (ex.: inveja, vingança). Se a intenção for ruim, gera desvio de finalidade.\n\nTodo ato tem um motivo (uma razão real), mesmo quando a lei não obriga o chefe a escrever essa razão no papel.",
+            examples: ["Servidor faltou 35 dias sem avisar (fato) + lei manda demitir (direito) = Motivo da demissão"],
+            law: "Lei 4.717/65, art. 2º, parágrafo único, 'd'.",
+            examTrap: "Um ato pode existir sem motivação escrita (quando a lei dispensa explicar), mas NUNCA existe sem motivo (sem um fato/razão por trás)."
+          },
+          {
+            id: "motivo-determinantes",
+            title: "Teoria dos Motivos Determinantes",
+            keyword: "Explicou? Ficou preso à verdade!",
+            tag: "Cai MUITO!",
+            trap: true,
+            detail: "Regra famosa que despenca em todo concurso:\n\nPara demitir alguém de um cargo de confiança (cargo em comissão), o chefe NÃO precisa explicar o porquê — basta dizer que perdeu a confiança.\n\nPORÉM, se o chefe resolver escrever o motivo no papel (ex.: 'Estou demitindo o João porque acabou a verba do setor') e na semana seguinte ele contrata o Pedro para o mesmo lugar com a mesma verba... A DEMISSÃO É ANULADA!\n\nResumo em 3 palavras: se explicou, vinculou! Se o motivo escrito for mentira ou não existir na realidade, o ato cai.",
+            examples: ["Chefe exonera comissionado alegando 'extinção do cargo', mas nomeia outro para o mesmo cargo no dia seguinte → ato anulado"],
+            law: "Entendimento firme do STF e STJ.",
+            examTrap: "Não ache que porque o cargo é de livre demissão o chefe pode inventar desculpa falsa por escrito: se ele colocou o motivo no papel, tem que ser verdade!"
+          },
+          {
+            id: "motivo-vicio",
+            title: "Quando o chefe escolhe e quando o Motivo erra",
+            keyword: "Tem margem de escolha • Erro não tem conserto",
+            tag: "Sem conserto",
+            trap: false,
+            detail: "Às vezes o motivo é fixo na lei (ex.: completou 75 anos → aposentadoria obrigatória). Outras vezes a lei deixa o chefe avaliar na prática (ex.: decidir se uma situação é 'urgente' para fechar uma rua).\n\nMas atenção: se o fato que o chefe usou como motivo simplesmente NÃO aconteceu (ex.: puniu o servidor por falta, mas ele estava de férias), o ato é nulo e NÃO tem conserto.",
+            examples: ["Aplicar punição por atraso quando o ponto eletrônico falhou e o servidor estava trabalhando"],
+            law: "A Justiça pode anular ato se o motivo declarado for falso — isso não é 'invadir a escolha do chefe', é corrigir uma mentira/ilegalidade.",
+            examTrap: "Erro de motivo não se convalida (não entra no FO-CO)."
+          }
+        ]
+      },
+      {
+        id: "objeto",
+        title: "5. Objeto (O quê?)",
+        short: "O resultado prático que o ato causa",
+        colorVar: "--chart-5",
+        nodes: [
+          {
+            id: "obj-conceito",
+            title: "O efeito prático do ato",
+            keyword: "O que muda na prática • Lícito e possível",
+            tag: "Resultado",
+            trap: false,
+            detail: "Objeto (também chamado de conteúdo) é o resultado prático imediato que o ato provoca: o que ele cria, muda ou encerra.\n\n• Na multa: a obrigação de pagar o valor.\n• Na demissão: o fim do vínculo de emprego.\n• Na licença de obra: a permissão para construir.\n\nPara valer, esse resultado precisa ser permitido por lei (lícito), possível de acontecer de verdade, claro (sem dúvida do que está mandando) e moral.",
+            examples: ["Multar em R$ 300", "Suspender servidor por 15 dias", "Interditar um restaurante"],
+            law: "Lei 4.717/65, art. 2º, parágrafo único, 'c': se o resultado do ato viola a lei, o ato é nulo.",
+            examTrap: "Se o objeto do ato for proibido por lei ou impossível, o ato NÃO tem conserto."
+          },
+          {
+            id: "obj-natural-acidental",
+            title: "Efeito normal (Natural) × Condições extras (Acidental)",
+            keyword: "Obrigatório na lei × Prazos e condições",
+            tag: "Detalhe de prova",
+            trap: false,
+            detail: "• Objeto Natural: é o efeito principal que sempre vem da lei para aquele ato (ex.: na multa, o dever de pagar).\n\n• Objeto Acidental: são condições extras que a Administração coloca quando tem margem de escolha:\n  - Termo: prazo de início ou fim ('vale por 10 dias');\n  - Condição: depende de algo acontecer ('só começa se chover');\n  - Encargo/Modo: obrigação junto com o benefício ('pode usar a praça, mas tem que limpar tudo depois').",
+            examples: ["Autorização para montar barraquinha na praça por 3 dias (termo) com obrigação de recolher o lixo (encargo)"],
+            law: "Quando a lei obriga o ato (ato vinculado, como CNH), o órgão não pode inventar condições extras fora da lei.",
+            examTrap: "Não confunda objeto com a coisa física (ex.: numa multa de trânsito, o objeto não é o carro, e sim a penalidade em dinheiro)."
+          }
+        ]
+      },
+      {
+        id: "sintese",
+        title: "6. Resumo Final (Mérito e Conserto)",
+        short: "Onde há escolha + o que tem conserto (FO-CO)",
+        colorVar: "--chart-6",
+        nodes: [
+          {
+            id: "sint-merito",
+            title: "Onde o gestor pode escolher? (Mérito)",
+            keyword: "Só no Motivo e no Objeto",
+            tag: "Regra de Ouro",
+            trap: true,
+            detail: "Quando você ouvir na prova a expressão 'mérito administrativo' (juízo de conveniência e oportunidade), ela significa apenas isto: a margem de escolha que a lei dá ao administrador para decidir o que é melhor naquele caso.\n\nOnde existe essa escolha? APENAS no Motivo e no Objeto!\n\nCompetência, Finalidade e (quase sempre) Forma NÃO têm escolha: seguem o que a lei manda. Por isso, nenhum ato é 100% livre.",
+            examples: ["Decidir se suspende o servidor por 10 ou por 20 dias dentro do limite da lei (escolha no Objeto)"],
+            law: "O Juiz não pode trocar a escolha legítima do gestor pela dele; mas pode anular o ato se ele for ilegal ou absurdo/desproporcional.",
+            examTrap: "Questão clássica: 'No ato discricionário, todos os cinco elementos ficam à escolha do administrador.' → ERRADO! Competência e Finalidade são sempre presas à lei."
+          },
+          {
+            id: "sint-foco",
+            title: "O que dá para consertar? (Convalidação = FO-CO)",
+            keyword: "Só FOrma e COmpetência • Volta ao início",
+            tag: "Art. 55",
+            trap: true,
+            detail: "Quando um ato nasce com um defeito pequeno, às vezes não precisa jogar tudo fora — dá para consertar! O nome jurídico desse conserto é CONVALIDAÇÃO (art. 55 da Lei 9.784/99).\n\nSó existem 2 elementos que aceitam conserto (guarde: FO-CO):\n• FOrma: quando o erro formal não era regra essencial.\n• COmpetência: quando não era competência exclusiva nem por assunto proibido.\n\nRegras do conserto:\n1. Não pode prejudicar a população nem outras pessoas.\n2. Quando conserta, vale desde o dia em que o ato nasceu (na prova chamam de efeito 'ex tunc' = retroativo).",
+            examples: ["Um subchefe assinou sem autorização formal, e depois o chefe verdadeiro assina confirmando (ratificação)"],
+            law: "Lei 9.784/99, art. 55.",
+            examTrap: "Erros na Finalidade, no Motivo ou no Objeto (FI-MO-OB) NUNCA têm conserto: têm que ser anulados!"
+          },
+          {
+            id: "sint-celso",
+            title: "E a polêmica 'Elemento × Requisito'?",
+            keyword: "99% das provas = iguais • Exceção: Celso Antônio",
+            tag: "Só provas jurídicas",
+            trap: false,
+            detail: "Na imensa maioria dos concursos, 'elementos' e 'requisitos de validade' são usados como a mesma coisa para chamar o CO-FI-FO-MO-OB.\n\nSó se uma prova de juiz/promotor/procurador citar o autor Celso Antônio Bandeira de Mello pelo nome, lembre que ele separa:\n• Elementos (o corpo do ato): apenas Conteúdo (Objeto) e Forma.\n• Pressupostos de validade (o que faz valer): Competência, Motivo, Finalidade etc.",
+            examples: ["Provas da Cebraspe, FGV e FCC para analista/técnico tratam os 5 como elementos ou requisitos sem diferença"],
+            law: "Hely Lopes Meirelles chama de requisitos; Di Pietro chama de elementos.",
+            examTrap: "Não complique a questão sem necessidade: se a banca não citou Celso Antônio, Elementos = Requisitos = CO-FI-FO-MO-OB."
+          }
+        ]
+      }
+    ];
+
+    const MATRIX_ROWS = [
+      { el: "CO — Competência (Quem?)", vinc: "Nunca (sempre da lei)", vicio: "Passou do limite (Excesso de poder)", conv: "SIM (se não for exclusiva)", key: "Indelegável = CE-NO-RA; MS vai contra quem assinou" },
+      { el: "FI — Finalidade (Para quê?)", vinc: "Nunca (sempre da lei)", vicio: "Objetivo errado (Desvio de poder)", conv: "NÃO (sem conserto)", key: "Tem que visar o bem público + fim específico da lei" },
+      { el: "FO — Forma (Como?)", vinc: "Quase nunca (regra escrita)", vicio: "Erro formal / falta de explicação", conv: "SIM (se não for forma essencial)", key: "Motivação escrita e motivação aliunde moram aqui!" },
+      { el: "MO — Motivo (Por quê?)", vinc: "Às vezes sim (Mérito)", vicio: "Fato inventado ou errado", conv: "NÃO (sem conserto)", key: "Fato + Lei; se explicou por escrito, ficou preso à verdade" },
+      { el: "OB — Objeto (O quê?)", vinc: "Às vezes sim (Mérito)", vicio: "Resultado proibido ou impossível", conv: "NÃO (sem conserto)", key: "É o que muda na prática (multa, demissão, licença)" }
+    ];
+
+    const QUIZ_QUESTIONS = [
+      { q: "Quem recebeu uma tarefa delegada pode estar no mesmo nível hierárquico de quem delegou (não precisa ser subordinado).", answer: true, explanation: "CERTO. A delegação pode ser para baixo (vertical) ou para o lado (horizontal). Só a avocação exige subordinação." },
+      { q: "Se um diretor delega uma decisão a um coordenador e alguém entra na Justiça contra essa decisão, o processo deve ir contra o diretor que delegou.", answer: false, explanation: "ERRADO. Pela Súmula 510 do STF, quem responde na Justiça (Mandado de Segurança) é quem efetivamente praticou o ato delegado (o coordenador)." },
+      { q: "Um órgão pode delegar o julgamento de recursos administrativos para agilizar a fila de processos, desde que publique no Diário Oficial.", answer: false, explanation: "ERRADO. Decidir recursos administrativos está na lista proibida do art. 13 (CE-NO-RA: Competência exclusiva, atos Normativos, Recursos Administrativos)." },
+      { q: "Na avocação, o chefe puxa para si uma tarefa de um subordinado, mas isso só pode acontecer temporariamente e com motivo forte justificado.", answer: true, explanation: "CERTO. É exatamente o que exige o art. 15 da Lei 9.784/99." },
+      { q: "Tanto o excesso de poder quanto o desvio de poder são formas de abuso de poder e nenhum dos dois pode ser consertado depois.", answer: false, explanation: "ERRADO. O desvio de poder (Finalidade) realmente nunca tem conserto; mas o excesso de poder (Competência) pode ser consertado (ratificado) se não for competência exclusiva." },
+      { q: "Se alguém que nunca foi funcionário público fingir ser fiscal e multar pessoas (usurpação de função), as multas valem para quem pagou sem saber.", answer: false, explanation: "ERRADO. Na usurpação de função (crime), o ato é inexistente (não vale nada). O que continua valendo por boa-fé são os atos do 'agente de fato' (que foi nomeado de verdade, mas tinha erro oculto na contratação)." },
+      { q: "A lei permite que uma autoridade justifique sua decisão dizendo que concorda com um parecer técnico anterior, sem precisar copiar todo o texto de novo.", answer: true, explanation: "CERTO. É a chamada motivação aliunde (ou per relationem), permitida pelo art. 50, § 1º, da Lei 9.784/99." },
+      { q: "A motivação escrita faz parte do elemento 'Motivo' do ato administrativo.", answer: false, explanation: "ERRADO. Pegadinha clássica! O Motivo é o fato real + a lei. Já a Motivação (a explicação por escrito no papel) faz parte do elemento FORMA." },
+      { q: "Mesmo podendo demitir um cargo de confiança sem dar explicação, se o chefe escrever que demitiu 'por falta de verba' e isso for mentira, a demissão pode ser anulada.", answer: true, explanation: "CERTO. Pela Teoria dos Motivos Determinantes, se a autoridade resolveu declarar o motivo, a validade do ato fica presa à verdade do que ela escreveu." },
+      { q: "Pela Lei 9.784/99, só erros de Forma (não essencial) e Competência (não exclusiva) aceitam conserto, e esse conserto retroage até o dia em que o ato nasceu.", answer: true, explanation: "CERTO. É a regra do FO-CO (art. 55): o conserto (convalidação) volta ao início (efeito ex tunc), desde que não prejudique ninguém." }
+    ];
+
+    // State
+    const expandedPillars = new Set(MIND_MAP.map(p => p.id));
+    let selectedNodeId = "comp-delegacao";
+    let onlyTraps = false;
+    let searchQuery = "";
+    let dockMinimized = false;
+    const quizAnswered = new Map();
+
+    // DOM
+    const branchesCol = document.getElementById("branches-col");
+    const svgEl = document.getElementById("mindmap-svg");
+    const stageEl = document.getElementById("mindmap-stage");
+    const rootNodeEl = document.getElementById("root-node");
+    const detailBody = document.getElementById("detail-body");
+    const detailBadge = document.getElementById("detail-badge");
+    const detailPanel = document.getElementById("detail-panel");
+    const btnToggleDock = document.getElementById("btn-toggle-dock");
+
+    const viewMap = document.getElementById("view-map");
+    const viewMatrix = document.getElementById("view-matrix");
+    const viewQuiz = document.getElementById("view-quiz");
+    const mapControls = document.getElementById("map-controls");
+
+    const btnModeMap = document.getElementById("btn-mode-map");
+    const btnModeMatrix = document.getElementById("btn-mode-matrix");
+    const btnModeQuiz = document.getElementById("btn-mode-quiz");
+    const searchInput = document.getElementById("search-input");
+    const btnOnlyTraps = document.getElementById("btn-only-traps");
+    const btnExpandAll = document.getElementById("btn-expand-all");
+    const btnCollapseAll = document.getElementById("btn-collapse-all");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function findNodeById(id) {
+      for (const pillar of MIND_MAP) {
+        for (const node of pillar.nodes) {
+          if (node.id === id) return { pillar, node };
+        }
+      }
+      return null;
+    }
+
+    function nodeMatches(node, pillar) {
+      if (onlyTraps && !node.trap) return false;
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.trim().toLowerCase();
+      return [pillar.title, pillar.short, node.title, node.keyword, node.detail, node.law, node.examTrap, ...(node.examples || [])]
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    }
+
+    function drawConnectors() {
+      const stageRect = stageEl.getBoundingClientRect();
+      const w = stageEl.scrollWidth;
+      const h = stageEl.scrollHeight;
+      svgEl.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      svgEl.style.width = w + "px";
+      svgEl.style.height = h + "px";
+
+      if (window.innerWidth < 640) {
+        svgEl.innerHTML = "";
+        return;
+      }
+
+      const rootRect = rootNodeEl.getBoundingClientRect();
+      const rx = rootRect.right - stageRect.left;
+      const ry = rootRect.top - stageRect.top + rootRect.height / 2;
+
+      let paths = "";
+      MIND_MAP.forEach(pillar => {
+        const pEl = document.getElementById(`pillar-pill-${pillar.id}`);
+        if (!pEl) return;
+        const pRect = pEl.getBoundingClientRect();
+        const pxLeft = pRect.left - stageRect.left;
+        const py = pRect.top - stageRect.top + pRect.height / 2;
+        const cx1 = rx + (pxLeft - rx) * 0.5;
+
+        paths += `<path d="M ${rx} ${ry} C ${cx1} ${ry}, ${cx1} ${py}, ${pxLeft} ${py}"
+          fill="none" stroke="var(${pillar.colorVar})" stroke-width="2.25" stroke-opacity="0.7" />`;
+
+        const pxRight = pRect.right - stageRect.left;
+        pillar.nodes.forEach(node => {
+          const nEl = document.getElementById(`leaf-pill-${node.id}`);
+          if (!nEl) return;
+          const nRect = nEl.getBoundingClientRect();
+          const nxLeft = nRect.left - stageRect.left;
+          const ny = nRect.top - stageRect.top + nRect.height / 2;
+          const cx2 = pxRight + (nxLeft - pxRight) * 0.5;
+
+          paths += `<path d="M ${pxRight} ${py} C ${cx2} ${py}, ${cx2} ${ny}, ${nxLeft} ${ny}"
+            fill="none" stroke="var(${pillar.colorVar})" stroke-width="1.75" stroke-opacity="0.5" />`;
+        });
+      });
+
+      svgEl.innerHTML = paths;
+    }
+
+    function renderMindMap() {
+      let html = "";
+      for (const pillar of MIND_MAP) {
+        const matchingNodes = pillar.nodes.filter(n => nodeMatches(n, pillar));
+        if ((searchQuery.trim() || onlyTraps) && matchingNodes.length === 0) continue;
+
+        const isExpanded = searchQuery.trim() ? true : expandedPillars.has(pillar.id);
+
+        html += `
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-7">
+            <button id="pillar-pill-${pillar.id}" type="button" data-toggle-pillar="${pillar.id}"
+              style="border-color: var(${pillar.colorVar}); background-color: color-mix(in srgb, var(${pillar.colorVar}) 12%, var(--card));"
+              class="pill-node shrink-0 sm:w-[225px] text-left rounded-xl border-2 px-3.5 py-2.5 shadow-sm">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-bold text-[var(--foreground)] leading-snug">${escapeHtml(pillar.title)}</span>
+                <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] shrink-0">
+                  ${isExpanded ? "−" : "+"} ${matchingNodes.length}
+                </span>
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${escapeHtml(pillar.short)}</div>
+            </button>
+
+            ${isExpanded ? `
+              <div class="flex-1 min-w-0 pl-4 sm:pl-0 border-l-2 sm:border-l-0 space-y-2" style="border-color: var(${pillar.colorVar});">
+                ${matchingNodes.map(node => {
+                  const selected = node.id === selectedNodeId;
+                  return `
+                    <button id="leaf-pill-${node.id}" type="button" data-select-node="${node.id}"
+                      style="${selected ? `border-color: var(${pillar.colorVar}); background-color: color-mix(in srgb, var(${pillar.colorVar}) 16%, var(--card));` : ""}"
+                      class="pill-node w-full text-left rounded-xl border px-3.5 py-2 ${
+                        selected
+                          ? "border-2 shadow-sm"
+                          : "bg-[var(--card)] border-[var(--border)] hover:border-[var(--primary)]"
+                      }">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-sm font-semibold text-[var(--foreground)] leading-snug">${escapeHtml(node.title)}</span>
+                        ${node.trap ? `<span class="text-xs px-1.5 py-0.5 rounded-full bg-[var(--warning)] text-[var(--primary-foreground)] font-semibold shrink-0">!</span>` : ""}
+                      </div>
+                      <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${escapeHtml(node.keyword)}</div>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            ` : `
+              <div class="text-xs text-[var(--muted-foreground)] italic pl-4 sm:pl-0">
+                Clique para abrir (${matchingNodes.length} tópicos)
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      if (!html) {
+        html = `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 text-center text-sm text-[var(--muted-foreground)]">
+          Nenhum tópico encontrado com esse filtro.
+        </div>`;
+      }
+
+      branchesCol.innerHTML = html;
+
+      branchesCol.querySelectorAll("[data-toggle-pillar]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const pid = btn.dataset.togglePillar;
+          if (expandedPillars.has(pid)) expandedPillars.delete(pid);
+          else expandedPillars.add(pid);
+          renderMindMap();
+        });
+      });
+
+      branchesCol.querySelectorAll("[data-select-node]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedNodeId = btn.dataset.selectNode;
+          if (dockMinimized) {
+            dockMinimized = false;
+            syncDockState();
+          }
+          renderMindMap();
+          renderDetail();
+        });
+      });
+
+      requestAnimationFrame(drawConnectors);
+    }
+
+    function renderDetail() {
+      const found = findNodeById(selectedNodeId);
+      if (!found) return;
+      const { pillar, node } = found;
+      detailBadge.textContent = node.tag;
+
+      detailBody.innerHTML = `
+        <div class="space-y-1">
+          <div class="text-xs font-semibold" style="color: var(${pillar.colorVar});">${escapeHtml(pillar.title)}</div>
+          <h2 class="text-base font-bold text-[var(--foreground)] leading-snug">${escapeHtml(node.title)}</h2>
+        </div>
+
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] whitespace-pre-line text-sm text-[var(--foreground)] leading-relaxed">
+          ${escapeHtml(node.detail)}
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold uppercase tracking-wide text-[var(--muted-foreground)]">Exemplo fácil</div>
+          <ul class="list-disc pl-5 space-y-1 text-sm text-[var(--foreground)]">
+            ${(node.examples || []).map(ex => `<li>${escapeHtml(ex)}</li>`).join("")}
+          </ul>
+        </div>
+
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-1">
+          <div class="text-xs font-bold uppercase tracking-wide text-[var(--muted-foreground)]">Onde está na lei / STF</div>
+          <div class="text-sm text-[var(--foreground)]">${escapeHtml(node.law)}</div>
+        </div>
+
+        <div class="p-3 rounded-xl border border-[var(--warning)] bg-[var(--background)] space-y-1">
+          <div class="text-xs font-bold uppercase tracking-wide text-[var(--warning)]">Cuidado na prova!</div>
+          <div class="text-sm text-[var(--foreground)]">${escapeHtml(node.examTrap)}</div>
+        </div>
+      `;
+      detailBody.scrollTop = 0;
+    }
+
+    function syncDockState() {
+      detailBody.classList.toggle("hidden", dockMinimized);
+      detailPanel.style.maxHeight = dockMinimized ? "auto" : "45vh";
+      btnToggleDock.textContent = dockMinimized ? "Abrir explicação" : "Minimizar";
+    }
+
+    function renderMatrix() {
+      document.getElementById("matrix-body").innerHTML = MATRIX_ROWS.map(r => `
+        <tr class="hover:bg-[var(--background)]">
+          <td class="p-3 font-bold text-[var(--foreground)]">${escapeHtml(r.el)}</td>
+          <td class="p-3 text-[var(--foreground)]">${escapeHtml(r.vinc)}</td>
+          <td class="p-3 text-[var(--muted-foreground)]">${escapeHtml(r.vicio)}</td>
+          <td class="p-3 font-semibold ${r.conv.startsWith("SIM") ? "text-[var(--success)]" : "text-[var(--error)]"}">${escapeHtml(r.conv)}</td>
+          <td class="p-3 text-[var(--muted-foreground)]">${escapeHtml(r.key)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderQuiz() {
+      let hits = 0;
+      quizAnswered.forEach((choice, idx) => {
+        if (choice === QUIZ_QUESTIONS[idx].answer) hits++;
+      });
+      document.getElementById("quiz-score").textContent = `Acertos: ${hits} / ${quizAnswered.size}`;
+
+      const list = document.getElementById("quiz-list");
+      list.innerHTML = QUIZ_QUESTIONS.map((item, idx) => {
+        const answered = quizAnswered.has(idx);
+        const userChoice = quizAnswered.get(idx);
+        const isCorrect = answered && userChoice === item.answer;
+
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+            <div class="flex items-start gap-2.5">
+              <span class="text-xs font-mono text-[var(--muted-foreground)] mt-0.5 shrink-0">Q${idx + 1}</span>
+              <p class="text-sm font-medium text-[var(--foreground)] leading-snug">${escapeHtml(item.q)}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" data-quiz="${idx}" data-val="true"
+                class="px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                  answered && userChoice === true
+                    ? (item.answer === true ? "bg-[var(--success)] text-[var(--primary-foreground)] border-[var(--success)]" : "bg-[var(--error)] text-[var(--primary-foreground)] border-[var(--error)]")
+                    : "bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]"
+                }">
+                Certo
+              </button>
+              <button type="button" data-quiz="${idx}" data-val="false"
+                class="px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                  answered && userChoice === false
+                    ? (item.answer === false ? "bg-[var(--success)] text-[var(--primary-foreground)] border-[var(--success)]" : "bg-[var(--error)] text-[var(--primary-foreground)] border-[var(--error)]")
+                    : "bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]"
+                }">
+                Errado
+              </button>
+            </div>
+            ${answered ? `
+              <div class="p-2.5 rounded-lg bg-[var(--background)] border text-xs ${isCorrect ? "border-[var(--success)]" : "border-[var(--error)]"}">
+                <span class="font-bold ${isCorrect ? "text-[var(--success)]" : "text-[var(--error)]"}">
+                  ${isCorrect ? "Acertou!" : "Errou."}
+                </span>
+                <span class="text-[var(--foreground)]"> ${escapeHtml(item.explanation)}</span>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+
+      list.querySelectorAll("[data-quiz]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          quizAnswered.set(Number(btn.dataset.quiz), btn.dataset.val === "true");
+          renderQuiz();
+        });
+      });
+    }
+
+    function setMode(mode) {
+      const activeCls = "px-3 py-1 rounded-md text-xs font-medium transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]";
+      const idleCls = "px-3 py-1 rounded-md text-xs font-medium transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]";
+
+      btnModeMap.className = mode === "map" ? activeCls : idleCls;
+      btnModeMatrix.className = mode === "matrix" ? activeCls : idleCls;
+      btnModeQuiz.className = mode === "quiz" ? activeCls : idleCls;
+
+      viewMap.classList.toggle("hidden", mode !== "map");
+      mapControls.classList.toggle("hidden", mode !== "map");
+      viewMatrix.classList.toggle("hidden", mode !== "matrix");
+      viewQuiz.classList.toggle("hidden", mode !== "quiz");
+
+      if (mode === "map") requestAnimationFrame(drawConnectors);
+    }
+
+    btnModeMap.addEventListener("click", () => setMode("map"));
+    btnModeMatrix.addEventListener("click", () => setMode("matrix"));
+    btnModeQuiz.addEventListener("click", () => setMode("quiz"));
+
+    btnToggleDock.addEventListener("click", () => {
+      dockMinimized = !dockMinimized;
+      syncDockState();
+    });
+
+    searchInput.addEventListener("input", e => {
+      searchQuery = e.target.value;
+      renderMindMap();
+    });
+
+    btnOnlyTraps.addEventListener("click", () => {
+      onlyTraps = !onlyTraps;
+      btnOnlyTraps.className = onlyTraps
+        ? "px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--warning)] bg-[var(--warning)] text-[var(--primary-foreground)] transition-colors"
+        : "px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors";
+      renderMindMap();
+    });
+
+    btnExpandAll.addEventListener("click", () => {
+      MIND_MAP.forEach(p => expandedPillars.add(p.id));
+      renderMindMap();
+    });
+
+    btnCollapseAll.addEventListener("click", () => {
+      expandedPillars.clear();
+      renderMindMap();
+    });
+
+    document.getElementById("btn-reset-quiz").addEventListener("click", () => {
+      quizAnswered.clear();
+      renderQuiz();
+    });
+
+    const ro = new ResizeObserver(() => requestAnimationFrame(drawConnectors));
+    ro.observe(stageEl);
+    window.addEventListener("resize", () => requestAnimationFrame(drawConnectors));
+
+    renderMindMap();
+    renderDetail();
+    renderMatrix();
+    renderQuiz();
+  </script>
+</body>
+</html>

@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Simulado Misto · Central de Estudos</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("mh-estudos-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="design-system/tokens.css?v=2" />
+  <link rel="stylesheet" href="design-system/componentes.css?v=2" />
+  <script src="core/estudos-runtime.js"></script>
+  <script src="core/catalog.js"></script>
+  <script src="core/bateria-engine.js"></script>
+  <style>
+    :root {
+      --background: var(--surface-page);
+      --card: var(--surface-card);
+      --foreground: var(--text-primary);
+      --muted: var(--surface-muted);
+      --muted-foreground: var(--text-secondary);
+      --border: var(--border-subtle);
+      --primary: var(--action);
+      --primary-foreground: var(--text-on-action);
+      --success: var(--text-success);
+      --warning: var(--study-warn);
+      --error: var(--text-danger);
+    }
+    .sim-theme-ctrl { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+    .sim-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+    @media (max-width: 639px) { .sim-grid-2 { grid-template-columns: 1fr; } }
+    .sim-topics > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-action); list-style: none; display: inline-flex; align-items: center; gap: 4px; }
+    .sim-topics > summary::-webkit-details-marker { display: none; }
+    .sim-topics__box { margin-top: var(--space-3); padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-page); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: var(--space-3); }
+    .sim-topics__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: 13px; }
+    .sim-topics__title { font-weight: 700; color: var(--text-primary); }
+    .sim-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); }
+    .sim-foot__hint { font-size: 13px; color: var(--text-secondary); }
+    .mh-pro :is(a, button, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  </style>
+</head>
+<body class="mh-pro">
+  <div id="app">
+    <header class="mh-topbar">
+      <div class="mh-topbar__in">
+        <a class="mh-brand" href="index.html">
+          <span class="mh-brand__mark" aria-hidden="true">H</span>
+          <span class="mh-brand__name">Central de Estudos</span>
+        </a>
+        <nav aria-label="Caminho">
+          <ol class="mh-crumbs">
+            <li><a href="index.html">Concursos</a></li>
+            <li aria-current="page">Simulado misto</li>
+          </ol>
+        </nav>
+        <div class="sim-theme-ctrl">
+          <button id="theme-switch" class="mh-switch" type="button" role="switch" aria-checked="false" aria-label="Tema escuro"></button>
+          <span>Tema escuro</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="mh-main">
+      <div class="mh-pagehead">
+        <div class="mh-pagehead__titles">
+          <span class="mh-eyebrow">Troca de Chave · Revisão misturada</span>
+          <h1 class="mh-h1">Monte seu simulado entre matérias</h1>
+        </div>
+        <div class="mh-actions">
+          <a href="index.html" class="mh-btn mh-btn--secondary mh-btn--sm" style="text-decoration:none">Voltar ao acervo</a>
+        </div>
+      </div>
+
+      <section class="mh-card mh-stack" aria-label="Configuração do simulado">
+        <div class="mh-field">
+          <span class="mh-label">Fonte das questões</span>
+          <div id="sim-sources" class="mh-chips" role="radiogroup" aria-label="Fonte das questões"></div>
+        </div>
+
+        <div class="mh-field">
+          <span class="mh-label">Matérias incluídas</span>
+          <div id="sim-subjects" class="mh-chips" aria-label="Matérias"></div>
+          <details id="sim-topics-details" class="sim-topics" style="margin-top:var(--space-2)">
+            <summary id="sim-topics-summary">Filtrar assuntos específicos (todos incluídos) ▾</summary>
+            <div id="sim-topics" class="sim-topics__box"></div>
+          </details>
+        </div>
+
+        <div class="sim-grid-2">
+          <div class="mh-field">
+            <span class="mh-label">Formato</span>
+            <div id="sim-types" class="mh-chips" role="radiogroup" aria-label="Formato"></div>
+          </div>
+          <div class="mh-field">
+            <span class="mh-label">Quantidade</span>
+            <div id="sim-counts" class="mh-chips" role="radiogroup" aria-label="Quantidade"></div>
+          </div>
+        </div>
+
+        <div id="sim-status" class="mh-notice mh-notice--danger" hidden></div>
+
+        <div class="sim-foot">
+          <span id="sim-summary-hint" class="sim-foot__hint"></span>
+          <button id="btn-start-sim" type="button" class="mh-btn mh-btn--primary">Iniciar simulado misto</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var catalog = window.ESTUDOS_CATALOG || [];
+      var selectedSubjects = new Set(catalog.map(function (c) { return c.subject; }));
+      var selectedTopics = new Set();
+      catalog.forEach(function (c) {
+        c.topics.forEach(function (t) {
+          selectedTopics.add(c.subject + "::" + t.topic);
+        });
+      });
+      var selectedSource = "all";
+      var selectedType = "Tudo";
+      var selectedCount = 20;
+
+      var elThemeSwitch = document.getElementById("theme-switch");
+      var elSources = document.getElementById("sim-sources");
+      var elSubjects = document.getElementById("sim-subjects");
+      var elTopics = document.getElementById("sim-topics");
+      var elTopicsSummary = document.getElementById("sim-topics-summary");
+      var elTypes = document.getElementById("sim-types");
+      var elCounts = document.getElementById("sim-counts");
+      var elStatus = document.getElementById("sim-status");
+      var elHint = document.getElementById("sim-summary-hint");
+      var elBtnStart = document.getElementById("btn-start-sim");
+
+      function syncThemeUi() {
+        var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        elThemeSwitch.setAttribute("aria-checked", isDark ? "true" : "false");
+      }
+
+      elThemeSwitch.addEventListener("click", function () {
+        var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        var next = isDark ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("mh-estudos-theme", next);
+        syncThemeUi();
+      });
+
+      function makeChip(label, active, roleAttr, onClick) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mh-chip";
+        if (roleAttr) {
+          btn.setAttribute("role", roleAttr);
+          btn.setAttribute("aria-checked", active ? "true" : "false");
+        } else {
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
+        }
+        btn.textContent = label;
+        btn.addEventListener("click", onClick);
+        return btn;
+      }
+
+      function renderChips() {
+        var allIssues = window.mhEstudosGetIssues ? window.mhEstudosGetIssues() : [];
+        elSources.innerHTML = "";
+        [
+          { id: "all", label: "Banco completo" },
+          { id: "issues", label: "Só meus erros & chutes (" + allIssues.length + ")" }
+        ].forEach(function (src) {
+          elSources.appendChild(makeChip(src.label, selectedSource === src.id, "radio", function () {
+            selectedSource = src.id;
+            renderChips();
+          }));
+        });
+
+        elSubjects.innerHTML = "";
+        catalog.forEach(function (c) {
+          elSubjects.appendChild(makeChip(c.subject, selectedSubjects.has(c.subject), null, function () {
+            if (selectedSubjects.has(c.subject)) {
+              if (selectedSubjects.size > 1) {
+                selectedSubjects.delete(c.subject);
+                c.topics.forEach(function (t) { selectedTopics.delete(c.subject + "::" + t.topic); });
+              }
+            } else {
+              selectedSubjects.add(c.subject);
+              c.topics.forEach(function (t) { selectedTopics.add(c.subject + "::" + t.topic); });
+            }
+            renderChips();
+          }));
+        });
+
+        var totalTopicsAvail = 0;
+        var totalTopicsChecked = 0;
+        elTopics.innerHTML = "";
+        catalog.forEach(function (c) {
+          if (!selectedSubjects.has(c.subject)) return;
+          var group = document.createElement("div");
+          group.className = "mh-stack";
+          group.style.gap = "var(--space-2)";
+          var gHead = document.createElement("div");
+          gHead.className = "sim-topics__head";
+          var gTitle = document.createElement("span");
+          gTitle.className = "sim-topics__title";
+          gTitle.textContent = c.subject;
+          var gAll = document.createElement("button");
+          gAll.type = "button";
+          gAll.className = "mh-btn mh-btn--quiet mh-btn--sm";
+          gAll.textContent = "Marcar todos";
+          gAll.addEventListener("click", function () {
+            c.topics.forEach(function (t) { selectedTopics.add(c.subject + "::" + t.topic); });
+            renderChips();
+          });
+          gHead.appendChild(gTitle);
+          gHead.appendChild(gAll);
+          group.appendChild(gHead);
+
+          var chipsRow = document.createElement("div");
+          chipsRow.className = "mh-chips";
+          c.topics.forEach(function (t) {
+            totalTopicsAvail += 1;
+            var key = c.subject + "::" + t.topic;
+            var on = selectedTopics.has(key);
+            if (on) totalTopicsChecked += 1;
+            chipsRow.appendChild(makeChip(t.topic, on, null, function () {
+              if (selectedTopics.has(key)) {
+                if (selectedTopics.size > 1) selectedTopics.delete(key);
+              } else {
+                selectedTopics.add(key);
+              }
+              renderChips();
+            }));
+          });
+          group.appendChild(chipsRow);
+          elTopics.appendChild(group);
+        });
+        elTopicsSummary.textContent = totalTopicsChecked === totalTopicsAvail
+          ? "Filtrar assuntos específicos (todos os " + totalTopicsAvail + " incluídos) ▾"
+          : "Filtrar assuntos específicos (" + totalTopicsChecked + " de " + totalTopicsAvail + " selecionados) ▾";
+
+        elTypes.innerHTML = "";
+        ["Tudo", "Treino rápido", "Nível banca"].forEach(function (tp) {
+          elTypes.appendChild(makeChip(tp, selectedType === tp, "radio", function () {
+            selectedType = tp;
+            renderChips();
+          }));
+        });
+
+        elCounts.innerHTML = "";
+        [10, 20, 30, 50].forEach(function (n) {
+          elCounts.appendChild(makeChip(n + "Q", selectedCount === n, "radio", function () {
+            selectedCount = n;
+            renderChips();
+          }));
+        });
+
+        elHint.textContent = selectedSource === "issues"
+          ? "Até " + selectedCount + " questões da sua fila ativa de erros e chutes"
+          : "Até " + selectedCount + " questões misturadas de " + selectedSubjects.size + (selectedSubjects.size === 1 ? " matéria" : " matérias");
+      }
+
+      function ensureTailwindLoaded() {
+        return new Promise(function (resolve) {
+          if (window.tailwind) return resolve();
+          var s = document.createElement("script");
+          s.src = "https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js";
+          s.onload = resolve;
+          s.onerror = resolve;
+          document.head.appendChild(s);
+        });
+      }
+
+      function extractBankFromHtml(html, topicLabel) {
+        var mStart = html.match(/(?:const\s+M\s*=|const\s+BANK\s*=)/);
+        var mEnd = html.match(/\n\s*window\.mhInitBateria\s*\(/);
+        if (!mStart || !mEnd) return [];
+        var code = html.slice(mStart.index, mEnd.index);
+        try {
+          var fn = new Function(code + "\nreturn typeof BANK !== 'undefined' ? BANK : [];");
+          var arr = fn();
+          return (arr || []).map(function (it) {
+            return Object.assign({}, it, { cat: topicLabel + " · " + (it.cat || "Geral") });
+          });
+        } catch (e) {
+          return [];
+        }
+      }
+
+      elBtnStart.addEventListener("click", async function () {
+        elStatus.hidden = true;
+        elBtnStart.disabled = true;
+        elBtnStart.textContent = "Carregando questões...";
+
+        var targets = [];
+        var allowedHrefs = new Set();
+        catalog.forEach(function (s) {
+          if (!selectedSubjects.has(s.subject)) return;
+          s.topics.forEach(function (t) {
+            if (!selectedTopics.has(s.subject + "::" + t.topic)) return;
+            t.items.forEach(function (it) {
+              if (it.kind !== "bateria") return;
+              allowedHrefs.add(it.href);
+              if (selectedType !== "Tudo" && it.category !== selectedType && it.category !== "Revisão completa") return;
+              targets.push({ href: it.href, topicLabel: t.topic });
+            });
+          });
+        });
+
+        try {
+          var pool = [];
+          if (selectedSource === "issues") {
+            var issues = window.mhEstudosGetIssues ? window.mhEstudosGetIssues() : [];
+            pool = issues.filter(function (it) {
+              if (!selectedSubjects.has(it.subject)) return false;
+              if (allowedHrefs.size > 0 && it.sourceKey) return allowedHrefs.has(it.sourceKey);
+              return true;
+            }).map(function (it) {
+              return Object.assign({}, it, { cat: (it.subject || "Geral") + " · " + (it.cat || "Revisão") });
+            });
+            if (pool.length === 0) {
+              throw new Error("Nenhum erro ou chute salvo para as matérias/assuntos selecionados.");
+            }
+          } else {
+            var loaded = await Promise.all(targets.map(async function (tgt) {
+              var res = await fetch(tgt.href);
+              if (!res.ok) return [];
+              var txt = await res.text();
+              return extractBankFromHtml(txt, tgt.topicLabel);
+            }));
+            pool = [].concat.apply([], loaded);
+            if (pool.length === 0) {
+              throw new Error("Nenhuma questão carregada. Abra pelo servidor local (http://localhost:8765/simulado.html).");
+            }
+          }
+
+          for (var i = pool.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+          }
+          var picked = pool.slice(0, Math.min(selectedCount, pool.length));
+          await ensureTailwindLoaded();
+          document.body.className = "bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0";
+          window.mhInitBateria({
+            title: (selectedSource === "issues" ? "Simulado de Erros (" : "Simulado Misto (") + picked.length + "Q)",
+            homeHref: "index.html",
+            shuffleOnStart: false,
+            disableProgress: true,
+            bank: picked
+          });
+        } catch (err) {
+          elStatus.textContent = err && err.message ? err.message : "Erro ao montar simulado. Use http://localhost:8765/simulado.html.";
+          elStatus.hidden = false;
+          elBtnStart.disabled = false;
+          elBtnStart.textContent = "Iniciar simulado misto";
+        }
+      });
+
+      syncThemeUi();
+      renderChips();
+    })();
+  </script>
+</body>
+</html>

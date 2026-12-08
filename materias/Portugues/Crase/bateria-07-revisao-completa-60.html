@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crase: Revisão definitiva (6-5-4-5) · Central de Estudos</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("mh-estudos-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="../../../design-system/tokens.css?v=2" />
+  <script src="../../../core/estudos-runtime.js"></script>
+  <script src="../../../core/bateria-engine.js"></script>
+  <style>
+    :root {
+      --background: var(--surface-page);
+      --card: var(--surface-card);
+      --foreground: var(--text-primary);
+      --muted: var(--surface-muted);
+      --muted-foreground: var(--text-secondary);
+      --border: var(--border-subtle);
+      --primary: var(--action);
+      --primary-foreground: var(--text-on-action);
+      --success: var(--text-success);
+      --warning: var(--study-warn);
+      --error: var(--text-danger);
+    }
+    body { font-size: 16px; line-height: 1.55; caret-color: var(--primary); }
+    h1 { font-size: 1.5rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { font-size: 1.15rem; line-height: 1.48; font-weight: 600; letter-spacing: -0.01em; }
+    ::selection { background-color: color-mix(in srgb, var(--primary) 26%, transparent); color: var(--foreground); }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    @media (max-width: 639px) { button { min-height: 44px; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app"></div>
+  <script>
+const BANK = [
+      // === BLOCO 1: 6 PROIBIÇÕES (10 questões) ===
+      {
+        cat: "6 Proibições",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "Os novos prazos entram em vigor à partir do primeiro dia útil do mês.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["'Partir' é verbo — antes de verbo é proibido usar crase ('a partir')."],
+        tip: "Macete: antes de verbo, crase passa longe."
+      },
+      {
+        cat: "6 Proibições",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "O equipamento antigo foi vendido à prazo em seis parcelas iguais.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["'Prazo' é palavra masculina ('o prazo') — nunca leva crase."],
+        tip: "Macete: teste 'o' antes ('o prazo', 'o óleo', 'o lápis', 'o pé'). Masculino = sem crase."
+      },
+      {
+        cat: "6 Proibições",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "A tela foi pintada a óleo sobre linho pelo artista convidado.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["'Óleo' é palavra masculina ('o óleo'), portanto está correto sem crase: 'a óleo'."],
+        tip: "Macete: 'à óleo' é pegadinha clássica — é sempre 'a óleo' (sem acento)."
+      },
+      {
+        cat: "6 Proibições",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "Os dois diretores conversaram cara à cara após a votação.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["Expressões com palavras repetidas ('cara a cara', 'gota a gota', 'frente a frente') nunca levam crase."],
+        tip: "Macete: palavra repetida = crase proibida."
+      },
+      {
+        cat: "6 Proibições",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "O benefício foi concedido à pessoas em situação de vulnerabilidade.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["'A' no singular antes de palavra no plural ('pessoas') nunca leva crase. Seria 'a pessoas' ou 'às pessoas'."],
+        tip: "Macete: 'a' singular + plural com S = crase nem pensar."
+      },
+      {
+        cat: "6 Proibições",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "A equipe recorreu à uma decisão antiga do conselho para se defender.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["'Uma' é artigo indefinido — já ocupa o lugar do artigo, então não cabe outro 'a' antes ('a uma')."],
+        tip: "Macete: antes de 'um / uma', nunca vai crase."
+      },
+      {
+        cat: "6 Proibições",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "Não comunicamos o resultado à ninguém antes da publicação oficial.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["'Ninguém', 'qualquer', 'toda', 'alguma' são pronomes indefinidos e não aceitam artigo nem crase."],
+        tip: "Macete: pronome indefinido (ninguém, qualquer, todas) = sem crase."
+      },
+      {
+        cat: "6 Proibições",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "Encaminhamos o ofício a Vossa Excelência dentro do prazo regimental.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["Pronomes de tratamento como 'Vossa Excelência' e 'Vossa Senhoria' não aceitam artigo nem crase (exceção: senhora, senhorita, dona)."],
+        tip: "Macete: 'Vossa' = sem crase; 'senhora / dona' = aceitam crase."
+      },
+      {
+        cat: "6 Proibições",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "A audiência foi remarcada para às 15 horas no plenário principal.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["Já existe a preposição 'para' antes da hora; não se usa crase depois de 'para / após / desde / entre': 'para as 15 horas'."],
+        tip: "Macete: preposição antes da hora ('para/após/desde/entre') já gastou a preposição — sem crase."
+      },
+      {
+        cat: "6 Proibições",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "O candidato respondeu a todas as questões com segurança.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["Apesar de 'responder' pedir 'a', 'todas' é pronome indefinido plural — 'a' no singular antes de plural fica sem crase."],
+        tip: "Macete: 'a todas' nunca leva crase."
+      },
+
+      // === BLOCO 2: 5 OBRIGAÇÕES (10 questões) ===
+      {
+        cat: "5 Obrigações",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "O expediente começa pontualmente às 8 horas e termina às 17 horas.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["Horário exato determinado exige crase ('às 8 horas', 'às 17 horas')."],
+        tip: "Macete: troque por 'ao meio-dia' — se deu 'ao', vai crase."
+      },
+      {
+        cat: "5 Obrigações",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "O setor funciona das 9h às 18h, de segunda a sexta-feira.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["Paralelismo perfeito nos dois pares: 'das ... às ...' (com artigo) e 'de ... a ...' (sem artigo)."],
+        tip: "Macete: 'das' puxa 'às'; 'de' puxa 'a'."
+      },
+      {
+        cat: "5 Obrigações",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "O atendimento ao público ocorre de segunda à sexta-feira.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["Sem artigo no início ('de segunda'), não entra artigo no fim: 'de segunda a sexta-feira'."],
+        tip: "Macete: 'de ... a ...' (sem artigo nos dois lados)."
+      },
+      {
+        cat: "5 Obrigações",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "A medida que os prazos venciam, aumentava a pressão sobre a equipe.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["A locução proporcional 'à medida que' exige crase obrigatoriamente."],
+        tip: "Macete: 'À medida que' (conforme) sempre tem crase."
+      },
+      {
+        cat: "5 Obrigações",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "Os custos operacionais caem à proporção que o sistema se moderniza.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["Locuções conjuntivas proporcionais femininas ('à medida que', 'à proporção que') levam crase."],
+        tip: "Macete: 'à medida que' e 'à proporção que' = crase obrigatória."
+      },
+      {
+        cat: "5 Obrigações",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "O relatório foi revisado às pressas antes da entrega à comissão.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["'Às pressas' (locução adverbial feminina) e 'à comissão' (entrega A + A comissão) exigem crase."],
+        tip: "Macete: 'às pressas', 'às vezes', 'à vista', 'à toa' = sempre com crase."
+      },
+      {
+        cat: "5 Obrigações",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "O chefe de cozinha serviu um prato preparado à Luís XV.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["Significa 'à moda de Luís XV'. Quando 'à moda de' está subentendida, a crase é obrigatória mesmo antes de nome masculino."],
+        tip: "Macete: coube 'à moda de' no meio? Crase obrigatória!"
+      },
+      {
+        cat: "5 Obrigações",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "A compra foi quitada à vista para garantir o desconto de 10%.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["'À vista' é locução adverbial feminina fixa — leva crase (ao contrário de 'a prazo', masculino)."],
+        tip: "Macete: à vista (feminino = com crase) vs. a prazo (masculino = sem crase)."
+      },
+      {
+        cat: "5 Obrigações",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "Da primeira a última página, o manual traz orientações claras.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["Há artigo no início ('Da primeira'), logo o paralelismo exige crase no final: 'à última página'."],
+        tip: "Macete: 'Da ... à ...' — artigo nos dois lados."
+      },
+      {
+        cat: "5 Obrigações",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "O servidor entregou o requerimento à senhora da recepção.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["'Senhora', 'senhorita' e 'dona' aceitam artigo definido antes delas, então recebem crase normalmente."],
+        tip: "Macete: 'senhora / senhorita / dona' são as exceções entre tratamentos e levam crase."
+      },
+
+      // === BLOCO 3: 4 FACULTATIVOS (6 questões) ===
+      {
+        cat: "4 Facultativos",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "Na frase 'Enviei o parecer à minha chefe', a retirada do acento grave mantém a correção gramatical.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["Antes de pronome possessivo feminino singular ('minha, tua, sua, nossa, vossa') seguido de substantivo, a crase é facultativa."],
+        tip: "Macete: possessivo feminino NO SINGULAR + palavra depois = crase facultativa."
+      },
+      {
+        cat: "4 Facultativos",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "Na frase 'Entreguei os relatórios às minhas chefes', o uso da crase é facultativo.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["No PLURAL ('minhas chefes'), o 's' de 'às' marca o artigo definido obrigatório — portanto a crase passa a ser OBRIGATÓRIA, não facultativa!"],
+        tip: "Macete: 'à minha' = facultativa; 'às minhas' (no plural) = obrigatória."
+      },
+      {
+        cat: "4 Facultativos",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "Na frase 'Entreguei o convite à Helena', o emprego da crase é facultativo.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["Antes de nome próprio feminino de pessoa (sem intimidade obrigatória de artigo), o artigo é opcional — logo a crase é facultativa."],
+        tip: "Macete: nome próprio de mulher ('a Helena' / 'à Helena') = facultativa (se o verbo pedir 'a')."
+      },
+      {
+        cat: "4 Facultativos",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "Após a preposição 'até' seguida de substantivo feminino com artigo (ex.: 'Fui até à praça'), a crase é facultativa.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["Depois da preposição 'até' antes de palavra feminina que aceita artigo, o uso da crase é facultativo ('até a praça' ou 'até à praça')."],
+        tip: "Macete: os 3 facultativos clássicos — 'minha/sua' (singular), nome de mulher e depois de 'até'."
+      },
+      {
+        cat: "4 Facultativos",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "Na frase 'O chefe deu os parabéns a servidora destaque', a crase em 'à servidora' seria facultativa.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["Quem dá os parabéns, dá A alguém + artigo 'a' de servidora = crase OBRIGATÓRIA ('à servidora'), nunca facultativa."],
+        tip: "Macete: não confunda substantivo comum ('à servidora' = obrigatória) com nome próprio ('à Maria' = facultativa)."
+      },
+      {
+        cat: "4 Facultativos",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "Na frase 'Esta sala é idêntica à sua', a crase é facultativa porque aparece antes do pronome possessivo 'sua'.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["Pegadinha pesada! Quando NÃO há substantivo depois do possessivo ('à sua [sala]'), o 'à' está sustentando uma palavra oculta — aí a crase é OBRIGATÓRIA!"],
+        tip: "Macete: 'à sua equipe' (tem palavra depois) = facultativa; 'idêntica à sua' (parou no 'sua') = obrigatória."
+      },
+
+      // === BLOCO 4: 5 CASOS ESPECIAIS (8 questões) ===
+      {
+        cat: "5 Casos Especiais",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "Nas férias de julho, os estudantes viajaram à Curitiba para o encontro.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["Quem volta, volta DE Curitiba (não volta DA Curitiba). Sem artigo, sem crase: 'a Curitiba'."],
+        tip: "Macete: Volto DA = crase há! Volto DE = crase pra quê?"
+      },
+      {
+        cat: "5 Casos Especiais",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "No feriado, a família viajou à encantadora Curitiba para descansar.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["Curitiba sozinha não tem artigo, mas quando ganha um adjetivo/especificação ('encantadora Curitiba'), passa a aceitar artigo e leva crase."],
+        tip: "Macete: cidade ganhou adjetivo ou sobrenome? Ganha artigo e leva crase."
+      },
+      {
+        cat: "5 Casos Especiais",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "Após o expediente exaustivo, o servidor retornou à casa para descansar.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["'Casa' no sentido de próprio lar, sem especificação, não aceita artigo: 'retornou a casa'."],
+        tip: "Macete: casa 'pelada' = sem crase; casa especificada ('à casa dos pais') = com crase."
+      },
+      {
+        cat: "5 Casos Especiais",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "Depois de meses no navio, os marinheiros voltaram à terra firme.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["'Terra' no sentido de chão firme (oposto a bordo) não aceita artigo: 'voltaram a terra firme'."],
+        tip: "Macete: terra 'chão firme' = sem crase; Terra planeta ou 'terra natal/dos avós' = com crase."
+      },
+      {
+        cat: "5 Casos Especiais",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "O curso oferece acompanhamento à distância aos candidatos inscritos.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["'Distância' sem estar especificada em metros/quilômetros não leva crase: 'a distância'."],
+        tip: "Macete: distância sem medida = sem crase; 'à distância de 50 metros' = com crase."
+      },
+      {
+        cat: "5 Casos Especiais",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "O parecer fez referência àquele contrato assinado no ano anterior.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["'Referência' pede 'a' + 'aquele' = 'àquele'. A crase nos demonstrativos 'aquele/aquela/aquilo' vale mesmo antes de palavra masculina."],
+        tip: "Macete: troque 'àquele' por 'a este' — se couber o 'a', vai crase em 'àquele'."
+      },
+      {
+        cat: "5 Casos Especiais",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "A redação entregue hoje ficou muito superior à da semana passada.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["'Superior' pede 'a' + artigo 'a' antes da palavra oculta 'redação': 'superior à [redação] da semana passada'."],
+        tip: "Macete: preencha a palavra escondida no meio; se no masculino virar 'ao [texto] da...', vai crase."
+      },
+      {
+        cat: "5 Casos Especiais",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "O regulamento foi aprovado à custa de muito esforço da equipe.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["'À custa de' é locução prepositiva feminina (diferente de 'a respeito de', que é masculina) — leva crase."],
+        tip: "Macete: 'à custa de' (feminino = com crase) vs. 'a respeito de' (masculino = sem crase)."
+      },
+
+      // === BLOCO 5: VERBOS TRAIÇOEIROS (6 questões) ===
+      {
+        cat: "Verbos Traiçoeiros",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "A enfermeira assistiu à paciente idosa durante todo o plantão noturno.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["No sentido de cuidar / dar assistência médica, 'assistir' não pede preposição 'a': 'assistiu a paciente'."],
+        tip: "Macete: assistir = VER (pede 'a' → à peça); assistir = CUIDAR (sem 'a' → a paciente)."
+      },
+      {
+        cat: "Verbos Traiçoeiros",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "O novo programa habitacional visa à redução do déficit no município.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["No sentido de ter como objetivo, 'visar' pede 'a': 'visa ao corte / à redução'."],
+        tip: "Macete: visar = OBJETIVAR (pede 'a' → à); visar = ASSINAR / MIRAR (sem 'a' → a folha)."
+      },
+      {
+        cat: "Verbos Traiçoeiros",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "Ao entrar no depósito, os fiscais aspiraram à poeira acumulada.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["No sentido de respirar / inalar / sugar, 'aspirar' não pede 'a': 'aspiraram o pó / a poeira'."],
+        tip: "Macete: aspirar = DESEJAR (pede 'a' → à vaga); aspirar = CHEIRAR / SUGAR (sem 'a' → a poeira)."
+      },
+      {
+        cat: "Verbos Traiçoeiros",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "A construtora cumpriu à determinação judicial antes do prazo final.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["Quem cumpre, cumpre ALGO (sem preposição 'a'): 'cumpriu a determinação'. Quem pede 'a' é 'obedecer' / 'desobedecer'."],
+        tip: "Macete: cumprir = sem crase; obedecer / desobedecer = com crase."
+      },
+      {
+        cat: "Verbos Traiçoeiros",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "O cliente pagou à conta de luz no caixa e agradeceu à atendente.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: ["Paga-se ALGO sem crase ('pagou a conta') e agradece-se A ALGUÉM com crase ('agradeceu à atendente'). O erro está em 'à conta'."],
+        tip: "Macete: pagar / perdoar / agradecer COISA = sem crase; PESSOA = com crase."
+      },
+      {
+        cat: "Verbos Traiçoeiros",
+        prompt: "Julgue (Certo ou Errado):",
+        q: "O presidente da comissão procedeu à apuração imediata dos votos.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: ["'Proceder', no sentido de dar início / executar, pede 'a': 'procedeu ao exame / à apuração'."],
+        tip: "Macete: proceder = com crase ('à'); realizar / visitar / namorar = sem crase ('a')."
+      },
+
+      // === BLOCO 6: NÍVEL NOTA 9 — FGV / CEBRASPE / FCC (20 questões) ===
+      {
+        cat: "Lacunas e Regência",
+        prompt: "FGV / FCC — Preencha corretamente as lacunas:",
+        q: "O parecer aludiu ___ normas enviadas ___ chefia, ___ quais os servidores devem cumprir ___ partir de segunda-feira.",
+        options: [
+          "às / à / às / a",
+          "às / à / as / a",
+          "as / à / às / a",
+          "às / a / as / à",
+          "as / a / as / à"
+        ],
+        correct: 1,
+        whySteps: [
+          "1ª (às): 'aludiu' pede 'a' + 'as' normas = às.",
+          "2ª (à): 'enviadas' pede 'a' + 'a' chefia = à.",
+          "3ª (as): o verbo lá na frente é 'cumprir' (quem cumpre, cumpre ALGO — sem 'a') = as quais.",
+          "4ª (a): antes de verbo ('partir') nunca há crase."
+        ],
+        tip: "Macete da banca: em '...as/às quais', olhe sempre para o verbo depois dele ('cumprir')."
+      },
+      {
+        cat: "Lacunas e Regência",
+        prompt: "FGV / FCC — Preencha corretamente as lacunas:",
+        q: "O auditor referiu-se ___ exigências dirigidas ___ diretoria, ___ quais a equipe obedeceu ___ risca.",
+        options: [
+          "às / à / as / a",
+          "as / à / às / à",
+          "às / à / às / à",
+          "às / a / às / à",
+          "as / a / as / à"
+        ],
+        correct: 2,
+        whySteps: [
+          "1ª (às): 'referiu-se' pede 'a' + 'as' = às.",
+          "2ª (à): 'dirigidas' pede 'a' + 'a' = à.",
+          "3ª (às): o verbo lá na frente é 'obedeceu' (pede 'a'!) = às quais.",
+          "4ª (à): locução adverbial feminina 'à risca'."
+        ],
+        tip: "Macete: 'obedecer' pede 'a' → puxa crase no 'às quais'."
+      },
+      {
+        cat: "Lacunas e Regência",
+        prompt: "FGV / FCC — Preencha corretamente as lacunas:",
+        q: "Embora aspirasse ___ carreira jurídica, passou a assistir ___ sessões do tribunal e visou ___ melhoria do setor.",
+        options: [
+          "a / as / à",
+          "à / as / a",
+          "à / às / a",
+          "a / às / à",
+          "à / às / à"
+        ],
+        correct: 4,
+        whySteps: [
+          "1ª (à): aspirar = desejar → pede 'a'.",
+          "2ª (às): assistir = ver/presenciar → pede 'a'.",
+          "3ª (à): visar = ter como objetivo → pede 'a'."
+        ],
+        tip: "Macete: desejar, ver e objetivar = os 3 camaleões no sentido abstrato pedem 'a'."
+      },
+      {
+        cat: "Lacunas e Regência",
+        prompt: "FGV / FCC — Preencha corretamente as lacunas:",
+        q: "No plantão, a médica assistiu ___ paciente, visou ___ receita controlada e aspirou ___ solução antisséptica.",
+        options: [
+          "a / a / a",
+          "à / a / a",
+          "a / à / a",
+          "à / à / a",
+          "a / a / à"
+        ],
+        correct: 0,
+        whySteps: [
+          "1ª (a): assistir = cuidar → sem 'a'.",
+          "2ª (a): visar = assinar/dar visto → sem 'a'.",
+          "3ª (a): aspirar = cheirar/inalar → sem 'a'."
+        ],
+        tip: "Macete: cuidar, assinar e cheirar = os 3 camaleões no sentido concreto vão SEM crase."
+      },
+      {
+        cat: "Lacunas e Regência",
+        prompt: "FGV / FCC — Preencha corretamente as lacunas:",
+        q: "O posto atende de segunda ___ sexta, das 9h ___ 17h, mas, após ___ 17h, só recebe pagamento ___ vista.",
+        options: [
+          "à / às / as / à",
+          "a / às / as / à",
+          "a / as / às / à",
+          "a / às / às / a",
+          "à / as / as / à"
+        ],
+        correct: 1,
+        whySteps: [
+          "1ª (a): 'de segunda a sexta' (sem artigo).",
+          "2ª (às): 'das 9h às 17h' (com artigo nos dois).",
+          "3ª (as): 'após' já é preposição → 'após as 17h'.",
+          "4ª (à): locução feminina 'à vista'."
+        ],
+        tip: "Macete: 'após as 17h' vs 'das 9h às 17h' — olhe sempre a palavra antes da hora."
+      },
+      {
+        cat: "Lacunas e Regência",
+        prompt: "FGV / FCC — Preencha corretamente as lacunas:",
+        q: "Não revelamos o dado ___ ninguém, enviamos o texto ___ Vossa Excelência e demos atenção ___ senhora e ___ pessoas ali.",
+        options: [
+          "a / a / à / a",
+          "a / à / à / a",
+          "à / a / à / as",
+          "a / a / a / às",
+          "a / à / a / a"
+        ],
+        correct: 0,
+        whySteps: [
+          "1ª (a): 'ninguém' (indefinido) → sem crase.",
+          "2ª (a): 'Vossa Excelência' (tratamento) → sem crase.",
+          "3ª (à): 'senhora' (exceção que aceita artigo) → à senhora.",
+          "4ª (a): 'a' singular antes de plural ('pessoas') → sem crase."
+        ],
+        tip: "Macete: indefinido = não; Vossa = não; senhora = sim; singular antes de plural = não."
+      },
+      {
+        cat: "Lacunas e Regência",
+        prompt: "FGV / FCC — Preencha corretamente as lacunas:",
+        q: "Ao voltar ___ Brasília, ele retornou ___ casa dos pais, ficando ___ distância de cem metros da obra e admirando ___ terra natal.",
+        options: [
+          "à / à / à / a",
+          "a / a / à / a",
+          "a / à / à / a",
+          "a / à / a / à",
+          "à / a / à / à"
+        ],
+        correct: 2,
+        whySteps: [
+          "1ª (a): volta DE Brasília → sem crase.",
+          "2ª (à): casa especificada ('dos pais') → com crase.",
+          "3ª (à): distância especificada ('cem metros') → com crase.",
+          "4ª (a): 'admirando' não pede 'a' (quem admira, admira ALGO) → sem crase."
+        ],
+        tip: "Macete: mesmo quando a palavra aceita artigo ('terra natal'), cheque se o verbo ('admirando') pediu 'a'."
+      },
+      {
+        cat: "Lacunas e Regência",
+        prompt: "FGV / FCC — Preencha corretamente as lacunas:",
+        q: "O cliente pagou ___ fatura ___ loja, agradeceu ___ atenção e optou pelo parcelamento ___ prazo.",
+        options: [
+          "a / à / à / a",
+          "à / à / a / a",
+          "a / a / a / à",
+          "a / à / a / a",
+          "à / a / a / a"
+        ],
+        correct: 3,
+        whySteps: [
+          "1ª (a): pagou ALGO ('fatura') → sem crase.",
+          "2ª (à): pagou A ALGUÉM ('loja') → com crase.",
+          "3ª (a): agradeceu ALGO ('atenção') → sem crase.",
+          "4ª (a): 'prazo' é masculino → sem crase."
+        ],
+        tip: "Macete: coisa = sem crase; pessoa/empresa = com crase; masculino = sem crase."
+      },
+      {
+        cat: "Lacunas e Regência",
+        prompt: "FGV / FCC — Preencha corretamente as lacunas:",
+        q: "O relator preferiu a minuta original ___ apresentada ontem, pois levava ___ economia de tempo e evitava voltar ___ discutir o caso.",
+        options: [
+          "a / à / a",
+          "à / a / a",
+          "à / à / a",
+          "à / à / à",
+          "a / a / à"
+        ],
+        correct: 2,
+        whySteps: [
+          "1ª (à): preferiu X À [minuta] apresentada ontem (palavra oculta).",
+          "2ª (à): levava A + A economia = à economia.",
+          "3ª (a): antes de verbo ('discutir') nunca há crase."
+        ],
+        tip: "Macete: na 1ª lacuna, teste com masculino: 'preferiu o texto original AO apresentado ontem'."
+      },
+      {
+        cat: "Lacunas e Regência",
+        prompt: "FGV / FCC — Preencha corretamente as lacunas:",
+        q: "Da primeira ___ última linha, o manual ensina ___ claras como proceder ___ respeito de denúncias dirigidas ___ qualquer órgão.",
+        options: [
+          "à / às / a / a",
+          "a / às / a / à",
+          "à / as / a / a",
+          "à / às / à / a",
+          "à / às / a / à"
+        ],
+        correct: 0,
+        whySteps: [
+          "1ª (à): paralelismo 'Da primeira à última'.",
+          "2ª (às): locução feminina plural 'às claras'.",
+          "3ª (a): 'respeito' é masculino → 'a respeito'.",
+          "4ª (a): 'qualquer' é pronome indefinido → sem crase."
+        ],
+        tip: "Macete: 'a respeito de' é masculino ('o respeito'), nunca leva crase."
+      },
+      {
+        cat: "Lacunas e Regência",
+        prompt: "FGV / FCC — Preencha corretamente as lacunas:",
+        q: "Quanto ___ dúvidas enviadas ___ ouvidoria, o gestor limitou-se ___ responder que o reembolso sairá ___ vista.",
+        options: [
+          "as / à / a / à",
+          "às / à / a / à",
+          "às / a / a / à",
+          "às / à / à / a",
+          "as / a / a / a"
+        ],
+        correct: 1,
+        whySteps: [
+          "1ª (às): 'quanto' pede 'a' + 'as' = às.",
+          "2ª (à): 'enviadas' pede 'a' + 'a' = à.",
+          "3ª (a): antes de verbo ('responder') → sem crase.",
+          "4ª (à): locução feminina 'à vista'."
+        ],
+        tip: "Macete: 'quanto ao / quanto aos' = 'quanto à / quanto às'."
+      },
+      {
+        cat: "Lacunas e Regência",
+        prompt: "FGV / FCC — Preencha corretamente as lacunas:",
+        q: "O decreto refere-se ___ situações previstas na lei, e não ___ que surgiram hoje, sendo aplicável ___ todos os casos até ___ meia-noite.",
+        options: [
+          "a / às / a / à",
+          "às / às / a / à",
+          "a / as / à / à",
+          "à / às / a / a",
+          "as / as / a / à"
+        ],
+        correct: 0,
+        whySteps: [
+          "1ª (a): 'a' no singular antes de plural ('situações') nunca leva crase → 'a situações'.",
+          "2ª (às): refere-se A + AS [situações] que surgiram hoje → 'às que'.",
+          "3ª (a): 'todos' (masculino/indefinido plural) → 'a todos'.",
+          "4ª (à): hora determinada ('meia-noite') → 'até à meia-noite' (ou 'até a', mas nenhuma opção tem 'a / às / a / a'!)."
+        ],
+        tip: "Macete: compare 'a situações' (singular + plural = sem crase) com 'às que' (plural + plural = com crase)."
+      },
+      {
+        cat: "Análise Gramatical",
+        prompt: "FGV / FCC — Julgue as alternativas:",
+        q: "Assinale a única alternativa 100% CORRETA quanto à crase:",
+        options: [
+          "O desenho feito à lápis foi entregue à diretoria.",
+          "À medida que o tempo passava, todos obedeciam às regras.",
+          "Prefiro treinar por questões à reler o resumo.",
+          "Solicitamos à Vossa Senhoria a revisão do prazo.",
+          "Os colegas ficaram frente à frente na reunião."
+        ],
+        correct: 1,
+        whySteps: [
+          "B está 100% certa: 'À medida que' (proporcional) + 'obedeciam' pede 'a' + 'as regras' = 'às regras'.",
+          "Erros das outras: 'à lápis' (masculino), 'à reler' (verbo), 'à Vossa Senhoria' (tratamento) e 'frente à frente' (repetidas)."
+        ],
+        tip: "Macete: elimine primeiro os 4 proibidos clássicos (masculino, verbo, Vossa, repetida)."
+      },
+      {
+        cat: "Análise Gramatical",
+        prompt: "FGV / FCC — Julgue as alternativas:",
+        q: "Assinale a alternativa em que há ERRO no emprego da crase:",
+        options: [
+          "O parecer referiu-se àquele projeto aprovado ontem.",
+          "Esta redação ficou bem parecida à da semana passada.",
+          "Nas férias, viajamos à encantadora Ouro Preto.",
+          "A comissão procedeu à análise de todos os recursos.",
+          "O fiscal não deu atenção à placas de sinalização."
+        ],
+        correct: 4,
+        whySteps: [
+          "E está ERRADA: 'à placas' tem 'a' no singular antes de palavra no plural ('placas').",
+          "As demais estão certas: 'àquele', 'à [redação] da...', cidade especificada e 'procedeu à'."
+        ],
+        tip: "Macete: 'à' no singular colado em plural com S = erro certo."
+      },
+      {
+        cat: "Análise Gramatical",
+        prompt: "FGV / FCC — Julgue as alternativas:",
+        q: "Assinale a frase em que a crase é OBRIGATÓRIA (e NÃO facultativa):",
+        options: [
+          "Enviei os documentos à minha gerente.",
+          "Fui até à praça central após o expediente.",
+          "Entreguei o convite à Beatriz ontem à tarde.",
+          "A nova proposta é muito superior à sua.",
+          "Dirigi-me à Helena para tirar uma dúvida."
+        ],
+        correct: 3,
+        whySteps: [
+          "Em 'superior à sua', não há substantivo depois de 'sua' — o 'à' sustenta a palavra oculta ('proposta'), tornando a crase OBRIGATÓRIA.",
+          "Nas outras 4 ('à minha gerente', 'até à praça', 'à Beatriz', 'à Helena'), o acento é facultativo."
+        ],
+        tip: "Macete: 'à sua equipe' = facultativa; 'superior à sua' (sem palavra depois) = obrigatória."
+      },
+      {
+        cat: "Análise Gramatical",
+        prompt: "FGV / FCC — Julgue as alternativas:",
+        q: "Em qual alternativa a crase está usada para evitar que a expressão mude para masculino/coisa ou está correta pela locução 'à moda de'?",
+        options: [
+          "O prato servido à Cavalo custa trinta reais.",
+          "Ele escreveu toda a carta à mão.",
+          "O pagamento será feito à prazo.",
+          "O ônibus circula à gás natural.",
+          "A equipe foi à pé até o auditório."
+        ],
+        correct: 1,
+        whySteps: [
+          "'À mão' é locução adverbial feminina fixa (leva crase).",
+          "Nas outras, 'a cavalo', 'a prazo', 'a gás' e 'a pé' são masculinos sem 'à moda de' — todos errados com crase."
+        ],
+        tip: "Macete: 'à mão' (feminino = com crase); 'a pé' (masculino = sem crase)."
+      },
+      {
+        cat: "Ordem Invertida e Sentido",
+        prompt: "Cebraspe — Julgue a afirmação:",
+        q: "Àquelas recomendações que o tribunal publicou no mês passado, após longa discussão, o novo gestor ainda não deu a devida atenção.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: [
+          "Ordem direta: 'O novo gestor ainda não deu a devida atenção ÀQUELAS recomendações...'",
+          "Quem dá atenção, dá atenção A algo ('a estas recomendações') → logo 'Àquelas' está certo."
+        ],
+        tip: "Macete: frase começou com 'À / Às / Àquela'? Pule até o verbo/nome lá no fim para ver quem pediu o 'a'."
+      },
+      {
+        cat: "Ordem Invertida e Sentido",
+        prompt: "Cebraspe — Julgue a afirmação:",
+        q: "Àquela antiga portaria que regulamentava o horário de entrada, o novo diretor decidiu revogar por meio de decreto.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: [
+          "Vá até o último verbo: 'decidiu revogar'.",
+          "Quem revoga, revoga ALGO ('revogar o decreto', nunca 'ao decreto').",
+          "Logo, o início deveria ser sem crase: 'Aquela antiga portaria...'."
+        ],
+        tip: "Macete: verbo direto lá no final ('revogar', 'revisar', 'cumprir') proíbe crase no começo invertido."
+      },
+      {
+        cat: "Ordem Invertida e Sentido",
+        prompt: "Cebraspe — Julgue a afirmação:",
+        q: "Na frase 'O texto faz referência àquela decisão, e não à esta', a retirada do acento grave em 'a esta' é obrigatória pela norma culta.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: [
+          "Os demonstrativos 'este/esta/isto' e 'esse/essa/isso' nunca levam crase (só 'aquele/aquela/aquilo').",
+          "Portanto, 'à esta' está errado e tirar o acento é obrigatório."
+        ],
+        tip: "Macete do Cebraspe: 'a retirada é obrigatória?' = 'com crase está errado e tem que tirar?' — Sim!"
+      },
+      {
+        cat: "Ordem Invertida e Sentido",
+        prompt: "Cebraspe — Julgue a afirmação:",
+        q: "Na frase 'Entreguei os documentos à minha supervisora antes do prazo', a retirada do acento grave mantém a correção gramatical e o sentido original.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: [
+          "Antes de possessivo feminino singular ('minha') com substantivo expresso ('supervisora'), a crase é facultativa.",
+          "Tirar o acento mantém a frase 100% correta e com o mesmo sentido."
+        ],
+        tip: "Macete: 'à minha chefe' / 'a minha chefe' — as duas formas são certas e têm o mesmo sentido."
+      }
+    ];
+
+    const SUBTOPIC_FOR_NOTA9 = [
+      "Verbos Traiçoeiros", "Verbos Traiçoeiros", "Verbos Traiçoeiros", "Verbos Traiçoeiros",
+      "5 Obrigações", "6 Proibições", "5 Casos Especiais", "Verbos Traiçoeiros",
+      "5 Casos Especiais", "5 Obrigações", "5 Obrigações", "6 Proibições",
+      "6 Proibições", "6 Proibições", "4 Facultativos", "6 Proibições",
+      "5 Casos Especiais", "Verbos Traiçoeiros", "6 Proibições", "4 Facultativos"
+    ];
+
+    BANK.forEach((item, idx) => {
+      if (idx < 40) {
+        item.level = "Rápida (C/E)";
+      } else {
+        item.level = "Nota 9";
+        item.cat = SUBTOPIC_FOR_NOTA9[idx - 40];
+      }
+    });
+    window.mhInitBateria({
+      title: "Crase: Revisão definitiva (6-5-4-5)",
+      shuffleOnStart: true,
+      bank: BANK
+    });
+  </script>
+</body>
+</html>

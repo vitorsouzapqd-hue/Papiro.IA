@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inquérito Policial: Papéis, sigilo, art. 155 e prazos · Central de Estudos</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("mh-estudos-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="../../../design-system/tokens.css?v=2" />
+  <script src="../../../core/estudos-runtime.js"></script>
+  <script src="../../../core/bateria-engine.js"></script>
+  <style>
+    :root {
+      --background: var(--surface-page);
+      --card: var(--surface-card);
+      --foreground: var(--text-primary);
+      --muted: var(--surface-muted);
+      --muted-foreground: var(--text-secondary);
+      --border: var(--border-subtle);
+      --primary: var(--action);
+      --primary-foreground: var(--text-on-action);
+      --success: var(--text-success);
+      --warning: var(--study-warn);
+      --error: var(--text-danger);
+    }
+    body { font-size: 16px; line-height: 1.55; caret-color: var(--primary); }
+    h1 { font-size: 1.5rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { font-size: 1.15rem; line-height: 1.48; font-weight: 600; letter-spacing: -0.01em; }
+    ::selection { background-color: color-mix(in srgb, var(--primary) 26%, transparent); color: var(--foreground); }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    @media (max-width: 639px) { button { min-height: 44px; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app"></div>
+  <script>
+const M = {
+      papel: "Macete: Delegado investiga e relata; MP acusa ou arquiva; Juiz controla direitos fundamentais.",
+      reserva: "Macete: reserva de jurisdição absoluta = SÓ Juiz (casa, grampo, prisão fora do flagrante). CPI quebra sigilo bancário, fiscal e dados telefônicos.",
+      dados13A: "Macete: Art. 13-A ('A' de cAdastro) → nome, CPF, endereço, filiação. Delegado ou MP pedem DIRETO, sem juiz.",
+      sinais13B: "Macete: Art. 13-B ('B' de Busca no tráfico de pessoas) → pede ao Juiz (ou direto após 12h sem resposta). NUNCA inclui conteúdo.",
+      sigilo: "Macete: SV 14 STF — advogado vê o que JÁ está documentado nos autos; não vê diligência ainda em andamento.",
+      inquisitivo: "Macete: no IP não há contraditório pleno nem ampla defesa plenos; é procedimento escrito e discricionário.",
+      art155: "Macete: Art. 155 CPP — juiz NÃO pode condenar exclusivamente com elementos do IP, salvo provas cautelares, não repetíveis e antecipadas.",
+      insta: "Macete: requisição (MP/Juiz) = ordem; requerimento (vítima) = pedido (indeferimento cabe recurso ao Chefe de Polícia, art. 5º, § 2º).",
+      anonima: "Macete: denúncia anônima sozinha NÃO abre IP na hora → primeiro faz diligências preliminares para confirmar indícios.",
+      acaoPenal: "Macete: ameaça e estelionato (regra) = pública condicionada (MP acusa se vítima representar). Honra = privada (queixa-crime). Prazo: 6 meses da autoria.",
+      prazos: "Macete: CPP art. 10 = 10 preso / 30 solto. Federal = 15 (+15) / 30. Drogas = 30 (até 60) / 90 (até 180). Economia popular = 10/10.",
+      art6: "Macete: Art. 6º, X — Delegado deve colher sobre filhos do preso, idades, deficiência e contato do responsável.",
+      art14A: "Macete: Art. 14-A — força letal em serviço (consumada ou tentada): citação + 48h para advogado; depois intima instituição (48h) — preferência Defensoria Pública.",
+      arquiva: "Macete: Delegado NUNCA arquiva (art. 17). Falta de provas reabre COM prova nova (SV 524). Atipicidade/extinção = coisa julgada material.",
+      indicia: "Macete: indiciamento é ato PRIVATIVO do Delegado (Lei 12.830/13). MP/Juiz não mandam indiciar, mas MP pode denunciar sem indiciamento.",
+      vicios: "Macete: vício formal do IP não anula o processo judicial. Se houver prova ilícita, desentranha-se a prova ilícita.",
+      velhos: "Macete: Art. 21 (incomunicabilidade) não recepcionado; Art. 15 (curador <21) revogado (18 anos); Art. 7º (reconstituição) é facultativa ao investigado."
+    };
+
+    const BANK = [
+      // 1–10: Papéis, Reserva de Jurisdição e Dados (13-A / 13-B)
+      { cat: "Papéis, Reserva de Jurisdição e Dados (13-A/13-B)", q: "O inquérito policial tem natureza administrativa e destina-se a apurar a materialidade da infração e os indícios de sua autoria.", answer: true, why: "Correto: o IP é procedimento administrativo pré-processual voltado a reunir elementos de autoria e materialidade.", tip: M.papel },
+      { cat: "Papéis, Reserva de Jurisdição e Dados (13-A/13-B)", q: "Por ser um procedimento administrativo indispensável, o Ministério Público está proibido de oferecer denúncia sem antes aguardar a conclusão do inquérito policial.", answer: false, why: "Errado: o IP é dispensável. Se o MP já tiver provas suficientes por fora, pode denunciar diretamente.", tip: M.papel },
+      { cat: "Papéis, Reserva de Jurisdição e Dados (13-A/13-B)", q: "Nos crimes de sequestro e cárcere privado (art. 148 do CP), é defeso ao Delegado de Polícia requisitar diretamente de empresas privadas dados cadastrais de suspeitos sem prévia autorização judicial.", answer: false, why: "Errado: 'defeso' significa proibido. Pelo art. 13-A do CPP, o Delegado pode requisitar dados cadastrais diretamente, sem juiz.", tip: M.dados13A },
+      { cat: "Papéis, Reserva de Jurisdição e Dados (13-A/13-B)", q: "Nos crimes relacionados ao tráfico de pessoas, a requisição do Delegado de sinais que permitam a localização de suspeitos em curso (art. 13-B) inclui o acesso ao conteúdo das comunicações telefônicas.", answer: false, why: "Errado: o art. 13-B, § 2º, I proíbe expressamente o acesso ao conteúdo das comunicações, que exige interceptação judicial.", tip: M.sinais13B },
+      { cat: "Papéis, Reserva de Jurisdição e Dados (13-A/13-B)", q: "No art. 13-B do CPP (tráfico de pessoas), se o juiz não se manifestar em 12 horas sobre o pedido de meios técnicos de localização, o Delegado ou o MP podem requisitar diretamente às empresas, comunicando o juízo em seguida.", answer: true, why: "Correto: é exatamente a exceção prevista no art. 13-B, § 4º do CPP (validada pelo STF na ADI 5.642).", tip: M.sinais13B },
+      { cat: "Papéis, Reserva de Jurisdição e Dados (13-A/13-B)", q: "A quebra de sigilo bancário e fiscal está sujeita à reserva de jurisdição constitucional absoluta, razão pela qual nem mesmo uma CPI pode determiná-la sem autorização judicial.", answer: false, why: "Errado: o STF entende que a CPI pode quebrar sigilo bancário, fiscal e de dados telefônicos (extrato) diretamente, sem ordem judicial.", tip: M.reserva },
+      { cat: "Papéis, Reserva de Jurisdição e Dados (13-A/13-B)", q: "A interceptação das comunicações telefônicas ('grampo') e a busca e apreensão domiciliar (fora de flagrante, desastre ou socorro) estão sujeitas à reserva de jurisdição absoluta.", answer: true, why: "Correto: apenas o juiz pode autorizar escuta telefônica ou entrada forçada em domicílio fora das emergências constitucionais.", tip: M.reserva },
+      { cat: "Papéis, Reserva de Jurisdição e Dados (13-A/13-B)", q: "Durante a fase de inquérito, o Delegado pode determinar por conta própria a abertura e leitura do conteúdo de mensagens de WhatsApp em celular apreendido, dispensando ordem judicial.", answer: false, why: "Errado: o acesso ao conteúdo de mensagens armazenadas em aparelho celular apreendido exige autorização judicial (reserva de jurisdição).", tip: M.reserva },
+      { cat: "Papéis, Reserva de Jurisdição e Dados (13-A/13-B)", q: "Os dados e informações cadastrais previstos no art. 13-A do CPP abrangem qualificações básicas como nome, filiação e endereço, mas não autorizam quebra de sigilo bancário.", answer: true, why: "Correto: dados cadastrais são informações básicas de identificação, não se confundindo com movimentação bancária.", tip: M.dados13A },
+      { cat: "Papéis, Reserva de Jurisdição e Dados (13-A/13-B)", q: "Além da Polícia Civil e da Polícia Federal, outras autoridades administrativas (como CPIs ou a Receita Federal em apurações próprias) também podem investigar ilícitos na forma da lei.", answer: true, why: "Correto: o art. 4º, parágrafo único do CPP prevê que a atribuição da polícia judiciária não exclui a de outras autoridades administrativas previstas em lei.", tip: M.papel },
+
+      // 11–20: Características, Sigilo e Art. 155
+      { cat: "Características, Sigilo e Art. 155", q: "Todas as peças do inquérito policial devem ser reduzidas a escrito ou datilografadas/digitadas e rubricadas pela autoridade policial.", answer: true, why: "Correto: literalidade do art. 9º do CPP — o inquérito policial é um procedimento escrito.", tip: M.inquisitivo },
+      { cat: "Características, Sigilo e Art. 155", q: "Em razão do sigilo do inquérito policial (art. 20 do CPP), o Delegado pode impedir o advogado do investigado de consultar os depoimentos já reduzidos a termo e juntados aos autos.", answer: false, why: "Errado: pela Súmula Vinculante 14 do STF, o defensor tem amplo acesso aos elementos de prova já documentados nos autos.", tip: M.sigilo },
+      { cat: "Características, Sigilo e Art. 155", q: "Mesmo com a Súmula Vinculante 14 do STF, o advogado não tem direito de acessar diligências investigatórias ainda em andamento e não documentadas nos autos, sob pena de frustrar a investigação.", answer: true, why: "Correto: o acesso abrange apenas o que já foi documentado; diligências em curso continuam sigilosas.", tip: M.sigilo },
+      { cat: "Características, Sigilo e Art. 155", q: "Por ser procedimento inquisitivo e discricionário, o Delegado não é obrigado a atender a qualquer requerimento de diligência feito pela vítima ou pelo indiciado, podendo indeferir pedidos impertinentes.", answer: true, why: "Correto: conforme o art. 14 do CPP, o Delegado decide pela conveniência da diligência (exceto exame de corpo de delito nos crimes que deixam vestígios).", tip: M.inquisitivo },
+      { cat: "Características, Sigilo e Art. 155", q: "Se uma testemunha acusou o investigado apenas na delegacia e depois desapareceu na fase judicial, o juiz pode condenar o réu baseando-se exclusivamente nesse depoimento do inquérito.", answer: false, why: "Errado: o art. 155 do CPP proíbe o juiz de fundamentar sua decisão exclusivamente nos elementos informativos colhidos na investigação.", tip: M.art155 },
+      { cat: "Características, Sigilo e Art. 155", q: "O exame de corpo de delito de uma lesão corporal e o teste de alcoolemia (bafômetro/sangue) colhidos na investigação são exemplos de provas não repetíveis, podendo fundamentar a sentença mesmo sem repetição em juízo.", answer: true, why: "Correto: provas cautelares, não repetíveis e antecipadas são as três exceções expressas do art. 155 do CPP.", tip: M.art155 },
+      { cat: "Características, Sigilo e Art. 155", q: "Na produção antecipada de provas (ex.: testemunha em estado terminal), o juiz deve antecipar todo o julgamento do processo para não haver nulidade.", answer: false, why: "Errado: o juiz antecipa apenas aquela audiência pontual para colher a prova urgente, na presença do MP e da defesa, seguindo depois o rito normal.", tip: M.art155 },
+      { cat: "Características, Sigilo e Art. 155", q: "A interceptação telefônica e a busca e apreensão domiciliar realizadas durante a investigação enquadram-se como provas cautelares, admitindo contraditório diferido (posterior) no processo.", answer: true, why: "Correto: exigem surpresa e ordem judicial para não perderem eficácia; depois a defesa tem acesso integral para contestar nos autos.", tip: M.art155 },
+      { cat: "Características, Sigilo e Art. 155", q: "O contraditório no processo penal exige apenas que a defesa seja informada dos atos, não sendo necessário lhe assegurar oportunidade de reagir ou se manifestar sobre eles.", answer: false, why: "Errado: o contraditório é formado pelo binômio informação + possibilidade de reação em igualdade de condições.", tip: M.art155 },
+      { cat: "Características, Sigilo e Art. 155", q: "A ampla defesa engloba a defesa técnica (feita obrigatoriamente por advogado ou defensor público) e a autodefesa (feita pelo próprio acusado, que inclusive pode optar pelo silêncio).", answer: true, why: "Correto: defesa técnica é indispensável; autodefesa (interrogatório e direito ao silêncio) é disponível ao réu.", tip: M.inquisitivo },
+
+      // 21–30: Instauração e Ações Penais
+      { cat: "Instauração e Ações Penais", q: "Ao receber uma denúncia anônima ('delatio criminis apócrifa'), o Delegado de Polícia deve instaurar imediatamente o inquérito policial, antes mesmo de qualquer checagem.", answer: false, why: "Errado: segundo o STF e STJ, a denúncia anônima sozinha não basta para abrir IP; exige diligências preliminares para checar a verossimilhança.", tip: M.anonima },
+      { cat: "Instauração e Ações Penais", q: "Se após realizar diligências preliminares discretas o Delegado confirmar indícios mínimos de crime noticiado por carta anônima, poderá instaurar o inquérito policial de ofício.", answer: true, why: "Correto: após verificar elementos concretos na checagem prévia, a instauração é plenamente válida.", tip: M.anonima },
+      { cat: "Instauração e Ações Penais", q: "Nos crimes de ação penal pública incondicionada, se o Delegado indeferir o requerimento de abertura de inquérito formulado pela vítima, caberá recurso ao Chefe de Polícia.", answer: true, why: "Correto: previsão expressa do art. 5º, § 2º do CPP.", tip: M.insta },
+      { cat: "Instauração e Ações Penais", q: "O Delegado de Polícia pode se recusar livremente a cumprir requisição de abertura de inquérito policial expedida pelo Ministério Público ou pelo Juiz quando discordar da conveniência política do caso.", answer: false, why: "Errado: 'requisitar' é ordem legal — em regra o Delegado deve cumprir a requisição do MP ou do Juiz (salvo ilegalidade manifesta).", tip: M.insta },
+      { cat: "Instauração e Ações Penais", q: "No crime de ameaça (ação penal pública condicionada à representação), o Delegado de Polícia não pode instaurar o inquérito de ofício sem a prévia manifestação de vontade da vítima.", answer: true, why: "Correto: nos termos do art. 5º, § 4º do CPP, o inquérito não pode ser iniciado sem a representação da vítima.", tip: M.acaoPenal },
+      { cat: "Instauração e Ações Penais", q: "No crime de ameaça, uma vez oferecida a representação pela vítima, quem promove a ação penal na Justiça mediante queixa-crime é a própria vítima, sem participação do Ministério Público como autor.", answer: false, why: "Errado: ameaça é ação PÚBLICA condicionada — quem oferece denúncia é o Ministério Público; 'queixa-crime' é só na ação privada.", tip: M.acaoPenal },
+      { cat: "Instauração e Ações Penais", q: "Nos crimes contra a honra em geral (calúnia, difamação e injúria simples), a ação penal é privada, dependendo de requerimento da vítima para a abertura do inquérito policial.", answer: true, why: "Correto: na ação penal privada, o Delegado só pode instaurar o IP a requerimento de quem tem qualidade para intentar a queixa (art. 5º, § 5º).", tip: M.acaoPenal },
+      { cat: "Instauração e Ações Penais", q: "O prazo decadencial de 6 meses para a vítima oferecer representação ou queixa-crime conta-se sempre da data em que o crime foi praticado, ainda que ela só descubra quem foi o autor meses depois.", answer: false, why: "Errado: pelo art. 38 do CPP, os 6 meses contam-se do dia em que a vítima vier a saber quem é o autor do crime.", tip: M.acaoPenal },
+      { cat: "Instauração e Ações Penais", q: "Quando a lei penal nada dispõe em sentido contrário, a regra geral é que o crime seja de ação penal pública incondicionada, permitindo ao Delegado instaurar o inquérito de ofício por portaria.", answer: true, why: "Correto: pelo art. 100 do CP, se a lei não exigir representação nem queixa, a ação é pública incondicionada.", tip: M.acaoPenal },
+      { cat: "Instauração e Ações Penais", q: "Em regra, o crime de estelionato passou a depender de representação da vítima após o Pacote Anticrime, tornando-se de ação penal pública incondicionada apenas em exceções legais (como contra criança, idoso 70+ ou Administração Pública).", answer: true, why: "Correto: art. 171, § 5º do Código Penal.", tip: M.acaoPenal },
+
+      // 31–40: Prazos e Diligências (Art. 6º / 14-A / Especiais)
+      { cat: "Prazos e Diligências (Art. 6º / 14-A / Especiais)", q: "Na regra geral do art. 10 do CPP (Polícia Civil), estando o indiciado preso, o prazo para conclusão do inquérito policial é de 10 dias, podendo o Delegado prorrogá-lo por mais 10 dias.", answer: false, why: "Errado: no art. 10 do CPP o prazo de 10 dias para indiciado preso não tem prorrogação de +10 (a prorrogação excepcional de +15 está prevista no art. 3º-B, § 2º do Juiz das Garantias).", tip: M.prazos },
+      { cat: "Prazos e Diligências (Art. 6º / 14-A / Especiais)", q: "No inquérito policial da Polícia Civil (regra geral do art. 10 do CPP), quando o indiciado estiver solto, o prazo de conclusão é de 30 dias, podendo o juiz conceder novos prazos se o fato for de difícil elucidação.", answer: true, why: "Correto: art. 10, caput e § 3º do CPP (30 dias prorrogáveis para indiciado solto).", tip: M.prazos },
+      { cat: "Prazos e Diligências (Art. 6º / 14-A / Especiais)", q: "Nos inquéritos da Polícia Federal (Lei 5.010/66), estando o indiciado preso, o prazo é de 15 dias, prorrogável por igual período; se solto, o prazo é de 30 dias.", answer: true, why: "Correto: na Justiça Federal os prazos são 15 (+15) dias preso e 30 dias solto.", tip: M.prazos },
+      { cat: "Prazos e Diligências (Art. 6º / 14-A / Especiais)", q: "Na Lei de Drogas (Lei nº 11.343/2006), o prazo para conclusão do inquérito com investigado preso é de 30 dias, podendo ser triplicado pelo juiz até 90 dias.", answer: false, why: "Errado: os prazos iniciais já são 30 dias (preso) e 90 dias (solto), e ambos podem ser DUPLICADOS (60 e 180 dias), nunca triplicados.", tip: M.prazos },
+      { cat: "Prazos e Diligências (Art. 6º / 14-A / Especiais)", q: "Nos crimes contra a economia popular (Lei nº 1.521/1951), o prazo de conclusão do inquérito policial é de 10 dias, esteja o indiciado preso ou solto.", answer: true, why: "Correto: na economia popular o prazo é único de 10 dias, independentemente de prisão.", tip: M.prazos },
+      { cat: "Prazos e Diligências (Art. 6º / 14-A / Especiais)", q: "Logo que tiver conhecimento da prática de infração penal, o Delegado deve colher informações sobre a existência de filhos da pessoa presa, suas idades, eventuais deficiências e o nome e contato do responsável indicado para os cuidados.", answer: true, why: "Correto: literalidade do art. 6º, inciso X do CPP (Marco Legal da Primeira Infância).", tip: M.art6 },
+      { cat: "Prazos e Diligências (Art. 6º / 14-A / Especiais)", q: "O dever do Delegado de preservar o local do crime até a chegada dos peritos criminais e de apreender os objetos que tiverem relação com o fato consta expressamente entre as providências do art. 6º do CPP.", answer: true, why: "Correto: art. 6º, incisos I e II do CPP.", tip: M.art6 },
+      { cat: "Prazos e Diligências (Art. 6º / 14-A / Especiais)", q: "No procedimento investigatório sobre uso da força letal por policial em exercício profissional (art. 14-A do CPP), o investigado citado terá 48 horas para constituir defensor; se não o fizer, a instituição de origem deve indicar um em 48 horas, cabendo a defesa preferencialmente à Defensoria Pública.", answer: true, why: "Correto: reproduz fielmente os §§ 1º, 2º e 3º do art. 14-A do CPP.", tip: M.art14A },
+      { cat: "Prazos e Diligências (Art. 6º / 14-A / Especiais)", q: "A regra especial do art. 14-A do CPP (citação e prazo de 48h para defensor) aplica-se mesmo quando o policial atira contra alguém durante uma briga pessoal em seu dia de folga, sem relação com o serviço.", answer: false, why: "Errado: o art. 14-A exige que o uso da força letal (consumada ou tentada) tenha sido praticado no exercício profissional (ou em missão de GLO).", tip: M.art14A },
+      { cat: "Prazos e Diligências (Art. 6º / 14-A / Especiais)", q: "No relatório final do inquérito, quando todas as testemunhas necessárias não tiverem sido ouvidas, o Delegado indicará quais não foram ouvidas e as diligências que faltaram.", answer: true, why: "Correto: art. 10, § 2º do CPP — o relatório deve mencionar as testemunhas que não foram inquiridas.", tip: M.prazos },
+
+      // 41–50: Arquivamento, Indiciamento e Vícios
+      { cat: "Arquivamento, Indiciamento e Vícios", q: "Se ao final das investigações o Delegado concluir que o fato investigado é atípico ou que o indiciado é inocente, poderá mandar arquivar os autos do inquérito policial por decisão fundamentada.", answer: false, why: "Errado: o art. 17 do CPP proíbe expressamente a autoridade policial de mandar arquivar autos de inquérito.", tip: M.arquiva },
+      { cat: "Arquivamento, Indiciamento e Vícios", q: "Arquivado o inquérito policial por falta de provas, a autoridade policial não pode mais realizar qualquer diligência nem o caso pode ser desarquivado, ainda que surjam novas provas.", answer: false, why: "Errado: pelo art. 18 do CPP e pela Súmula 524 do STF, a polícia pode continuar pesquisando novas provas e o caso pode ser desarquivado com base em prova nova.", tip: M.arquiva },
+      { cat: "Arquivamento, Indiciamento e Vícios", q: "Arquivado o inquérito policial por falta de provas, outro Promotor de Justiça pode oferecer denúncia imediatamente utilizando apenas os mesmos elementos antigos, caso discorde do colega anterior.", answer: false, why: "Errado: pela Súmula 524 do STF, o arquivamento por falta de provas impede nova ação penal sem novas provas.", tip: M.arquiva },
+      { cat: "Arquivamento, Indiciamento e Vícios", q: "Quando o arquivamento do inquérito se dá por atipicidade da conduta ou por extinção da punibilidade (como prescrição ou morte do agente), a decisão produz coisa julgada material e impede o desarquivamento mesmo diante de novas provas.", answer: true, why: "Correto: atipicidade e extinção da punibilidade trancam definitivamente a investigação.", tip: M.arquiva },
+      { cat: "Arquivamento, Indiciamento e Vícios", q: "A jurisprudência do STF e do STJ admite o 'arquivamento implícito' quando o Ministério Público oferece denúncia contra apenas um dos investigados e silencia sobre o outro.", answer: false, why: "Errado: STF e STJ rejeitam o arquivamento implícito; todo arquivamento precisa ser expresso.", tip: M.arquiva },
+      { cat: "Arquivamento, Indiciamento e Vícios", q: "O indiciamento é ato privativo do Delegado de Polícia, não podendo o Ministério Público ou o Juiz requisitar (ordenar) que o Delegado indicie o investigado.", answer: true, why: "Correto: art. 2º, § 6º da Lei nº 12.830/2013; embora o MP possa denunciar normalmente mesmo sem indiciamento prévio.", tip: M.indicia },
+      { cat: "Arquivamento, Indiciamento e Vícios", q: "Eventual vício formal ocorrido no inquérito policial anula automaticamente todo o processo penal subsequente perante o Poder Judiciário.", answer: false, why: "Errado: como o IP é peça informativa e dispensável, vícios formais não contaminam a ação penal; eventual prova ilícita será desentranhada.", tip: M.vicios },
+      { cat: "Arquivamento, Indiciamento e Vícios", q: "Na reprodução simulada dos fatos (art. 7º do CPP), o indiciado é obrigado a participar ativamente da reconstituição do crime, podendo ser conduzido à força caso se recuse.", answer: false, why: "Errado: ninguém é obrigado a produzir prova contra si mesmo; a participação do investigado na reconstituição é facultativa.", tip: M.velhos },
+      { cat: "Arquivamento, Indiciamento e Vícios", q: "Nos atestados de antecedentes solicitados à autoridade policial (art. 20, parágrafo único do CPP), não constará qualquer anotação referente à instauração de inquérito contra os requerentes.", answer: true, why: "Correto: o art. 20, parágrafo único veda menção a inquéritos nos atestados de antecedentes comuns (presunção de inocência).", tip: M.velhos },
+      { cat: "Arquivamento, Indiciamento e Vícios", q: "A regra do art. 21 do CPP, que previa a incomunicabilidade do preso por até 3 dias, não foi recepcionada pela Constituição de 1988, assim como o art. 15 (curador ao menor de 21 anos) foi revogado tacitamente.", answer: true, why: "Correto: não existe mais incomunicabilidade do preso nem curador para quem tem entre 18 e 21 anos.", tip: M.velhos }
+    ];
+    window.mhInitBateria({
+      title: "Inquérito Policial: Papéis, sigilo, art. 155 e prazos",
+      shuffleOnStart: true,
+      bank: BANK
+    });
+  </script>
+</body>
+</html>

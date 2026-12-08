@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crase: Verbos traiçoeiros e regência · Central de Estudos</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("mh-estudos-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="../../../design-system/tokens.css?v=2" />
+  <script src="../../../core/estudos-runtime.js"></script>
+  <script src="../../../core/bateria-engine.js"></script>
+  <style>
+    :root {
+      --background: var(--surface-page);
+      --card: var(--surface-card);
+      --foreground: var(--text-primary);
+      --muted: var(--surface-muted);
+      --muted-foreground: var(--text-secondary);
+      --border: var(--border-subtle);
+      --primary: var(--action);
+      --primary-foreground: var(--text-on-action);
+      --success: var(--text-success);
+      --warning: var(--study-warn);
+      --error: var(--text-danger);
+    }
+    body { font-size: 16px; line-height: 1.55; caret-color: var(--primary); }
+    h1 { font-size: 1.5rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { font-size: 1.15rem; line-height: 1.48; font-weight: 600; letter-spacing: -0.01em; }
+    ::selection { background-color: color-mix(in srgb, var(--primary) 26%, transparent); color: var(--foreground); }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    @media (max-width: 639px) { button { min-height: 44px; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app"></div>
+  <script>
+const BANK = [
+      {
+        q: "A médica assistiu à paciente durante toda a madrugada.",
+        answer: false,
+        why: "No sentido de cuidar / dar assistência médica, 'assistir' não pede preposição 'a': 'assistiu a paciente' (sem crase)."
+      },
+      {
+        q: "Os moradores assistiram à demolição do prédio antigo.",
+        answer: true,
+        why: "No sentido de ver / presenciar, 'assistir' pede 'a': quem assiste, assiste AO evento / À demolição."
+      },
+      {
+        q: "O diretor visou à folha de ponto antes de arquivá-la.",
+        answer: false,
+        why: "No sentido de assinar / dar visto, 'visar' não pede 'a': 'visou o documento / a folha' (sem crase)."
+      },
+      {
+        q: "A nova política visa à redução das desigualdades regionais.",
+        answer: true,
+        why: "No sentido de ter como objetivo, 'visar' pede 'a': 'visa AO corte / À redução'."
+      },
+      {
+        q: "Durante a caminhada, os atletas aspiraram à brisa da manhã.",
+        answer: false,
+        why: "No sentido de respirar / cheirar, 'aspirar' não pede 'a': 'aspiraram o ar / a brisa' (sem crase)."
+      },
+      {
+        q: "Muitos candidatos aspiram à vaga de analista judiciário.",
+        answer: true,
+        why: "No sentido de desejar / almejar, 'aspirar' pede 'a': 'aspiram AO cargo / À vaga'."
+      },
+      {
+        q: "O servidor cumpriu à determinação judicial dentro do prazo.",
+        answer: false,
+        why: "Quem cumpre, cumpre algo (sem preposição 'a'): 'cumpriu o mandado / a determinação'."
+      },
+      {
+        q: "O motorista desobedeceu à sinalização luminosa do cruzamento.",
+        answer: true,
+        why: "Quem desobedece, desobedece A algo: 'desobedeceu AO sinal / À sinalização'."
+      },
+      {
+        q: "A empresa pagou à dívida trabalhista em parcela única.",
+        answer: false,
+        why: "Paga-se ALGO (sem crase) a ALGUÉM (com crase). 'Dívida' é coisa: 'pagou a dívida'."
+      },
+      {
+        q: "A cliente agradeceu à atendente pela rapidez no serviço.",
+        answer: true,
+        why: "Agradece-se algo A alguém: 'atendente' é pessoa, então pede 'a': 'agradeceu AO / À atendente'."
+      },
+      {
+        q: "Prefiro enfrentar a fila à perder o prazo da inscrição.",
+        answer: false,
+        why: "'Perder' é verbo — nunca se usa crase antes de verbo: 'a perder'."
+      },
+      {
+        q: "O gerente preferiu a reunião presencial à videoconferência.",
+        answer: true,
+        why: "Prefere-se uma coisa A outra. Como 'videoconferência' aceita o artigo 'a', ocorre crase."
+      },
+      {
+        q: "A comissão procedeu à abertura dos envelopes lacrados.",
+        answer: true,
+        why: "'Proceder', no sentido de dar início / realizar, pede 'a': 'procedeu AO exame / À abertura'."
+      },
+      {
+        q: "No domingo passado, visitamos à fazenda dos nossos tios.",
+        answer: false,
+        why: "Quem visita, visita algo ou alguém (sem preposição 'a'): 'visitamos o sítio / a fazenda'."
+      },
+      {
+        q: "Todos os jurados compareceram à sessão extraordinária.",
+        answer: true,
+        why: "Quem comparece, comparece A algum lugar: 'compareceram AO evento / À sessão'."
+      },
+      {
+        q: "A reunião foi remarcada para às 15 horas de quinta-feira.",
+        answer: false,
+        why: "Já existe a preposição 'para' antes da hora; não entra outra preposição 'a': 'para as 15 horas'."
+      },
+      {
+        q: "O atendimento ao público ocorre das 9h às 17h, sem intervalo.",
+        answer: true,
+        why: "Paralelismo perfeito: 'das ... às ...' com artigo definido nos dois lados."
+      },
+      {
+        q: "A loja funciona de segunda à sexta-feira em horário normal.",
+        answer: false,
+        why: "Sem artigo no início ('de segunda'), não entra artigo no fim: 'de segunda a sexta-feira'."
+      },
+      {
+        q: "O curso oferece aulas à distância com certificação reconhecida.",
+        answer: false,
+        why: "'Distância' não está especificada (ex.: 100 metros); sem especificação, não leva crase: 'a distância'."
+      },
+      {
+        q: "O acidente aconteceu à distância de duzentos metros da escola.",
+        answer: true,
+        why: "Quando a distância é especificada ('duzentos metros'), a crase passa a ser obrigatória."
+      },
+      {
+        q: "O prefeito retornou à casa muito cansado após a viagem.",
+        answer: false,
+        why: "'Casa' no sentido de próprio lar, sem especificação, não aceita artigo: 'retornou a casa'."
+      },
+      {
+        q: "Ele voltou à acolhedora casa onde passou a infância.",
+        answer: true,
+        why: "Aqui 'casa' está especificada ('acolhedora casa onde passou a infância'), então aceita artigo e crase."
+      },
+      {
+        q: "A servidora referiu-se àquele processo antigo na reunião.",
+        answer: true,
+        why: "'Referir-se' pede 'a' + 'aquele' = 'àquele', mesmo antes de palavra masculina."
+      },
+      {
+        q: "Não entreguei o relatório à nenhuma das chefias presentes.",
+        answer: false,
+        why: "'Nenhuma' é pronome indefinido e não aceita artigo antes dele: 'a nenhuma'."
+      },
+      {
+        q: "Encaminhamos o ofício à Vossa Excelência dentro do prazo.",
+        answer: false,
+        why: "Pronomes de tratamento como 'Vossa Excelência' não aceitam artigo nem crase."
+      },
+      {
+        q: "O recepcionista entregou o crachá à senhora que aguardava.",
+        answer: true,
+        why: "'Senhora' é exceção entre tratamentos: aceita artigo definido, então ocorre crase."
+      },
+      {
+        q: "O texto atual é muito superior à redação que ele escreveu ontem.",
+        answer: true,
+        why: "'Superior' pede 'a' + artigo 'a' de 'redação' = 'à redação' (no masculino: superior ao texto)."
+      },
+      {
+        q: "O juiz deu razão à pessoas que apresentaram provas concretas.",
+        answer: false,
+        why: "'A' no singular antes de palavra no plural ('pessoas') nunca leva crase: 'a pessoas' ou 'às pessoas'."
+      },
+      {
+        q: "O restaurante serve um prato delicioso à moda da casa.",
+        answer: true,
+        why: "A expressão 'à moda de' (explícita ou escondida) sempre leva crase."
+      },
+      {
+        q: "A palestra será realizada à partir das 19 horas no auditório.",
+        answer: false,
+        why: "'Partir' é verbo — nunca há crase antes de verbo: 'a partir das 19 horas'."
+      }
+    ];
+    window.mhInitBateria({
+      title: "Crase: Verbos traiçoeiros e regência",
+      shuffleOnStart: false,
+      bank: BANK
+    });
+  </script>
+</body>
+</html>

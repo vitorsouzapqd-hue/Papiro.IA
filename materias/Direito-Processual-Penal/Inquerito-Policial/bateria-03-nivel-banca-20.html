@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inquérito Policial: Casos práticos (FGV, Cebraspe e FCC) · Central de Estudos</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("mh-estudos-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="../../../design-system/tokens.css?v=2" />
+  <script src="../../../core/estudos-runtime.js"></script>
+  <script src="../../../core/bateria-engine.js"></script>
+  <style>
+    :root {
+      --background: var(--surface-page);
+      --card: var(--surface-card);
+      --foreground: var(--text-primary);
+      --muted: var(--surface-muted);
+      --muted-foreground: var(--text-secondary);
+      --border: var(--border-subtle);
+      --primary: var(--action);
+      --primary-foreground: var(--text-on-action);
+      --success: var(--text-success);
+      --warning: var(--study-warn);
+      --error: var(--text-danger);
+    }
+    body { font-size: 16px; line-height: 1.55; caret-color: var(--primary); }
+    h1 { font-size: 1.5rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { font-size: 1.15rem; line-height: 1.48; font-weight: 600; letter-spacing: -0.01em; }
+    ::selection { background-color: color-mix(in srgb, var(--primary) 26%, transparent); color: var(--foreground); }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    @media (max-width: 639px) { button { min-height: 44px; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app"></div>
+  <script>
+const BANK = [
+      // 1–4: Papéis, Reserva de Jurisdição e Dados (13-A/13-B)
+      {
+        cat: "Papéis, Reserva de Jurisdição e Dados (13-A/13-B)",
+        prompt: "FGV — Caso prático:",
+        q: "O Delegado Caio preside inquérito policial que apura o crime de tráfico de pessoas (art. 149-A do CP) com vítima em cativeiro. Para localizar o suspeito em curso, Caio formulou pedido urgente ao juízo competente às 10h, requisitando sinais técnicos de localização junto à operadora de telefonia. Passadas 14 horas sem qualquer manifestação judicial, diante da gravidade e urgência do caso, Caio requisitou diretamente à operadora o fornecimento dos sinais de localização e do conteúdo das últimas conversas por mensagem do aparelho. À luz do art. 13-B do CPP, a conduta de Caio está:",
+        options: [
+          "Totalmente correta, pois o decurso de mais de 12 horas sem decisão judicial autoriza o Delegado a requisitar localização e conteúdo das comunicações.",
+          "Totalmente incorreta, pois mesmo após o decurso do prazo legal o Delegado jamais pode requisitar sinais de localização sem autorização judicial.",
+          "Parcialmente correta: ele podia requisitar diretamente os sinais de localização após 12h sem resposta judicial (comunicando ao juiz em seguida), mas jamais o conteúdo das conversas.",
+          "Parcialmente correta: ele podia acessar o conteúdo das conversas após 12h, mas os sinais de localização dependem sempre de ordem do Ministério Público.",
+          "Totalmente incorreta, porque a legitimidade do art. 13-B do CPP é exclusiva do Ministério Público, não alcançando o Delegado de Polícia."
+        ],
+        correct: 2,
+        whySteps: [
+          "A está errada: o art. 13-B, § 2º, I proíbe expressamente o acesso ao CONTEÚDO das comunicações por essa via.",
+          "B está errada: o art. 13-B, § 4º libera a requisição direta de sinais de localização se o juiz não se manifestar em 12 horas (validado pelo STF na ADI 5.642).",
+          "C está 100% CORRETA: após 12h sem resposta judicial, Caio pode requisitar diretamente os meios técnicos de localização (com comunicação imediata ao juiz), mas conteúdo de mensagens exige interceptação/ordem judicial específica.",
+          "D está errada: inverte as regras.",
+          "E está errada: tanto o membro do MP quanto o Delegado de Polícia têm legitimidade no art. 13-B."
+        ],
+        tip: "Na FGV, sempre leia o comando até o fim: o Delegado acertou na metade (12h -> localização), mas pecou ao pedir o CONTEÚDO."
+      },
+      {
+        cat: "Papéis, Reserva de Jurisdição e Dados (13-A/13-B)",
+        prompt: "FGV / FCC — Análise comparativa:",
+        q: "Durante investigação criminal e paralela apuração parlamentar, discutiu-se quais medidas estão submetidas à reserva de jurisdição constitucional absoluta (exigindo exclusivamente ordem de juiz, vedadas a Delegado, MP e CPI). Assinale a alternativa que contém SOMENTE medidas sujeitas à reserva de jurisdição absoluta:",
+        options: [
+          "Busca e apreensão domiciliar (fora de flagrante, desastre ou socorro) e interceptação telefônica.",
+          "Quebra de sigilo bancário e interceptação telefônica.",
+          "Requisição de dados cadastrais (art. 13-A) e quebra de sigilo fiscal.",
+          "Quebra de sigilo de dados telefônicos (extrato de chamadas) e prisão preventiva.",
+          "Quebra de sigilo bancário, busca domiciliar e acesso a dados cadastrais."
+        ],
+        correct: 0,
+        whySteps: [
+          "A está 100% CORRETA: entrada forçada em domicílio (fora das emergências do art. 5º, XI, CF) e interceptação telefônica ('grampo', art. 5º, XII, CF) só podem ser autorizadas por juiz.",
+          "B está errada: CPI pode quebrar sigilo bancário diretamente (não tem reserva absoluta).",
+          "C está errada: dados cadastrais do art. 13-A podem ser requisitados direto por Delegado/MP, e sigilo fiscal pode ser quebrado por CPI.",
+          "D está errada: quebra de sigilo de DADOS telefônicos (extrato) pode ser feita por CPI.",
+          "E está errada: bancário e cadastral não têm reserva absoluta."
+        ],
+        tip: "Lista fechada das 3 campeãs de reserva absoluta em prova: Casa (busca domiciliar), Grampo (conteúdo) e Prisão (fora do flagrante)."
+      },
+      {
+        cat: "Papéis, Reserva de Jurisdição e Dados (13-A/13-B)",
+        prompt: "FCC — Caso prático:",
+        q: "Mévia foi presa em flagrante por furto qualificado e, no prazo legal, foi apresentada em audiência de custódia. Paralelamente, o Delegado concluiu o inquérito em 9 dias e encaminhou os autos ao Ministério Público, que recebeu o feito com Mévia ainda presa preventivamente. Conforme o CPP, a audiência de custódia deve ocorrer em até ___ após a prisão, e o MP terá o prazo regra de ___ para oferecer a denúncia estando a ré presa:",
+        options: [
+          "48 horas / 10 dias.",
+          "24 horas / 10 dias.",
+          "48 horas / 5 dias.",
+          "24 horas / 5 dias.",
+          "24 horas / 15 dias."
+        ],
+        correct: 3,
+        whySteps: [
+          "1ª lacuna (24 horas): pelo art. 310 do CPP, a pessoa presa em flagrante deve ser apresentada ao juiz em audiência de custódia em até 24 horas.",
+          "2ª lacuna (5 dias): pelo art. 46 do CPP, estando o réu preso, o prazo regra do MP para oferecer denúncia após receber o inquérito é de 5 dias (e 15 dias se solto).",
+          "Não confunda 24h (custódia) com 48h (art. 14-A, prazo para policial indicar advogado), nem 5 dias (MP) com 10 dias (Delegado)."
+        ],
+        tip: "Linha do tempo com réu preso no CPP comum: 24h (custódia) → 10 dias (Delegado conclui IP) → 5 dias (MP denuncia)."
+      },
+      {
+        cat: "Papéis, Reserva de Jurisdição e Dados (13-A/13-B)",
+        prompt: "Cebraspe — Julgue a afirmação:",
+        q: "Em inquérito instaurado para apurar o crime de extorsão mediante sequestro (art. 159 do CP), é defeso ao Delegado de Polícia requisitar diretamente de empresa privada de energia elétrica o endereço e a qualificação cadastral do suspeito, uma vez que tais informações dependem de prévia reserva de jurisdição.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: [
+          "Atenção à palavra 'defeso' (= PROIBIDO)!",
+          "O art. 13-A do CPP inclui expressamente os arts. 148, 149, 149-A, 158 § 3º e 159 (extorsão mediante sequestro) do CP, autorizando Delegado ou MP a requisitar DIRETAMENTE a órgãos públicos ou empresas privadas dados e informações cadastrais.",
+          "Logo, NÃO é defeso (não é proibido) — é expressamente permitido sem juiz."
+        ],
+        tip: "Sempre traduza mentalmente 'defeso' por 'PROIBIDO' antes de marcar Certo ou Errado."
+      },
+
+      // 5–8: Características, Sigilo e Art. 155
+      {
+        cat: "Características, Sigilo e Art. 155",
+        prompt: "FGV — Caso prático:",
+        q: "Em audiência de instrução e julgamento, o réu Lúcio apresentou petição assinada de próprio punho afirmando que é bacharel em Direito (sem inscrição na OAB), confia na própria inocência e abre mão de ser assistido por advogado ou Defensor Público, requerendo prosseguir sozinho no processo. O advogado constituído anteriormente renunciou. Nessa situação, o juiz deverá:",
+        options: [
+          "Homologar a renúncia à defesa técnica, pois o réu tem conhecimento jurídico e o exercício da ampla defesa inclui a liberdade de se defender sozinho.",
+          "Aplicar a regra do inquérito policial, dispensando o contraditório e a ampla defesa até a sentença.",
+          "Prosseguir com o processo sem defensor apenas se o Ministério Público concordar expressamente.",
+          "Suspender o processo até que Lúcio conclua sua inscrição na OAB.",
+          "Indeferir o pedido e nomear Defensor Público (ou advogado dativo) caso Lúcio não constitua novo advogado, pois a defesa técnica é obrigatória e indisponível."
+        ],
+        correct: 4,
+        whySteps: [
+          "E está 100% CORRETA: a ampla defesa possui dois pilares — a autodefesa (facultativa/disponível) e a defesa técnica por advogado habilitado ou Defensor Público (obrigatória e indisponível no processo penal).",
+          "A, C e D estão erradas porque nem o réu (mesmo bacharel sem OAB), nem o MP, nem o juiz podem abrir mão da defesa técnica.",
+          "B está errada: na fase judicial vigoram contraditório e ampla defesa plenos."
+        ],
+        tip: "Resumo de prova: Autodefesa = pode renunciar (ex.: silêncio). Defesa técnica = NUNCA pode renunciar no processo penal."
+      },
+      {
+        cat: "Características, Sigilo e Art. 155",
+        prompt: "FGV — Caso prático:",
+        q: "Durante inquérito policial por roubo, uma única testemunha presencial prestou depoimento na delegacia apontando Tício como autor. O advogado de Tício, ao consultar os autos já juntados, requereu acesso também aos mandados de busca ainda não cumpridos pela polícia. Meses depois, já na ação penal, a testemunha faleceu antes de depor em juízo, e nenhuma outra prova foi produzida durante o processo judicial. Considerando o art. 155 do CPP e a Súmula Vinculante 14 do STF, assinale a alternativa CORRETA:",
+        options: [
+          "O Delegado devia entregar os mandados de busca não cumpridos ao advogado, e o juiz pode condenar Tício usando exclusivamente o depoimento da delegacia.",
+          "O Delegado acertou ao negar acesso às diligências em andamento não documentadas, e o juiz NÃO pode condenar Tício exclusivamente com base naquele depoimento do inquérito.",
+          "O juiz pode condenar Tício exclusivamente com o depoimento da delegacia porque o falecimento da testemunha transforma o depoimento anterior em prova não repetível.",
+          "O advogado não podia acessar sequer os depoimentos já juntados aos autos, devido ao sigilo absoluto do art. 20 do CPP.",
+          "O juiz deve anular o processo inteiro porque o vício de morte da testemunha ocorreu após o inquérito."
+        ],
+        correct: 1,
+        whySteps: [
+          "B está 100% CORRETA: pela SV 14 STF, o advogado acessa apenas elementos JÁ documentados nos autos (não diligências em andamento, como mandados ainda não cumpridos); e pelo art. 155 do CPP, é proibido condenar com base EXCLUSIVA em depoimento colhido no inquérito sem contraditório judicial.",
+          "C é pegadinha clássica: depoimento de testemunha na delegacia que morre depois NÃO vira prova não repetível automática (para valer sem repetição, deveria ter sido colhido como prova ANTECIPADA perante o juiz, com defesa presente).",
+          "A, D e E contrariam frontalmente a SV 14 e o art. 155 do CPP."
+        ],
+        tip: "Pegadinha pesada de FGV: testemunha que falou só na delegacia e morreu depois NÃO permite condenação exclusiva naquela folha de papel!"
+      },
+      {
+        cat: "Características, Sigilo e Art. 155",
+        prompt: "FCC — Análise de provas:",
+        q: "Assinale a alternativa que apresenta, correta e respectivamente, um exemplo de prova CAUTELAR, um exemplo de prova NÃO REPETÍVEL e um exemplo de prova ANTECIPADA (as três exceções do art. 155 do CPP):",
+        options: [
+          "Exame de corpo de delito / interceptação telefônica / depoimento comum na delegacia.",
+          "Interceptação telefônica / oitiva de testemunha terminal perante o juiz / exame de local de crime.",
+          "Oitiva de testemunha na delegacia / busca e apreensão domiciliar / exame de corpo de delito.",
+          "Busca e apreensão domiciliar / exame de alcoolemia (bafômetro) / oitiva judicial urgente de testemunha terminal com presença das partes.",
+          "Reconstituição do crime / interrogatório policial / interceptação telefônica."
+        ],
+        correct: 3,
+        whySteps: [
+          "D está 100% CORRETA:",
+          "• Busca e apreensão domiciliar = CAUTELAR (exige surpresa e ordem judicial para a prova não sumir, com contraditório diferido depois).",
+          "• Exame de alcoolemia / lesão corporal / local de crime = NÃO REPETÍVEL (o vestígio desaparece naturalmente com o tempo).",
+          "• Oitiva judicial de testemunha em estado terminal com MP e defesa = ANTECIPADA (audiência pontual diante do juiz, já com contraditório real)."
+        ],
+        tip: "Cautelar = surpresa/juiz antes; Não repetível = vestígio some sozinho; Antecipada = audiência pontual adiantada com juiz + partes."
+      },
+      {
+        cat: "Características, Sigilo e Art. 155",
+        prompt: "Cebraspe — Julgue a afirmação:",
+        q: "Em razão do caráter discricionário e inquisitivo do inquérito policial, o Delegado de Polícia pode indeferir pedido da defesa de realização de perícia contábil protelatória, mas não pode deixar de determinar o exame de corpo de delito quando a infração deixar vestígios.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: [
+          "Afirmação 100% CERTA!",
+          "Pelo art. 14 do CPP, o Delegado tem discricionariedade para deferir ou indeferir diligências requeridas pelo ofendido ou indiciado (especialmente pedidos protelatórios).",
+          "Entretanto, o art. 158 do CPP traz exceção expressa: quando a infração deixar vestígios, será indispensável o exame de corpo de delito (direto ou indireto)."
+        ],
+        tip: "Discricionário não significa arbitrário: pedidos protelatórios o Delegado nega (art. 14), mas exame de corpo de delito com vestígios é obrigatório (art. 158)."
+      },
+
+      // 9–12: Instauração e Ações Penais
+      {
+        cat: "Instauração e Ações Penais",
+        prompt: "FGV — Caso prático:",
+        q: "A Delegacia de Polícia recebeu carta anônima detalhando esquema de desvios numa prefeitura (crime de ação penal pública incondicionada). No mesmo dia, Roberto compareceu à delegacia noticiando ter sido vítima de calúnia (ação privada) e, paralelamente, Beatriz requereu a abertura de inquérito por furto, tendo o Delegado indeferido o pedido de Beatriz por entender inexistirem indícios mínimos. Com base no CPP e na jurisprudência do STF/STJ, é correto afirmar que:",
+        options: [
+          "O Delegado deve fazer diligências preliminares antes de instaurar IP pela carta anônima; no caso de Roberto depende de requerimento do ofendido; e do indeferimento ao pedido de Beatriz cabe recurso ao Chefe de Polícia.",
+          "O Delegado deve instaurar o inquérito imediatamente com base exclusiva na carta anônima; quanto a Roberto, pode agir de ofício; quanto a Beatriz, não cabe recurso.",
+          "A carta anônima impede qualquer diligência preliminar da polícia; e Beatriz deve recorrer ao juiz corregedor, única autoridade prevista no art. 5º, § 2º do CPP.",
+          "Do indeferimento do pedido de Beatriz cabe recurso ao Chefe de Polícia, mas no caso de Roberto o Delegado pode abrir IP de ofício por se tratar de crime contra a honra.",
+          "O Delegado pode instaurar IP imediatamente pela carta anônima e recusar a requisição do MP caso entenda que o caso de Beatriz não tem justa causa."
+        ],
+        correct: 0,
+        whySteps: [
+          "A está 100% CORRETA nos três cenários:",
+          "1) Denúncia anônima: não abre IP imediatamente — exige diligências preliminares prévias para verificar verossimilhança.",
+          "2) Calúnia (ação privada): depende de requerimento de quem tem qualidade para intentar a queixa (art. 5º, § 5º).",
+          "3) Indeferimento de requerimento de abertura de IP em ação pública incondicionada: cabe recurso administrativo ao Chefe de Polícia (art. 5º, § 2º)."
+        ],
+        tip: "Questão típica FGV que junta 3 regras num único enunciado: separe personagem por personagem (Carta / Roberto / Beatriz) antes de ler as letras!"
+      },
+      {
+        cat: "Instauração e Ações Penais",
+        prompt: "FGV — Caso prático:",
+        q: "Em 10 de janeiro, um perfil anônimo publicou mensagens difamatórias contra Lucas em rede social (crime de ação penal privada). Lucas registrou o fato, mas só descobriu a verdadeira identidade do autor das postagens em 10 de junho do mesmo ano. Em 20 de agosto, Lucas procurou advogado para propor queixa-crime (ou requerer inquérito). Diante disso, à luz do art. 38 do CPP:",
+        options: [
+          "O direito de queixa já decaiu em 10 de julho, pois o prazo de 6 meses conta-se obrigatoriamente da data do fato.",
+          "A instauração de inquérito policial interrompe e zera o prazo decadencial de 6 meses.",
+          "Como é crime contra a honra, o prazo é de 6 meses para o Ministério Público oferecer denúncia.",
+          "O prazo decadencial é de 30 dias contados da data em que Lucas tomou ciência da autoria.",
+          "O direito de queixa NÃO decaiu, pois o prazo de 6 meses começou a correr em 10 de junho (data em que Lucas descobriu quem é o autor do crime)."
+        ],
+        correct: 4,
+        whySteps: [
+          "E está 100% CORRETA: pelo art. 38 do CPP, o prazo decadencial de 6 meses conta-se do dia em que o ofendido vier a saber quem é o autor do crime (10 de junho → prazo iria até dezembro).",
+          "A e D erram o termo inicial e o prazo.",
+          "C erra a titularidade (difamação simples é ação privada → queixa-crime pela vítima, não denúncia pelo MP).",
+          "B é pegadinha clássica: pedido/instauração de IP NÃO suspende nem interrompe o prazo decadencial de 6 meses!"
+        ],
+        tip: "Atenção dupla no art. 38: 6 meses contados da DESCOBERTA DA AUTORIA, e o inquérito NÃO interrompe esse prazo!"
+      },
+      {
+        cat: "Instauração e Ações Penais",
+        prompt: "FCC — Tipologia das ações penais:",
+        q: "Considerando as regras de instauração de inquérito e titularidade da ação penal, assinale a alternativa CORRETA:",
+        options: [
+          "No crime de ameaça, a ação é privada, devendo a própria vítima ajuizar queixa-crime após o inquérito.",
+          "No crime de lesão corporal leve praticado contra mulher no contexto da Lei Maria da Penha, o Delegado depende de representação da vítima para instaurar o inquérito.",
+          "No crime de estelionato contra vítima idosa com 72 anos de idade, a ação penal é pública incondicionada, podendo o Delegado instaurar o inquérito de ofício.",
+          "Se o Código Penal não disser expressamente qual é a ação penal de um crime, presume-se que ela é pública condicionada à representação.",
+          "Nos crimes de ação privada, após concluir o inquérito, o Delegado envia os autos ao MP para que este aguarde a queixa-crime por 12 meses."
+        ],
+        correct: 2,
+        whySteps: [
+          "C está 100% CORRETA: embora o estelionato em regra dependa de representação após o Pacote Anticrime, o art. 171, § 5º do CP mantém a ação pública incondicionada contra maior de 70 anos (além de criança, incapaz, deficiente mental ou Administração Pública).",
+          "Erro da A: ameaça é ação pública condicionada (quem denuncia é o MP).",
+          "Erro da B: pela Súmula 542 do STJ, lesão corporal na Lei Maria da Penha é pública incondicionada.",
+          "Erro da D: no silêncio da lei (art. 100 CP), a regra geral é pública INCONDICIONADA.",
+          "Erro da E: pelo art. 19 do CPP, os autos vão ao juízo competente (não ao MP) para aguardar a iniciativa da vítima."
+        ],
+        tip: "Três exceções que as bancas amam cobrar juntas: Ameaça (pública condicionada), Maria da Penha lesão (incondicionada - SV/Súmula 542 STJ) e Estelionato 70+ (incondicionada)."
+      },
+      {
+        cat: "Instauração e Ações Penais",
+        prompt: "Cebraspe — Julgue a afirmação:",
+        q: "Nos crimes de ação penal pública incondicionada, enquanto o requerimento da vítima para instauração de inquérito pode ser indeferido pelo Delegado por ausência de elementos mínimos (cabendo recurso ao Chefe de Polícia), a requisição expedida pelo Ministério Público obriga, em regra, a autoridade policial a instaurar o procedimento.",
+        options: ["Certo", "Errado"],
+        correct: 0,
+        whySteps: [
+          "Afirmação 100% CERTA!",
+          "Distinção clássica de verbos no art. 5º do CPP: 'requerimento' (vítima) = pedido sujeito a juízo de admissibilidade do Delegado (com recurso ao Chefe de Polícia no § 2º); 'requisição' (Juiz ou MP) = ordem legal que vincula o Delegado, salvo manifesta ilegalidade."
+        ],
+        tip: "Requerer = pedir (pode negar); Requisitar = ordenar (cumpre!)."
+      },
+
+      // 13–16: Prazos e Diligências (Art. 6º / 14-A / Especiais)
+      {
+        cat: "Prazos e Diligências (Art. 6º / 14-A / Especiais)",
+        prompt: "FGV — Caso prático de prazos:",
+        q: "Considere quatro investigados presos em flagrante na mesma data por crimes distintos: (I) Marcos, preso pela Polícia Civil por furto (art. 10 do CPP, sem aplicação da regra do Juiz das Garantias); (II) Bruno, preso pela Polícia Federal por moeda falsa; (III) Daniel, preso por tráfico de drogas; e (IV) Tiago, preso por crime contra a economia popular. Os prazos máximos iniciais e eventuais prorrogações para conclusão dos respectivos inquéritos policiais são, na ordem:",
+        options: [
+          "I: 10 dias (+10) / II: 15 dias (+15) / III: 30 dias (até 90) / IV: 10 dias (+10).",
+          "I: 10 dias (sem +10 no art. 10) / II: 15 dias (+15) / III: 30 dias (duplicável até 60) / IV: 10 dias (sem +10).",
+          "I: 10 dias / II: 10 dias (+15) / III: 90 dias (duplicável até 180) / IV: 30 dias.",
+          "I: 15 dias / II: 15 dias (+15) / III: 30 dias (duplicável até 60) / IV: 10 dias.",
+          "I: 10 dias / II: 15 dias / III: 30 dias (triplicável até 90) / IV: 15 dias."
+        ],
+        correct: 1,
+        whySteps: [
+          "B está 100% CORRETA:",
+          "• I (CPP art. 10, preso): 10 dias (não existe +10 no art. 10!).",
+          "• II (Polícia Federal, Lei 5.010/66, preso): 15 dias, prorrogáveis por +15 dias.",
+          "• III (Lei de Drogas, preso): 30 dias, duplicável pelo juiz até 60 dias (90→180 é para o SOLTO!).",
+          "• IV (Economia Popular, Lei 1.521/51): 10 dias (tanto preso quanto solto, sem +10!)."
+        ],
+        tip: "Grave os 4 números de PRESO sem misturar: CPP 10 · Economia Popular 10 · Federal 15 (+15) · Drogas 30 (×2 = 60)."
+      },
+      {
+        cat: "Prazos e Diligências (Art. 6º / 14-A / Especiais)",
+        prompt: "FGV — Caso prático (Art. 14-A):",
+        q: "Durante operação policial em serviço, o agente de segurança pública Renato efetuou disparo de arma de fogo contra suspeito armado, que sobreviveu após socorro médico (tentativa de uso de força letal). Instaurado o procedimento investigatório, Renato foi citado e deixou transcorrer 48 horas sem constituir advogado. Nesse caso, nos termos do art. 14-A do CPP:",
+        options: [
+          "O art. 14-A não se aplica porque não houve morte consumada, seguindo-se o rito comum sem intimação institucional.",
+          "Caso não haja Defensor Público na comarca, Renato responderá ao procedimento sem defesa técnica até eventual ação penal.",
+          "A instituição deve indicar obrigatoriamente um policial bacharel em Direito da própria corporação, sendo vedada a atuação da Defensoria Pública.",
+          "A autoridade investigadora deve intimar a instituição a que Renato era vinculado na época dos fatos para que indique defensor em 48 horas, cabendo a defesa preferencialmente à Defensoria Pública.",
+          "O prazo para Renato constituir advogado após a citação era de 24 horas, e não de 48 horas."
+        ],
+        correct: 3,
+        whySteps: [
+          "D está 100% CORRETA: reproduz os §§ 1º a 3º do art. 14-A do CPP.",
+          "A erra porque o caput abrange uso da força letal consumada OU tentada.",
+          "B e C erram porque a defesa cabe PREFERENCIALMENTE à Defensoria Pública; na falta desta (atestada formalmente), o ente disponibiliza profissional custeado pelo orçamento da própria instituição (§§ 4º e 5º).",
+          "E erra porque 24h é audiência de custódia; no art. 14-A são 48h + 48h."
+        ],
+        tip: "Art. 14-A: Em serviço (consumada ou tentada) → citação + 48h → intima instituição (48h) → preferência Defensoria Pública."
+      },
+      {
+        cat: "Prazos e Diligências (Art. 6º / 14-A / Especiais)",
+        prompt: "FCC — Diligências do Art. 6º e Art. 22:",
+        q: "Logo que tiver conhecimento da prática de infração penal na capital de um Estado (comarca com várias delegacias/circunscrições), o Delegado de Polícia deve adotar as providências do art. 6º do CPP. Sobre essas providências e a atuação territorial, assinale a alternativa CORRETA:",
+        options: [
+          "Ao ouvir o indiciado na delegacia, o respectivo termo será assinado por duas testemunhas que lhe tenham ouvido a leitura.",
+          "O Delegado deve apreender imediatamente os objetos ligados ao crime antes mesmo da chegada ou liberação pelos peritos criminais, para evitar extravio.",
+          "O Delegado está impedido de averiguar a vida pregressa e o estado de ânimo do indiciado antes e depois do crime, pois isso compete apenas ao juiz na sentença.",
+          "Para ouvir uma testemunha em bairro pertencente a outra circunscrição policial da mesma comarca, o Delegado precisa expedir carta precatória formal.",
+          "O dever de colher informações sobre filhos da pessoa presa limita-se ao número de filhos, não abrangendo eventuais deficiências nem contato de responsável."
+        ],
+        correct: 0,
+        whySteps: [
+          "A está 100% CORRETA: é a previsão literal do art. 6º, inciso V do CPP (termo assinado por 2 testemunhas que tenham ouvido a leitura).",
+          "Erro da B: pelo inciso II, a apreensão ocorre APÓS liberados pelos peritos criminais.",
+          "Erro da C: pelo inciso IX, é dever expresso do Delegado averiguar a vida pregressa, condição econômica e atitude/estado de ânimo antes, durante e depois do crime.",
+          "Erro da D: pelo art. 22, dentro da mesma comarca não precisa de carta precatória entre circunscrições.",
+          "Erro da E: pelo inciso X, deve colher existência de filhos, idades, se têm deficiência e nome/contato do responsável."
+        ],
+        tip: "Duas pegadinhas escondidas do Art. 6º: objetos só APÓS liberação dos peritos (II), e termo do indiciado com 2 testemunhas de leitura (V)."
+      },
+      {
+        cat: "Prazos e Diligências (Art. 6º / 14-A / Especiais)",
+        prompt: "Cebraspe — Julgue a afirmação:",
+        q: "No relatório final do inquérito policial, caso alguma testemunha relevante não tenha sido ouvida durante a investigação, o Delegado não está obrigado a mencioná-la, podendo apenas encerrar o documento sem referência às diligências pendentes.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: [
+          "Afirmação ERRADA!",
+          "Pelo art. 10, § 2º do CPP, no relatório a autoridade policial poderá indicar testemunhas que não tiverem sido inquiridas, mencionando o lugar onde possam ser encontradas (para auxiliar eventual atuação do MP)."
+        ],
+        tip: "Art. 10, § 2º: o relatório aponta também as testemunhas que faltou ouvir e onde encontrá-las."
+      },
+
+      // 17–20: Arquivamento, Indiciamento e Vícios
+      {
+        cat: "Arquivamento, Indiciamento e Vícios",
+        prompt: "FGV — Caso prático:",
+        q: "Concluído o inquérito policial em que Sérgio e Márcio eram investigados por estelionato, o Delegado deixou de indiciar ambos por dúvida técnica. Ao receber os autos, o Ministério Público ofereceu denúncia apenas contra Sérgio, permanecendo totalmente omisso quanto a Márcio (não denunciou nem requereu arquivamento). Paralelamente, outro inquérito contra Sérgio por suposto dano foi arquivado por atipicidade da conduta. Diante disso, é CORRETO afirmar que:",
+        options: [
+          "O MP não podia denunciar Sérgio sem prévio indiciamento pelo Delegado; quanto a Márcio, ocorreu arquivamento implícito; e o caso de dano pode ser reaberto com prova nova.",
+          "O arquivamento por atipicidade gera apenas coisa julgada formal, autorizando o Delegado a continuar investigando pelo art. 18 do CPP.",
+          "O Delegado devia ter mandado arquivar o primeiro inquérito quando teve dúvida; e o arquivamento por atipicidade só impede reabertura se não surgirem provas novas.",
+          "O MP pode requisitar ao Delegado que indicie Márcio para evitar a nulidade do processo de Sérgio.",
+          "O MP pode denunciar Sérgio mesmo sem indiciamento prévio; não ocorreu arquivamento implícito quanto a Márcio; e o arquivamento por atipicidade faz coisa julgada material, impedindo reabertura."
+        ],
+        correct: 4,
+        whySteps: [
+          "E está 100% CORRETA nos três pontos:",
+          "1) Indiciamento é ato privativo do Delegado (Lei 12.830/13), mas NÃO vincula o MP — que pode denunciar sem indiciamento prévio.",
+          "2) STF e STJ não admitem arquivamento implícito quanto a Márcio.",
+          "3) Arquivamento por atipicidade produz coisa julgada MATERIAL ('gaveta trancada'), impedindo reabertura mesmo com provas novas."
+        ],
+        tip: "Diferença decisiva: falta de provas = coisa julgada FORMAL (reabre com prova nova); atipicidade/extinção = coisa julgada MATERIAL (nunca reabre)."
+      },
+      {
+        cat: "Arquivamento, Indiciamento e Vícios",
+        prompt: "FCC — Arquivamento por falta de provas:",
+        q: "Um inquérito policial por roubo foi arquivado exclusivamente por insuficiência de provas (falta de base para a denúncia). Seis meses depois, assume um novo Promotor de Justiça na comarca que, ao reler exatamente os mesmos depoimentos antigos constantes dos autos — sem nenhuma prova nova —, entende que havia indícios suficientes e oferece denúncia. Segundo a Súmula 524 do STF e o art. 18 do CPP, essa denúncia é:",
+        options: [
+          "Válida, pois o princípio da independência funcional permite ao novo Promotor reinterpretar os mesmos autos.",
+          "Inviável/ilegal, pois arquivado o inquérito por falta de provas, a ação penal não pode ser iniciada sem novas provas.",
+          "Válida apenas se o Delegado concordar e fizer um novo indiciamento sobre os mesmos papéis.",
+          "Inviável porque o arquivamento por falta de provas produz coisa julgada material definitiva, impedindo reabertura mesmo se surgissem provas novas.",
+          "Válida somente se o Juiz houver ordenado o desarquivamento de ofício."
+        ],
+        correct: 1,
+        whySteps: [
+          "B está 100% CORRETA: pela Súmula 524 do STF, arquivado o inquérito por despacho do juiz, a requerimento do promotor (por falta de provas), NÃO pode a ação penal ser iniciada sem novas provas.",
+          "A e C erram porque mera mudança de opinião/reinterpretação dos mesmos papéis velhos não autoriza desarquivar.",
+          "D erra porque falta de provas NÃO gera coisa julgada material (reabre se houver prova nova!)."
+        ],
+        tip: "Súmula 524 STF na veia: 'gaveta aberta' exige PROVA NOVA de verdade, não 'opinião nova' sobre papel velho."
+      },
+      {
+        cat: "Arquivamento, Indiciamento e Vícios",
+        prompt: "FGV — Caso prático:",
+        q: "Paulo, 19 anos de idade, portando RG civil autêntico e sem qualquer indício de falsidade, foi investigado em inquérito policial por furto. Na delegacia: (I) o Delegado não lhe nomeou curador; (II) determinou a identificação criminal com coleta obrigatória de digitais e fotografia de fichamento alegando praxe policial; e (III) decidiu fazer reprodução simulada dos fatos, intimando Paulo para participar obrigatoriamente sob pena de condução coercitiva. Considerando a CF/88 e o CPP, está(ão) CORRETA(S) a(s) conduta(s) do Delegado em:",
+        options: [
+          "I, II e III.",
+          "Apenas I e II.",
+          "Nenhuma delas — apenas a dispensa de curador está certa (pois Paulo tem 19 anos), enquanto as medidas II e III são ilegais.",
+          "Apenas II e III.",
+          "Apenas I — o curador era obrigatório até 21 anos, e as demais condutas são ilegais."
+        ],
+        correct: 2,
+        whySteps: [
+          "C está 100% CORRETA!",
+          "• Conduta I (não nomear curador para 19 anos): CERTA! O art. 15 do CPP (curador ao menor de 21) foi tacitamente revogado pelo Código Civil de 2002 (maioridade civil aos 18 anos).",
+          "• Conduta II (fichamento criminal com RG válido sem fraude): ERRADA! Viola o art. 5º, LVIII da CF e a Lei 12.037/09.",
+          "• Conduta III (obrigar Paulo a participar da reconstituição): ERRADA! Viola o direito de não produzir prova contra si mesmo."
+        ],
+        tip: "Atenção ao enunciado: ele perguntou qual conduta do Delegado foi CORRETA — não nomear curador aos 19 anos é correto; fichar quem tem RG válido e forçar reconstituição são ilegais!"
+      },
+      {
+        cat: "Arquivamento, Indiciamento e Vícios",
+        prompt: "Cebraspe — Julgue a afirmação:",
+        q: "A existência de vício formal no inquérito policial — como o excesso de prazo na conclusão com o investigado solto ou irregularidade na portaria de instauração — acarreta automaticamente a nulidade absoluta da ação penal posteriormente instaurada, mesmo quando a denúncia esteja lastreada em provas válidas.",
+        options: ["Certo", "Errado"],
+        correct: 1,
+        whySteps: [
+          "Afirmação ERRADA!",
+          "Como o inquérito policial é peça meramente informativa e dispensável, eventuais vícios formais ocorridos na fase inquisitorial não contaminam nem anulam o processo judicial subsequente.",
+          "(Diferente de prova ilícita — ex.: tortura — em que apenas a prova ilícita e suas derivadas são desentranhadas, mantendo-se o processo se houver provas autônomas lícitas)."
+        ],
+        tip: "Vício formal do IP NÃO anula o processo judicial!"
+      }
+    ];
+    window.mhInitBateria({
+      title: "Inquérito Policial: Casos práticos (FGV, Cebraspe e FCC)",
+      shuffleOnStart: true,
+      bank: BANK
+    });
+  </script>
+</body>
+</html>

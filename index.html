@@ -1,0 +1,1478 @@
+﻿<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Central de Estudos · Método Híbrido</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("mh-estudos-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="design-system/tokens.css?v=2" />
+  <link rel="stylesheet" href="design-system/componentes.css?v=2" />
+  <script src="core/estudos-runtime.js"></script>
+  <script src="core/catalog.js"></script>
+  <style>
+    .estudos-eyebrow-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+    .estudos-topgrid { display: grid; grid-template-columns: minmax(240px, 290px) 1fr; gap: var(--space-4); align-items: stretch; }
+    @media (max-width: 760px) { .estudos-topgrid { grid-template-columns: 1fr; } }
+    .estudos-filter-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
+    @media (max-width: 680px) { .estudos-filter-row { grid-template-columns: 1fr; } }
+    .estudos-stat-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--on-strong-track); margin-top: auto; }
+    .estudos-stat-mini__item { display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
+    .estudos-stat-mini__val { font-size: 16px; font-weight: 700; color: var(--text-on-strong); line-height: 1.2; }
+    .estudos-stat-mini__lbl { font-size: 11px; color: var(--text-on-strong-muted); }
+    .estudos-menu { position: relative; }
+    .estudos-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+    .estudos-menu > summary::-webkit-details-marker { display: none; }
+    .estudos-menu__panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 196px; padding: var(--space-2); background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 4px; }
+    .estudos-menu__item { width: 100%; justify-content: flex-start; text-align: left; }
+    .estudos-empty { padding: var(--space-6); text-align: center; color: var(--text-secondary); display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+    .estudos-empty[hidden] { display: none; }
+    .estudos-active-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: 10px 14px; border-radius: var(--radius-md); background: var(--surface-card); border: 1px solid var(--border-subtle); font-size: 13px; color: var(--text-secondary); }
+    .estudos-active-bar[hidden] { display: none; }
+    .estudos-scroll-top { position: fixed; right: 24px; bottom: 24px; z-index: 50; box-shadow: var(--shadow-lg); }
+    .estudos-scroll-top[hidden] { display: none; }
+    .mh-pro :is(a, button, select, input, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .estudos-topic { display: flex; flex-direction: column; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-card); overflow: hidden; }
+    .estudos-topic-head { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: 6px 12px 6px 8px; transition: background 0.15s ease; }
+    .estudos-topic-head:hover { background: var(--surface-page); }
+    .estudos-topic-toggle { flex: 1; min-width: 180px; display: inline-flex; align-items: center; gap: var(--space-2); padding: 7px 8px; background: transparent; border: 0; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+    .estudos-topic-title { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; flex-wrap: wrap; }
+    .estudos-topic-name { font-size: 15px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; }
+    .estudos-topic-chev { width: 16px; height: 16px; color: var(--text-secondary); flex-shrink: 0; transition: transform 0.18s ease; }
+    .estudos-topic-toggle[aria-expanded="true"] .estudos-topic-chev { transform: rotate(90deg); }
+    .estudos-history-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .estudos-history-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: var(--radius-pill); background: var(--surface-page); border: 1px solid var(--border-subtle); font-weight: 600; }
+    .estudos-topic-count { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+    .estudos-topic-body { border-top: 1px solid var(--border-subtle); }
+    .estudos-topic-body[hidden] { display: none; }
+    .estudos-topic-body .mh-list { border: 0; border-radius: 0; box-shadow: none; }
+    .estudos-notes-box { border-top: 1px solid var(--border-subtle); background: var(--surface-page); padding: 10px 16px; }
+    .estudos-notes-box > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text-secondary); list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+    .estudos-notes-box > summary::-webkit-details-marker { display: none; }
+    .estudos-notes-area { width: 100%; min-height: 76px; margin-top: 8px; resize: vertical; font-size: 13px; line-height: 1.5; }
+    .estudos-topic-therm { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-secondary); margin-left: auto; }
+    .estudos-section-actions { display: inline-flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+    .estudos-theme-ctrl { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+    .estudos-row { display: flex; align-items: center; border-top: 1px solid var(--border-subtle); }
+    .estudos-row:first-child { border-top: 0; }
+    .estudos-row--mapa { background: var(--surface-page); }
+    .estudos-row .mh-list__item { flex: 1; min-width: 0; border-top: 0; padding: 14px 16px; gap: 14px; background: transparent; }
+    .estudos-list-lead-mapa { background: var(--surface-info); color: var(--text-info); }
+    .estudos-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+    .estudos-metric { text-align: right; font-variant-numeric: tabular-nums; flex-shrink: 0; min-width: 112px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+    .estudos-metric__main { font-size: 15px; font-weight: 700; line-height: 1.25; color: var(--text-primary); }
+    .estudos-metric__main--done { color: var(--text-success); }
+    .estudos-metric__sub { display: inline-flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--text-secondary); line-height: 1.3; white-space: nowrap; }
+    .estudos-metric__meta-item { display: inline-flex; align-items: center; gap: 4px; }
+    .estudos-metric__meta-item svg { width: 13px; height: 13px; opacity: 0.78; flex-shrink: 0; }
+    .estudos-stats-btn { align-self: center; margin-right: var(--space-2); color: var(--text-action); gap: var(--space-1); white-space: nowrap; flex-shrink: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); padding: 5px 10px; background: var(--surface-page); }
+    .estudos-row-chev { display: inline-flex; align-items: center; justify-content: center; padding: 14px 14px 14px 4px; color: var(--text-secondary); text-decoration: none; flex-shrink: 0; }
+    @media (max-width: 639px) {
+      .estudos-row { flex-wrap: wrap; }
+      .estudos-row .mh-list__item { flex-wrap: wrap; }
+      .estudos-metric { text-align: left; min-width: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--space-2); width: 100%; padding-left: 54px; }
+      .estudos-metric__sub { justify-content: flex-start; }
+      .estudos-stats-btn { margin: 0 var(--space-2) var(--space-2) auto; }
+      .estudos-row-chev { display: none; }
+    }
+    .estudos-modal-backdrop { position: fixed; inset: 0; z-index: 60; background: var(--overlay); display: flex; align-items: center; justify-content: center; padding: var(--space-4); }
+    .estudos-modal-backdrop[hidden] { display: none; }
+    .estudos-modal { width: 100%; max-width: 720px; max-height: 88vh; display: flex; flex-direction: column; gap: var(--space-4); overflow-y: auto; }
+    .estudos-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-subtle); }
+    .estudos-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
+    @media (max-width: 639px) { .estudos-kpis { grid-template-columns: repeat(2, 1fr); } }
+    .estudos-kpi { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-page); display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
+    .estudos-kpi__lbl { font-size: 12px; color: var(--text-secondary); }
+    .estudos-kpi__val { font-size: 18px; font-weight: 700; color: var(--text-primary); line-height: 1.25; }
+    .estudos-kpi__sub { font-size: 12px; color: var(--text-secondary); }
+    .estudos-pace-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .estudos-subhead { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); }
+    .estudos-bars { display: flex; flex-direction: column; gap: var(--space-2); }
+    .estudos-bar-card { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-page); display: flex; flex-direction: column; gap: 6px; border: 1.5px solid transparent; cursor: pointer; text-align: left; width: 100%; font: inherit; color: inherit; transition: border-color 0.15s ease; }
+    .estudos-bar-card:hover { border-color: var(--border-subtle); }
+    .estudos-bar-card--active { border-color: var(--accent); }
+    .estudos-bar-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: 12px; }
+    .estudos-bar-track { width: 100%; height: 6px; border-radius: var(--radius-pill); background: var(--surface-card); overflow: hidden; }
+    .estudos-bar-fill { height: 100%; border-radius: var(--radius-pill); }
+    .estudos-mistakes { display: flex; flex-direction: column; gap: var(--space-2); max-height: 36vh; overflow-y: auto; padding-right: 4px; }
+    .estudos-mistake { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-page); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 6px; }
+    .estudos-mistake__q { margin: 0; font-size: 14px; font-weight: 600; color: var(--text-primary); }
+    .estudos-mistake__why { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
+  </style>
+</head>
+<body class="mh-pro">
+    <header class="mh-topbar">
+      <div class="mh-topbar__in">
+        <a class="mh-brand" href="index.html">
+          <span class="mh-brand__mark" aria-hidden="true">H</span>
+          <span class="mh-brand__name">Central de Estudos</span>
+        </a>
+        <nav aria-label="Caminho">
+          <ol class="mh-crumbs">
+            <li><a href="index.html">Concursos</a></li>
+            <li aria-current="page">Acervo por matéria</li>
+          </ol>
+        </nav>
+        <div class="estudos-theme-ctrl">
+          <button id="theme-switch" class="mh-switch" type="button" role="switch" aria-checked="false" aria-label="Tema escuro"></button>
+          <span>Tema escuro</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="mh-main">
+      <div class="mh-pagehead">
+        <div class="mh-pagehead__titles">
+          <div class="estudos-eyebrow-row">
+            <span class="mh-eyebrow">Organização automática · Método Híbrido</span>
+            <span class="mh-status mh-status--success">
+              <svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Acervo sincronizado
+            </span>
+          </div>
+          <h1 class="mh-h1">Mapas mentais e baterias de treino</h1>
+        </div>
+        <div class="mh-actions">
+          <a id="link-caderno-erros" href="caderno-erros.html" class="mh-btn mh-btn--primary mh-btn--sm" style="text-decoration:none">Caderno de erros e chutes (0)</a>
+          <a href="simulado.html" class="mh-btn mh-btn--secondary mh-btn--sm" style="text-decoration:none">Simulado misto</a>
+          <details id="data-menu" class="estudos-menu">
+            <summary class="mh-btn mh-btn--quiet mh-btn--sm">Dados ▾</summary>
+            <div class="estudos-menu__panel">
+              <button id="btn-copy-xray" type="button" class="mh-btn mh-btn--quiet mh-btn--sm estudos-menu__item">Copiar raio-X geral</button>
+              <button id="btn-export-backup" type="button" class="mh-btn mh-btn--quiet mh-btn--sm estudos-menu__item">Exportar backup (.json)</button>
+              <button id="btn-import-backup" type="button" class="mh-btn mh-btn--quiet mh-btn--sm estudos-menu__item">Importar backup</button>
+              <button id="btn-clear-history" type="button" class="mh-btn mh-btn--quiet mh-btn--sm estudos-menu__item" hidden>Limpar histórico</button>
+            </div>
+          </details>
+          <input id="backup-file-input" type="file" accept="application/json,.json" hidden />
+        </div>
+      </div>
+
+      <section class="estudos-topgrid" aria-label="Resumo e filtros">
+        <div class="mh-card mh-card--strong mh-stat">
+          <span class="mh-stat__label">Progresso no acervo</span>
+          <span class="mh-stat__value">
+            <span id="stat-total" class="mh-stat__num">0/12</span>
+            <span id="stat-unit" class="mh-stat__unit">baterias</span>
+          </span>
+          <div class="mh-progress" aria-hidden="true">
+            <div id="stat-bar-fill" class="mh-progress__bar" style="width:0%"></div>
+          </div>
+          <span id="stat-breakdown" class="mh-stat__foot">3 matérias · 4 mapas · 12 baterias</span>
+          <div class="estudos-stat-mini">
+            <div class="estudos-stat-mini__item">
+              <span id="stat-avg-real" class="estudos-stat-mini__val">—</span>
+              <span class="estudos-stat-mini__lbl">Domínio real</span>
+            </div>
+            <div class="estudos-stat-mini__item">
+              <span id="stat-ready" class="estudos-stat-mini__val">0</span>
+              <span class="estudos-stat-mini__lbl">Prontos</span>
+            </div>
+            <div class="estudos-stat-mini__item">
+              <span id="stat-issues" class="estudos-stat-mini__val">0</span>
+              <span class="estudos-stat-mini__lbl">Pendências</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mh-card mh-stack">
+          <div class="mh-field">
+            <label class="mh-label" for="search-input">Buscar assunto, mapa ou bateria</label>
+            <div class="mh-search">
+              <svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input class="mh-input" id="search-input" type="search" placeholder="Ex.: crase, nota 9, atos... (pressione /)" />
+            </div>
+          </div>
+          <div class="mh-field">
+            <span class="mh-label">Filtrar por matéria</span>
+            <div id="subject-filters" class="mh-chips" role="radiogroup" aria-label="Matéria"></div>
+          </div>
+          <div class="estudos-filter-row">
+            <div class="mh-field">
+              <label class="mh-label" for="type-select">Tipo</label>
+              <div class="mh-select">
+                <select id="type-select" class="mh-input">
+                  <option value="Todos">Todos os tipos</option>
+                  <option value="Mapa mental">Mapa mental</option>
+                  <option value="Treino rápido">Treino rápido</option>
+                  <option value="Nível banca">Nível banca</option>
+                  <option value="Revisão completa">Revisão completa</option>
+                </select>
+                <svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+            </div>
+            <div class="mh-field">
+              <label class="mh-label" for="status-select">Status do assunto</label>
+              <div class="mh-select">
+                <select id="status-select" class="mh-input">
+                  <option value="Todos">Todos os status</option>
+                  <option value="Não iniciados">Não iniciados</option>
+                  <option value="Reforçar (<70%)">Reforçar (&lt;70%)</option>
+                  <option value="Aparar arestas">Aparar arestas (70–84%)</option>
+                  <option value="Pronto pro Tec">Pronto pro Tec (≥85%)</option>
+                </select>
+                <svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+            </div>
+            <div class="mh-field">
+              <label class="mh-label" for="bank-select">Banca</label>
+              <div class="mh-select">
+                <select id="bank-select" class="mh-input">
+                  <option value="Todas">Todas as bancas</option>
+                  <option value="FGV">FGV</option>
+                  <option value="Cebraspe">Cebraspe</option>
+                  <option value="FCC">FCC</option>
+                </select>
+                <svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="active-filter-bar" class="estudos-active-bar" hidden>
+        <span id="active-filter-text">Mostrando 0 de 0 itens</span>
+        <button id="btn-active-reset" type="button" class="mh-btn mh-btn--quiet mh-btn--sm">Limpar filtros</button>
+      </div>
+
+      <div id="catalog-container" class="mh-stack"></div>
+
+      <div id="empty-state" class="mh-card estudos-empty" hidden>
+        <span>Nenhum material encontrado para essa busca ou filtro.</span>
+        <button id="btn-reset-filters" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Limpar filtros</button>
+      </div>
+    </main>
+
+    <button id="btn-scroll-top" type="button" class="mh-btn mh-btn--secondary mh-btn--sm estudos-scroll-top" hidden aria-label="Voltar ao topo">↑ Topo</button>
+
+    <div id="report-modal-backdrop" class="estudos-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
+      <div class="mh-card estudos-modal">
+        <div class="estudos-panel-head">
+          <div class="mh-pagehead__titles">
+            <span class="mh-eyebrow">Último resultado salvo</span>
+            <h2 id="report-modal-title" class="mh-h2">Estatísticas da bateria</h2>
+          </div>
+          <div class="mh-actions">
+            <span id="report-modal-badge" class="mh-tag"></span>
+            <button id="btn-modal-reset" type="button" class="mh-btn mh-btn--quiet mh-btn--sm" style="color:var(--text-danger)" hidden>Zerar bateria</button>
+            <a id="btn-modal-retry-errors" href="#" class="mh-btn mh-btn--secondary mh-btn--sm" style="text-decoration:none" hidden>Só erradas</a>
+            <a id="btn-modal-retry-unseen" href="#" class="mh-btn mh-btn--secondary mh-btn--sm" style="text-decoration:none" hidden>Só inéditas</a>
+            <a id="btn-modal-open" href="#" class="mh-btn mh-btn--secondary mh-btn--sm" style="text-decoration:none">Refazer tudo</a>
+            <button id="btn-modal-copy" type="button" class="mh-btn mh-btn--primary mh-btn--sm">Copiar métricas</button>
+            <button id="btn-modal-close" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Fechar</button>
+          </div>
+        </div>
+        <div id="report-modal-body" class="mh-stack"></div>
+      </div>
+    </div>
+
+  <script>
+    const CATALOG = window.ESTUDOS_CATALOG || [];
+
+    const ICO_MAP = '<svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M16 13h2"/><path d="M16 9h2"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/><path d="M6 13h2"/><path d="M6 9h2"/></svg>';
+    const ICO_BOLT = '<svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>';
+    const ICO_CHEV = '<svg class="mh-list__chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+    const ICO_STATS = '<svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>';
+    const ICO_CHECK = '<svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+    const ICO_TOPIC_CHEV = '<svg class="estudos-topic-chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+    const ICO_TARGET = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>';
+    const ICO_CLOCK = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>';
+    const ICO_CALENDAR = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+
+    let activeSubject = "Todas";
+    let activeType = "Todos";
+    let activeStatus = "Todos";
+    let activeBank = "Todas";
+    let searchQuery = "";
+    const OPEN_TOPICS_KEY = "mh-estudos-open-topics";
+
+    const elTotal = document.getElementById("stat-total");
+    const elUnit = document.getElementById("stat-unit");
+    const elBarFill = document.getElementById("stat-bar-fill");
+    const elBreakdown = document.getElementById("stat-breakdown");
+    const elStatAvgReal = document.getElementById("stat-avg-real");
+    const elStatReady = document.getElementById("stat-ready");
+    const elStatIssues = document.getElementById("stat-issues");
+    const elFilters = document.getElementById("subject-filters");
+    const elTypeSelect = document.getElementById("type-select");
+    const elStatusSelect = document.getElementById("status-select");
+    const elBankSelect = document.getElementById("bank-select");
+    const elCatalog = document.getElementById("catalog-container");
+    const elActiveBar = document.getElementById("active-filter-bar");
+    const elActiveText = document.getElementById("active-filter-text");
+    const elBtnActiveReset = document.getElementById("btn-active-reset");
+    const elEmpty = document.getElementById("empty-state");
+    const elBtnResetFilters = document.getElementById("btn-reset-filters");
+    const elBtnScrollTop = document.getElementById("btn-scroll-top");
+    const elSearch = document.getElementById("search-input");
+    const elThemeSwitch = document.getElementById("theme-switch");
+    const elDataMenu = document.getElementById("data-menu");
+    const elBtnClearHistory = document.getElementById("btn-clear-history");
+    const elLinkCaderno = document.getElementById("link-caderno-erros");
+
+    function updateCadernoButton() {
+      const issues = window.mhEstudosGetIssues ? window.mhEstudosGetIssues() : [];
+      elLinkCaderno.textContent = `Caderno de erros e chutes (${issues.length})`;
+    }
+
+    function loadHistory() {
+      try {
+        return JSON.parse(localStorage.getItem("mh-estudos-history") || "{}");
+      } catch (e) {
+        return {};
+      }
+    }
+
+    let clearArmedTimer = null;
+    elBtnClearHistory.addEventListener("click", () => {
+      if (elBtnClearHistory.dataset.armed !== "true") {
+        elBtnClearHistory.dataset.armed = "true";
+        elBtnClearHistory.textContent = "Confirmar limpeza?";
+        clearTimeout(clearArmedTimer);
+        clearArmedTimer = setTimeout(() => {
+          elBtnClearHistory.dataset.armed = "false";
+          elBtnClearHistory.textContent = "Limpar histórico";
+        }, 3000);
+        return;
+      }
+      clearTimeout(clearArmedTimer);
+      elBtnClearHistory.dataset.armed = "false";
+      elBtnClearHistory.textContent = "Limpar histórico";
+      localStorage.removeItem("mh-estudos-history");
+      localStorage.removeItem("mh-estudos-progress");
+      if (elDataMenu) elDataMenu.open = false;
+      updateStats();
+      renderCatalog();
+    });
+
+    function syncThemeUi() {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      elThemeSwitch.setAttribute("aria-checked", isDark ? "true" : "false");
+    }
+
+    elThemeSwitch.addEventListener("click", () => {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      const next = isDark ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("mh-estudos-theme", next);
+      syncThemeUi();
+    });
+
+    function updateStats() {
+      const historyMap = loadHistory();
+      let maps = 0;
+      let drills = 0;
+      let doneDrills = 0;
+      let sumRealHits = 0;
+      let sumTotalQ = 0;
+      CATALOG.forEach((s) => s.topics.forEach((t) => t.items.forEach((it) => {
+        if (it.kind === "mapa") {
+          maps += 1;
+        } else {
+          drills += 1;
+          const r = historyMap[it.href];
+          if (r && r.lastScore) {
+            doneDrills += 1;
+            const parts = String(r.lastScore).split("/");
+            const tot = Number(parts[1] || 0);
+            if (tot > 0) {
+              sumTotalQ += tot;
+              const rPct = typeof r.lastRealPct === "number" ? r.lastRealPct : r.lastPct;
+              sumRealHits += Math.round((rPct / 100) * tot);
+            }
+          }
+        }
+      })));
+      const avgRealPct = sumTotalQ > 0 ? Math.round((sumRealHits / sumTotalQ) * 100) : null;
+      let readyTopics = 0;
+      CATALOG.forEach((s) => s.topics.forEach((t) => {
+        const st = computeTopicStats(t, historyMap);
+        if (st.statusKey === "Pronto pro Tec") readyTopics += 1;
+      }));
+      const issuesCount = window.mhEstudosGetIssues ? window.mhEstudosGetIssues().length : 0;
+      elTotal.textContent = `${doneDrills}/${drills}`;
+      elUnit.textContent = "baterias";
+      elBarFill.style.width = `${drills > 0 ? Math.round((doneDrills / drills) * 100) : 0}%`;
+      elBreakdown.textContent = `${CATALOG.length} matérias · ${maps} mapas · ${drills} baterias`;
+      elStatAvgReal.textContent = avgRealPct !== null ? `${avgRealPct}%` : "—";
+      elStatReady.textContent = String(readyTopics);
+      elStatIssues.textContent = String(issuesCount);
+    }
+
+    function renderFilters() {
+      const totalAll = CATALOG.reduce((acc, s) => acc + s.topics.reduce((a, t) => a + t.items.length, 0), 0);
+      const entries = [{ name: "Todas", count: totalAll }].concat(
+        CATALOG.map((c) => ({
+          name: c.subject,
+          count: c.topics.reduce((a, t) => a + t.items.length, 0)
+        }))
+      );
+      elFilters.innerHTML = "";
+      entries.forEach((entry) => {
+        const btn = document.createElement("button");
+        btn.className = "mh-chip";
+        btn.type = "button";
+        btn.setAttribute("role", "radio");
+        btn.setAttribute("aria-checked", activeSubject === entry.name ? "true" : "false");
+        btn.textContent = `${entry.name} (${entry.count})`;
+        btn.addEventListener("click", () => {
+          activeSubject = entry.name;
+          renderFilters();
+          renderCatalog();
+        });
+        elFilters.appendChild(btn);
+      });
+    }
+
+    function resetAllFilters() {
+      activeSubject = "Todas";
+      activeType = "Todos";
+      activeStatus = "Todos";
+      activeBank = "Todas";
+      searchQuery = "";
+      elSearch.value = "";
+      elTypeSelect.value = "Todos";
+      elStatusSelect.value = "Todos";
+      elBankSelect.value = "Todas";
+      renderFilters();
+      renderCatalog();
+    }
+
+    elTypeSelect.addEventListener("change", (e) => {
+      activeType = e.target.value;
+      renderCatalog();
+    });
+
+    elStatusSelect.addEventListener("change", (e) => {
+      activeStatus = e.target.value;
+      renderCatalog();
+    });
+
+    elBankSelect.addEventListener("change", (e) => {
+      activeBank = e.target.value;
+      renderCatalog();
+    });
+
+    elBtnResetFilters.addEventListener("click", resetAllFilters);
+    elBtnActiveReset.addEventListener("click", resetAllFilters);
+
+    elBtnScrollTop.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    window.addEventListener("scroll", () => {
+      elBtnScrollTop.hidden = window.scrollY < 360;
+    }, { passive: true });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      e.preventDefault();
+      elSearch.focus();
+      elSearch.select();
+    });
+
+    document.addEventListener("click", (e) => {
+      if (elDataMenu && elDataMenu.open && !elDataMenu.contains(e.target)) {
+        elDataMenu.open = false;
+      }
+    });
+
+    function loadOpenTopicsMap() {
+      try {
+        const raw = localStorage.getItem(OPEN_TOPICS_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveOpenTopicsMap(map) {
+      try {
+        localStorage.setItem(OPEN_TOPICS_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function parseRecTimestamp(rec) {
+      if (!rec) return 0;
+      if (typeof rec.lastTimestamp === "number" && rec.lastTimestamp > 0) return rec.lastTimestamp;
+      if (rec.lastDate && /^\d{2}\/\d{2}$/.test(rec.lastDate)) {
+        const parts = rec.lastDate.split("/");
+        const now = new Date();
+        const candidate = new Date(now.getFullYear(), Number(parts[1]) - 1, Number(parts[0]));
+        if (candidate.getTime() > now.getTime()) candidate.setFullYear(now.getFullYear() - 1);
+        return candidate.getTime();
+      }
+      return 0;
+    }
+
+    function formatDaysAgo(ts) {
+      if (!ts) return "";
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const dt = new Date(ts);
+      const startDay = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime();
+      const diff = Math.max(0, Math.round((startToday - startDay) / 86400000));
+      if (diff === 0) return "Hoje";
+      if (diff === 1) return "Ontem";
+      return `Há ${diff}d`;
+    }
+
+    function computeTopicStats(topicObj, historyMap) {
+      let sumHits = 0;
+      let sumRealHits = 0;
+      let sumTotal = 0;
+      let lastTs = 0;
+      topicObj.items.forEach((origIt) => {
+        if (origIt.kind !== "bateria") return;
+        const r = historyMap[origIt.href];
+        if (!r || !r.lastScore) return;
+        const ts = parseRecTimestamp(r);
+        if (ts > lastTs) lastTs = ts;
+        const parts = String(r.lastScore).split("/");
+        const h = Number(parts[0] || 0);
+        const tot = Number(parts[1] || 0);
+        if (tot > 0) {
+          sumHits += h;
+          sumTotal += tot;
+          const rPct = typeof r.lastRealPct === "number" ? r.lastRealPct : r.lastPct;
+          sumRealHits += Math.round((rPct / 100) * tot);
+        }
+      });
+      const daysLabel = formatDaysAgo(lastTs);
+      if (sumTotal === 0) {
+        return { sumHits: 0, sumTotal: 0, aggRealPct: null, daysLabel: "", statusKey: "Não iniciados", statusLabel: "Não iniciado", tagCls: "" };
+      }
+      const aggRealPct = Math.round((sumRealHits / sumTotal) * 100);
+      if (aggRealPct >= 85) {
+        return { sumHits, sumRealHits, sumTotal, aggRealPct, daysLabel, statusKey: "Pronto pro Tec", statusLabel: "Pronto pro Tec", tagCls: "mh-tag--success" };
+      }
+      if (aggRealPct >= 70) {
+        return { sumHits, sumRealHits, sumTotal, aggRealPct, daysLabel, statusKey: "Aparar arestas", statusLabel: "Aparar arestas", tagCls: "mh-tag--info" };
+      }
+      return { sumHits, sumRealHits, sumTotal, aggRealPct, daysLabel, statusKey: "Reforçar (<70%)", statusLabel: "Reforçar base", tagCls: "" };
+    }
+
+    function renderCatalog() {
+      const q = searchQuery.trim().toLowerCase();
+      const historyMap = loadHistory();
+      const progressMap = window.mhEstudosGetAllProgress ? window.mhEstudosGetAllProgress() : {};
+      const notesMap = window.mhEstudosGetNotes ? window.mhEstudosGetNotes() : {};
+      elBtnClearHistory.hidden = Object.keys(historyMap).length === 0 && Object.keys(progressMap).length === 0;
+      elCatalog.innerHTML = "";
+      let visibleCount = 0;
+      const totalItemsCount = CATALOG.reduce((acc, s) => acc + s.topics.reduce((a, t) => a + t.items.length, 0), 0);
+
+      const totalTopicsCount = CATALOG.reduce((acc, s) => acc + s.topics.length, 0);
+      const savedOpenMap = loadOpenTopicsMap();
+      const defaultOpen = totalTopicsCount <= 4;
+      const forceExpand = Boolean(q) || activeStatus !== "Todos" || activeBank !== "Todas";
+
+      CATALOG.forEach((subj) => {
+        if (activeSubject !== "Todas" && subj.subject !== activeSubject) return;
+
+        const filteredTopics = subj.topics
+          .map((t) => {
+            const stats = computeTopicStats(t, historyMap);
+            return {
+              ...t,
+              _stats: stats,
+              items: t.items.filter((it) => {
+                if (activeType !== "Todos" && it.category !== activeType) return false;
+                if (activeStatus !== "Todos" && stats.statusKey !== activeStatus) return false;
+                if (activeBank !== "Todas") {
+                  const hay = `${it.title} ${it.meta} ${it.badge}`.toLowerCase();
+                  if (!hay.includes(activeBank.toLowerCase())) return false;
+                }
+                if (!q) return true;
+                return (
+                  it.title.toLowerCase().includes(q) ||
+                  it.meta.toLowerCase().includes(q) ||
+                  it.badge.toLowerCase().includes(q) ||
+                  it.category.toLowerCase().includes(q) ||
+                  t.topic.toLowerCase().includes(q) ||
+                  (t.group && t.group.toLowerCase().includes(q)) ||
+                  subj.subject.toLowerCase().includes(q)
+                );
+              })
+            };
+          })
+          .filter((t) => t.items.length > 0);
+
+        if (filteredTopics.length === 0) return;
+
+        const sec = document.createElement("section");
+        sec.className = "mh-section";
+
+        const head = document.createElement("div");
+        head.className = "mh-sectionhead";
+        const h2 = document.createElement("h2");
+        h2.className = "mh-h2";
+        h2.textContent = subj.subject;
+
+        const topicKeys = filteredTopics.map((t) => `${subj.subject}::${t.topic}`);
+        const isTopicOpen = (key) => {
+          if (forceExpand) return true;
+          if (savedOpenMap && typeof savedOpenMap[key] === "boolean") return savedOpenMap[key];
+          return defaultOpen;
+        };
+        const allOpen = topicKeys.every((k) => isTopicOpen(k));
+
+        const actionsWrap = document.createElement("div");
+        actionsWrap.className = "estudos-section-actions";
+
+        const count = filteredTopics.reduce((acc, t) => acc + t.items.length, 0);
+        const aside = document.createElement("span");
+        aside.className = "mh-sectionhead__aside";
+        aside.textContent = `${filteredTopics.length} ${filteredTopics.length === 1 ? "assunto" : "assuntos"} · ${count} ${count === 1 ? "material" : "materiais"}`;
+        actionsWrap.appendChild(aside);
+
+        if (!forceExpand) {
+          const btnToggleAll = document.createElement("button");
+          btnToggleAll.type = "button";
+          btnToggleAll.className = "mh-btn mh-btn--quiet mh-btn--sm";
+          btnToggleAll.textContent = allOpen ? "Recolher assuntos" : "Expandir assuntos";
+          btnToggleAll.addEventListener("click", () => {
+            const nextMap = savedOpenMap ? { ...savedOpenMap } : {};
+            const targetState = !allOpen;
+            topicKeys.forEach((k) => { nextMap[k] = targetState; });
+            saveOpenTopicsMap(nextMap);
+            renderCatalog();
+          });
+          actionsWrap.appendChild(btnToggleAll);
+        }
+
+        head.appendChild(h2);
+        head.appendChild(actionsWrap);
+        sec.appendChild(head);
+
+        filteredTopics.forEach((t) => {
+          const topicKey = `${subj.subject}::${t.topic}`;
+          const expanded = isTopicOpen(topicKey);
+          const stats = t._stats;
+
+          const wrap = document.createElement("div");
+          wrap.className = "estudos-topic";
+
+          const topicHead = document.createElement("div");
+          topicHead.className = "estudos-topic-head";
+
+          const topicToggle = document.createElement("button");
+          topicToggle.type = "button";
+          topicToggle.className = "estudos-topic-toggle";
+          topicToggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+
+          const titleWrap = document.createElement("span");
+          titleWrap.className = "estudos-topic-title";
+          titleWrap.innerHTML = ICO_TOPIC_CHEV;
+
+          if (t.group) {
+            const grpSpan = document.createElement("span");
+            grpSpan.className = "mh-eyebrow";
+            grpSpan.textContent = `${t.group} ·`;
+            titleWrap.appendChild(grpSpan);
+          }
+
+          const topicName = document.createElement("span");
+          topicName.className = "estudos-topic-name";
+          topicName.textContent = t.topic;
+          titleWrap.appendChild(topicName);
+
+          const countSpan = document.createElement("span");
+          countSpan.className = "estudos-topic-count";
+          countSpan.textContent = `${t.items.length} ${t.items.length === 1 ? "item" : "itens"}`;
+          titleWrap.appendChild(countSpan);
+
+          topicToggle.appendChild(titleWrap);
+          topicHead.appendChild(topicToggle);
+
+          const therm = document.createElement("span");
+          therm.className = "estudos-topic-therm";
+          if (stats.sumTotal > 0) {
+            const ageHtml = stats.daysLabel ? `<span>${stats.daysLabel} ·</span>` : "";
+            therm.innerHTML = `${ageHtml}<span>${stats.sumHits}/${stats.sumTotal} (${stats.aggRealPct}% real)</span><span class="mh-tag ${stats.tagCls}">${stats.statusLabel}</span>`;
+            const fullTopicObj = subj.topics.find((orig) => orig.topic === t.topic) || t;
+            const btnTopicStats = document.createElement("button");
+            btnTopicStats.type = "button";
+            btnTopicStats.className = "mh-btn mh-btn--quiet mh-btn--sm";
+            btnTopicStats.setAttribute("aria-label", `Estatísticas consolidadas de ${t.topic}`);
+            btnTopicStats.innerHTML = `${ICO_STATS}<span>Raio-X</span>`;
+            btnTopicStats.addEventListener("click", () => openTopicReportModal(subj.subject, fullTopicObj, historyMap));
+            therm.appendChild(btnTopicStats);
+          } else {
+            therm.innerHTML = `<span class="mh-tag">${stats.statusLabel}</span>`;
+          }
+          topicHead.appendChild(therm);
+
+          const body = document.createElement("div");
+          body.className = "estudos-topic-body";
+          body.hidden = !expanded;
+
+          topicToggle.addEventListener("click", () => {
+            const nextExpanded = topicToggle.getAttribute("aria-expanded") !== "true";
+            topicToggle.setAttribute("aria-expanded", nextExpanded ? "true" : "false");
+            body.hidden = !nextExpanded;
+            const nextMap = loadOpenTopicsMap() || {};
+            nextMap[topicKey] = nextExpanded;
+            saveOpenTopicsMap(nextMap);
+          });
+
+          wrap.appendChild(topicHead);
+
+          const list = document.createElement("div");
+          list.className = "mh-list";
+
+          t.items.forEach((it) => {
+            visibleCount += 1;
+            const rec = historyMap[it.href];
+            const draft = progressMap[it.href];
+            const isMap = it.kind === "mapa";
+            const tagClass = it.category === "Mapa mental"
+              ? "mh-tag--info"
+              : it.category === "Nível banca"
+                ? "mh-tag--outline"
+                : it.category === "Revisão completa"
+                  ? "mh-tag--strong"
+                  : "";
+            const lastReal = rec ? (typeof rec.lastRealPct === "number" ? rec.lastRealPct : rec.lastPct) : null;
+            const isMastered = lastReal !== null && lastReal >= 85;
+
+            let metricHtml = isMap
+              ? '<span class="estudos-metric__sub">Referência</span>'
+              : '<span class="estudos-metric__sub">Não iniciado</span>';
+
+            if (!isMap && draft && typeof draft.currentIndex === "number" && draft.currentIndex > 0 && draft.total > 0 && !rec) {
+              metricHtml = `
+                <span class="estudos-metric__main">Em andamento</span>
+                <span class="estudos-metric__sub">
+                  <span class="estudos-metric__meta-item" title="Progresso">${ICO_TARGET}<span>${draft.currentIndex}/${draft.total}</span></span>
+                </span>
+              `;
+            } else if (rec && rec.history && rec.history.length > 0) {
+              const hist = rec.history;
+              const firstReal = typeof hist[0].realPct === "number" ? hist[0].realPct : hist[0].pct;
+              const trend = hist.length >= 2 && firstReal !== lastReal
+                ? `${firstReal}% → ${lastReal}%`
+                : `${lastReal}% real`;
+              const draftNote = (!isMap && draft && draft.currentIndex > 0 && draft.total > 0)
+                ? `<span class="estudos-metric__meta-item" title="Em andamento">${ICO_BOLT}<span>${draft.currentIndex}/${draft.total}</span></span>`
+                : "";
+              metricHtml = `
+                <span class="estudos-metric__main${isMastered ? " estudos-metric__main--done" : ""}">${trend}</span>
+                <span class="estudos-metric__sub">
+                  ${draftNote}
+                  <span class="estudos-metric__meta-item" title="Acertos">${ICO_TARGET}<span>${rec.lastScore}</span></span>
+                  <span class="estudos-metric__meta-item" title="Tempo">${ICO_CLOCK}<span>${rec.lastTime}</span></span>
+                  <span class="estudos-metric__meta-item" title="Data">${ICO_CALENDAR}<span>${rec.lastDate}</span></span>
+                </span>
+              `;
+            }
+
+            const leadClass = isMastered
+              ? "mh-list__lead mh-list__lead--done"
+              : isMap
+                ? "mh-list__lead estudos-list-lead-mapa"
+                : "mh-list__lead";
+            const leadIcon = isMastered ? ICO_CHECK : (isMap ? ICO_MAP : ICO_BOLT);
+
+            const row = document.createElement("div");
+            row.className = isMap ? "estudos-row estudos-row--mapa" : "estudos-row";
+
+            const a = document.createElement("a");
+            a.className = "mh-list__item";
+            a.href = it.href;
+            a.innerHTML = `
+              <span class="${leadClass}">${leadIcon}</span>
+              <span class="mh-list__main">
+                <span class="estudos-title-row">
+                  <span class="mh-list__title">${it.title}</span>
+                  <span class="mh-tag ${tagClass}">${it.badge}</span>
+                </span>
+                <span class="mh-list__meta">${it.meta}</span>
+              </span>
+              <span class="estudos-metric">${metricHtml}</span>
+            `;
+            row.appendChild(a);
+
+            if (rec) {
+              const btnRep = document.createElement("button");
+              btnRep.type = "button";
+              btnRep.className = "mh-btn mh-btn--quiet mh-btn--sm estudos-stats-btn";
+              btnRep.setAttribute("aria-label", `Ver estatísticas de ${it.title}`);
+              btnRep.innerHTML = `${ICO_STATS}<span>Estatísticas</span>`;
+              btnRep.addEventListener("click", () => openReportModal(it, rec));
+              row.appendChild(btnRep);
+            }
+
+            const aChev = document.createElement("a");
+            aChev.className = "estudos-row-chev";
+            aChev.href = it.href;
+            aChev.tabIndex = -1;
+            aChev.setAttribute("aria-hidden", "true");
+            aChev.innerHTML = ICO_CHEV;
+            row.appendChild(aChev);
+
+            list.appendChild(row);
+          });
+
+          body.appendChild(list);
+
+          const notesBox = document.createElement("details");
+          notesBox.className = "estudos-notes-box";
+          const currentNote = notesMap[topicKey] || "";
+          const notesSummary = document.createElement("summary");
+          notesSummary.innerHTML = `<span>Notas rápidas &amp; Lei Seca</span><span class="estudos-topic-count">${currentNote.trim() ? "com anotações" : "adicionar"}</span>`;
+          const notesStatusSpan = notesSummary.querySelector(".estudos-topic-count");
+          const notesArea = document.createElement("textarea");
+          notesArea.className = "mh-input estudos-notes-area";
+          notesArea.placeholder = "Cole artigos quentes, súmulas ou pegadinhas deste assunto...";
+          notesArea.value = currentNote;
+          let noteTimer = null;
+          notesArea.addEventListener("input", () => {
+            clearTimeout(noteTimer);
+            noteTimer = setTimeout(() => {
+              if (window.mhEstudosSaveNote) window.mhEstudosSaveNote(topicKey, notesArea.value);
+              notesStatusSpan.textContent = notesArea.value.trim() ? "salvo" : "adicionar";
+            }, 250);
+          });
+          notesBox.appendChild(notesSummary);
+          notesBox.appendChild(notesArea);
+          body.appendChild(notesBox);
+
+          wrap.appendChild(body);
+          sec.appendChild(wrap);
+        });
+
+        elCatalog.appendChild(sec);
+      });
+
+      const hasActiveFilters = activeSubject !== "Todas" || activeType !== "Todos" || activeStatus !== "Todos" || activeBank !== "Todas" || Boolean(q);
+      elActiveBar.hidden = !hasActiveFilters || visibleCount === 0;
+      if (!elActiveBar.hidden) {
+        elActiveText.textContent = `Mostrando ${visibleCount} de ${totalItemsCount} ${totalItemsCount === 1 ? "item" : "itens"}`;
+      }
+      elEmpty.hidden = visibleCount > 0;
+    }
+
+    const elReportBackdrop = document.getElementById("report-modal-backdrop");
+    const elReportTitle = document.getElementById("report-modal-title");
+    const elReportBadge = document.getElementById("report-modal-badge");
+    const elReportBody = document.getElementById("report-modal-body");
+    const elBtnModalReset = document.getElementById("btn-modal-reset");
+    const elBtnModalRetryErrors = document.getElementById("btn-modal-retry-errors");
+    const elBtnModalRetryUnseen = document.getElementById("btn-modal-retry-unseen");
+    const elBtnModalOpen = document.getElementById("btn-modal-open");
+    const elBtnModalCopy = document.getElementById("btn-modal-copy");
+    const elBtnModalClose = document.getElementById("btn-modal-close");
+    let currentModalReport = "";
+    let currentModalHref = "";
+    let modalResetTimer = null;
+
+    function resetModalResetBtn() {
+      clearTimeout(modalResetTimer);
+      elBtnModalReset.dataset.armed = "false";
+      elBtnModalReset.textContent = "Zerar bateria";
+    }
+
+    function buildFallbackSummary(it, rec) {
+      const realPct = typeof rec.lastRealPct === "number" ? rec.lastRealPct : rec.lastPct;
+      const issues = (window.mhEstudosGetIssues ? window.mhEstudosGetIssues() : []).filter((m) => m.sourceKey === it.href);
+      const parts = String(rec.lastScore || "0/0").split("/");
+      const score = Number(parts[0] || 0);
+      const total = Number(parts[1] || 0);
+      const avgStr = typeof rec.lastAvgSec === "number" ? `${String(rec.lastAvgSec).replace(".", ",")}s` : "—";
+      const mistakes = issues.map((m) => ({
+        cat: m.cat || "Geral",
+        q: m.q || "",
+        labelGab: Array.isArray(m.options) && typeof m.correct === "number" ? m.options[m.correct] : "",
+        issueKind: m.kind === "chute" ? "chute" : "erro",
+        steps: Array.isArray(m.whySteps) ? m.whySteps : []
+      }));
+      const lines = [
+        `Resultado — ${it.title}`,
+        `Placar: ${rec.lastScore} (${rec.lastPct}%) | Domínio real: ${realPct}% | Tempo: ${rec.lastTime} (${avgStr}/questão) | Data: ${rec.lastDate}`,
+        `Melhor marca: ${rec.bestPct}%`
+      ];
+      if (mistakes.length > 0) {
+        lines.push("", `Erros e chutes salvos desta bateria (${mistakes.length}):`);
+        mistakes.forEach((m, idx) => {
+          const tag = m.issueKind === "chute" ? "CHUTE" : "ERRO";
+          lines.push(`${idx + 1}. [${tag} · ${m.cat}] ${m.q}${m.labelGab ? ` (Gabarito: ${m.labelGab})` : ""}`);
+        });
+      }
+      const catMap = {};
+      mistakes.forEach((m) => {
+        catMap[m.cat] = (catMap[m.cat] || 0) + 1;
+      });
+      const fallbackCats = Object.entries(catMap)
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, cnt]) => ({
+          name,
+          sure: null,
+          total: null,
+          chutes: 0,
+          rPct: 0,
+          bPct: 0,
+          avgCatSec: null,
+          pendencias: cnt,
+          verdict: `${cnt} ${cnt === 1 ? "pendência" : "pendências"}`
+        }));
+      return {
+        badgeText: `${rec.lastScore} (${realPct}% real)`,
+        realPct,
+        pct: rec.lastPct,
+        score,
+        total,
+        guessesCount: mistakes.filter((m) => m.issueKind === "chute").length,
+        timeStr: rec.lastTime,
+        avgStr,
+        bestStreak: null,
+        fastestStr: null,
+        slowestStr: null,
+        bestPct: rec.bestPct,
+        lastDate: rec.lastDate,
+        paceText: "",
+        categories: fallbackCats,
+        _isEstimatedFallback: true,
+        mistakes,
+        reportText: lines.join("\n")
+      };
+    }
+
+    function toneVar(pctVal) {
+      return pctVal >= 85 ? "var(--text-success)" : pctVal >= 70 ? "var(--study-warn)" : "var(--text-danger)";
+    }
+
+    async function hydrateCategoriesFromBattery(it, s, onReady) {
+      if (!s._isEstimatedFallback || !window.location.protocol.startsWith("http")) return;
+      try {
+        const res = await fetch(it.href);
+        if (!res.ok) return;
+        const html = await res.text();
+        const mStart = html.match(/(?:const\s+M\s*=|const\s+BANK\s*=)/);
+        const mEnd = html.match(/\n\s*window\.mhInitBateria\s*\(/);
+        if (!mStart || !mEnd) return;
+        const fn = new Function(html.slice(mStart.index, mEnd.index) + "\nreturn typeof BANK !== 'undefined' ? BANK : [];");
+        const bank = fn();
+        if (!Array.isArray(bank) || bank.length === 0) return;
+
+        const totalsByCat = {};
+        bank.forEach((b) => {
+          const c = b.cat || b.topic || "Geral";
+          totalsByCat[c] = (totalsByCat[c] || 0) + 1;
+        });
+        const errsByCat = {};
+        const chutesByCat = {};
+        (s.mistakes || []).forEach((m) => {
+          const c = m.cat || "Geral";
+          if (m.issueKind === "chute") chutesByCat[c] = (chutesByCat[c] || 0) + 1;
+          else errsByCat[c] = (errsByCat[c] || 0) + 1;
+        });
+        const rebuilt = Object.entries(totalsByCat).map(([name, tot]) => {
+          const errs = errsByCat[name] || 0;
+          const chutes = chutesByCat[name] || 0;
+          const sure = Math.max(0, tot - errs - chutes);
+          const brute = Math.max(0, tot - errs);
+          const rPct = Math.round((sure / tot) * 100);
+          const bPct = Math.round((brute / tot) * 100);
+          const verdict = rPct >= 85 ? "Dominado" : rPct >= 70 ? "Aparar arestas" : "Foco crítico";
+          return { name, sure, total: tot, chutes, rPct, bPct, avgCatSec: null, verdict };
+        }).sort((a, b) => a.rPct - b.rPct);
+
+        if (rebuilt.length > 0) {
+          s.categories = rebuilt;
+          s._isEstimatedFallback = false;
+          onReady();
+        }
+      } catch (e) {}
+    }
+
+    function renderModalSummary(titleText, s, options) {
+      const opts = options || {};
+      let activeSubtopic = null;
+
+      function draw() {
+        elReportTitle.textContent = titleText;
+        elReportBadge.textContent = s.badgeText;
+        elReportBadge.className = `mh-tag ${s.realPct >= 85 ? "mh-tag--success" : s.realPct >= 70 ? "mh-tag--info" : ""}`;
+        resetModalResetBtn();
+        if (opts.openHref) {
+          currentModalHref = opts.openHref;
+          elBtnModalReset.hidden = false;
+          elBtnModalOpen.hidden = false;
+          elBtnModalOpen.href = opts.openHref;
+          const qStatus = window.mhEstudosGetBatteryQuestionStatus ? window.mhEstudosGetBatteryQuestionStatus(opts.openHref) : {};
+          const hasRecordedStatus = Object.keys(qStatus).length > 0;
+          const errCount = (s.mistakes && s.mistakes.length) || Object.values(qStatus).filter((v) => v === "erro" || v === "chute").length;
+          elBtnModalRetryErrors.hidden = errCount === 0;
+          elBtnModalRetryErrors.href = `${opts.openHref}?filter=errors`;
+          elBtnModalRetryUnseen.hidden = !hasRecordedStatus;
+          elBtnModalRetryUnseen.href = `${opts.openHref}?filter=unseen`;
+        } else {
+          currentModalHref = "";
+          elBtnModalReset.hidden = true;
+          elBtnModalRetryErrors.hidden = true;
+          elBtnModalRetryUnseen.hidden = true;
+          elBtnModalOpen.hidden = true;
+        }
+        currentModalReport = opts.rawReport || s.reportText || "";
+        elBtnModalCopy.textContent = "Copiar métricas";
+
+        const kpiSub1 = s.guessesCount > 0
+          ? `Bruto: ${s.pct}% (${s.score}/${s.total}) · ${s.guessesCount} ${s.guessesCount === 1 ? "chute" : "chutes"}`
+          : `${s.score} acertos · ${Math.max(0, s.total - s.score)} erros`;
+
+        const kpi3Val = s.bestStreak !== null && s.bestStreak !== undefined ? String(s.bestStreak) : `${s.bestPct || s.pct}%`;
+        const kpi3Lbl = s.bestStreak !== null && s.bestStreak !== undefined ? "Maior sequência" : (opts.kpi3Label || "Melhor marca");
+        const kpi3Sub = s.bestStreak !== null && s.bestStreak !== undefined ? "acertos seguidos" : (opts.kpi3Sub || "histórico da bateria");
+
+        const kpi4Val = s.fastestStr !== null && s.fastestStr !== undefined ? s.fastestStr : (s.lastDate || "—");
+        const kpi4Lbl = s.fastestStr !== null && s.fastestStr !== undefined ? "Velocidade" : (opts.kpi4Label || "Última tentativa");
+        const kpi4Sub = s.slowestStr !== null && s.slowestStr !== undefined ? `mais lenta: ${s.slowestStr}` : (opts.kpi4Sub || "data registrada");
+
+        let html = `
+          <div class="estudos-kpis">
+            <div class="estudos-kpi">
+              <span class="estudos-kpi__lbl">Domínio real</span>
+              <span class="estudos-kpi__val">${s.realPct}%</span>
+              <span class="estudos-kpi__sub">${kpiSub1}</span>
+            </div>
+            <div class="estudos-kpi">
+              <span class="estudos-kpi__lbl">Tempo total</span>
+              <span class="estudos-kpi__val">${s.timeStr}</span>
+              <span class="estudos-kpi__sub">${s.avgStr}/questão</span>
+            </div>
+            <div class="estudos-kpi">
+              <span class="estudos-kpi__lbl">${kpi3Lbl}</span>
+              <span class="estudos-kpi__val">${kpi3Val}</span>
+              <span class="estudos-kpi__sub">${kpi3Sub}</span>
+            </div>
+            <div class="estudos-kpi">
+              <span class="estudos-kpi__lbl">${kpi4Lbl}</span>
+              <span class="estudos-kpi__val">${kpi4Val}</span>
+              <span class="estudos-kpi__sub">${kpi4Sub}</span>
+            </div>
+          </div>
+        `;
+
+        if (Array.isArray(opts.historyList) && opts.historyList.length > 1) {
+          const pills = opts.historyList.map((h, idx) => {
+            const rp = typeof h.realPct === "number" ? h.realPct : h.pct;
+            const c = toneVar(rp);
+            const arrow = idx > 0 ? '<span style="color:var(--text-secondary)">→</span>' : "";
+            return `${arrow}<span class="estudos-history-pill" style="color:${c}">${idx + 1}ª (${h.date || "—"}): ${rp}%</span>`;
+          }).join("");
+          html += `
+            <div class="mh-stack" style="gap:var(--space-2)">
+              <span class="estudos-subhead">Evolução das tentativas</span>
+              <div class="estudos-history-row">${pills}</div>
+            </div>
+          `;
+        }
+
+        if (s.paceText) {
+          html += `
+            <div class="estudos-pace-row">
+              <span class="estudos-subhead">Ritmo de resposta</span>
+              <span>${s.paceText}</span>
+            </div>
+          `;
+        }
+
+        if (Array.isArray(s.categories) && s.categories.length > 0) {
+          const barsHtml = s.categories.map((c) => {
+            const isSel = activeSubtopic === c.name;
+            if (c.total === null) {
+              return `
+                <button type="button" class="estudos-bar-card${isSel ? " estudos-bar-card--active" : ""}" data-cat="${c.name}">
+                  <div class="estudos-bar-top">
+                    <div class="estudos-title-row">
+                      <span style="font-weight:600; color:var(--text-primary)">${c.name}</span>
+                      <span class="mh-tag">${c.verdict}</span>
+                    </div>
+                  </div>
+                </button>
+              `;
+            }
+            const cTone = toneVar(c.rPct);
+            const avgPart = c.avgCatSec ? ` · ${c.avgCatSec}/q` : "";
+            const rightMeta = c.chutes > 0
+              ? `${c.sure}/${c.total} real (${c.bPct}% bruto) · ${c.chutes} ${c.chutes === 1 ? "chute" : "chutes"}${avgPart}`
+              : `${c.sure}/${c.total} (${c.rPct}%)${avgPart}`;
+            const tagCls = c.rPct >= 85 ? "mh-tag--success" : c.rPct >= 70 ? "mh-tag--info" : "";
+            return `
+              <button type="button" class="estudos-bar-card${isSel ? " estudos-bar-card--active" : ""}" data-cat="${c.name}">
+                <div class="estudos-bar-top">
+                  <div class="estudos-title-row">
+                    <span style="font-weight:600; color:var(--text-primary)">${c.name}</span>
+                    <span class="mh-tag ${tagCls}">${c.verdict}</span>
+                  </div>
+                  <span style="font-weight:700; color:${cTone}">${rightMeta}</span>
+                </div>
+                <div class="estudos-bar-track">
+                  <div class="estudos-bar-fill" style="width:${c.rPct}%; background:${cTone};"></div>
+                </div>
+              </button>
+            `;
+          }).join("");
+          html += `
+            <div class="mh-stack" style="gap:var(--space-2)">
+              <div class="estudos-bar-top">
+                <span class="estudos-subhead">Raio-X por subtópico (clique para filtrar erros)</span>
+                ${activeSubtopic ? '<button type="button" id="btn-clear-subtopic" class="mh-btn mh-btn--quiet mh-btn--sm">Ver todos</button>' : ""}
+              </div>
+              <div class="estudos-bars">${barsHtml}</div>
+            </div>
+          `;
+        }
+
+        const allMistakes = Array.isArray(s.mistakes) ? s.mistakes : [];
+        const visibleMistakes = activeSubtopic
+          ? allMistakes.filter((m) => (m.cat || "Geral") === activeSubtopic)
+          : allMistakes;
+
+        if (visibleMistakes.length > 0) {
+          const itemsHtml = visibleMistakes.map((m) => {
+            const kLbl = m.issueKind === "chute" ? "Chute · " : "";
+            const badgeColor = m.issueKind === "chute" ? "var(--study-warn)" : "var(--text-success)";
+            const stepsHtml = (m.steps || []).map((st) => `<p class="estudos-mistake__why">• ${st}</p>`).join("");
+            return `
+              <div class="estudos-mistake">
+                <div class="estudos-bar-top">
+                  <span style="color:var(--text-secondary)">${m.cat}</span>
+                  <span style="font-weight:700; color:${badgeColor}">${kLbl}Gabarito: ${m.labelGab}</span>
+                </div>
+                <p class="estudos-mistake__q">${m.q}</p>
+                ${stepsHtml}
+              </div>
+            `;
+          }).join("");
+          html += `
+            <div class="mh-stack" style="gap:var(--space-2)">
+              <span class="estudos-subhead">Para revisar (${visibleMistakes.length}${activeSubtopic ? ` em ${activeSubtopic}` : ""})</span>
+              <div class="estudos-mistakes">${itemsHtml}</div>
+            </div>
+          `;
+        }
+
+        elReportBody.innerHTML = html;
+        elReportBody.querySelectorAll(".estudos-bar-card[data-cat]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cat = btn.getAttribute("data-cat");
+            activeSubtopic = activeSubtopic === cat ? null : cat;
+            draw();
+          });
+        });
+        const btnClrSub = document.getElementById("btn-clear-subtopic");
+        if (btnClrSub) {
+          btnClrSub.addEventListener("click", () => {
+            activeSubtopic = null;
+            draw();
+          });
+        }
+      }
+
+      draw();
+      elReportBackdrop.hidden = false;
+      return draw;
+    }
+
+    function openReportModal(it, rec) {
+      const s = rec.lastSummary ? { ...rec.lastSummary } : buildFallbackSummary(it, rec);
+      const redraw = renderModalSummary(it.title, s, {
+        openHref: it.href,
+        rawReport: rec.lastReport,
+        historyList: rec.history
+      });
+      hydrateCategoriesFromBattery(it, s, () => {
+        if (!elReportBackdrop.hidden) redraw();
+      });
+    }
+
+    function parseDurationSec(mmss) {
+      const parts = String(mmss || "").split(":");
+      if (parts.length !== 2) return 0;
+      return (Number(parts[0] || 0) * 60) + Number(parts[1] || 0);
+    }
+
+    function formatDurationSec(totalSec) {
+      const m = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const s = String(Math.round(totalSec % 60)).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    async function openTopicReportModal(subjectName, topicObj, historyMap) {
+      const doneItems = topicObj.items.filter((it) => it.kind === "bateria" && historyMap[it.href] && historyMap[it.href].lastScore);
+      if (doneItems.length === 0) return;
+
+      const summaries = await Promise.all(doneItems.map(async (it) => {
+        const rec = historyMap[it.href];
+        const s = rec.lastSummary ? { ...rec.lastSummary } : buildFallbackSummary(it, rec);
+        if (s._isEstimatedFallback) {
+          await hydrateCategoriesFromBattery(it, s, () => {});
+        }
+        return { it, rec, s };
+      }));
+
+      let totalScore = 0;
+      let totalQuestions = 0;
+      let totalGuesses = 0;
+      let totalSec = 0;
+      let latestDate = "—";
+      const catAgg = {};
+      const allMistakes = [];
+
+      summaries.forEach(({ rec, s }) => {
+        totalScore += Number(s.score || 0);
+        totalQuestions += Number(s.total || 0);
+        totalGuesses += Number(s.guessesCount || 0);
+        totalSec += parseDurationSec(rec.lastTime);
+        if (rec.lastDate) latestDate = rec.lastDate;
+        (s.categories || []).forEach((c) => {
+          if (c.total === null) return;
+          if (!catAgg[c.name]) catAgg[c.name] = { sure: 0, total: 0, chutes: 0 };
+          catAgg[c.name].sure += Number(c.sure || 0);
+          catAgg[c.name].total += Number(c.total || 0);
+          catAgg[c.name].chutes += Number(c.chutes || 0);
+        });
+        (s.mistakes || []).forEach((m) => allMistakes.push(m));
+      });
+
+      const pct = totalQuestions > 0 ? Math.round((totalScore / totalQuestions) * 100) : 0;
+      const sureRight = Math.max(0, totalScore - totalGuesses);
+      const realPct = totalQuestions > 0 ? Math.round((sureRight / totalQuestions) * 100) : 0;
+      const avgSec = totalQuestions > 0 ? (totalSec / totalQuestions).toFixed(1).replace(".", ",") : "0";
+      const categories = Object.entries(catAgg).map(([name, d]) => {
+        const rPct = d.total > 0 ? Math.round((d.sure / d.total) * 100) : 0;
+        const bPct = d.total > 0 ? Math.round(((d.sure + d.chutes) / d.total) * 100) : 0;
+        const verdict = rPct >= 85 ? "Dominado" : rPct >= 70 ? "Aparar arestas" : "Foco crítico";
+        return { name, sure: d.sure, total: d.total, chutes: d.chutes, rPct, bPct, avgCatSec: null, verdict };
+      }).sort((a, b) => a.rPct - b.rPct);
+
+      const reportLines = [
+        `Raio-X Consolidado — ${subjectName}: ${topicObj.topic}`,
+        `Baterias concluídas: ${doneItems.length} | Placar: ${totalScore}/${totalQuestions} (${pct}% bruto · ${realPct}% real) | Tempo: ${formatDurationSec(totalSec)} (${avgSec}s/q)`,
+        "",
+        "Subtópicos (do mais fraco ao mais forte):"
+      ];
+      categories.forEach((c) => {
+        reportLines.push(`- ${c.name}: ${c.sure}/${c.total} (${c.rPct}% real) · ${c.verdict}`);
+      });
+
+      renderModalSummary(`${subjectName} · ${topicObj.topic}`, {
+        badgeText: `${totalScore}/${totalQuestions} (${realPct}% real)`,
+        realPct,
+        pct,
+        score: totalScore,
+        total: totalQuestions,
+        guessesCount: totalGuesses,
+        timeStr: formatDurationSec(totalSec),
+        avgStr: `${avgSec}s`,
+        bestStreak: null,
+        fastestStr: null,
+        slowestStr: null,
+        bestPct: pct,
+        lastDate: latestDate,
+        paceText: "",
+        categories,
+        mistakes: allMistakes,
+        reportText: reportLines.join("\n")
+      }, {
+        openHref: null,
+        kpi3Label: "Baterias feitas",
+        kpi3Sub: `de ${topicObj.items.filter((x) => x.kind === "bateria").length} no assunto`,
+        rawReport: reportLines.join("\n")
+      });
+      document.querySelector("#report-modal-body .estudos-kpi:nth-child(3) .estudos-kpi__val").textContent = String(doneItems.length);
+    }
+
+    function closeReportModal() {
+      resetModalResetBtn();
+      elReportBackdrop.hidden = true;
+    }
+
+    elBtnModalReset.addEventListener("click", () => {
+      if (!currentModalHref) return;
+      if (elBtnModalReset.dataset.armed !== "true") {
+        elBtnModalReset.dataset.armed = "true";
+        elBtnModalReset.textContent = "Confirmar?";
+        clearTimeout(modalResetTimer);
+        modalResetTimer = setTimeout(resetModalResetBtn, 3000);
+        return;
+      }
+      resetModalResetBtn();
+      try {
+        const hist = JSON.parse(localStorage.getItem("mh-estudos-history") || "{}");
+        if (hist && typeof hist === "object") {
+          delete hist[currentModalHref];
+          localStorage.setItem("mh-estudos-history", JSON.stringify(hist));
+        }
+        const prog = JSON.parse(localStorage.getItem("mh-estudos-progress") || "{}");
+        if (prog && typeof prog === "object") {
+          delete prog[currentModalHref];
+          localStorage.setItem("mh-estudos-progress", JSON.stringify(prog));
+        }
+        const qstat = JSON.parse(localStorage.getItem("mh-estudos-qstatus") || "{}");
+        if (qstat && typeof qstat === "object") {
+          delete qstat[currentModalHref];
+          localStorage.setItem("mh-estudos-qstatus", JSON.stringify(qstat));
+        }
+      } catch (e) {}
+      closeReportModal();
+      updateStats();
+      renderCatalog();
+    });
+
+    elBtnModalClose.addEventListener("click", closeReportModal);
+    elReportBackdrop.addEventListener("click", (e) => {
+      if (e.target === elReportBackdrop) closeReportModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !elReportBackdrop.hidden) closeReportModal();
+    });
+    elBtnModalCopy.addEventListener("click", async () => {
+      if (!currentModalReport) return;
+      try {
+        await navigator.clipboard.writeText(currentModalReport);
+      } catch (err) {
+        const ta = document.createElement("textarea");
+        ta.value = currentModalReport;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      elBtnModalCopy.textContent = "Copiado";
+      setTimeout(() => { elBtnModalCopy.textContent = "Copiar métricas"; }, 2000);
+    });
+
+    elSearch.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderCatalog();
+    });
+
+    const elBtnCopyXray = document.getElementById("btn-copy-xray");
+    const elBtnExportBackup = document.getElementById("btn-export-backup");
+    const elBtnImportBackup = document.getElementById("btn-import-backup");
+    const elBackupInput = document.getElementById("backup-file-input");
+
+    function buildGlobalXrayText() {
+      const historyMap = loadHistory();
+      const issues = window.mhEstudosGetIssues ? window.mhEstudosGetIssues() : [];
+      const notesMap = window.mhEstudosGetNotes ? window.mhEstudosGetNotes() : {};
+      const lines = [
+        "=== RAIO-X GERAL DE ESTUDOS ===",
+        `Acervo: ${elTotal.textContent} baterias | Domínio real médio: ${elStatAvgReal.textContent} | Assuntos prontos: ${elStatReady.textContent} | Pendências no Caderno: ${issues.length}`,
+        ""
+      ];
+      CATALOG.forEach((s) => {
+        lines.push(`## ${s.subject}`);
+        s.topics.forEach((t) => {
+          const st = computeTopicStats(t, historyMap);
+          const age = st.daysLabel ? ` · ${st.daysLabel}` : "";
+          const scorePart = st.sumTotal > 0 ? `${st.sumHits}/${st.sumTotal} (${st.aggRealPct}% real) · ${st.statusLabel}${age}` : "Não iniciado";
+          lines.push(`- ${t.topic}: ${scorePart}`);
+          const note = notesMap[`${s.subject}::${t.topic}`];
+          if (note && note.trim()) {
+            lines.push(`  Nota: ${note.trim().replace(/\s+/g, " ").slice(0, 140)}`);
+          }
+        });
+        lines.push("");
+      });
+      if (issues.length > 0) {
+        const byCat = {};
+        issues.forEach((it) => {
+          const k = `${it.subject || "Geral"} · ${it.cat || "Geral"}`;
+          byCat[k] = (byCat[k] || 0) + 1;
+        });
+        lines.push("## Pendências ativas por tema (Caderno de Erros & Chutes)");
+        Object.entries(byCat)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 12)
+          .forEach(([k, cnt]) => lines.push(`- ${k}: ${cnt}`));
+      }
+      return lines.join("\n");
+    }
+
+    elBtnCopyXray.addEventListener("click", async () => {
+      const txt = buildGlobalXrayText();
+      try {
+        await navigator.clipboard.writeText(txt);
+      } catch (err) {
+        const ta = document.createElement("textarea");
+        ta.value = txt;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      elBtnCopyXray.textContent = "Raio-X copiado!";
+      setTimeout(() => {
+        elBtnCopyXray.textContent = "Copiar raio-X geral";
+        if (elDataMenu) elDataMenu.open = false;
+      }, 1500);
+    });
+
+    elBtnExportBackup.addEventListener("click", () => {
+      if (!window.mhEstudosExportBackup) return;
+      const blob = new Blob([window.mhEstudosExportBackup()], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `estudos-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      elBtnExportBackup.textContent = "Backup salvo";
+      setTimeout(() => {
+        elBtnExportBackup.textContent = "Exportar backup (.json)";
+        if (elDataMenu) elDataMenu.open = false;
+      }, 1500);
+    });
+
+    elBtnImportBackup.addEventListener("click", () => elBackupInput.click());
+    elBackupInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = window.mhEstudosImportBackup ? window.mhEstudosImportBackup(String(reader.result || "")) : { ok: false };
+        if (res.ok) {
+          elBtnImportBackup.textContent = `Restaurado (${res.count})`;
+          updateCadernoButton();
+          updateStats();
+          renderCatalog();
+        } else {
+          elBtnImportBackup.textContent = "Arquivo inválido";
+        }
+        setTimeout(() => {
+          elBtnImportBackup.textContent = "Importar backup";
+          if (elDataMenu) elDataMenu.open = false;
+        }, 1800);
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    syncThemeUi();
+    updateCadernoButton();
+    updateStats();
+    renderFilters();
+    renderCatalog();
+  </script>
+</body>
+</html>

@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Caderno de Erros e Chutes · Central de Estudos</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("mh-estudos-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="design-system/tokens.css?v=2" />
+  <link rel="stylesheet" href="design-system/componentes.css?v=2" />
+  <script src="core/estudos-runtime.js"></script>
+  <style>
+    .ce-theme-ctrl { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+    .ce-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
+    @media (max-width: 639px) { .ce-kpis { grid-template-columns: 1fr; } }
+    .ce-kpi { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-card); border: 1px solid var(--border-subtle); display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); font-variant-numeric: tabular-nums; }
+    .ce-kpi__lbl { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
+    .ce-kpi__val { font-size: 22px; font-weight: 800; color: var(--text-primary); line-height: 1.1; }
+    .ce-filters-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+    .ce-list { display: flex; flex-direction: column; gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
+    .ce-item { padding: var(--space-4); border-radius: var(--radius-md); background: var(--surface-card); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: var(--space-3); }
+    .ce-item__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: 12px; color: var(--text-secondary); }
+    .ce-item__tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+    .ce-item__q { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-primary); line-height: 1.5; }
+    .ce-item__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border-subtle); font-size: 12px; }
+    .ce-explain > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text-action); list-style: none; display: inline-flex; align-items: center; gap: 4px; }
+    .ce-explain > summary::-webkit-details-marker { display: none; }
+    .ce-explain__body { margin-top: var(--space-2); padding: var(--space-3); border-radius: var(--radius-sm); background: var(--surface-page); display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+    .ce-explain__steps { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; color: var(--text-primary); }
+    .ce-explain__tip { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+    .ce-empty { padding: var(--space-7); text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+    .ce-empty__title { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary); }
+    .ce-empty__sub { margin: 0; font-size: 13px; color: var(--text-secondary); max-width: 460px; }
+    .ce-drill-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    .ce-drill-options { display: flex; flex-direction: column; gap: var(--space-2); }
+    .ce-drill-options--bin { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+    .ce-opt { width: 100%; padding: 12px 14px; border-radius: var(--radius-md); border: 1.5px solid var(--border-subtle); background: var(--surface-page); color: var(--text-primary); font: inherit; font-size: 14px; font-weight: 500; text-align: left; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; transition: border-color 0.15s ease, opacity 0.15s ease; }
+    .ce-opt:hover:not(:disabled) { border-color: var(--action); }
+    .ce-opt:disabled { cursor: not-allowed; }
+    .ce-opt--bin { justify-content: center; align-items: center; font-weight: 600; text-align: center; }
+    .ce-opt--selected { border-color: var(--action); background: var(--surface-info); }
+    .ce-opt--selected .ce-opt__let { background: var(--action); border-color: var(--action); color: var(--surface-page); }
+    .ce-opt[data-eliminated="true"] { opacity: 0.42; text-decoration: line-through; }
+    .ce-opt--right { background: var(--surface-success); border-color: var(--text-success); color: var(--text-success); }
+    .ce-opt--wrong { background: var(--surface-danger); border-color: var(--text-danger); color: var(--text-danger); }
+    .ce-opt__let { width: 24px; height: 24px; border-radius: var(--radius-sm); background: var(--surface-card); border: 1px solid var(--border-subtle); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .ce-qnote-box { padding: 8px 10px; border-radius: var(--radius-sm); border-left: 3px solid var(--action); background: var(--surface-info); font-size: 12px; color: var(--text-primary); white-space: pre-wrap; }
+    .ce-qnote-editor { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+    .ce-qnote-input { width: 100%; padding: 8px 10px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); background: var(--surface-page); color: var(--text-primary); font: inherit; font-size: 12px; resize: vertical; }
+    .ce-qnote-input:focus { outline: none; border-color: var(--action); }
+    .ce-feedback { padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: var(--space-3); }
+    .ce-feedback[hidden] { display: none; }
+    .ce-kbd-hint { text-align: center; font-size: 12px; color: var(--text-secondary); margin: 0; }
+    .ce-scroll-top { position: fixed; right: 24px; bottom: 24px; z-index: 50; box-shadow: var(--shadow-lg); }
+    .ce-scroll-top[hidden] { display: none; }
+    .mh-pro :is(a, button, input, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    [data-tip] { position: relative; }
+    [data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--text-primary); color: var(--surface-page); pointer-events: none; z-index: 60; box-shadow: var(--shadow-lg); }
+    .ce-focus-header { background: var(--surface-card); border-bottom: 1px solid var(--border-subtle); box-shadow: var(--shadow-sm); }
+    .ce-focus-accent { height: 4px; width: 100%; background: var(--action); }
+    .ce-focus-in { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+    .ce-focus-title { padding: 6px 0; border-bottom: 1px solid var(--border-subtle); text-align: center; font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+    .ce-focus-bar { height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .ce-icon-btn { width: 32px; height: 32px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--surface-page); color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease; }
+    .ce-icon-btn:hover { color: var(--text-primary); border-color: var(--action); }
+    .ce-ghost-back { padding: 6px; margin-left: -6px; border: 0; background: transparent; color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .ce-ghost-back:hover { color: var(--text-primary); }
+    .ce-zen-header { position: fixed; top: 0; left: 0; right: 0; z-index: 50; transform: translateY(-100%); transition: transform 0.24s cubic-bezier(0.22,1,0.36,1); }
+    .ce-zen-header.ce-zen-reveal { transform: translateY(0); }
+    #drill-zen-hover { position: fixed; top: 0; left: 0; right: 0; height: 20px; z-index: 45; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="mh-pro">
+  <header id="main-topbar" class="mh-topbar">
+    <div class="mh-topbar__in">
+      <a class="mh-brand" href="index.html">
+        <span class="mh-brand__mark" aria-hidden="true">H</span>
+        <span class="mh-brand__name">Central de Estudos</span>
+      </a>
+      <nav aria-label="Caminho">
+        <ol class="mh-crumbs">
+          <li><a href="index.html">Concursos</a></li>
+          <li aria-current="page">Caderno de erros e chutes</li>
+        </ol>
+      </nav>
+      <div class="ce-theme-ctrl">
+        <button id="theme-switch" class="mh-switch" type="button" role="switch" aria-checked="false" aria-label="Tema escuro"></button>
+        <span>Tema escuro</span>
+      </div>
+    </div>
+  </header>
+
+  <div id="drill-zen-hover" hidden aria-hidden="true"></div>
+  <header id="drill-focus-header" class="ce-focus-header" hidden>
+    <div class="ce-focus-accent"></div>
+    <div class="ce-focus-in">
+      <div id="drill-focus-title" class="ce-focus-title">Revisão do Caderno de Erros</div>
+      <div class="ce-focus-bar">
+        <button id="btn-back-list" type="button" class="ce-ghost-back" aria-label="Voltar à lista" data-tip="Voltar à lista">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 8H3.5M7 4.5L3.5 8L7 11.5"/></svg>
+        </button>
+        <div style="display:flex;align-items:center;gap:16px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums">
+          <span id="drill-timer" style="display:inline-flex;align-items:center;gap:6px;color:var(--text-primary)" data-tip="Tempo decorrido">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" style="color:var(--action)" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 5.2V8.2L10.2 9.4"/></svg>
+            <span id="drill-timer-val">00:00</span>
+          </span>
+          <span id="drill-progress" style="color:var(--text-secondary)" data-tip="Questão atual">Questão 1 de 1</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button id="btn-toggle-autoremove" type="button" class="ce-icon-btn" aria-pressed="false" aria-label="Remover já no 1º acerto" data-tip="Remover já no 1º acerto (Off = 2 acertos)">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4L6.4 11.6L12.8 4.8"/></svg>
+          </button>
+          <button id="btn-drill-zen" type="button" class="ce-icon-btn" aria-pressed="false" aria-label="Modo Zen (Z)" data-tip="Modo Zen · ocultar barra (Z)">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2L14 14"/><path d="M6.8 6.9A2 2 0 0 0 9.1 9.2"/><path d="M1.8 8C3.2 5.2 5.4 3.8 8 3.8c1 0 1.9.2 2.7.6"/><path d="M14.2 8C13.3 9.8 11.8 11.2 10 11.8"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="mh-main">
+    <div id="main-pagehead" class="mh-pagehead">
+      <div class="mh-pagehead__titles">
+        <span class="mh-eyebrow">Fila viva · 2 acertos sem chute = superada</span>
+        <h1 class="mh-h1">Caderno de Erros e Chutes</h1>
+      </div>
+      <div class="mh-actions">
+        <button id="btn-copy-all" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Copiar tudo para o chat</button>
+        <button id="btn-start-drill" type="button" class="mh-btn mh-btn--primary mh-btn--sm">Treinar como bateria</button>
+      </div>
+    </div>
+
+    <!-- VIEW: LIST -->
+    <section id="view-list" class="mh-stack">
+      <div class="ce-kpis">
+        <div class="ce-kpi">
+          <span class="ce-kpi__lbl">Erros ativos</span>
+          <span id="kpi-errors" class="ce-kpi__val">0</span>
+        </div>
+        <div class="ce-kpi">
+          <span class="ce-kpi__lbl">Chutes / dúvidas</span>
+          <span id="kpi-guesses" class="ce-kpi__val">0</span>
+        </div>
+        <div class="ce-kpi">
+          <span class="ce-kpi__lbl">Questões superadas</span>
+          <span id="kpi-resolved" class="ce-kpi__val">0</span>
+        </div>
+      </div>
+
+      <div class="mh-card mh-stack">
+        <div class="mh-field">
+          <label class="mh-label" for="search-input">Buscar erro por enunciado, subtópico ou macete</label>
+          <div class="mh-search">
+            <svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input class="mh-input" id="search-input" type="search" placeholder="Ex.: art. 155, crase, motivo... (pressione /)" />
+          </div>
+        </div>
+
+        <div class="ce-filters-row">
+          <div class="mh-chips" id="kind-filters" role="radiogroup" aria-label="Tipo de pendência">
+            <button type="button" data-kind="all" class="mh-chip kind-btn" role="radio" aria-checked="true"></button>
+            <button type="button" data-kind="erro" class="mh-chip kind-btn" role="radio" aria-checked="false"></button>
+            <button type="button" data-kind="chute" class="mh-chip kind-btn" role="radio" aria-checked="false"></button>
+          </div>
+          <button id="btn-clear-all" type="button" class="mh-btn mh-btn--quiet mh-btn--sm">Limpar caderno</button>
+        </div>
+
+        <div id="subject-filters" class="mh-chips" role="radiogroup" aria-label="Matéria" hidden></div>
+      </div>
+
+      <div id="empty-box" class="mh-card ce-empty" hidden>
+        <p id="empty-title" class="ce-empty__title">Nenhum erro ou chute salvo ainda.</p>
+        <p id="empty-sub" class="ce-empty__sub">
+          Quando você errar uma questão ou marcar "Na dúvida (0)" nas baterias, ela aparece aqui automaticamente para você massificar depois.
+        </p>
+        <button id="btn-reset-search" type="button" class="mh-btn mh-btn--secondary mh-btn--sm" hidden>Limpar filtros</button>
+      </div>
+
+      <ul id="issues-list" class="ce-list"></ul>
+    </section>
+
+    <!-- VIEW: DRILL -->
+    <section id="view-drill" class="mh-stack" hidden>
+      <div id="drill-progress-wrap" class="mh-progress" aria-hidden="true">
+        <div id="drill-progress-fill" class="mh-progress__bar" style="width:0%"></div>
+      </div>
+
+      <div id="drill-card" class="mh-card mh-stack">
+        <div class="ce-item__head">
+          <span id="drill-meta"></span>
+          <span id="drill-kind-badge" class="mh-tag"></span>
+        </div>
+        <h2 id="drill-q" class="mh-h2"></h2>
+
+        <div id="drill-options" class="ce-drill-options"></div>
+
+        <div id="drill-actions" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:8px">
+            <button id="btn-drill-prev" type="button" class="mh-btn mh-btn--secondary mh-btn--sm" hidden>← Anterior</button>
+            <button id="btn-drill-qnote" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Nota</button>
+          </div>
+          <button id="btn-drill-submit" type="button" class="mh-btn mh-btn--primary mh-btn--sm" disabled style="margin-left:auto">Responder</button>
+        </div>
+        <div id="drill-qnote-box" class="ce-qnote-editor" hidden>
+          <textarea id="drill-qnote-input" class="ce-qnote-input" rows="2" placeholder="Escreva seu macete ou lembrete pessoal para esta questão..."></textarea>
+        </div>
+
+        <div id="drill-feedback" class="ce-feedback" hidden>
+          <div id="drill-banner" class="mh-notice">
+            <div style="display:flex;flex-direction:column;gap:6px;width:100%">
+              <strong id="drill-status" style="font-size:13px"></strong>
+              <ul id="drill-steps" class="ce-explain__steps"></ul>
+              <p id="drill-tip" class="ce-explain__tip"></p>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end">
+            <button id="btn-drill-next" type="button" class="mh-btn mh-btn--primary mh-btn--sm">Próxima</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="drill-done" class="mh-card mh-stack" hidden>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--border-subtle)">
+          <div>
+            <h2 class="mh-h2">Revisão concluída</h2>
+            <p id="drill-done-sub" style="margin:4px 0 0;font-size:13px;color:var(--text-secondary)"></p>
+          </div>
+          <span id="drill-done-badge" class="mh-tag"></span>
+        </div>
+        <div id="drill-done-stats" class="ce-kpis"></div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap">
+          <button id="btn-done-copy" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Copiar resumo</button>
+          <button id="btn-done-list" type="button" class="mh-btn mh-btn--primary mh-btn--sm">Voltar ao caderno</button>
+        </div>
+      </div>
+
+      <p id="drill-kbd-hint" class="ce-kbd-hint">
+        Atalhos: <strong>1–5</strong> / <strong>A–E</strong> (1x seleciona · 2x risca) · <strong>Enter</strong> Confirmar / Próxima · <strong>← / →</strong> Navegar
+      </p>
+    </section>
+  </main>
+
+  <button id="btn-scroll-top" type="button" class="mh-btn mh-btn--secondary mh-btn--sm ce-scroll-top" hidden aria-label="Voltar ao topo">↑ Topo</button>
+
+  <script>
+    const LETTERS = ["A", "B", "C", "D", "E"];
+    let activeKind = "all";
+    let activeSubject = "Todas";
+    let searchQuery = "";
+    let drillDeck = [];
+    let drillIdx = 0;
+    let drillScore = 0;
+    let drillAnswered = false;
+    let drillSelectedIdx = -1;
+    let drillStates = [];
+    let drillSeconds = 0;
+    let drillTimerId = null;
+    let drillMissed = [];
+    let lastDoneSummary = "";
+
+    const elThemeSwitch = document.getElementById("theme-switch");
+    const elViewList = document.getElementById("view-list");
+    const elViewDrill = document.getElementById("view-drill");
+    const elKpiErrors = document.getElementById("kpi-errors");
+    const elKpiGuesses = document.getElementById("kpi-guesses");
+    const elKpiResolved = document.getElementById("kpi-resolved");
+    const elSearch = document.getElementById("search-input");
+    const elIssuesList = document.getElementById("issues-list");
+    const elSubjectFilters = document.getElementById("subject-filters");
+    const elEmptyBox = document.getElementById("empty-box");
+    const elEmptyTitle = document.getElementById("empty-title");
+    const elEmptySub = document.getElementById("empty-sub");
+    const elBtnResetSearch = document.getElementById("btn-reset-search");
+    const elBtnCopyAll = document.getElementById("btn-copy-all");
+    const elBtnStartDrill = document.getElementById("btn-start-drill");
+    const elBtnClearAll = document.getElementById("btn-clear-all");
+    const elBtnScrollTop = document.getElementById("btn-scroll-top");
+
+    const elMainTopbar = document.getElementById("main-topbar");
+    const elMainPagehead = document.getElementById("main-pagehead");
+    const elDrillFocusHeader = document.getElementById("drill-focus-header");
+    const elDrillFocusTitle = document.getElementById("drill-focus-title");
+    const elDrillZenHover = document.getElementById("drill-zen-hover");
+    const elDrillProgressWrap = document.getElementById("drill-progress-wrap");
+    const elBtnToggleAutoRemove = document.getElementById("btn-toggle-autoremove");
+    const elBtnDrillZen = document.getElementById("btn-drill-zen");
+    let isAutoRemove = false;
+    let isDrillZen = false;
+
+    const elDrillCard = document.getElementById("drill-card");
+    const elDrillDone = document.getElementById("drill-done");
+    const elDrillDoneSub = document.getElementById("drill-done-sub");
+    const elDrillDoneBadge = document.getElementById("drill-done-badge");
+    const elDrillDoneStats = document.getElementById("drill-done-stats");
+    const elDrillProgress = document.getElementById("drill-progress");
+    const elDrillProgressFill = document.getElementById("drill-progress-fill");
+    const elDrillTimer = document.getElementById("drill-timer-val");
+    const elDrillMeta = document.getElementById("drill-meta");
+    const elDrillKindBadge = document.getElementById("drill-kind-badge");
+    const elDrillQ = document.getElementById("drill-q");
+    const elDrillOptions = document.getElementById("drill-options");
+    const elDrillFeedback = document.getElementById("drill-feedback");
+    const elDrillBanner = document.getElementById("drill-banner");
+    const elDrillStatus = document.getElementById("drill-status");
+    const elDrillSteps = document.getElementById("drill-steps");
+    const elDrillTip = document.getElementById("drill-tip");
+    const elBtnDrillPrev = document.getElementById("btn-drill-prev");
+    const elBtnDrillQnote = document.getElementById("btn-drill-qnote");
+    const elDrillQnoteBox = document.getElementById("drill-qnote-box");
+    const elDrillQnoteInput = document.getElementById("drill-qnote-input");
+    const elBtnDrillSubmit = document.getElementById("btn-drill-submit");
+    const elBtnDrillNext = document.getElementById("btn-drill-next");
+    const elDrillKbdHint = document.getElementById("drill-kbd-hint");
+    const elBtnDoneCopy = document.getElementById("btn-done-copy");
+
+    function syncThemeUi() {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      elThemeSwitch.setAttribute("aria-checked", isDark ? "true" : "false");
+    }
+
+    elThemeSwitch.addEventListener("click", () => {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      const next = isDark ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("mh-estudos-theme", next);
+      syncThemeUi();
+    });
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function startDrillTimer() {
+      stopDrillTimer();
+      drillSeconds = 0;
+      elDrillTimer.textContent = "00:00";
+      drillTimerId = setInterval(() => {
+        drillSeconds += 1;
+        elDrillTimer.textContent = formatTime(drillSeconds);
+      }, 1000);
+    }
+
+    function stopDrillTimer() {
+      if (drillTimerId !== null) {
+        clearInterval(drillTimerId);
+        drillTimerId = null;
+      }
+    }
+
+    function getFiltered() {
+      const all = window.mhEstudosGetIssues ? window.mhEstudosGetIssues() : [];
+      const q = searchQuery.trim().toLowerCase();
+      return all.filter((x) => {
+        const matchKind = activeKind === "all" || x.kind === activeKind;
+        const matchSubj = activeSubject === "Todas" || (x.subject || "Geral") === activeSubject;
+        if (!matchKind || !matchSubj) return false;
+        if (!q) return true;
+        return (
+          (x.q && x.q.toLowerCase().includes(q)) ||
+          (x.cat && x.cat.toLowerCase().includes(q)) ||
+          (x.subject && x.subject.toLowerCase().includes(q)) ||
+          (x.tip && x.tip.toLowerCase().includes(q))
+        );
+      });
+    }
+
+    function renderFilters() {
+      const all = window.mhEstudosGetIssues ? window.mhEstudosGetIssues() : [];
+      const totalErrors = all.filter((x) => x.kind === "erro").length;
+      const totalGuesses = all.filter((x) => x.kind === "chute").length;
+      const resolvedCount = Number(localStorage.getItem("mh-estudos-resolved-count") || "0");
+      elKpiErrors.textContent = String(totalErrors);
+      elKpiGuesses.textContent = String(totalGuesses);
+      elKpiResolved.textContent = String(resolvedCount);
+
+      const subjects = ["Todas", ...Array.from(new Set(all.map((x) => x.subject || "Geral")))];
+      if (!subjects.includes(activeSubject)) activeSubject = "Todas";
+
+      const bySubj = activeSubject === "Todas" ? all : all.filter((x) => (x.subject || "Geral") === activeSubject);
+      const errCount = bySubj.filter((x) => x.kind === "erro").length;
+      const chuteCount = bySubj.filter((x) => x.kind === "chute").length;
+      const labels = {
+        all: `Tudo (${bySubj.length})`,
+        erro: `Erros (${errCount})`,
+        chute: `Chutes (${chuteCount})`
+      };
+      document.querySelectorAll(".kind-btn").forEach((btn) => {
+        const k = btn.dataset.kind;
+        btn.textContent = labels[k];
+        btn.setAttribute("aria-checked", k === activeKind ? "true" : "false");
+      });
+
+      elSubjectFilters.innerHTML = "";
+      if (subjects.length > 2) {
+        elSubjectFilters.hidden = false;
+        subjects.forEach((subj) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "mh-chip";
+          b.setAttribute("role", "radio");
+          b.setAttribute("aria-checked", subj === activeSubject ? "true" : "false");
+          const cnt = subj === "Todas" ? all.length : all.filter((x) => (x.subject || "Geral") === subj).length;
+          b.textContent = `${subj} (${cnt})`;
+          b.addEventListener("click", () => {
+            activeSubject = subj;
+            renderList();
+          });
+          elSubjectFilters.appendChild(b);
+        });
+      } else {
+        elSubjectFilters.hidden = true;
+      }
+    }
+
+    function renderList() {
+      renderFilters();
+      const all = window.mhEstudosGetIssues ? window.mhEstudosGetIssues() : [];
+      const items = getFiltered();
+      elIssuesList.innerHTML = "";
+
+      const isFiltering = all.length > 0 && items.length === 0;
+      elEmptyBox.hidden = items.length > 0;
+      elEmptyTitle.textContent = isFiltering ? "Nenhum item encontrado para esse filtro." : "Nenhum erro ou chute salvo ainda.";
+      elEmptySub.textContent = isFiltering
+        ? "Limpe a busca ou troque o filtro para ver suas pendências salvas."
+        : "Quando você errar uma questão ou marcar \"Na dúvida (0)\" nas baterias, ela aparece aqui automaticamente para você massificar depois.";
+      elBtnResetSearch.hidden = !isFiltering;
+
+      elBtnStartDrill.disabled = items.length === 0;
+      elBtnCopyAll.disabled = items.length === 0;
+      elBtnClearAll.hidden = all.length === 0;
+
+      items.forEach((it) => {
+        const li = document.createElement("li");
+        li.className = "ce-item";
+
+        const isBin = it.options.length === 2;
+        const gab = isBin ? it.options[it.correct] : `${LETTERS[it.correct]}) ${it.options[it.correct]}`;
+        const kindTagCls = it.kind === "chute" ? "mh-tag--info" : "mh-tag--outline";
+        const kindLabel = it.kind === "chute" ? "Chute" : "Erro";
+
+        const head = document.createElement("div");
+        head.className = "ce-item__head";
+        const streakHtml = it.masteryStreak > 0
+          ? `<span class="mh-tag mh-tag--success">${it.masteryStreak}/2 para superar</span>`
+          : "";
+        head.innerHTML = `
+          <span><strong>${it.subject || "Geral"}</strong> · ${it.cat} · ${it.date || ""}</span>
+          <span class="ce-item__tags">
+            ${streakHtml}
+            <span class="mh-tag ${kindTagCls}">${kindLabel}</span>
+            <span class="mh-tag mh-tag--success">Gab: ${gab}</span>
+          </span>
+        `;
+
+        const qEl = document.createElement("p");
+        qEl.className = "ce-item__q";
+        qEl.textContent = it.q;
+
+        const foot = document.createElement("div");
+        foot.className = "ce-item__foot";
+
+        const details = document.createElement("details");
+        details.className = "ce-explain";
+        const summary = document.createElement("summary");
+        summary.textContent = "Ver explicação e macete ▾";
+        const expBody = document.createElement("div");
+        expBody.className = "ce-explain__body";
+        const ulSteps = document.createElement("ul");
+        ulSteps.className = "ce-explain__steps";
+        (it.whySteps || []).forEach((s) => {
+          const sLi = document.createElement("li");
+          sLi.textContent = s;
+          ulSteps.appendChild(sLi);
+        });
+        expBody.appendChild(ulSteps);
+        if (it.tip) {
+          const tipP = document.createElement("p");
+          tipP.className = "ce-explain__tip";
+          tipP.textContent = it.tip;
+          expBody.appendChild(tipP);
+        }
+        details.appendChild(summary);
+        details.appendChild(expBody);
+
+        const rmBtn = document.createElement("button");
+        rmBtn.type = "button";
+        rmBtn.className = "mh-btn mh-btn--quiet mh-btn--sm";
+        rmBtn.textContent = "Já dominei (remover)";
+        rmBtn.addEventListener("click", () => {
+          window.mhEstudosRemoveIssue(it.q);
+          renderList();
+        });
+
+        foot.appendChild(details);
+        foot.appendChild(rmBtn);
+
+        li.appendChild(head);
+        li.appendChild(qEl);
+        const savedQNote = window.mhEstudosGetQuestionNote ? window.mhEstudosGetQuestionNote(it.q) : "";
+        if (savedQNote && savedQNote.trim()) {
+          const noteDiv = document.createElement("div");
+          noteDiv.className = "ce-qnote-box";
+          noteDiv.textContent = `Nota pessoal: ${savedQNote.trim()}`;
+          li.appendChild(noteDiv);
+        }
+        li.appendChild(foot);
+        elIssuesList.appendChild(li);
+      });
+    }
+
+    function paintDrillFeedback(item, chosenIdx, isRight, masteryMsg) {
+      elDrillBanner.className = isRight ? "mh-notice mh-notice--success" : "mh-notice mh-notice--danger";
+      const gab = item.options.length === 2 ? item.options[item.correct] : `${LETTERS[item.correct]}) ${item.options[item.correct]}`;
+      elDrillStatus.textContent = isRight
+        ? `Acertou — ${gab}${masteryMsg || ""}`
+        : `Errou — Gabarito: ${gab}`;
+
+      elDrillSteps.innerHTML = "";
+      (item.whySteps || []).forEach((s) => {
+        const li = document.createElement("li");
+        li.textContent = s;
+        elDrillSteps.appendChild(li);
+      });
+      elDrillTip.textContent = item.tip || "";
+      elDrillTip.hidden = !item.tip;
+      elDrillFeedback.hidden = false;
+    }
+
+    function interactDrillOption(idx) {
+      if (drillAnswered) return;
+      const item = drillDeck[drillIdx];
+      if (!item || idx < 0 || idx >= item.options.length) return;
+      if (item.options.length === 2) {
+        handleDrillAnswer(idx);
+        return;
+      }
+      const btns = elDrillOptions.querySelectorAll("button");
+      const btn = btns[idx];
+      if (!btn) return;
+      if (btn.getAttribute("data-eliminated") === "true") {
+        btn.setAttribute("data-eliminated", "false");
+        return;
+      }
+      if (drillSelectedIdx === idx) {
+        drillSelectedIdx = -1;
+        btn.classList.remove("ce-opt--selected");
+        btn.setAttribute("data-eliminated", "true");
+        elBtnDrillSubmit.disabled = true;
+        return;
+      }
+      drillSelectedIdx = idx;
+      btns.forEach((b, i) => b.classList.toggle("ce-opt--selected", i === idx));
+      elBtnDrillSubmit.disabled = false;
+    }
+
+    function renderDrillQuestion() {
+      const item = drillDeck[drillIdx];
+      const saved = drillStates[drillIdx] || null;
+      drillSelectedIdx = -1;
+      drillAnswered = Boolean(saved);
+      elDrillCard.hidden = false;
+      elDrillDone.hidden = true;
+      elDrillFeedback.hidden = !saved;
+      elDrillProgressWrap.hidden = isDrillZen;
+      elDrillKbdHint.hidden = isDrillZen;
+      elBtnDrillPrev.hidden = drillIdx === 0;
+
+      elDrillProgress.textContent = `Questão ${drillIdx + 1} de ${drillDeck.length}`;
+      elDrillProgressFill.style.width = `${Math.round(((drillIdx + 1) / drillDeck.length) * 100)}%`;
+      elDrillMeta.textContent = `${item.subject || "Geral"} · ${item.cat}`;
+      elDrillKindBadge.textContent = item.kind === "chute" ? "Veio de chute" : "Veio de erro";
+      elDrillKindBadge.className = `mh-tag ${item.kind === "chute" ? "mh-tag--info" : "mh-tag--outline"}`;
+      elDrillQ.textContent = item.q;
+      const savedQNote = window.mhEstudosGetQuestionNote ? window.mhEstudosGetQuestionNote(item.q) : "";
+      elDrillQnoteInput.value = savedQNote;
+      elDrillQnoteBox.hidden = true;
+      elBtnDrillQnote.textContent = savedQNote.trim() ? "Nota •" : "Nota";
+      elBtnDrillQnote.style.borderColor = savedQNote.trim() ? "var(--action)" : "";
+      elBtnDrillQnote.style.color = savedQNote.trim() ? "var(--action)" : "";
+
+      elDrillOptions.innerHTML = "";
+      const isBin = item.options.length === 2;
+      elDrillOptions.className = isBin ? "ce-drill-options--bin" : "ce-drill-options";
+      item.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = isBin ? "ce-opt ce-opt--bin" : "ce-opt";
+        btn.innerHTML = isBin
+          ? `<span>${opt} (${idx + 1})</span>`
+          : `<span class="ce-opt__let">${LETTERS[idx]}</span><span>${opt}</span>`;
+        if (saved) {
+          btn.disabled = true;
+          if (idx === item.correct) btn.classList.add("ce-opt--right");
+          else if (idx === saved.chosenIdx && !saved.isRight) btn.classList.add("ce-opt--wrong");
+          else btn.style.opacity = "0.5";
+        } else {
+          if (!isBin) {
+            btn.addEventListener("contextmenu", (ev) => {
+              ev.preventDefault();
+              if (drillAnswered) return;
+              const on = btn.getAttribute("data-eliminated") === "true";
+              btn.setAttribute("data-eliminated", on ? "false" : "true");
+              if (!on && drillSelectedIdx === idx) {
+                drillSelectedIdx = -1;
+                btn.classList.remove("ce-opt--selected");
+                elBtnDrillSubmit.disabled = true;
+              }
+            });
+          }
+          btn.addEventListener("click", (ev) => {
+            if (ev.shiftKey && !isBin && !drillAnswered) {
+              const on = btn.getAttribute("data-eliminated") === "true";
+              btn.setAttribute("data-eliminated", on ? "false" : "true");
+              if (!on && drillSelectedIdx === idx) {
+                drillSelectedIdx = -1;
+                btn.classList.remove("ce-opt--selected");
+                elBtnDrillSubmit.disabled = true;
+              }
+              return;
+            }
+            interactDrillOption(idx);
+          });
+        }
+        elDrillOptions.appendChild(btn);
+      });
+
+      elBtnDrillSubmit.hidden = Boolean(saved) || isBin;
+      elBtnDrillSubmit.disabled = true;
+      if (saved) {
+        paintDrillFeedback(item, saved.chosenIdx, saved.isRight, saved.masteryMsg);
+      }
+      elBtnDrillNext.textContent = drillIdx === drillDeck.length - 1 ? "Finalizar" : "Próxima";
+    }
+
+    function handleDrillAnswer(chosenIdx) {
+      if (drillAnswered) return;
+      const item = drillDeck[drillIdx];
+      if (chosenIdx < 0 || chosenIdx >= item.options.length) return;
+      drillAnswered = true;
+      const isRight = chosenIdx === item.correct;
+      let masteryMsg = "";
+      if (isRight) {
+        drillScore += 1;
+        if (isAutoRemove) {
+          window.mhEstudosRemoveIssue(item.q);
+          masteryMsg = " (removida do caderno)";
+        } else if (window.mhEstudosRecordMasteryHit) {
+          const hitRes = window.mhEstudosRecordMasteryHit(item.q);
+          if (hitRes.resolved) masteryMsg = " (superada após 2 acertos!)";
+          else if (hitRes.tracked) masteryMsg = ` (${hitRes.streak}/2 para superar)`;
+        }
+      } else {
+        drillMissed.push(item);
+        if (window.mhEstudosRecordIssue) window.mhEstudosRecordIssue(item, item.kind || "erro", item.sourceTitle);
+      }
+
+      drillStates[drillIdx] = { chosenIdx, isRight, masteryMsg };
+      elBtnDrillSubmit.hidden = true;
+
+      const btns = elDrillOptions.querySelectorAll("button");
+      btns.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove("ce-opt--selected");
+        btn.removeAttribute("data-eliminated");
+        if (idx === item.correct) {
+          btn.classList.add("ce-opt--right");
+        } else if (idx === chosenIdx && !isRight) {
+          btn.classList.add("ce-opt--wrong");
+        } else {
+          btn.style.opacity = "0.5";
+        }
+      });
+
+      paintDrillFeedback(item, chosenIdx, isRight, masteryMsg);
+    }
+
+    function drillPrevStep() {
+      if (drillIdx > 0) {
+        drillIdx -= 1;
+        renderDrillQuestion();
+      }
+    }
+
+    function nextDrillStep() {
+      if (!drillAnswered) return;
+      if (drillIdx < drillDeck.length - 1) {
+        drillIdx += 1;
+        renderDrillQuestion();
+      } else {
+        stopDrillTimer();
+        if (isDrillZen) toggleDrillZen();
+        const total = drillDeck.length;
+        const pct = Math.round((drillScore / total) * 100);
+        const avg = (drillSeconds / total).toFixed(1).replace(".", ",");
+        elDrillCard.hidden = true;
+        elDrillKbdHint.hidden = true;
+        elDrillDone.hidden = false;
+        elDrillDoneBadge.textContent = `${drillScore}/${total} (${pct}%)`;
+        elDrillDoneBadge.className = `mh-tag ${pct >= 85 ? "mh-tag--success" : pct >= 65 ? "mh-tag--info" : ""}`;
+        elDrillDoneSub.textContent = drillMissed.length === 0
+          ? "Zerou todos os erros selecionados!"
+          : `Ainda ficaram ${drillMissed.length} para matar na próxima passada.`;
+        elDrillDoneStats.innerHTML = `
+          <div class="ce-kpi"><span class="ce-kpi__lbl">Aproveitamento</span><span class="ce-kpi__val">${pct}%</span></div>
+          <div class="ce-kpi"><span class="ce-kpi__lbl">Tempo</span><span class="ce-kpi__val">${formatTime(drillSeconds)}</span></div>
+          <div class="ce-kpi"><span class="ce-kpi__lbl">Ritmo</span><span class="ce-kpi__val">${avg}s/Q</span></div>
+        `;
+        const lines = [
+          `Revisão do Caderno de Erros (${activeSubject})`,
+          `Placar: ${drillScore}/${total} (${pct}%) | Tempo: ${formatTime(drillSeconds)} (${avg}s/Q)`
+        ];
+        if (drillMissed.length > 0) {
+          lines.push("", `Ainda errei (${drillMissed.length}):`);
+          drillMissed.forEach((m, idx) => {
+            const gab = m.options.length === 2 ? m.options[m.correct] : `${LETTERS[m.correct]}) ${m.options[m.correct]}`;
+            lines.push(`${idx + 1}. [${m.subject || "Geral"} · ${m.cat}] ${m.q} (Gabarito: ${gab})`);
+          });
+        }
+        lastDoneSummary = lines.join("\n");
+      }
+    }
+
+    document.querySelectorAll(".kind-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeKind = btn.dataset.kind;
+        renderList();
+      });
+    });
+
+    elSearch.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderList();
+    });
+
+    elBtnResetSearch.addEventListener("click", () => {
+      activeKind = "all";
+      activeSubject = "Todas";
+      searchQuery = "";
+      elSearch.value = "";
+      renderList();
+    });
+
+    function toggleDrillZen() {
+      isDrillZen = !isDrillZen;
+      elDrillFocusHeader.classList.toggle("ce-zen-header", isDrillZen);
+      elDrillFocusHeader.classList.remove("ce-zen-reveal");
+      elDrillZenHover.hidden = !isDrillZen;
+      elDrillProgressWrap.hidden = isDrillZen || !elDrillDone.hidden;
+      elDrillKbdHint.hidden = isDrillZen || !elDrillDone.hidden;
+      elBtnDrillZen.setAttribute("aria-pressed", isDrillZen ? "true" : "false");
+      elBtnDrillZen.style.borderColor = isDrillZen ? "var(--action)" : "";
+      elBtnDrillZen.style.color = isDrillZen ? "var(--action)" : "";
+    }
+
+    elDrillZenHover.addEventListener("mouseenter", () => {
+      if (isDrillZen) elDrillFocusHeader.classList.add("ce-zen-reveal");
+    });
+    elDrillFocusHeader.addEventListener("mouseleave", () => {
+      if (isDrillZen) elDrillFocusHeader.classList.remove("ce-zen-reveal");
+    });
+    elBtnDrillZen.addEventListener("click", toggleDrillZen);
+
+    elBtnToggleAutoRemove.addEventListener("click", () => {
+      isAutoRemove = !isAutoRemove;
+      elBtnToggleAutoRemove.setAttribute("aria-pressed", isAutoRemove ? "true" : "false");
+      elBtnToggleAutoRemove.style.borderColor = isAutoRemove ? "var(--text-success)" : "";
+      elBtnToggleAutoRemove.style.color = isAutoRemove ? "var(--text-success)" : "";
+    });
+
+    elBtnStartDrill.addEventListener("click", () => {
+      const items = getFiltered();
+      if (!items.length) return;
+      drillDeck = [...items];
+      drillIdx = 0;
+      drillScore = 0;
+      drillMissed = [];
+      drillStates = [];
+      drillSelectedIdx = -1;
+      elMainTopbar.hidden = true;
+      elMainPagehead.hidden = true;
+      elDrillFocusTitle.textContent = `Revisão do Caderno de Erros · ${activeSubject}`;
+      elDrillFocusHeader.hidden = false;
+      elViewList.hidden = true;
+      elViewDrill.hidden = false;
+      startDrillTimer();
+      renderDrillQuestion();
+    });
+
+    elBtnDrillPrev.addEventListener("click", drillPrevStep);
+    elBtnDrillQnote.addEventListener("click", () => {
+      elDrillQnoteBox.hidden = !elDrillQnoteBox.hidden;
+      if (!elDrillQnoteBox.hidden) elDrillQnoteInput.focus();
+    });
+    elDrillQnoteInput.addEventListener("input", () => {
+      const item = drillDeck[drillIdx];
+      if (!item || !window.mhEstudosSaveQuestionNote) return;
+      window.mhEstudosSaveQuestionNote(item.q, elDrillQnoteInput.value);
+      const hasNote = elDrillQnoteInput.value.trim().length > 0;
+      elBtnDrillQnote.textContent = hasNote ? "Nota •" : "Nota";
+      elBtnDrillQnote.style.borderColor = hasNote ? "var(--action)" : "";
+      elBtnDrillQnote.style.color = hasNote ? "var(--action)" : "";
+    });
+    elBtnDrillSubmit.addEventListener("click", () => {
+      if (!drillAnswered && drillSelectedIdx >= 0) handleDrillAnswer(drillSelectedIdx);
+    });
+    elBtnDrillNext.addEventListener("click", nextDrillStep);
+
+    function backToList() {
+      stopDrillTimer();
+      if (isDrillZen) toggleDrillZen();
+      elDrillFocusHeader.hidden = true;
+      elMainTopbar.hidden = false;
+      elMainPagehead.hidden = false;
+      elViewDrill.hidden = true;
+      elViewList.hidden = false;
+      renderList();
+    }
+
+    document.getElementById("btn-back-list").addEventListener("click", backToList);
+    document.getElementById("btn-done-list").addEventListener("click", backToList);
+
+    elBtnDoneCopy.addEventListener("click", async () => {
+      if (!lastDoneSummary) return;
+      try { await navigator.clipboard.writeText(lastDoneSummary); } catch (e) {}
+      elBtnDoneCopy.textContent = "Copiado";
+      setTimeout(() => { elBtnDoneCopy.textContent = "Copiar resumo"; }, 2000);
+    });
+
+    let clearArmedTimer = null;
+    elBtnClearAll.addEventListener("click", () => {
+      if (elBtnClearAll.dataset.armed !== "true") {
+        elBtnClearAll.dataset.armed = "true";
+        elBtnClearAll.textContent = "Confirmar limpeza?";
+        clearTimeout(clearArmedTimer);
+        clearArmedTimer = setTimeout(() => {
+          elBtnClearAll.dataset.armed = "false";
+          elBtnClearAll.textContent = "Limpar caderno";
+        }, 3000);
+        return;
+      }
+      clearTimeout(clearArmedTimer);
+      elBtnClearAll.dataset.armed = "false";
+      elBtnClearAll.textContent = "Limpar caderno";
+      window.mhEstudosClearIssues();
+      renderList();
+    });
+
+    elBtnCopyAll.addEventListener("click", async () => {
+      const items = getFiltered();
+      if (!items.length) return;
+      const lines = [`Caderno de Erros e Chutes (${items.length} questões):`, ""];
+      items.forEach((it, idx) => {
+        const gab = it.options.length === 2 ? it.options[it.correct] : `${LETTERS[it.correct]}) ${it.options[it.correct]}`;
+        lines.push(`${idx + 1}. [${it.kind.toUpperCase()} · ${it.subject || "Geral"} · ${it.cat}] ${it.q} (Gabarito: ${gab})`);
+      });
+      const txt = lines.join("\n");
+      try {
+        await navigator.clipboard.writeText(txt);
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      elBtnCopyAll.textContent = "Copiado";
+      setTimeout(() => { elBtnCopyAll.textContent = "Copiar tudo para o chat"; }, 2000);
+    });
+
+    elBtnScrollTop.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    window.addEventListener("scroll", () => {
+      elBtnScrollTop.hidden = window.scrollY < 360;
+    }, { passive: true });
+
+    document.addEventListener("keydown", (e) => {
+      if (!elViewList.hidden && e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
+          e.preventDefault();
+          elSearch.focus();
+          elSearch.select();
+        }
+        return;
+      }
+      if (elViewDrill.hidden || !elDrillDone.hidden) return;
+      const activeTag = document.activeElement && document.activeElement.tagName;
+      if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") {
+        if (e.key === "Escape") document.activeElement.blur();
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (k === "z") {
+        toggleDrillZen();
+        return;
+      }
+      const numMap = { "1": 0, "2": 1, "3": 2, "4": 3, "5": 4 };
+      const letMap = { "a": 0, "b": 1, "c": 2, "d": 3, "e": 4 };
+      const cur = drillDeck[drillIdx];
+      if (!cur) return;
+      if (!drillAnswered && k in numMap) {
+        interactDrillOption(numMap[k]);
+      } else if (!drillAnswered && k in letMap && cur.options.length > 2) {
+        interactDrillOption(letMap[k]);
+      } else if (!drillAnswered && (e.key === "Enter" || e.key === " ") && drillSelectedIdx >= 0) {
+        e.preventDefault();
+        handleDrillAnswer(drillSelectedIdx);
+      } else if (e.key === "ArrowLeft" && drillIdx > 0) {
+        e.preventDefault();
+        drillPrevStep();
+      } else if ((e.key === "Enter" || e.key === " " || e.key === "ArrowRight") && drillAnswered) {
+        e.preventDefault();
+        nextDrillStep();
+      }
+    });
+
+    syncThemeUi();
+    renderList();
+  </script>
+</body>
+</html>

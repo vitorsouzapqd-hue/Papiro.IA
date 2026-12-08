@@ -1,0 +1,427 @@
+(function () {
+  var LEGACY_KEY_MAP = {
+    "Portugues/Crase/bateria-01-rapida-20.html": "materias/Portugues/Crase/bateria-01-treino-rapido-20.html",
+    "Portugues/Crase/bateria-02-insana-50.html": "materias/Portugues/Crase/bateria-02-treino-rapido-50.html",
+    "Portugues/Crase/bateria-03-cronometrada-30.html": "materias/Portugues/Crase/bateria-03-treino-rapido-30.html",
+    "Portugues/Crase/bateria-04-cronometrada-50.html": "materias/Portugues/Crase/bateria-04-treino-rapido-50.html",
+    "Portugues/Crase/bateria-05-mortal-100.html": "materias/Portugues/Crase/bateria-05-treino-rapido-100.html",
+    "Portugues/Crase/bateria-06-nota9-20.html": "materias/Portugues/Crase/bateria-06-nivel-banca-20.html",
+    "Portugues/Crase/bateria-07-revisao-definitiva-60.html": "materias/Portugues/Crase/bateria-07-revisao-completa-60.html",
+    "Direito-Administrativo/Atos-Administrativos/bateria-01-rapida-20.html": "materias/Direito-Administrativo/Atos-Administrativos/bateria-01-treino-rapido-20.html",
+    "Direito-Administrativo/Atos-Administrativos/bateria-02-nota9-20.html": "materias/Direito-Administrativo/Atos-Administrativos/bateria-02-nivel-banca-20.html",
+    "Direito-Processual-Penal/Inquerito-Policial/bateria-01-papum-50.html": "materias/Direito-Processual-Penal/Inquerito-Policial/bateria-01-treino-rapido-50.html",
+    "Direito-Processual-Penal/Inquerito-Policial/bateria-02-papum-50.html": "materias/Direito-Processual-Penal/Inquerito-Policial/bateria-02-treino-rapido-50.html",
+    "Direito-Processual-Penal/Inquerito-Policial/bateria-03-nota9-20.html": "materias/Direito-Processual-Penal/Inquerito-Policial/bateria-03-nivel-banca-20.html"
+  };
+
+  function mapLegacyKey(key) {
+    if (!key) return key;
+    if (LEGACY_KEY_MAP[key]) return LEGACY_KEY_MAP[key];
+    if (key.indexOf("Portugues/") === 0 || key.indexOf("Direito-") === 0) {
+      return "materias/" + key;
+    }
+    return key;
+  }
+
+  (function migrateLocalStorage() {
+    try {
+      var hRaw = localStorage.getItem("mh-estudos-history");
+      if (hRaw) {
+        var hMap = JSON.parse(hRaw);
+        var hChanged = false;
+        Object.keys(hMap).forEach(function (k) {
+          var nk = mapLegacyKey(k);
+          if (nk !== k) {
+            if (!hMap[nk]) hMap[nk] = hMap[k];
+            delete hMap[k];
+            hChanged = true;
+          }
+        });
+        if (hChanged) localStorage.setItem("mh-estudos-history", JSON.stringify(hMap));
+      }
+      var mRaw = localStorage.getItem("mh-estudos-mistakes");
+      if (mRaw) {
+        var mList = JSON.parse(mRaw);
+        if (Array.isArray(mList)) {
+          var mChanged = false;
+          mList.forEach(function (it) {
+            if (it && it.sourceKey) {
+              var nk = mapLegacyKey(it.sourceKey);
+              if (nk !== it.sourceKey) {
+                it.sourceKey = nk;
+                mChanged = true;
+              }
+            }
+          });
+          if (mChanged) localStorage.setItem("mh-estudos-mistakes", JSON.stringify(mList));
+        }
+      }
+    } catch (e) {}
+  })();
+
+  function getBatteryKey() {
+    var path = decodeURIComponent(window.location.pathname || "").replace(/\\/g, "/");
+    var idx = path.lastIndexOf("/Estudos/");
+    if (idx !== -1) {
+      return path.slice(idx + "/Estudos/".length);
+    }
+    return path.replace(/^\/+/, "");
+  }
+
+  function inferSubjectFromKey(key) {
+    var clean = String(key || "").replace(/^materias\//, "");
+    var parts = clean.split("/");
+    if (parts.length < 2) return "Geral";
+    var raw = parts[0];
+    if (raw === "Portugues") return "Português";
+    if (raw === "Direito-Administrativo") return "Direito Administrativo";
+    if (raw === "Direito-Constitucional") return "Direito Constitucional";
+    if (raw === "Direito-Processual-Penal") return "Direito Processual Penal";
+    return raw.replace(/-/g, " ");
+  }
+
+  function formatToday() {
+    var now = new Date();
+    var dd = String(now.getDate()).padStart(2, "0");
+    var mm = String(now.getMonth() + 1).padStart(2, "0");
+    return dd + "/" + mm;
+  }
+
+  window.mhEstudosSaveResult = function (score, total, pct, timeStr, realPct, avgSec) {
+    try {
+      var key = getBatteryKey();
+      if (!key) return null;
+      var map = JSON.parse(localStorage.getItem("mh-estudos-history") || "{}");
+      var dateStr = formatToday();
+      var prev = map[key] || null;
+      var prevStats = prev
+        ? {
+            prevPct: typeof prev.lastPct === "number" ? prev.lastPct : null,
+            prevRealPct: typeof prev.lastRealPct === "number" ? prev.lastRealPct : prev.lastPct,
+            prevAvgSec: typeof prev.lastAvgSec === "number" ? prev.lastAvgSec : null,
+            prevDate: prev.lastDate || null
+          }
+        : null;
+
+      var cleanReal = typeof realPct === "number" ? realPct : pct;
+      var cleanAvg = typeof avgSec === "number" ? Number(avgSec.toFixed(1)) : null;
+      var hist = prev && Array.isArray(prev.history) ? prev.history.slice(-9) : [];
+      hist.push({ pct: pct, realPct: cleanReal, date: dateStr });
+
+      map[key] = {
+        lastPct: pct,
+        lastRealPct: cleanReal,
+        lastScore: score + "/" + total,
+        lastTime: timeStr,
+        lastAvgSec: cleanAvg,
+        lastDate: dateStr,
+        lastTimestamp: Date.now(),
+        bestPct: Math.max((prev && prev.bestPct) || 0, pct),
+        history: hist
+      };
+      localStorage.setItem("mh-estudos-history", JSON.stringify(map));
+      return prevStats;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  window.mhEstudosSaveReport = function (reportText) {
+    try {
+      var key = getBatteryKey();
+      if (!key || !reportText) return;
+      var map = JSON.parse(localStorage.getItem("mh-estudos-history") || "{}");
+      if (!map[key]) map[key] = {};
+      map[key].lastReport = String(reportText);
+      localStorage.setItem("mh-estudos-history", JSON.stringify(map));
+    } catch (e) {
+      // ignore storage errors
+    }
+  };
+
+  window.mhEstudosSaveSummary = function (summaryObj) {
+    try {
+      var key = getBatteryKey();
+      if (!key || !summaryObj) return;
+      var map = JSON.parse(localStorage.getItem("mh-estudos-history") || "{}");
+      if (!map[key]) map[key] = {};
+      map[key].lastSummary = summaryObj;
+      if (summaryObj.reportText) map[key].lastReport = String(summaryObj.reportText);
+      localStorage.setItem("mh-estudos-history", JSON.stringify(map));
+    } catch (e) {
+      // ignore storage errors
+    }
+  };
+
+  window.mhEstudosGetHistory = function () {
+    try {
+      return JSON.parse(localStorage.getItem("mh-estudos-history") || "{}");
+    } catch (e) {
+      return {};
+    }
+  };
+
+  window.mhEstudosRecordIssue = function (item, kind, sourceTitle) {
+    try {
+      var key = getBatteryKey() || "geral";
+      var subject = inferSubjectFromKey(key);
+      var list = JSON.parse(localStorage.getItem("mh-estudos-mistakes") || "[]");
+      if (!Array.isArray(list)) list = [];
+      var qText = String(item.q || "");
+      var existingIdx = -1;
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].q === qText) {
+          existingIdx = i;
+          break;
+        }
+      }
+      var options = Array.isArray(item.options) ? item.options : ["Certo", "Errado"];
+      var correct = typeof item.correct === "number" ? item.correct : (item.answer ? 0 : 1);
+      var whySteps = Array.isArray(item.whySteps)
+        ? item.whySteps
+        : [item.why || ""].filter(Boolean);
+
+      var entry = {
+        id: key + "::" + qText.slice(0, 80),
+        sourceKey: key,
+        subject: subject,
+        sourceTitle: sourceTitle || document.title || key,
+        cat: item.cat || "Geral",
+        kind: kind === "chute" ? "chute" : "erro",
+        prompt: item.prompt || (options.length === 2 ? "Julgue (Certo ou Errado):" : "Assinale a alternativa correta:"),
+        q: qText,
+        options: options,
+        correct: correct,
+        whySteps: whySteps,
+        tip: item.tip || "",
+        masteryStreak: 0,
+        date: formatToday()
+      };
+
+      if (existingIdx !== -1) {
+        list[existingIdx] = entry;
+      } else {
+        list.unshift(entry);
+      }
+      localStorage.setItem("mh-estudos-mistakes", JSON.stringify(list.slice(0, 200)));
+    } catch (e) {
+      // ignore storage errors
+    }
+  };
+
+  window.mhEstudosGetIssues = function () {
+    try {
+      var list = JSON.parse(localStorage.getItem("mh-estudos-mistakes") || "[]");
+      if (!Array.isArray(list)) return [];
+      return list.map(function (it) {
+        if (!it.subject) {
+          it.subject = inferSubjectFromKey(it.sourceKey || "");
+        }
+        return it;
+      });
+    } catch (e) {
+      return [];
+    }
+  };
+
+  window.mhEstudosRecordMasteryHit = function (qText) {
+    try {
+      if (!qText) return { tracked: false, resolved: false, streak: 0 };
+      var list = JSON.parse(localStorage.getItem("mh-estudos-mistakes") || "[]");
+      if (!Array.isArray(list)) return { tracked: false, resolved: false, streak: 0 };
+      var idx = -1;
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].q === qText) {
+          idx = i;
+          break;
+        }
+      }
+      if (idx === -1) return { tracked: false, resolved: false, streak: 0 };
+      var nextStreak = Number(list[idx].masteryStreak || 0) + 1;
+      if (nextStreak >= 2) {
+        list.splice(idx, 1);
+        localStorage.setItem("mh-estudos-mistakes", JSON.stringify(list));
+        var resCount = Number(localStorage.getItem("mh-estudos-resolved-count") || "0") + 1;
+        localStorage.setItem("mh-estudos-resolved-count", String(resCount));
+        return { tracked: true, resolved: true, streak: nextStreak };
+      }
+      list[idx].masteryStreak = nextStreak;
+      localStorage.setItem("mh-estudos-mistakes", JSON.stringify(list));
+      return { tracked: true, resolved: false, streak: nextStreak };
+    } catch (e) {
+      return { tracked: false, resolved: false, streak: 0 };
+    }
+  };
+
+  window.mhEstudosRemoveIssue = function (qText) {
+    try {
+      var list = window.mhEstudosGetIssues().filter(function (it) {
+        return it.q !== qText;
+      });
+      localStorage.setItem("mh-estudos-mistakes", JSON.stringify(list));
+      return list;
+    } catch (e) {
+      return [];
+    }
+  };
+
+  window.mhEstudosClearIssues = function () {
+    try {
+      localStorage.removeItem("mh-estudos-mistakes");
+    } catch (e) {
+      // ignore
+    }
+  };
+
+  window.mhEstudosSaveProgress = function (data) {
+    try {
+      var key = getBatteryKey();
+      if (!key || !data) return;
+      var map = JSON.parse(localStorage.getItem("mh-estudos-progress") || "{}");
+      map[key] = data;
+      localStorage.setItem("mh-estudos-progress", JSON.stringify(map));
+    } catch (e) {}
+  };
+
+  window.mhEstudosLoadProgress = function () {
+    try {
+      var key = getBatteryKey();
+      if (!key) return null;
+      var map = JSON.parse(localStorage.getItem("mh-estudos-progress") || "{}");
+      return map[key] || null;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  window.mhEstudosClearProgress = function () {
+    try {
+      var key = getBatteryKey();
+      if (!key) return;
+      var map = JSON.parse(localStorage.getItem("mh-estudos-progress") || "{}");
+      if (map[key]) {
+        delete map[key];
+        localStorage.setItem("mh-estudos-progress", JSON.stringify(map));
+      }
+    } catch (e) {}
+  };
+
+  window.mhEstudosGetAllProgress = function () {
+    try {
+      return JSON.parse(localStorage.getItem("mh-estudos-progress") || "{}");
+    } catch (e) {
+      return {};
+    }
+  };
+
+  window.mhEstudosGetNotes = function () {
+    try {
+      return JSON.parse(localStorage.getItem("mh-estudos-notes") || "{}");
+    } catch (e) {
+      return {};
+    }
+  };
+
+  window.mhEstudosSaveNote = function (topicKey, text) {
+    try {
+      if (!topicKey) return;
+      var map = JSON.parse(localStorage.getItem("mh-estudos-notes") || "{}");
+      var clean = String(text || "").trim();
+      if (clean) {
+        map[topicKey] = String(text);
+      } else {
+        delete map[topicKey];
+      }
+      localStorage.setItem("mh-estudos-notes", JSON.stringify(map));
+    } catch (e) {}
+  };
+
+  window.mhEstudosGetQuestionNotes = function () {
+    try {
+      return JSON.parse(localStorage.getItem("mh-estudos-qnotes") || "{}");
+    } catch (e) {
+      return {};
+    }
+  };
+
+  window.mhEstudosGetQuestionNote = function (qText) {
+    try {
+      if (!qText) return "";
+      var map = window.mhEstudosGetQuestionNotes();
+      return typeof map[qText] === "string" ? map[qText] : "";
+    } catch (e) {
+      return "";
+    }
+  };
+
+  window.mhEstudosSaveQuestionNote = function (qText, text) {
+    try {
+      if (!qText) return;
+      var map = window.mhEstudosGetQuestionNotes();
+      var clean = String(text || "").trim();
+      if (clean) {
+        map[qText] = String(text);
+      } else {
+        delete map[qText];
+      }
+      localStorage.setItem("mh-estudos-qnotes", JSON.stringify(map));
+    } catch (e) {}
+  };
+
+  window.mhEstudosRecordQuestionStatus = function (qText, status) {
+    try {
+      var key = getBatteryKey();
+      if (!key || !qText) return;
+      var map = JSON.parse(localStorage.getItem("mh-estudos-qstatus") || "{}");
+      if (!map[key] || typeof map[key] !== "object") map[key] = {};
+      map[key][qText] = status;
+      localStorage.setItem("mh-estudos-qstatus", JSON.stringify(map));
+    } catch (e) {}
+  };
+
+  window.mhEstudosGetBatteryQuestionStatus = function (optKey) {
+    try {
+      var key = optKey || getBatteryKey();
+      if (!key) return {};
+      var map = JSON.parse(localStorage.getItem("mh-estudos-qstatus") || "{}");
+      return map[key] && typeof map[key] === "object" ? map[key] : {};
+    } catch (e) {
+      return {};
+    }
+  };
+
+  window.mhEstudosExportBackup = function () {
+    var payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      data: {}
+    };
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && (k.indexOf("mh-estudos-") === 0 || /_(done|quiz)$/.test(k))) {
+          payload.data[k] = localStorage.getItem(k);
+        }
+      }
+    } catch (e) {}
+    return JSON.stringify(payload, null, 2);
+  };
+
+  window.mhEstudosImportBackup = function (jsonText) {
+    try {
+      var parsed = JSON.parse(jsonText);
+      var map = parsed && parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
+      if (!map || typeof map !== "object") return { ok: false, count: 0 };
+      var count = 0;
+      Object.keys(map).forEach(function (k) {
+        if (k.indexOf("mh-estudos-") === 0 || /_(done|quiz)$/.test(k)) {
+          localStorage.setItem(k, String(map[k]));
+          count += 1;
+        }
+      });
+      return { ok: count > 0, count: count };
+    } catch (e) {
+      return { ok: false, count: 0 };
+    }
+  };
+})();

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crase: Regras gerais e revisão direta · Central de Estudos</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("mh-estudos-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="../../../design-system/tokens.css?v=2" />
+  <script src="../../../core/estudos-runtime.js"></script>
+  <script src="../../../core/bateria-engine.js"></script>
+  <style>
+    :root {
+      --background: var(--surface-page);
+      --card: var(--surface-card);
+      --foreground: var(--text-primary);
+      --muted: var(--surface-muted);
+      --muted-foreground: var(--text-secondary);
+      --border: var(--border-subtle);
+      --primary: var(--action);
+      --primary-foreground: var(--text-on-action);
+      --success: var(--text-success);
+      --warning: var(--study-warn);
+      --error: var(--text-danger);
+    }
+    body { font-size: 16px; line-height: 1.55; caret-color: var(--primary); }
+    h1 { font-size: 1.5rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { font-size: 1.15rem; line-height: 1.48; font-weight: 600; letter-spacing: -0.01em; }
+    ::selection { background-color: color-mix(in srgb, var(--primary) 26%, transparent); color: var(--foreground); }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    @media (max-width: 639px) { button { min-height: 44px; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app"></div>
+  <script>
+const BANK = [
+      // 1-10: Verbos e Regência
+      {
+        topic: "Verbo",
+        q: "Os novos prazos entram em vigor à partir de segunda-feira.",
+        answer: false,
+        why: "'Partir' é verbo. Antes de verbo nunca há crase: 'a partir de'."
+      },
+      {
+        topic: "Verbo",
+        q: "Os candidatos estão dispostos à enfrentar qualquer prova da banca.",
+        answer: false,
+        why: "'Enfrentar' é verbo — proibido usar crase antes de verbo."
+      },
+      {
+        topic: "Verbo direto",
+        q: "O diretor parabenizou à funcionária pelo excelente desempenho no projeto.",
+        answer: false,
+        why: "Quem parabeniza, parabeniza ALGUÉM ('parabenizou o funcionário', sem 'ao'). Sem crase!"
+      },
+      {
+        topic: "Verbo direto",
+        q: "Durante a viagem, conhecemos à histórica cidade de Ouro Preto.",
+        answer: false,
+        why: "'Conhecer' não pede preposição 'a' ('conhecemos o lugar', não 'ao lugar'). Mesmo especificada, fica sem crase."
+      },
+      {
+        topic: "Verbo direto",
+        q: "O chefe elogiou a minha proposta, mas rejeitou a do colega.",
+        answer: true,
+        why: "'Elogiar' não pede 'a' ('elogiou o meu plano'). Portanto, 'a minha proposta' sem crase está certíssimo."
+      },
+      {
+        topic: "Regência (obedecer)",
+        q: "Todos os motoristas devem obedecer às leis de trânsito.",
+        answer: true,
+        why: "'Obedecer' pede 'a' ('obedecer AOS códigos'). Com 'às' no plural, a crase está perfeita."
+      },
+      {
+        topic: "Regência (assistir)",
+        q: "Ontem assistimos à peça teatral que estreou no centro.",
+        answer: true,
+        why: "'Assistir' no sentido de ver/presenciar pede 'a' ('assistimos AO espetáculo') → tem crase."
+      },
+      {
+        topic: "Regência (visar)",
+        q: "As novas medidas visam à melhoria do atendimento ao público.",
+        answer: true,
+        why: "'Visar' no sentido de ter como objetivo pede 'a' ('visam AO aprimoramento') → tem crase."
+      },
+      {
+        topic: "Regência (referir-se)",
+        q: "O palestrante referiu-se àquele estudo publicado no mês passado.",
+        answer: true,
+        why: "Troque por 'esse': 'referiu-se A esse estudo'. Mesmo 'estudo' sendo masculino, junta em 'àquele'."
+      },
+      {
+        topic: "Regência (aspirar)",
+        q: "Muitos estudantes aspiram à carreira pública pela estabilidade.",
+        answer: true,
+        why: "'Aspirar' no sentido de desejar/almejar pede 'a' ('aspiram AO cargo') → tem crase."
+      },
+
+      // 11-20: Lugares, Casa, Terra e Distância
+      {
+        topic: "Lugares",
+        q: "Nas férias de julho, iremos à Santa Catarina conhecer as praias.",
+        answer: false,
+        why: "Quem vai a Santa Catarina volta DE Santa Catarina (sem artigo). Certo: 'a Santa Catarina'."
+      },
+      {
+        topic: "Lugares",
+        q: "Retornaremos à Roma dos imperadores no próximo verão.",
+        answer: true,
+        why: "Roma sozinha não tem crase ('volto de Roma'), mas especificada ('dos imperadores') ganha artigo: 'volto DA Roma dos imperadores'."
+      },
+      {
+        topic: "Lugares",
+        q: "O ministro chegou a Brasília ainda de madrugada.",
+        answer: true,
+        why: "Quem chega a Brasília volta DE Brasília (sem artigo). Sem crase!"
+      },
+      {
+        topic: "Lugares + visitar",
+        q: "Ao chegar ao Sul, visitamos à encantadora Gramado.",
+        answer: false,
+        why: "'Visitar' não pede preposição 'a' ('visitamos o lugar'). Mesmo com adjetivo antes, não leva crase."
+      },
+      {
+        topic: "Casa",
+        q: "Depois do plantão, voltei à casa exausto e fui dormir.",
+        answer: false,
+        why: "'Casa' no sentido do próprio lar, sem dizer de quem é, não aceita crase: 'voltei a casa'."
+      },
+      {
+        topic: "Casa",
+        q: "No domingo, fui à casa dos meus avós para o almoço.",
+        answer: true,
+        why: "Aqui especificou de quem é a casa ('dos meus avós'), então a crase é obrigatória."
+      },
+      {
+        topic: "Terra",
+        q: "O módulo espacial retornou à Terra após seis meses em órbita.",
+        answer: true,
+        why: "Planeta Terra (com inicial maiúscula) aceita artigo e leva crase normalmente."
+      },
+      {
+        topic: "Terra",
+        q: "O barco atracou no cais e os passageiros desceram à terra.",
+        answer: false,
+        why: "'Terra' como chão firme (oposto de estar a bordo) não leva artigo nem crase: 'desceram a terra'."
+      },
+      {
+        topic: "Distância",
+        q: "O curso de pós-graduação será ofertado à distância.",
+        answer: false,
+        why: "Sem dizer a medida exata, 'a distância' não leva crase."
+      },
+      {
+        topic: "Distância",
+        q: "O carro estacionou à distância de 50 metros da entrada.",
+        answer: true,
+        why: "Quando a distância vem especificada ('de 50 metros'), a crase é obrigatória."
+      },
+
+      // 21-30: Horas, Paralelismo e Numerais
+      {
+        topic: "Horas",
+        q: "O portão do local de prova será aberto às 12h30 em ponto.",
+        answer: true,
+        why: "Horário exato do relógio, sem outra preposição antes, leva crase."
+      },
+      {
+        topic: "Horas + preposição",
+        q: "A entrega dos documentos foi prorrogada para às 18 horas.",
+        answer: false,
+        why: "Já existe 'para' antes da hora: o correto é 'para as 18 horas'."
+      },
+      {
+        topic: "Horas + preposição",
+        q: "Os fiscais aguardam no auditório desde as 7 horas da manhã.",
+        answer: true,
+        why: "Depois da preposição 'desde', não cabe mais o 'a' da crase. 'desde as 7 horas' está certo."
+      },
+      {
+        topic: "Horas + preposição",
+        q: "O debate será retomado após às 14h.",
+        answer: false,
+        why: "Depois da preposição 'após', não há crase: 'após as 14h'."
+      },
+      {
+        topic: "Tempo futuro",
+        q: "O resultado preliminar sai daqui à duas semanas.",
+        answer: false,
+        why: "'Daqui a duas semanas' indica tempo futuro (duração), nunca hora do relógio — sem crase."
+      },
+      {
+        topic: "Paralelismo",
+        q: "A biblioteca funciona de segunda à sexta-feira.",
+        answer: false,
+        why: "Começou com 'de' (sem artigo), então precisa fechar com 'a' (sem crase): 'de segunda a sexta-feira'."
+      },
+      {
+        topic: "Paralelismo",
+        q: "O atendimento telefônico ocorre das 8h às 18h.",
+        answer: true,
+        why: "Os dois lados estão equilibrados com artigo: 'das' (de + as) e 'às' (a + as)."
+      },
+      {
+        topic: "Paralelismo",
+        q: "A feira ocorrerá de 10 à 20 de outubro.",
+        answer: false,
+        why: "Datas em intervalo com 'de' fecham sem crase: 'de 10 a 20 de outubro'."
+      },
+      {
+        topic: "Porcentagem",
+        q: "A inflação acumulada no período chegou à 6%.",
+        answer: false,
+        why: "Porcentagem solta não aceita artigo feminino: o certo é 'chegou a 6%'."
+      },
+      {
+        topic: "Numeral especificado",
+        q: "A medalha foi entregue às duas primeiras atletas que cruzaram a linha.",
+        answer: true,
+        why: "O numeral vem especificado ('as duas primeiras atletas...'). No masculino: 'AOS dois primeiros atletas'."
+      },
+
+      // 31-42: Pronomes (Todos os tipos)
+      {
+        topic: "Indefinidos",
+        q: "Não devemos fazer concessões à ninguém fora da lei.",
+        answer: false,
+        why: "'Ninguém' é pronome indefinido e nunca aceita artigo antes: 'a ninguém'."
+      },
+      {
+        topic: "Indefinidos",
+        q: "A empresa respondeu à todas as reclamações dos clientes.",
+        answer: false,
+        why: "'a' no singular antes de plural + pronome indefinido 'todas' → proibido usar crase ('a todas as')."
+      },
+      {
+        topic: "Indefinidos",
+        q: "Esse benefício não se aplica a qualquer servidor.",
+        answer: true,
+        why: "Antes de 'qualquer' é proibido usar crase — 'a qualquer servidor' está certíssimo."
+      },
+      {
+        topic: "Pessoais",
+        q: "Entreguei o relatório pessoalmente à ela no fim do expediente.",
+        answer: false,
+        why: "Pronomes pessoais ('ela', 'você', 'mim') não aceitam artigo nem crase: 'a ela'."
+      },
+      {
+        topic: "Tratamento",
+        q: "Remetemos os autos à Vossa Excelência na data de hoje.",
+        answer: false,
+        why: "'Vossa Excelência' e 'Vossa Senhoria' não aceitam artigo 'a' antes: 'a Vossa Excelência'."
+      },
+      {
+        topic: "Tratamento (exceção)",
+        q: "O porteiro informou o andar certo à senhora de blazer azul.",
+        answer: true,
+        why: "'Senhora', 'senhorita' e 'dona' aceitam artigo antes ('informou AO senhor' → 'à senhora')."
+      },
+      {
+        topic: "Demonstrativos",
+        q: "Não me refiro à esta página do contrato, mas à próxima.",
+        answer: false,
+        why: "'Esta' e 'essa' não aceitam artigo 'a' antes ('a esta página', sem crase). Já 'à próxima' está certo."
+      },
+      {
+        topic: "Demonstrativos",
+        q: "Não dei importância àquilo que comentaram no corredor.",
+        answer: true,
+        why: "Troque por 'isso': 'não dei importância A isso'. Precisou do 'a' → 'àquilo'."
+      },
+      {
+        topic: "Possessivo",
+        q: "Enviei o convite à minha tia e também a sua irmã.",
+        answer: true,
+        why: "'Enviei AO meu tio' pede 'a'. Com possessivo singular + substantivo depois, tanto 'à minha' quanto 'a sua' estão certas!"
+      },
+      {
+        topic: "Possessivo sem substantivo",
+        q: "Minha resposta ficou bem diferente a sua.",
+        answer: false,
+        why: "O substantivo 'resposta' sumiu depois de 'sua'! No masculino: 'diferente AO seu' → obrigatório 'à sua'."
+      },
+      {
+        topic: "Relativo (à qual)",
+        q: "A decisão à qual o juiz se referiu já foi publicada.",
+        answer: true,
+        why: "Troque por masculino: 'O despacho AO QUAL o juiz se referiu' → deu 'ao qual', tem crase!"
+      },
+      {
+        topic: "Relativo (a quem)",
+        q: "A candidata à quem entregaram o prêmio agradeceu à plateia.",
+        answer: false,
+        why: "Antes de 'quem' (e 'que' / 'cuja') nunca há crase: o certo é 'a quem'."
+      },
+
+      // 43-50: Palavra oculta, Repetidas, Artigo indefinido, Locuções, Instrumentos e Ambiguidade
+      {
+        topic: "Palavra oculta",
+        q: "A nota deste simulado foi superior à que tirei no mês passado.",
+        answer: true,
+        why: "Palavra oculta: 'superior à [nota] que tirei' (= 'superior AO que tirei'). Crase obrigatória!"
+      },
+      {
+        topic: "Palavra oculta",
+        q: "Compramos os móveis e fomos à Tok&Stok escolher as cortinas.",
+        answer: true,
+        why: "Há a palavra 'loja' subentendida antes do nome: 'fomos à [loja] Tok&Stok'."
+      },
+      {
+        topic: "Palavras repetidas",
+        q: "Os dois candidatos debateram suas propostas frente à frente.",
+        answer: false,
+        why: "Entre palavras repetidas nunca vai crase: 'frente a frente'."
+      },
+      {
+        topic: "Artigo indefinido",
+        q: "O edital refere-se à uma vaga para analista administrativo.",
+        answer: false,
+        why: "Antes do artigo indefinido 'uma' (que não indica hora do relógio) não há crase: 'a uma vaga'."
+      },
+      {
+        topic: "Locuções",
+        q: "À medida que revisava os erros, sua confiança aumentava.",
+        answer: true,
+        why: "'À medida que' é locução proporcional feminina e sempre leva crase."
+      },
+      {
+        topic: "Masculino / À moda de",
+        q: "No jantar, pedimos filé à parmegiana e pagamento à prazo.",
+        answer: false,
+        why: "'À parmegiana' está certo ('à moda de'), mas 'prazo' é masculino: o certo é 'a prazo' (sem crase)."
+      },
+      {
+        topic: "Singular + plural",
+        q: "O regulamento não permite acesso a áreas restritas sem crachá.",
+        answer: true,
+        why: "'a' no singular antes de palavra no plural ('áreas') fica sem crase."
+      },
+      {
+        topic: "Sentido / Ambiguidade",
+        q: "Na frase 'Ele chegou à noite', tirar a crase muda o sentido para 'o anoitecer chegou'.",
+        answer: true,
+        why: "Exatamente! 'Chegou à noite' = chegou no período noturno; 'Chegou a noite' = a noite (sujeito) chegou."
+      }
+    ];
+    window.mhInitBateria({
+      title: "Crase: Regras gerais e revisão direta",
+      shuffleOnStart: true,
+      bank: BANK
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+# AGENTS.md · Central de Estudos
+
+Projeto estático offline-first (HTML/CSS/JS puros, sem build) para estudos de concursos. Estas instruções valem para qualquer agente (Codex, Claude Code, Antigravity) e priorizam precisão e economia de contexto.
+
+## Mapa do repositório (leia só o necessário)
+
+- `index.html`: Acervo principal (filtros, notas por assunto, modal de estatísticas, backup JSON).
+- `caderno-erros.html`: Lista e treino focado de erros/chutes salvos.
+- `simulado.html`: Montador de simulados multi-assunto.
+- `core/bateria-engine.js`: Engine única das baterias (`window.mhInitBateria`).
+- `core/mapa-engine.js`: Engine única dos mapas mentais (`window.mhInitMapa`).
+- `core/estudos-runtime.js`: Camada de `localStorage` (todas as chaves usam prefixo `mh-estudos-`).
+- `core/catalog.js`: Catálogo central (`window.ESTUDOS_CATALOG`), consumido por `index.html`, `simulado.html` e `check-catalog.py`.
+- `materias/<Materia>/<Assunto>/`: Páginas de conteúdo (`bateria-XX-*.html`, `mapa.html`).
+- `design-system/`: `tokens.css`, `componentes.css`, `REGRAS.md`, `fonts/`, `icons/lucide.min.js`, `tools/`.
+
+## Regras de arquitetura e prevenção de bugs
+
+1. **Zero lógica duplicada em `materias/`**:
+   - Baterias devem apenas declarar os dados (`BANK`) e chamar `window.mhInitBateria({...})`.
+   - Mapas devem apenas declarar os dados e chamar `window.mhInitMapa({...})`.
+   - Alterações de comportamento global vão em `core/bateria-engine.js`, `core/mapa-engine.js` ou `core/estudos-runtime.js`.
+2. **Catálogo sincronizado**:
+   - Todo arquivo novo em `materias/` deve ser registrado em `core/catalog.js`.
+3. **Padrão de baterias**:
+   - Nomes de arquivo: `bateria-XX-treino-rapido-N.html`, `bateria-XX-nivel-banca-N.html`, `bateria-XX-revisao-completa-N.html`.
+   - Equilibrar distribuição de gabaritos (A–E e Certo/Errado) para evitar viés.
+4. **Design System (sem exceções)**:
+   - Use apenas tokens `var(--...)` de `design-system/tokens.css` e classes `mh-` de `design-system/componentes.css`.
+   - Nunca use cores soltas (`#hex`, `rgb()`, `hsl()`), fontes externas ou `font-family` literal.
+   - Suporte obrigatório a `data-theme="light"` e `data-theme="dark"` no `<html>`.
+   - Formatos PT-BR (`1.200`, `1,40`, `dd/mm`).
+5. **Teclado e modais**:
+   - Atalhos globais de `keydown` devem ignorar eventos quando o foco estiver em `INPUT`, `TEXTAREA` ou `SELECT`.
+6. **Persistência**:
+   - Novas chaves em `localStorage` devem começar com `mh-estudos-` para entrar automaticamente no backup/restore.
+
+## Validação obrigatória antes de concluir
+
+Rode os 3 scripts a partir da raiz do projeto e corrija qualquer erro até todos retornarem código `0`:
+
+```powershell
+python design-system/tools/check-design-system.py .
+python design-system/tools/check-bateria.py .
+python design-system/tools/check-catalog.py .
+```
