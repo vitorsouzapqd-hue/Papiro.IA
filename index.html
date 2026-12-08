@@ -372,11 +372,24 @@
       clearTimeout(clearArmedTimer);
       elBtnClearHistory.dataset.armed = "false";
       elBtnClearHistory.textContent = "Limpar histórico";
+      const prevHist = localStorage.getItem("mh-estudos-history");
+      const prevProg = localStorage.getItem("mh-estudos-progress");
+      const prevQstat = localStorage.getItem("mh-estudos-qstatus");
       localStorage.removeItem("mh-estudos-history");
       localStorage.removeItem("mh-estudos-progress");
+      localStorage.removeItem("mh-estudos-qstatus");
       if (elDataMenu) elDataMenu.open = false;
       updateStats();
       renderCatalog();
+      if (window.mhEstudosShowToast) {
+        window.mhEstudosShowToast("Histórico geral limpo.", () => {
+          if (prevHist !== null) localStorage.setItem("mh-estudos-history", prevHist);
+          if (prevProg !== null) localStorage.setItem("mh-estudos-progress", prevProg);
+          if (prevQstat !== null) localStorage.setItem("mh-estudos-qstatus", prevQstat);
+          updateStats();
+          renderCatalog();
+        }, 4000);
+      }
     });
 
     const ICO_SUN = '<svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
@@ -1436,26 +1449,56 @@
         return;
       }
       resetModalResetBtn();
+      const targetHref = currentModalHref;
+      let prevHistEntry = null;
+      let prevProgEntry = null;
+      let prevQstatEntry = null;
       try {
         const hist = JSON.parse(localStorage.getItem("mh-estudos-history") || "{}");
-        if (hist && typeof hist === "object") {
-          delete hist[currentModalHref];
+        if (hist && typeof hist === "object" && targetHref in hist) {
+          prevHistEntry = hist[targetHref];
+          delete hist[targetHref];
           localStorage.setItem("mh-estudos-history", JSON.stringify(hist));
         }
         const prog = JSON.parse(localStorage.getItem("mh-estudos-progress") || "{}");
-        if (prog && typeof prog === "object") {
-          delete prog[currentModalHref];
+        if (prog && typeof prog === "object" && targetHref in prog) {
+          prevProgEntry = prog[targetHref];
+          delete prog[targetHref];
           localStorage.setItem("mh-estudos-progress", JSON.stringify(prog));
         }
         const qstat = JSON.parse(localStorage.getItem("mh-estudos-qstatus") || "{}");
-        if (qstat && typeof qstat === "object") {
-          delete qstat[currentModalHref];
+        if (qstat && typeof qstat === "object" && targetHref in qstat) {
+          prevQstatEntry = qstat[targetHref];
+          delete qstat[targetHref];
           localStorage.setItem("mh-estudos-qstatus", JSON.stringify(qstat));
         }
       } catch (e) {}
       closeReportModal();
       updateStats();
       renderCatalog();
+      if (window.mhEstudosShowToast) {
+        window.mhEstudosShowToast("Histórico da bateria zerado.", () => {
+          try {
+            if (prevHistEntry !== null) {
+              const hist = JSON.parse(localStorage.getItem("mh-estudos-history") || "{}");
+              hist[targetHref] = prevHistEntry;
+              localStorage.setItem("mh-estudos-history", JSON.stringify(hist));
+            }
+            if (prevProgEntry !== null) {
+              const prog = JSON.parse(localStorage.getItem("mh-estudos-progress") || "{}");
+              prog[targetHref] = prevProgEntry;
+              localStorage.setItem("mh-estudos-progress", JSON.stringify(prog));
+            }
+            if (prevQstatEntry !== null) {
+              const qstat = JSON.parse(localStorage.getItem("mh-estudos-qstatus") || "{}");
+              qstat[targetHref] = prevQstatEntry;
+              localStorage.setItem("mh-estudos-qstatus", JSON.stringify(qstat));
+            }
+          } catch (e) {}
+          updateStats();
+          renderCatalog();
+        }, 4000);
+      }
     });
 
     elBtnModalClose.addEventListener("click", closeReportModal);

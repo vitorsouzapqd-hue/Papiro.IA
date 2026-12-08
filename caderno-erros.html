@@ -506,8 +506,17 @@
         rmBtn.className = "mh-btn mh-btn--quiet mh-btn--sm";
         rmBtn.textContent = "Já dominei (remover)";
         rmBtn.addEventListener("click", () => {
+          const prevAll = window.mhEstudosGetIssues ? window.mhEstudosGetIssues() : [];
+          const origIdx = prevAll.findIndex((x) => x.q === it.q);
+          const snapshot = { ...it };
           window.mhEstudosRemoveIssue(it.q);
           renderList();
+          if (window.mhEstudosShowToast) {
+            window.mhEstudosShowToast("Questão removida do caderno.", () => {
+              if (window.mhEstudosRestoreIssue) window.mhEstudosRestoreIssue(snapshot, origIdx);
+              renderList();
+            }, 4000);
+          }
         });
 
         foot.appendChild(details);
@@ -860,8 +869,15 @@
       clearTimeout(clearArmedTimer);
       elBtnClearAll.dataset.armed = "false";
       elBtnClearAll.textContent = "Limpar caderno";
+      const snapshot = window.mhEstudosGetIssues ? window.mhEstudosGetIssues() : [];
       window.mhEstudosClearIssues();
       renderList();
+      if (snapshot.length > 0 && window.mhEstudosShowToast) {
+        window.mhEstudosShowToast(`Caderno limpo (${snapshot.length} questões).`, () => {
+          if (window.mhEstudosRestoreIssues) window.mhEstudosRestoreIssues(snapshot);
+          renderList();
+        }, 4000);
+      }
     });
 
     elBtnCopyAll.addEventListener("click", async () => {

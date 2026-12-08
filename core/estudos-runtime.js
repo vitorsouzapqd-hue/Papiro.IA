@@ -273,6 +273,23 @@
     }
   };
 
+  window.mhEstudosRestoreIssues = function (list) {
+    try {
+      if (!Array.isArray(list)) return;
+      localStorage.setItem("mh-estudos-mistakes", JSON.stringify(list));
+    } catch (e) {}
+  };
+
+  window.mhEstudosRestoreIssue = function (entry, index) {
+    try {
+      if (!entry) return;
+      var list = window.mhEstudosGetIssues().filter(function (it) { return it.q !== entry.q; });
+      var pos = typeof index === "number" && index >= 0 && index <= list.length ? index : 0;
+      list.splice(pos, 0, entry);
+      localStorage.setItem("mh-estudos-mistakes", JSON.stringify(list));
+    } catch (e) {}
+  };
+
   window.mhEstudosSaveProgress = function (data) {
     try {
       var key = getBatteryKey();
@@ -423,5 +440,66 @@
     } catch (e) {
       return { ok: false, count: 0 };
     }
+  };
+
+  var toastTimer = null;
+  window.mhEstudosShowToast = function (message, onUndo, durationMs) {
+    try {
+      var ms = typeof durationMs === "number" && durationMs > 0 ? durationMs : 4000;
+      var el = document.getElementById("mh-estudos-toast");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "mh-estudos-toast";
+        el.setAttribute("role", "status");
+        el.setAttribute("aria-live", "polite");
+        el.style.cssText =
+          "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:80;" +
+          "display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:var(--radius-md);" +
+          "background:var(--surface-strong);color:var(--text-on-strong);" +
+          "box-shadow:var(--shadow-toast);font-size:13px;font-weight:500;" +
+          "max-width:calc(100vw - 32px);overflow:hidden;";
+        document.body.appendChild(el);
+      }
+      clearTimeout(toastTimer);
+      el.innerHTML = "";
+
+      var msgSpan = document.createElement("span");
+      msgSpan.textContent = message;
+      el.appendChild(msgSpan);
+
+      if (typeof onUndo === "function") {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "Desfazer";
+        btn.style.cssText =
+          "border:0;background:transparent;padding:4px 8px;border-radius:6px;cursor:pointer;" +
+          "font:inherit;font-size:13px;font-weight:700;color:var(--text-on-strong-accent);white-space:nowrap;";
+        btn.addEventListener("click", function () {
+          clearTimeout(toastTimer);
+          el.hidden = true;
+          onUndo();
+        });
+        el.appendChild(btn);
+      }
+
+      var bar = document.createElement("span");
+      bar.setAttribute("aria-hidden", "true");
+      bar.style.cssText =
+        "position:absolute;left:0;bottom:0;height:2px;width:100%;" +
+        "background:var(--text-on-strong-accent);transform-origin:left center;" +
+        "transition:transform " + ms + "ms linear;transform:scaleX(1);";
+      el.appendChild(bar);
+
+      el.hidden = false;
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          bar.style.transform = "scaleX(0)";
+        });
+      });
+
+      toastTimer = setTimeout(function () {
+        el.hidden = true;
+      }, ms);
+    } catch (e) {}
   };
 })();
