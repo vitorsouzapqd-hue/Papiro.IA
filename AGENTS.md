@@ -11,12 +11,16 @@ Projeto estático offline-first (HTML/CSS/JS puros, sem build) para estudos de c
 - `core/mapa-engine.js`: Engine única dos mapas mentais (`window.mhInitMapa`).
 - `core/estudos-runtime.js`: Camada de `localStorage` (todas as chaves usam prefixo `mh-estudos-`).
 - `core/catalog.js`: Catálogo central (`window.ESTUDOS_CATALOG`), consumido por `index.html`, `simulado.html` e `check-catalog.py`.
-- `materias/<Materia>/<Assunto>/`: Páginas de conteúdo (`bateria-XX-*.html`, `mapa.html`).
+- `materias/<Materia>/<Assunto>/`: Páginas de conteúdo (`bateria-XX-*.html`, `mapa.html`) e materiais-base opcionais em `fontes/` (`*.pdf`, `*.indice.md`).
 - `design-system/`: `tokens.css`, `componentes.css`, `REGRAS.md`, `fonts/`, `icons/lucide.min.js`, `tools/`.
 
 ## Regras de arquitetura e prevenção de bugs
 
-1. **Zero lógica duplicada em `materias/`**:
+1. **PDFs de cursinho (`fontes/`)**:
+   - Não registrar arquivos de `fontes/` em `core/catalog.js`.
+   - Nunca ler PDFs inteiros repetidamente: consulte só o tópico/páginas necessárias (ou mantenha um `*.indice.md` leve na mesma pasta, incluindo quadros "Importante/Atenção" e anotações/grifos extraídos do PDF).
+   - Use o PDF como base de escopo e linha do curso, cruzando criticamente com pegadinhas de banca e explicações simples (não repita a apostila mecanicamente).
+2. **Zero lógica duplicada em `materias/`**:
    - Baterias devem apenas declarar os dados (`BANK`) e chamar `window.mhInitBateria({...})`.
    - Mapas devem apenas declarar os dados e chamar `window.mhInitMapa({...})`.
    - Alterações de comportamento global vão em `core/bateria-engine.js`, `core/mapa-engine.js` ou `core/estudos-runtime.js`.

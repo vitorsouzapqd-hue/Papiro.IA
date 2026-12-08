@@ -1,5 +1,6 @@
 __pycache__/
 *.py[cod]
+*.pdf
 .DS_Store
 Thumbs.db
 .vscode/

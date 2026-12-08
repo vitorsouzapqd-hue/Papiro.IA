@@ -243,8 +243,9 @@
               '</div>' +
             '</section>' +
             '<p id="kbd-hint" class="hidden sm:block text-center text-xs text-[var(--muted-foreground)]">' +
-              'Atalhos: <span class="font-medium text-[var(--foreground)]">1–5 / A–E</span> selecionar (2x riscar) · ' +
-              '<span class="font-medium text-[var(--foreground)]">Enter</span> Responder/Próxima · <span class="font-medium text-[var(--foreground)]">0</span> Dúvida · <span class="font-medium text-[var(--foreground)]">M</span> Revisar · <span class="font-medium text-[var(--foreground)]">G</span> Mapa · <span class="font-medium text-[var(--foreground)]">N</span> Nota · <span class="font-medium text-[var(--foreground)]">P</span> Pausar · <span class="font-medium text-[var(--foreground)]">Z</span> Zen' +
+              '<span class="font-medium text-[var(--foreground)]">1–5 / A–E</span> selecionar (2x riscar) · ' +
+              '<span class="font-medium text-[var(--foreground)]">Enter</span> confirmar / próxima · ' +
+              '<span class="font-medium text-[var(--foreground)]">0</span> dúvida' +
             '</p>' +
           '</div>' +
         '</main>' +
