@@ -14,8 +14,8 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="design-system/tokens.css?v=2" />
-  <link rel="stylesheet" href="design-system/componentes.css?v=2" />
+  <link rel="stylesheet" href="design-system/tokens.css?v=4" />
+  <link rel="stylesheet" href="design-system/componentes.css?v=4" />
   <script src="core/estudos-runtime.js"></script>
   <script src="core/catalog.js"></script>
   <script src="core/bateria-engine.js"></script>
@@ -36,10 +36,13 @@
     .sim-theme-ctrl { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 13px; font-weight: 600; color: var(--text-secondary); }
     .sim-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
     @media (max-width: 639px) { .sim-grid-2 { grid-template-columns: 1fr; } }
-    .sim-topics > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-action); list-style: none; display: inline-flex; align-items: center; gap: 4px; }
+    .sim-topics > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-action); list-style: none; display: inline-flex; align-items: center; gap: 6px; }
     .sim-topics > summary::-webkit-details-marker { display: none; }
-    .sim-topics__box { margin-top: var(--space-3); padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-page); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: var(--space-3); }
-    .sim-topics__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: 13px; }
+    .sim-topics__chev { width: 14px; height: 14px; transition: transform 0.16s ease; }
+    .sim-topics[open] .sim-topics__chev { transform: rotate(180deg); }
+    .sim-topics__box { margin-top: var(--space-3); display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); }
+    .sim-topic-card { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-page); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: var(--space-2); }
+    .sim-topics__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: 13px; padding-bottom: 6px; border-bottom: 1px solid var(--border-subtle); }
     .sim-topics__title { font-weight: 700; color: var(--text-primary); }
     .sim-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); }
     .sim-foot__hint { font-size: 13px; color: var(--text-secondary); }
@@ -85,7 +88,10 @@
           <span class="mh-label">Matérias incluídas</span>
           <div id="sim-subjects" class="mh-chips" aria-label="Matérias"></div>
           <details id="sim-topics-details" class="sim-topics" style="margin-top:var(--space-2)">
-            <summary id="sim-topics-summary">Filtrar assuntos específicos (todos incluídos) ▾</summary>
+            <summary id="sim-topics-summary">
+              <span id="sim-topics-summary-text">Filtrar assuntos específicos (todos incluídos)</span>
+              <svg class="sim-topics__chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
             <div id="sim-topics" class="sim-topics__box"></div>
           </details>
         </div>
@@ -129,7 +135,7 @@
       var elSources = document.getElementById("sim-sources");
       var elSubjects = document.getElementById("sim-subjects");
       var elTopics = document.getElementById("sim-topics");
-      var elTopicsSummary = document.getElementById("sim-topics-summary");
+      var elTopicsSummary = document.getElementById("sim-topics-summary-text");
       var elTypes = document.getElementById("sim-types");
       var elCounts = document.getElementById("sim-counts");
       var elStatus = document.getElementById("sim-status");
@@ -204,8 +210,7 @@
         catalog.forEach(function (c) {
           if (!selectedSubjects.has(c.subject)) return;
           var group = document.createElement("div");
-          group.className = "mh-stack";
-          group.style.gap = "var(--space-2)";
+          group.className = "sim-topic-card";
           var gHead = document.createElement("div");
           gHead.className = "sim-topics__head";
           var gTitle = document.createElement("span");
@@ -243,8 +248,8 @@
           elTopics.appendChild(group);
         });
         elTopicsSummary.textContent = totalTopicsChecked === totalTopicsAvail
-          ? "Filtrar assuntos específicos (todos os " + totalTopicsAvail + " incluídos) ▾"
-          : "Filtrar assuntos específicos (" + totalTopicsChecked + " de " + totalTopicsAvail + " selecionados) ▾";
+          ? "Filtrar assuntos específicos (todos os " + totalTopicsAvail + " incluídos)"
+          : "Filtrar assuntos específicos (" + totalTopicsChecked + " de " + totalTopicsAvail + " selecionados)";
 
         elTypes.innerHTML = "";
         ["Tudo", "Treino rápido", "Nível banca"].forEach(function (tp) {

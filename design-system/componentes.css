@@ -17,7 +17,7 @@
 }
 .mh-pro {
   --mh-text: 14px; --mh-lh: 1.4;
-  --mh-control: var(--control-md); --mh-control-sm: var(--control-sm);
+  --mh-control: 38px; --mh-control-sm: 32px;
   --mh-field-text: 15px; --mh-label: 13px; --mh-caption: 12px;
   --mh-pad: clamp(16px, 2.4vw, 32px);
   font-size: 14px; line-height: 1.4;
@@ -143,7 +143,7 @@ textarea.mh-input { height: auto; min-height: 96px; padding: 10px 12px; line-hei
    4. Chips e abas
    ========================================================= */
 .mh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.mh-chip { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 1px solid var(--border-control); border-radius: var(--radius-pill); background: transparent; color: var(--text-primary); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.mh-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--border-control); border-radius: var(--radius-pill); background: transparent; color: var(--text-primary); font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .mh-chip:hover { background: var(--surface-muted); }
 .mh-chip[aria-pressed="true"], .mh-chip[aria-checked="true"] { background: var(--action); border-color: var(--action); color: var(--text-on-action); }
 .mh-aluno .mh-chip, .mh-landing .mh-chip { height: var(--control-md); padding: 0 16px; font-size: 14px; }
@@ -228,6 +228,7 @@ textarea.mh-input { height: auto; min-height: 96px; padding: 10px 12px; line-hei
 /* =========================================================
    7. Avisos, toast, vazio, carregando
    ========================================================= */
+[hidden] { display: none !important; }
 .mh-notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-info); color: var(--text-info); font-size: 14px; font-weight: 600; }
 .mh-notice .mh-ico { width: 18px; height: 18px; margin-top: 1px; }
 .mh-notice--success { background: var(--surface-success); color: var(--text-success); }
