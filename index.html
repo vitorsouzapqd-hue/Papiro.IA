@@ -46,6 +46,10 @@
     .estudos-menu__panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 210px; padding: 6px; background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 2px; }
     .estudos-menu__item { width: 100%; justify-content: flex-start; text-align: left; border-radius: var(--radius-sm); }
     .estudos-menu__item:hover { background: var(--surface-page); }
+    .estudos-icon-act { width: 38px; height: 38px; padding: 0; border-radius: var(--radius-md); position: relative; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+    .estudos-icon-act__badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--text-danger); color: var(--text-on-strong); font-size: 10px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--surface-page); }
+    [data-tip] { position: relative; }
+    [data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--text-primary); color: var(--surface-page); pointer-events: none; z-index: 60; box-shadow: var(--shadow-lg); }
     .estudos-empty { padding: var(--space-6); text-align: center; color: var(--text-secondary); display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
     .estudos-empty[hidden] { display: none; }
     .estudos-active-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: 10px 14px; border-radius: var(--radius-md); background: var(--surface-card); border: 1px solid var(--border-subtle); font-size: 13px; color: var(--text-secondary); }
@@ -146,13 +150,19 @@
           <h1 class="mh-h1">Mapas mentais e baterias de treino</h1>
         </div>
         <div class="mh-actions">
-          <a id="link-caderno-erros" href="caderno-erros.html" class="mh-btn mh-btn--primary mh-btn--sm" style="text-decoration:none">Caderno de erros e chutes (0)</a>
-          <a href="simulado.html" class="mh-btn mh-btn--secondary mh-btn--sm" style="text-decoration:none">Simulado misto</a>
-          <a href="painel.html" class="mh-btn mh-btn--secondary mh-btn--sm" style="text-decoration:none">Painel de evolução</a>
+          <a id="link-caderno-erros" href="caderno-erros.html" class="mh-btn mh-btn--primary estudos-icon-act" aria-label="Caderno de erros e chutes" data-tip="Caderno de erros e chutes (0)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="m10 10 4 4"/><path d="m14 10-4 4"/></svg>
+            <span id="caderno-badge" class="estudos-icon-act__badge" hidden>0</span>
+          </a>
+          <a href="simulado.html" class="mh-btn mh-btn--secondary estudos-icon-act" aria-label="Simulado misto" data-tip="Simulado misto">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>
+          </a>
+          <a href="painel.html" class="mh-btn mh-btn--secondary estudos-icon-act" aria-label="Painel de evolução" data-tip="Painel de evolução">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          </a>
           <details id="data-menu" class="estudos-menu">
-            <summary class="mh-btn mh-btn--quiet mh-btn--sm">
-              <span>Dados</span>
-              <svg class="estudos-menu__chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            <summary class="mh-btn mh-btn--secondary estudos-icon-act" aria-label="Dados e backup" data-tip="Dados e backup">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
             </summary>
             <div class="estudos-menu__panel">
               <button id="btn-copy-xray" type="button" class="mh-btn mh-btn--quiet mh-btn--sm estudos-menu__item">Copiar raio-X geral</button>
@@ -331,10 +341,16 @@
     const elDataMenu = document.getElementById("data-menu");
     const elBtnClearHistory = document.getElementById("btn-clear-history");
     const elLinkCaderno = document.getElementById("link-caderno-erros");
+    const elCadernoBadge = document.getElementById("caderno-badge");
 
     function updateCadernoButton() {
       const issues = window.mhEstudosGetIssues ? window.mhEstudosGetIssues() : [];
-      elLinkCaderno.textContent = `Caderno de erros e chutes (${issues.length})`;
+      elLinkCaderno.setAttribute("data-tip", `Caderno de erros e chutes (${issues.length})`);
+      elLinkCaderno.setAttribute("aria-label", `Caderno de erros e chutes (${issues.length})`);
+      if (elCadernoBadge) {
+        elCadernoBadge.textContent = String(issues.length);
+        elCadernoBadge.hidden = issues.length === 0;
+      }
     }
 
     function loadHistory() {
