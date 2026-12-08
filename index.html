@@ -461,7 +461,7 @@
       const wrap = selectEl.closest(".mh-select");
       if (!wrap) return;
       const oldIco = wrap.querySelector(":scope > .mh-ico");
-      if (oldIco) oldIco.hidden = true;
+      if (oldIco) oldIco.remove();
       selectEl.hidden = true;
 
       const btn = document.createElement("button");
