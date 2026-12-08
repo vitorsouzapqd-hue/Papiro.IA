@@ -18,7 +18,9 @@ Projeto estático offline-first (HTML/CSS/JS puros, sem build) para estudos de c
 
 ## Roteamento pedagógico (leia só o módulo necessário)
 
-1. **Explicar assunto do zero (GrillMe), analisar erros ("Extrair o Caldo") ou usar PDFs de `fontes/`:**
+Interprete a intenção natural do usuário sem exigir comandos técnicos (ele não precisa falar "GrillMe" nem "Extrair o Caldo"):
+
+1. **Explicar assunto do zero, analisar erros colados ou usar PDFs de `fontes/` (ou anexados no chat):**
    - Leia `metodologia/pedagogia-grillme.md`.
 2. **Gerar Bateria (`Treino rápido`, `Nível banca` ou `Revisão completa`):**
    - Leia `metodologia/padrao-baterias.md`, `metodologia/perfil-bancas.md` e o template (`metodologia/bateria-papum-template.html` ou `metodologia/bateria-nota9-template.html`).

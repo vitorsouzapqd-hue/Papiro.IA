@@ -49,14 +49,15 @@
     .gu-feat__desc { font-size: 12.5px; color: var(--text-secondary); line-height: 1.45; margin: 0; }
     .gu-kbd { display: inline-flex; align-items: center; justify-content: center; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--border-subtle); background: var(--surface-card); font-size: 11px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 
-    .gu-example { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-page); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 8px; }
+    .gu-carousel { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .gu-example { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-page); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 8px; flex: 1; }
     .gu-ex-row { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.45; }
     .gu-ex-ok { color: var(--text-success); font-weight: 700; flex-shrink: 0; }
     .gu-ex-bad { color: var(--text-danger); font-weight: 700; flex-shrink: 0; }
-
-    .gu-prompt { padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-page); border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .gu-prompt__text { font-size: 13px; color: var(--text-primary); line-height: 1.45; font-weight: 500; }
-    .gu-prompt__tag { font-size: 11px; font-weight: 700; color: var(--text-action); margin-bottom: 2px; display: block; }
+    .gu-car-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .gu-car-dots { display: inline-flex; align-items: center; gap: 6px; }
+    .gu-car-dot { width: 7px; height: 7px; border-radius: 99px; border: 0; padding: 0; background: var(--border-subtle); cursor: pointer; transition: width 0.16s ease, background 0.16s ease; }
+    .gu-car-dot[aria-current="true"] { width: 18px; background: var(--action); }
     .mh-pro :is(a, button):focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
   </style>
 </head>
@@ -92,10 +93,10 @@
     <!-- HERO: A INTENÇÃO -->
     <section class="mh-card mh-card--strong gu-hero" aria-label="Intenção da metodologia">
       <div>
-        <span class="mh-tag mh-tag--action" style="margin-bottom:10px">A ideia por trás</span>
+        <span class="mh-tag mh-tag--action" style="margin-bottom:10px">Por que este sistema existe?</span>
         <h2 class="mh-h2" style="color:var(--text-on-strong);margin:0 0 8px">Aprender fazendo, sem piloto automático</h2>
-        <p style="margin:0;font-size:14px;line-height:1.6;color:var(--text-on-strong-muted);max-width:760px">
-          Ver videoaula ou ler PDF grifando dá aquela sensação boa de que você entendeu tudo. Só que na hora da prova o texto some e sobra o que você consegue <strong style="color:var(--text-on-strong)">puxar da memória e justificar sozinho</strong>. Este sistema existe para te tirar do modo espectador: você conversa, responde, erra na hora, vê o porquê e repete até virar reflexo.
+        <p style="margin:0;font-size:14px;line-height:1.6;color:var(--text-on-strong-muted)">
+          Ver videoaula ou ler PDF grifando dá aquela sensação boa de que você entendeu tudo. Só que na hora da prova o texto some e sobra o que você consegue <strong style="color:var(--text-on-strong)">puxar da memória e justificar sozinho</strong>. Este sistema existe para te tirar do modo espectador: você conversa com a IA no chat de jeito natural, responde na hora, vê onde errou e treina até virar reflexo.
         </p>
       </div>
       <div class="gu-hero__pillars">
@@ -132,8 +133,8 @@
     <!-- FLUXO DE UTILIZAÇÃO EM 5 PASSOS -->
     <section class="mh-stack" aria-label="Fluxo passo a passo">
       <div class="mh-sectionhead">
-        <h2 class="mh-h2">Como estudar um assunto em 5 passos</h2>
-        <span class="mh-sectionhead__aside">Do zero até o Tec Concursos</span>
+        <h2 class="mh-h2">Como estudar um assunto do começo ao fim</h2>
+        <span class="mh-sectionhead__aside">Basta pedir normalmente no chat</span>
       </div>
       <div class="gu-steps">
         <article class="gu-step">
@@ -143,8 +144,8 @@
             </span>
             <span class="gu-step__num">PASSO 1</span>
           </div>
-          <h3 class="gu-step__title">Bate-bola (GrillMe)</h3>
-          <p class="gu-step__desc">Peça no chat para estudar o assunto do zero. A IA explica 1 regra simples e já manda 2 ou 3 situações para você responder e justificar antes de avançar.</p>
+          <h3 class="gu-step__title">Bate-bola no chat</h3>
+          <p class="gu-step__desc">Diga qual matéria quer aprender do zero. A IA explica uma regra curta por vez e manda 2 ou 3 situações rápidas para você responder e explicar o porquê.</p>
         </article>
 
         <article class="gu-step">
@@ -154,8 +155,8 @@
             </span>
             <span class="gu-step__num">PASSO 2</span>
           </div>
-          <h3 class="gu-step__title">Mapa Mental visual</h3>
-          <p class="gu-step__desc">Com a base entendida, gere o Mapa Mental do assunto. Cores fixas separam conceito, regra, atenção, proibição e pegadinha de prova.</p>
+          <h3 class="gu-step__title">Mapa Mental para bater o olho</h3>
+          <p class="gu-step__desc">Entendeu a lógica? Peça o Mapa Mental do assunto. Cada cor tem um papel fixo para você enxergar regra, exceção e pegadinha num segundo.</p>
         </article>
 
         <article class="gu-step">
@@ -165,8 +166,8 @@
             </span>
             <span class="gu-step__num">PASSO 3</span>
           </div>
-          <h3 class="gu-step__title">Baterias de reflexo</h3>
-          <p class="gu-step__desc">Comece pelo <strong>Treino rápido</strong> (Certo/Errado) para ganhar velocidade e depois suba para <strong>Nível banca</strong> (FGV, Cebraspe, FCC) e <strong>Revisão completa</strong>.</p>
+          <h3 class="gu-step__title">Baterias para ganhar reflexo</h3>
+          <p class="gu-step__desc"><strong>Treino rápido</strong> (Certo ou Errado) dá velocidade; <strong>Nível banca</strong> (FGV, Cebraspe, FCC) traz múltipla escolha; <strong>Revisão completa</strong> mistura os dois formatos para testar tudo junto.</p>
         </article>
 
         <article class="gu-step">
@@ -176,8 +177,8 @@
             </span>
             <span class="gu-step__num">PASSO 4</span>
           </div>
-          <h3 class="gu-step__title">Extrair o Caldo</h3>
-          <p class="gu-step__desc">Ao terminar a bateria, clique em <strong>Copiar métricas</strong> e cole no chat. A IA agrupa os erros pela raiz e ataca cada ponto por 4 ângulos até virar acerto sólido.</p>
+          <h3 class="gu-step__title">Destrinchar os erros</h3>
+          <p class="gu-step__desc">Terminou a bateria? Clique em <strong>Copiar métricas</strong> e jogue no chat. A IA junta os erros parecidos e trabalha cada padrão por vários ângulos até você parar de errar.</p>
         </article>
 
         <article class="gu-step">
@@ -187,29 +188,31 @@
             </span>
             <span class="gu-step__num">PASSO 5</span>
           </div>
-          <h3 class="gu-step__title">85%+ → Tec &amp; Simulado</h3>
-          <p class="gu-step__desc">Bateu 85% de domínio real? O assunto está pronto para questões reais no Tec Concursos. Use o <strong>Simulado misto</strong> e o <strong>Caderno</strong> para manter ativo.</p>
+          <h3 class="gu-step__title">85%+ → Hora do Tec</h3>
+          <p class="gu-step__desc">Passou de 85% real? Vá resolver questões reais no Tec Concursos. Deixe o <strong>Simulado misto</strong> e o <strong>Caderno</strong> para manter o assunto fresco.</p>
         </article>
       </div>
     </section>
 
-    <!-- EXEMPLO PRÁTICO + PDFs DO CURSINHO -->
+    <!-- CARROSSEL DE EXEMPLOS + PDFs DO CURSINHO -->
     <div class="gu-grid-2">
-      <section class="mh-card mh-stack" aria-label="Exemplo do método GrillMe">
+      <section class="mh-card mh-stack" aria-label="Exemplos do método">
         <div class="mh-row" style="gap:10px;align-items:center">
           <span class="gu-step__ico gu-step__ico--blue">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
           </span>
           <div>
             <h2 class="mh-h2">Como a explicação funciona na prática</h2>
-            <p class="mh-hint" style="margin:2px 0 0">Direto ao ponto, com contraste ✓ e ✗</p>
+            <p class="mh-hint" style="margin:2px 0 0">Passe os exemplos para ver em várias matérias</p>
           </div>
         </div>
-        <div class="gu-example">
-          <div style="font-size:12px;font-weight:700;color:var(--text-secondary)">Exemplo: crase antes de verbo</div>
-          <div class="gu-ex-row"><span class="gu-ex-bad">✗</span><span><em>"Não se usa crase antes de infinitivo."</em> Sozinho assim, você decora e esquece na primeira exceção.</span></div>
-          <div class="gu-ex-row"><span class="gu-ex-ok">✓</span><span><strong>Na prática:</strong> verbo não aceita "a" artigo na frente, então "a" + verbo nunca vira "à". <em>Começou a estudar (nunca "à estudar").</em></span></div>
-          <div class="gu-ex-row"><span class="gu-ex-ok">✓</span><span><strong>Onde a banca pega:</strong> se aparecer um substantivo feminino escondido antes, a crase volta (<em>"Ficou à espera de..."</em>).</span></div>
+        <div class="gu-carousel">
+          <div id="ex-slide" class="gu-example"></div>
+          <div class="gu-car-nav">
+            <button id="ex-prev" type="button" class="mh-btn mh-btn--secondary mh-btn--sm" aria-label="Exemplo anterior">← Anterior</button>
+            <div class="gu-car-dots" id="ex-dots" aria-label="Navegação dos exemplos"></div>
+            <button id="ex-next" type="button" class="mh-btn mh-btn--secondary mh-btn--sm" aria-label="Próximo exemplo">Próximo →</button>
+          </div>
         </div>
       </section>
 
@@ -220,13 +223,13 @@
           </span>
           <div>
             <h2 class="mh-h2">Usando os PDFs do seu cursinho</h2>
-            <p class="mh-hint" style="margin:2px 0 0">O PDF guia o conteúdo, mas a IA cruza com a realidade da banca</p>
+            <p class="mh-hint" style="margin:2px 0 0">O PDF guia o conteúdo, mas a IA cruza com o que cai na prova</p>
           </div>
         </div>
-        <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--text-secondary);display:flex;flex-direction:column;gap:6px">
-          <li>Jogue os PDFs dentro de <code style="color:var(--text-primary);font-weight:600">materias/&lt;Materia&gt;/&lt;Assunto&gt;/fontes/</code>. Eles não aparecem no catálogo e o Git ignora automaticamente.</li>
-          <li>A IA segue a linha do seu professor e o recorte do edital, mas traduz termos pesados, completa o que ficou raso e avisa quando FGV ou Cebraspe cobram diferente.</li>
-          <li>Caixas de <strong>"Importante"</strong> do curso e os grifos ou comentários que você fez no PDF viram foco principal nas perguntas e baterias.</li>
+        <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.65;color:var(--text-secondary);display:flex;flex-direction:column;gap:8px">
+          <li>Quer estudar com o seu material? Basta anexar o PDF no chat ou pedir para a IA guardar o arquivo na pasta do assunto — você não precisa organizar nada na mão.</li>
+          <li>A IA segue a ordem e o conteúdo do seu curso, mas traduz o texto difícil para português simples, preenche o que ficou raso e avisa quando FGV ou Cebraspe cobram diferente.</li>
+          <li>Quadros de <strong>"Importante"</strong> do curso e os trechos que você mesmo grifou ou comentou no PDF viram prioridade nas perguntas e baterias.</li>
         </ul>
       </section>
     </div>
@@ -243,8 +246,8 @@
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
           </span>
           <div>
-            <h3 class="gu-feat__title">1x seleciona · 2x risca</h3>
-            <p class="gu-feat__desc">Na múltipla escolha, <span class="gu-kbd">1–5</span> ou <span class="gu-kbd">A–E</span> uma vez seleciona; na segunda vez, risca a alternativa sem responder. <span class="gu-kbd">Enter</span> confirma.</p>
+            <h3 class="gu-feat__title">1x seleciona, 2x risca</h3>
+            <p class="gu-feat__desc">Na múltipla escolha, apertar <span class="gu-kbd">1–5</span> ou <span class="gu-kbd">A–E</span> uma vez marca a opção; apertar de novo risca ela sem responder. <span class="gu-kbd">Enter</span> envia.</p>
           </div>
         </div>
 
@@ -253,8 +256,8 @@
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
           </span>
           <div>
-            <h3 class="gu-feat__title">Grade (G) &amp; Revisar (M)</h3>
-            <p class="gu-feat__desc">Aperte <span class="gu-kbd">G</span> para abrir o mapa 1..N colorido por acerto/erro e <span class="gu-kbd">M</span> para marcar a questão com bandeirinha.</p>
+            <h3 class="gu-feat__title">Grade (G) e Bandeirinha (M)</h3>
+            <p class="gu-feat__desc">Aperte <span class="gu-kbd">G</span> para pular direto para qualquer questão e <span class="gu-kbd">M</span> para marcar as que você quer revisar depois.</p>
           </div>
         </div>
 
@@ -263,8 +266,8 @@
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8"/><path d="M8 13h6"/></svg>
           </span>
           <div>
-            <h3 class="gu-feat__title">Modo Prova livre</h3>
-            <p class="gu-feat__desc">Alterne no topo para o ícone de prancheta. Pule questões, volte com <span class="gu-kbd">← Anterior</span>, mude respostas e consolide só em <strong>Finalizar prova</strong>.</p>
+            <h3 class="gu-feat__title">Modo Prova sem travas</h3>
+            <p class="gu-feat__desc">Troque para a prancheta no topo para simular prova real: pule questões, volte no <span class="gu-kbd">← Anterior</span>, mude a marcação e corrija só ao finalizar.</p>
           </div>
         </div>
 
@@ -273,8 +276,8 @@
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           </span>
           <div>
-            <h3 class="gu-feat__title">Na dúvida / chutei (0)</h3>
-            <p class="gu-feat__desc">Pressione <span class="gu-kbd">0</span> antes (ou logo após acertar no Treino). Mesmo acertando, a questão vai para o Caderno de Erros e não infla seu Domínio Real.</p>
+            <h3 class="gu-feat__title">Marcar chute (0)</h3>
+            <p class="gu-feat__desc">Teclou <span class="gu-kbd">0</span> antes (ou logo depois de acertar no Treino)? A questão vai para o Caderno mesmo certa, para você não se enganar com sorte.</p>
           </div>
         </div>
 
@@ -283,8 +286,8 @@
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 13h6"/><path d="M9 17h3"/></svg>
           </span>
           <div>
-            <h3 class="gu-feat__title">Nota pessoal (N)</h3>
-            <p class="gu-feat__desc">Aperte <span class="gu-kbd">N</span> para anotar seu próprio macete na questão. A nota fica salva e aparece junto quando ela cair no Caderno de Erros.</p>
+            <h3 class="gu-feat__title">Sua própria nota (N)</h3>
+            <p class="gu-feat__desc">Aperte <span class="gu-kbd">N</span> para escrever um lembrete seu na questão. Ele fica salvo ali e acompanha a questão quando ela for para o Caderno.</p>
           </div>
         </div>
 
@@ -293,8 +296,8 @@
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
           </span>
           <div>
-            <h3 class="gu-feat__title">Modo Zen (Z) &amp; Filtros</h3>
-            <p class="gu-feat__desc"><span class="gu-kbd">Z</span> esconde tudo (encoste o mouse no topo para descer a barra). No Acervo, refaça <strong>Só erradas</strong> ou <strong>Só inéditas</strong>.</p>
+            <h3 class="gu-feat__title">Modo Zen (Z) e Refazer</h3>
+            <p class="gu-feat__desc"><span class="gu-kbd">Z</span> limpa a tela (encoste o mouse no topo para a barra descer). No Acervo, você pode refazer só as que errou ou só as inéditas.</p>
           </div>
         </div>
       </div>
@@ -303,8 +306,8 @@
     <!-- AS 4 TELAS DO SISTEMA -->
     <section class="mh-card mh-stack" aria-label="Mapa das telas">
       <div class="mh-sectionhead">
-        <h2 class="mh-h2">Onde fica cada coisa</h2>
-        <span class="mh-sectionhead__aside">Atalhos rápidos para navegar</span>
+        <h2 class="mh-h2">Onde fica cada tela</h2>
+        <span class="mh-sectionhead__aside">Clique para ir direto</span>
       </div>
       <div class="gu-grid-2">
         <a href="index.html" class="gu-feat" style="text-decoration:none">
@@ -313,7 +316,7 @@
           </span>
           <div>
             <h3 class="gu-feat__title">Acervo (Início)</h3>
-            <p class="gu-feat__desc">Filtros por matéria/tipo/banca, termômetro por assunto, notas pessoais de assunto, modal de estatísticas (`Zerar bateria`) e backup `.json`.</p>
+            <p class="gu-feat__desc">Onde ficam suas matérias, filtros, anotações por assunto, botão de zerar bateria e o backup dos seus dados.</p>
           </div>
         </a>
 
@@ -323,7 +326,7 @@
           </span>
           <div>
             <h3 class="gu-feat__title">Caderno de Erros e Chutes</h3>
-            <p class="gu-feat__desc">Toda questão errada ou marcada como chute vem para cá. Acerte <strong>2 vezes sem chute</strong> para superar (com toast de 4s de Desfazer se remover sem querer).</p>
+            <p class="gu-feat__desc">Junta tudo que você errou ou chutou. Acertou 2 vezes seguidas sem chutar, sai da lista (e se remover sem querer, tem 4s para desfazer).</p>
           </div>
         </a>
 
@@ -333,7 +336,7 @@
           </span>
           <div>
             <h3 class="gu-feat__title">Simulado Misto</h3>
-            <p class="gu-feat__desc">Misture várias matérias e assuntos de 10Q até 100Q (inclusive usando só sua fila de erros &amp; chutes) para treinar troca de chave igual à prova.</p>
+            <p class="gu-feat__desc">Mistura matérias e assuntos de 10Q até 100Q (inclusive puxando só seus erros) para treinar mudança de assunto igual à prova.</p>
           </div>
         </a>
 
@@ -343,19 +346,10 @@
           </span>
           <div>
             <h3 class="gu-feat__title">Painel de Evolução</h3>
-            <p class="gu-feat__desc">Visão consolidada por matéria, ranking automático dos seus piores subtópicos e gráfico de evolução das tentativas.</p>
+            <p class="gu-feat__desc">Mostra seu comparativo entre matérias, onde você está perdendo mais pontos e o histórico das últimas baterias.</p>
           </div>
         </a>
       </div>
-    </section>
-
-    <!-- PROMPTS PRONTOS PARA COPIAR -->
-    <section class="mh-card mh-stack" aria-label="Prompts recomendados">
-      <div class="mh-sectionhead">
-        <h2 class="mh-h2">Comandos prontos para usar no chat</h2>
-        <span class="mh-sectionhead__aside">Clique para copiar</span>
-      </div>
-      <div class="mh-stack" id="prompts-list" style="gap:var(--space-2)"></div>
     </section>
   </main>
 
@@ -379,35 +373,77 @@
       syncThemeUi();
     });
 
-    const PROMPTS = [
-      { tag: "1. Começar assunto do zero (GrillMe)", text: "Quero estudar [Assunto] do zero no modo GrillMe, 1 regra por vez com exemplos ✓ e ✗." },
-      { tag: "2. Estudar usando PDF do cursinho", text: "Use o PDF em materias/[Materia]/[Assunto]/fontes/ como base, priorize os destaques e cruze com pegadinhas de FGV e Cebraspe." },
-      { tag: "3. Gerar Mapa Mental", text: "Gera o Mapa Mental de [Assunto] destacando as regras principais, exceções e pegadinhas de banca." },
-      { tag: "4. Gerar Bateria Nível Banca", text: "Gera uma bateria Nível Banca de 20 questões sobre [Assunto] no estilo FGV e Cebraspe." },
-      { tag: "5. Extrair o Caldo (após bateria)", text: "Colei minhas métricas e erros da bateria aqui. Roda o protocolo Extrair o Caldo nos meus pontos fracos." }
+    const EXAMPLES = [
+      {
+        subject: "Português · Crase antes de verbo",
+        bad: "\"Não se usa crase antes de infinitivo.\" Sozinho assim, você decora e esquece na primeira exceção.",
+        ok1: "Verbo não aceita \"a\" artigo na frente, então \"a\" + verbo nunca vira \"à\". Ex.: Começou a estudar (nunca \"à estudar\").",
+        ok2: "Se aparecer um substantivo feminino escondido antes, a crase volta: \"Ficou à espera de...\"."
+      },
+      {
+        subject: "Direito Administrativo · Anulação vs. Revogação",
+        bad: "\"Ato ilegal anula; ato inconveniente revoga.\" Na prova a banca mistura os efeitos no tempo.",
+        ok1: "Anulação = defeito de legalidade (efeito retroativo desde a origem, ex tunc).",
+        ok2: "Revogação = ato válido que perdeu a conveniência (vale daqui pra frente, ex nunc; nunca revoga direito adquirido)."
+      },
+      {
+        subject: "Processo Penal · Valor probatório do Inquérito",
+        bad: "\"O juiz não pode usar nada do inquérito policial.\" Essa é a pegadinha mais clássica do art. 155.",
+        ok1: "O juiz não pode condenar usando SÓ o inquérito, mas pode usá-lo junto com provas repetidas em juízo.",
+        ok2: "Provas irrepetíveis (exame de corpo de delito, escuta autorizada) valem mesmo colhidas só no IP."
+      },
+      {
+        subject: "Direito Constitucional · Casa e flagrante",
+        bad: "\"Ninguém entra em casa à noite sem ordem judicial.\" Falso! A Constituição abre exceções.",
+        ok1: "Durante o dia: entra com consentimento, flagrante, desastre, socorro ou ordem do juiz.",
+        ok2: "À noite: ordem judicial NÃO entra! Só entra em flagrante, desastre, socorro ou se o morador deixar."
+      },
+      {
+        subject: "Raciocínio Lógico · Negação do \"Se... então\"",
+        bad: "\"Para negar 'Se chove, molha', basta dizer 'Se não chove, não molha'.\" Erro clássico de banca.",
+        ok1: "A promessa só falha quando a primeira parte acontece e a segunda NÃO acontece (regra do MANÉ: Mantém a 1ª E Nega a 2ª).",
+        ok2: "Negação correta: \"Choveu E não molhou\"."
+      }
     ];
 
-    const elPrompts = document.getElementById("prompts-list");
-    PROMPTS.forEach((p) => {
-      const row = document.createElement("div");
-      row.className = "gu-prompt";
-      const left = document.createElement("div");
-      left.innerHTML = `<span class="gu-prompt__tag">${p.tag}</span><span class="gu-prompt__text">${p.text}</span>`;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "mh-btn mh-btn--secondary mh-btn--sm";
-      btn.textContent = "Copiar";
-      btn.addEventListener("click", async () => {
-        try { await navigator.clipboard.writeText(p.text); } catch (e) {}
-        btn.textContent = "Copiado";
-        setTimeout(() => { btn.textContent = "Copiar"; }, 1800);
+    let exIdx = 0;
+    const elExSlide = document.getElementById("ex-slide");
+    const elExDots = document.getElementById("ex-dots");
+
+    function renderExample() {
+      const ex = EXAMPLES[exIdx];
+      elExSlide.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span style="font-size:12px;font-weight:700;color:var(--text-action)">${ex.subject}</span>
+          <span style="font-size:11px;font-weight:600;color:var(--text-secondary);font-variant-numeric:tabular-nums">${exIdx + 1}/${EXAMPLES.length}</span>
+        </div>
+        <div class="gu-ex-row"><span class="gu-ex-bad">✗</span><span>${ex.bad}</span></div>
+        <div class="gu-ex-row"><span class="gu-ex-ok">✓</span><span><strong>Na prática:</strong> ${ex.ok1}</span></div>
+        <div class="gu-ex-row"><span class="gu-ex-ok">✓</span><span><strong>Onde a banca pega:</strong> ${ex.ok2}</span></div>
+      `;
+      elExDots.innerHTML = "";
+      EXAMPLES.forEach((_, idx) => {
+        const d = document.createElement("button");
+        d.type = "button";
+        d.className = "gu-car-dot";
+        d.setAttribute("aria-label", `Exemplo ${idx + 1}`);
+        if (idx === exIdx) d.setAttribute("aria-current", "true");
+        d.addEventListener("click", () => { exIdx = idx; renderExample(); });
+        elExDots.appendChild(d);
       });
-      row.appendChild(left);
-      row.appendChild(btn);
-      elPrompts.appendChild(row);
+    }
+
+    document.getElementById("ex-prev").addEventListener("click", () => {
+      exIdx = (exIdx - 1 + EXAMPLES.length) % EXAMPLES.length;
+      renderExample();
+    });
+    document.getElementById("ex-next").addEventListener("click", () => {
+      exIdx = (exIdx + 1) % EXAMPLES.length;
+      renderExample();
     });
 
     syncThemeUi();
+    renderExample();
   </script>
 </body>
 </html>
