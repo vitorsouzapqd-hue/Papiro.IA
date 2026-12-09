@@ -47,12 +47,10 @@ Estudos/
 │   ├── fonts/                 # Inter local
 │   ├── icons/                 # Lucide local
 │   └── tools/                 # check-design-system.py, check-bateria.py, check-catalog.py
-├── metodologia/               # Pedagogia GrillMe, padrão de bancas e templates HTML
-└── materias/
-    └── <Materia>/<Assunto>/
-        ├── mapa-mental-*.html
-        ├── bateria-XX-*.html
-        └── fontes/            # Opcional: PDFs do cursinho (*.pdf ignorado no Git)
+├── docs/
+│   ├── fundamentacao-metodologica.md  # Base científica e pedagógica do Papiro IA
+│   └── supabase.md                    # Passo a passo para sincronização na nuvem
+└── metodologia/               # Pedagogia GrillMe, padrão de bancas e templates HTML
 ```
 
 ## Como gerar uma cópia limpa para outra pessoa
