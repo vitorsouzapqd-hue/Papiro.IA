@@ -8,6 +8,7 @@
   function getActiveKey() {
     var p = (window.location.pathname || "").toLowerCase();
     if (p.indexOf("caderno-erros") !== -1) return "erros";
+    if (p.indexOf("reels") !== -1) return "reels";
     if (p.indexOf("simulado") !== -1) return "simulado";
     if (p.indexOf("painel") !== -1) return "painel";
     if (p.indexOf("guia") !== -1) return "guia";
@@ -46,6 +47,13 @@
         icon: svg('<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="m10 10 4 4"/><path d="m14 10-4 4"/>')
       },
       {
+        id: "reels",
+        href: "reels.html",
+        label: "Reels",
+        isIg: true,
+        icon: svg('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 8h18"/><path d="m10 3-2 5"/><path d="m15 3-2 5"/><path d="m10.5 11.5 5 3-5 3z"/>')
+      },
+      {
         id: "simulado",
         href: "simulado.html",
         label: "Simulado",
@@ -61,11 +69,12 @@
 
     nav.innerHTML = items.map(function (it) {
       var cur = active === it.id ? ' aria-current="page"' : "";
+      var extraCls = it.isIg ? " mh-bottomnav__item--ig" : "";
       var badgeHtml = it.badge > 0
         ? '<span class="mh-bottomnav__badge">' + (it.badge > 99 ? "99+" : it.badge) + "</span>"
         : "";
       return (
-        '<a href="' + it.href + '" class="mh-bottomnav__item"' + cur + ">" +
+        '<a href="' + it.href + '" class="mh-bottomnav__item' + extraCls + '"' + cur + ">" +
           '<span class="mh-bottomnav__pill">' + it.icon + badgeHtml + "</span>" +
           "<span>" + it.label + "</span>" +
         "</a>"

@@ -383,11 +383,13 @@ textarea.mh-input { height: auto; min-height: 96px; padding: 10px 12px; line-hei
 
 .mh-bottomnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sticky); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; max-width: var(--container-aluno); margin: 0 auto; padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--surface-card); border-top: 1px solid var(--border-subtle); }
 .mh-bottomnav--static { position: relative; }
-.mh-bottomnav__item { min-height: var(--nav-aluno); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; background: none; color: var(--text-secondary); font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; }
-.mh-bottomnav__item .mh-ico { width: 24px; height: 24px; }
+.mh-bottomnav__item { min-height: var(--nav-aluno); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; color: var(--text-secondary); font-size: 11px; font-weight: 600; text-decoration: none; cursor: pointer; padding: 0 2px; }
+.mh-bottomnav__item .mh-ico { width: 22px; height: 22px; }
 .mh-bottomnav__item[aria-current="page"] { color: var(--text-action); font-weight: 700; }
-.mh-bottomnav__pill { display: grid; place-items: center; width: 56px; height: 30px; border-radius: var(--radius-pill); }
+.mh-bottomnav__pill { display: grid; place-items: center; width: min(50px, 86%); height: 30px; border-radius: var(--radius-pill); }
 .mh-bottomnav__item[aria-current="page"] .mh-bottomnav__pill { background: var(--surface-info); }
+.mh-bottomnav__item--ig[aria-current="page"] { color: var(--ig-accent-pink); }
+.mh-bottomnav__item--ig[aria-current="page"] .mh-bottomnav__pill { background: var(--ig-story-glow); color: var(--ig-on-grad); }
 
 .mh-list { display: flex; flex-direction: column; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-card); overflow: hidden; }
 .mh-list__item { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px; border: 0; border-top: 1px solid var(--border-subtle); background: none; color: inherit; text-align: left; text-decoration: none; width: 100%; cursor: pointer; }
@@ -760,6 +762,7 @@ textarea.mh-input { height: auto; min-height: 96px; padding: 10px 12px; line-hei
   .mh-pro .mh-btn--sm { min-height: 38px; }
   .mh-pro .mh-chip { height: 32px; min-height: 32px; padding: 0 11px; font-size: 12px; gap: 4px; }
   .mh-pro .mh-pagehead { gap: 10px; }
+  #mh-estudos-toast { bottom: calc(var(--nav-aluno) + env(safe-area-inset-bottom, 0px) + 12px) !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mh-btn, .mh-chip, .mh-card--link, .mh-tab, .mh-progress__bar, .mh-bars__bar {

@@ -1,0 +1,1612 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark" data-sync-autoreload>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>PapiGram Reels · Papiro IA</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png" />
+  <link rel="icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/brand/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <script>
+    (function () {
+      var saved = localStorage.getItem("mh-estudos-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      } else {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="design-system/tokens.css?v=5" />
+  <link rel="stylesheet" href="design-system/componentes.css?v=5" />
+  <script src="core/library.js"></script>
+  <script src="core/estudos-runtime.js"></script>
+  <script src="core/sync-config.js"></script>
+  <script src="core/sync.js"></script>
+  <script src="design-system/motion/motion.min.js"></script>
+  <script src="core/motion.js"></script>
+  <script src="core/catalog.js"></script>
+  <script src="core/mobile-nav.js?v=2"></script>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: var(--ig-canvas);
+      color: var(--ig-text);
+    }
+
+    .ig-app {
+      height: 100dvh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--ig-canvas);
+      color: var(--ig-text);
+    }
+
+    .ig-frame {
+      position: relative;
+      width: 100%;
+      max-width: 470px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--ig-canvas);
+      border-left: 1px solid var(--ig-border);
+      border-right: 1px solid var(--ig-border);
+      overflow: hidden;
+    }
+
+    @media (max-width: 760px) {
+      .ig-frame {
+        max-width: none;
+        border-left: 0;
+        border-right: 0;
+        height: calc(100dvh - var(--nav-aluno) - env(safe-area-inset-bottom, 0px));
+      }
+    }
+
+    /* Top bar estilo Instagram */
+    .ig-topbar {
+      flex-shrink: 0;
+      height: 50px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--ig-canvas);
+      border-bottom: 1px solid var(--ig-border);
+      z-index: 10;
+      touch-action: pan-x;
+    }
+
+    .ig-icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--ig-border);
+      background: var(--ig-card);
+      color: var(--ig-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-decoration: none;
+      flex-shrink: 0;
+      transition: transform 0.14s ease, background-color 0.14s ease;
+    }
+    .ig-icon-btn:active { transform: scale(0.92); }
+
+    .ig-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1 1 auto;
+      overflow: hidden;
+    }
+    .ig-brand__word {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-style: italic;
+      color: var(--ig-text);
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .ig-brand__badge {
+      padding: 3px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-story-grad);
+      color: var(--ig-on-grad);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.1;
+      flex-shrink: 0;
+    }
+
+    .ig-top-right {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .ig-streak-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-surface);
+      border: 1px solid var(--ig-border);
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      color: var(--ig-text);
+      flex-shrink: 0;
+    }
+    .ig-streak-pill__fire { color: var(--ig-accent-orange); display: inline-flex; align-items: center; gap: 2px; }
+    .ig-streak-pill__ok { color: var(--text-success); }
+
+    .ig-dice-btn.is-spinning svg {
+      animation: igDiceSpin 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Stories tray por matéria */
+    .ig-stories {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px 9px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      background: var(--ig-canvas);
+      border-bottom: 1px solid var(--ig-border);
+      z-index: 9;
+    }
+    .ig-stories::-webkit-scrollbar { display: none; }
+
+    .ig-story {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: var(--ig-text);
+      cursor: pointer;
+      width: 60px;
+    }
+
+    .ig-story__ring {
+      width: 46px;
+      height: 46px;
+      border-radius: var(--radius-pill);
+      padding: 2px;
+      background: var(--ig-border);
+      display: grid;
+      place-items: center;
+      transition: transform 0.16s ease;
+    }
+    .ig-story[aria-pressed="true"] .ig-story__ring {
+      background: var(--ig-story-glow);
+      transform: scale(1.05);
+    }
+    .ig-story__inner {
+      width: 100%;
+      height: 100%;
+      border-radius: var(--radius-pill);
+      background: var(--ig-card);
+      border: 2px solid var(--ig-canvas);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ig-text);
+    }
+    .ig-story[aria-pressed="true"] .ig-story__inner {
+      color: var(--ig-accent-pink);
+    }
+    .ig-story__lbl {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ig-text-muted);
+      max-width: 60px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+    .ig-story[aria-pressed="true"] .ig-story__lbl {
+      color: var(--ig-text);
+      font-weight: 700;
+    }
+
+    /* Stage vertical estilo Reels */
+    .ig-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      background: var(--ig-canvas);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Roleta pull-to-refresh com dadinho */
+    .ig-pull-zone {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 84px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0;
+      transform: translateY(-16px);
+      transition: opacity 0.16s ease, transform 0.2s ease;
+    }
+    .ig-pull-zone.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .ig-roulette-wheel {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-pill);
+      padding: 2.5px;
+      background: var(--ig-story-glow);
+      display: grid;
+      place-items: center;
+      box-shadow: var(--shadow-md);
+    }
+    .ig-roulette-core {
+      width: 100%;
+      height: 100%;
+      border-radius: var(--radius-pill);
+      background: var(--ig-card);
+      color: var(--ig-text);
+      display: grid;
+      place-items: center;
+    }
+    .ig-roulette-wheel.is-rolling {
+      animation: igDiceSpin 0.65s linear infinite;
+    }
+    .ig-pull-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ig-text-muted);
+      letter-spacing: 0.01em;
+    }
+    .ig-pull-zone.is-armed .ig-pull-label {
+      color: var(--ig-accent-pink);
+    }
+
+    /* Deck de cards que deslizam de baixo para cima */
+    .ig-deck {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+    }
+
+    .ig-slide {
+      position: absolute;
+      inset: 0;
+      padding: 10px 10px 12px;
+      display: flex;
+      flex-direction: column;
+      will-change: transform, opacity;
+      background: var(--ig-canvas);
+    }
+
+    .ig-card {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-xl);
+      background: var(--ig-card);
+      border: 1px solid var(--ig-border);
+      overflow: hidden;
+    }
+
+    .ig-post-head {
+      flex-shrink: 0;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--ig-border);
+    }
+
+    .ig-avatar-ring {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-pill);
+      padding: 2px;
+      background: var(--ig-story-grad);
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+    .ig-avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: var(--radius-pill);
+      background: var(--ig-card);
+      border: 2px solid var(--ig-card);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ig-text);
+    }
+
+    .ig-author-meta {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .ig-handle-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ig-text);
+    }
+    .ig-handle {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ig-verified {
+      width: 14px;
+      height: 14px;
+      color: var(--ig-verified);
+      flex-shrink: 0;
+    }
+    .ig-sub-caption {
+      font-size: 11px;
+      color: var(--ig-text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ig-free-pill {
+      flex-shrink: 0;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-surface);
+      border: 1px solid var(--ig-border);
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ig-text-muted);
+    }
+
+    /* Corpo da questão (duplo toque para curtir) */
+    .ig-post-body {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scrollbar-width: thin;
+      touch-action: pan-y;
+    }
+
+    .ig-prompt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ig-prompt-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ig-accent-pink);
+    }
+    .ig-topic-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ig-text-muted);
+      max-width: 60%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ig-question-text {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.48;
+      font-weight: 600;
+      color: var(--ig-text);
+    }
+
+    .ig-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .ig-options--bin {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .ig-opt {
+      width: 100%;
+      padding: 12px 13px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--ig-border);
+      background: var(--ig-surface);
+      color: var(--ig-text);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: left;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .ig-opt:active:not(:disabled) { transform: scale(0.97); }
+    .ig-opt:disabled { cursor: default; }
+    .ig-opt--bin {
+      justify-content: center;
+      align-items: center;
+      min-height: 48px;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .ig-opt__let {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--radius-sm);
+      background: var(--ig-card);
+      border: 1px solid var(--ig-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .ig-opt--right {
+      background: var(--surface-success);
+      border-color: var(--text-success);
+      color: var(--text-success);
+    }
+    .ig-opt--right .ig-opt__let {
+      background: var(--text-success);
+      border-color: var(--text-success);
+      color: var(--text-on-success);
+    }
+    .ig-opt--wrong {
+      background: var(--surface-danger);
+      border-color: var(--text-danger);
+      color: var(--text-danger);
+    }
+    .ig-opt--wrong .ig-opt__let {
+      background: var(--text-danger);
+      border-color: var(--text-danger);
+      color: var(--ig-on-grad);
+    }
+    .ig-opt--dim { opacity: 0.45; }
+
+    /* Comentário fixado / explicação estilo Instagram */
+    .ig-comment {
+      margin-top: 2px;
+      padding: 11px 12px;
+      border-radius: var(--radius-md);
+      background: var(--ig-surface);
+      border: 1px solid var(--ig-border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ig-text);
+    }
+    .ig-comment[hidden] { display: none; }
+    .ig-comment__verdict {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .ig-comment__verdict--ok { color: var(--text-success); }
+    .ig-comment__verdict--err { color: var(--text-danger); }
+    .ig-comment__verdict--info { color: var(--ig-accent-pink); }
+    .ig-comment__steps {
+      margin: 0;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .ig-comment__tip {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ig-text-muted);
+    }
+
+    /* Double-tap heart burst */
+    .ig-heart-burst {
+      position: absolute;
+      left: 50%;
+      top: 46%;
+      transform: translate(-50%, -50%) scale(0);
+      pointer-events: none;
+      color: var(--ig-like);
+      z-index: 20;
+      opacity: 0;
+      filter: drop-shadow(0 8px 20px var(--ig-pill-dark));
+    }
+    .ig-heart-burst.is-pop {
+      animation: igHeartBurst 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Footer de ações estilo Instagram */
+    .ig-post-foot {
+      flex-shrink: 0;
+      padding: 8px 12px 10px;
+      border-top: 1px solid var(--ig-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--ig-card);
+    }
+
+    .ig-actions-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ig-act-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 34px;
+      padding: 0 9px;
+      border-radius: var(--radius-pill);
+      border: 0;
+      background: transparent;
+      color: var(--ig-text);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease, transform 0.12s ease;
+    }
+    .ig-act-btn:hover { background: var(--ig-surface); }
+    .ig-act-btn:active { transform: scale(0.92); }
+    .ig-act-btn.is-liked { color: var(--ig-like); }
+    .ig-act-btn.is-liked svg { fill: var(--ig-like); stroke: var(--ig-like); }
+
+    .ig-swipe-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-surface);
+      border: 1px solid var(--ig-border);
+      color: var(--ig-text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ig-swipe-hint.is-ready {
+      background: var(--ig-story-grad);
+      border-color: transparent;
+      color: var(--ig-on-grad);
+    }
+
+    .ig-desktop-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    @media (max-width: 760px) {
+      .ig-desktop-nav { display: none; }
+    }
+
+    /* Empty / demo card */
+    .ig-empty-wrap {
+      height: 100%;
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ig-empty-card {
+      width: 100%;
+      padding: 24px 18px;
+      border-radius: var(--radius-xl);
+      background: var(--ig-card);
+      border: 1px solid var(--ig-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+    .ig-empty-ring {
+      width: 64px;
+      height: 64px;
+      border-radius: var(--radius-pill);
+      padding: 3px;
+      background: var(--ig-story-glow);
+      display: grid;
+      place-items: center;
+    }
+    .ig-empty-ring-in {
+      width: 100%;
+      height: 100%;
+      border-radius: var(--radius-pill);
+      background: var(--ig-card);
+      display: grid;
+      place-items: center;
+      color: var(--ig-text);
+    }
+    .ig-demo-btn {
+      width: 100%;
+      height: 44px;
+      border-radius: var(--radius-pill);
+      border: 0;
+      background: var(--ig-story-grad);
+      color: var(--ig-on-grad);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    @keyframes igDiceSpin {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(190deg) scale(1.12); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    @keyframes igHeartBurst {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.25) rotate(-14deg); }
+      28% { opacity: 1; transform: translate(-50%, -50%) scale(1.18) rotate(8deg); }
+      55% { opacity: 1; transform: translate(-50%, -50%) scale(0.96) rotate(-4deg); }
+      100% { opacity: 0; transform: translate(-50%, -72%) scale(1.15) rotate(0deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ig-dice-btn.is-spinning svg,
+      .ig-roulette-wheel.is-rolling,
+      .ig-heart-burst.is-pop {
+        animation: none !important;
+      }
+      .ig-pull-zone,
+      .ig-opt,
+      .ig-story__ring,
+      .ig-act-btn {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="mh-pro">
+  <div class="ig-app">
+    <div class="ig-frame">
+      <header id="ig-topbar" class="ig-topbar">
+        <a href="index.html" class="ig-icon-btn" aria-label="Voltar ao Acervo" title="Voltar ao Acervo">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+        </a>
+        <div class="ig-brand">
+          <span class="ig-brand__word">PapiGram</span>
+          <span class="ig-brand__badge">Reels</span>
+        </div>
+        <div class="ig-top-right">
+          <span id="ig-session-pill" class="ig-streak-pill" title="Placar livre desta sessão (não salva estatísticas)">
+            <span><span class="ig-streak-pill__ok" id="ig-session-hits">0</span>/<span id="ig-session-total">0</span></span>
+            <span class="ig-streak-pill__fire" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.7 3.2-.5 5.4-2.1 7.2-.9 1-1.4 2.2-1.2 3.5.1.8.6 1.5 1.3 1.9-.3-1.4.2-2.7 1.3-3.7 1.5-1.3 2.7-2.9 2.9-5 2.7 2 4.8 5.2 4.8 8.6a7 7 0 1 1-14 0c0-3.2 1.8-6.4 4.8-9.2.6-.6 1.4-1.7 2.2-3.3Z"/></svg><span id="ig-session-streak">0</span></span>
+          </span>
+          <button id="btn-shuffle-dice" type="button" class="ig-icon-btn ig-dice-btn" aria-label="Embaralhar questões na roleta" title="Girar roleta e embaralhar">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg>
+          </button>
+          <button id="theme-switch" type="button" class="ig-icon-btn" aria-pressed="true" aria-label="Ativar tema claro" title="Alternar tema claro/escuro"></button>
+        </div>
+      </header>
+
+      <div id="ig-stories" class="ig-stories" aria-label="Stories por matéria"></div>
+
+      <main id="ig-stage" class="ig-stage" aria-label="Feed vertical de questões">
+        <div id="ig-pull-zone" class="ig-pull-zone" aria-hidden="true">
+          <div id="ig-roulette-wheel" class="ig-roulette-wheel">
+            <div class="ig-roulette-core">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg>
+            </div>
+          </div>
+          <span id="ig-pull-label" class="ig-pull-label">Puxe para girar a roleta</span>
+        </div>
+
+        <div id="ig-deck" class="ig-deck"></div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var elThemeSwitch = document.getElementById("theme-switch");
+      var elStories = document.getElementById("ig-stories");
+      var elTopbar = document.getElementById("ig-topbar");
+      var elStage = document.getElementById("ig-stage");
+      var elDeck = document.getElementById("ig-deck");
+      var elPullZone = document.getElementById("ig-pull-zone");
+      var elRouletteWheel = document.getElementById("ig-roulette-wheel");
+      var elPullLabel = document.getElementById("ig-pull-label");
+      var elDiceBtn = document.getElementById("btn-shuffle-dice");
+      var elHits = document.getElementById("ig-session-hits");
+      var elTotal = document.getElementById("ig-session-total");
+      var elStreak = document.getElementById("ig-session-streak");
+
+      var ICO_SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+      var ICO_MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+      var ICO_VERIFIED = '<svg class="ig-verified" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 2.1 3.1-.3.8 3 2.8 1.5-.8 3.1 1.7 2.7-2.2 2.3.1 3.1-3.1.8-1.6 2.8-3.1-.9-2.8 1.7-2.2-2.2-3.1.1-.8-3.1-2.8-1.6.9-3.1-1.7-2.8 2.2-2.2-.1-3.1 3.1-.8 1.5-2.8 3.1.8L12 2zm-1.2 13.7l5.3-5.3-1.4-1.4-3.9 3.9-1.9-1.9-1.4 1.4 3.3 3.3z"/></svg>';
+      var ICO_HEART = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
+      var ICO_HEART_BIG = '<svg width="86" height="86" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
+      var ICO_COMMENT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
+      var ICO_DICE = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg>';
+      var ICO_UP = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>';
+      var ICO_DOWN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+      var DEMO_POOL = [
+        { subject: "Português", topic: "Crase", category: "Modo livre", q: "O acento grave é facultativo antes de nomes próprios femininos quando não houver especificação.", options: ["Certo", "Errado"], correct: 0, whySteps: ["Diante de nome próprio feminino (ex.: Entreguei a Maria / à Maria), o artigo 'a' é facultativo; logo, a crase também é facultativa."], tip: "Regra dos 3 facultativos: pronome possessivo feminino, nome próprio feminino e depois de 'até'." },
+        { subject: "Direito Administrativo", topic: "Atos Administrativos", category: "Modo livre", q: "A revogação de um ato administrativo válido produz efeitos retroativos (ex tunc) e pode ser feita pelo Judiciário no exercício de função jurisdicional.", options: ["Certo", "Errado"], correct: 1, whySteps: ["A revogação tem efeitos ex nunc (não retroage) e decorre de mérito (conveniência e oportunidade), cabendo apenas à própria Administração que editou o ato."], tip: "Anulação = ilegalidade = ex tunc (Administração ou Judiciário). Revogação = mérito = ex nunc (só Administração)." },
+        { subject: "Direito Constitucional", topic: "Direitos Fundamentais", category: "Modo livre", q: "A casa é asilo inviolável do indivíduo, podendo nela penetrar sem consentimento, a qualquer hora do dia ou da noite, por determinação judicial.", options: ["Certo", "Errado"], correct: 1, whySteps: ["Por determinação judicial, a entrada só é permitida durante o DIA (art. 5º, XI, CF/88). À noite só em flagrante, desastre ou para prestar socorro."], tip: "Ordem judicial = só de dia! Flagrante/desastre/socorro = dia ou noite." },
+        { subject: "Direito Processual Penal", topic: "Inquérito Policial", category: "Modo livre", q: "O inquérito policial é procedimento administrativo inquisitório e dispensável ao oferecimento da denúncia quando o titular já dispõe de elementos mínimos de autoria e materialidade.", options: ["Certo", "Errado"], correct: 0, whySteps: ["O IP não é obrigatório para a ação penal: havendo peças de informação suficientes, o MP pode denunciar diretamente."], tip: "Inquérito Policial = escrito, sigiloso, oficial, oficioso, indisponível e dispensável." },
+        { subject: "Português", topic: "Concordância", category: "Modo livre", q: "Na frase 'Fazem dez anos que não estudo crase', o verbo fazer está corretamente flexionado no plural.", options: ["Certo", "Errado"], correct: 1, whySteps: ["O verbo 'fazer' indicando tempo decorrido é impessoal, devendo ficar obrigatoriamente na 3ª pessoa do singular: 'Faz dez anos...'."], tip: "Fazer = tempo decorrido ou clima -> sempre no singular (Faz dois meses)." },
+        { subject: "Direito Administrativo", topic: "Poderes", category: "Modo livre", q: "A aplicação de multa pela vigilância sanitária a um restaurante que descumpriu normas de higiene decorre do poder disciplinar.", options: ["Certo", "Errado"], correct: 1, whySteps: ["Multar particular sem vínculo específico funcional com a Administração é manifestação do poder de polícia, não do poder disciplinar."], tip: "Disciplinar = vínculo interno/especial. Polícia = restrição geral ao particular." },
+        { subject: "Direito Constitucional", topic: "Nacionalidade", category: "Modo livre", q: "São brasileiros natos os nascidos no estrangeiro de pai brasileiro ou de mãe brasileira, desde que registrados em repartição brasileira competente ou venham a residir no Brasil e optem pela nacionalidade após a maioridade.", options: ["Certo", "Errado"], correct: 0, whySteps: ["Redação fiel ao art. 12, I, 'c', da CF/88 (critério sanguíneo + registro ou residência e opção após atingir a maioridade)."], tip: "Registro em consulado OU residência no Brasil + opção após a maioridade." },
+        { subject: "Direito Processual Penal", topic: "Prisões", category: "Modo livre", q: "A autoridade policial não pode mandar arquivar os autos do inquérito policial, mesmo quando concluir que o fato investigado é atípico.", options: ["Certo", "Errado"], correct: 0, whySteps: ["Art. 17 do CPP: a autoridade policial não poderá mandar arquivar autos de inquérito (princípio da indisponibilidade)."], tip: "Delegado instaura e relata; quem promove/requer arquivamento é o MP com controle legal." }
+      ];
+
+      function syncThemeUi() {
+        var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        elThemeSwitch.setAttribute("aria-pressed", isDark ? "true" : "false");
+        elThemeSwitch.setAttribute("aria-label", isDark ? "Ativar tema claro" : "Ativar tema escuro");
+        elThemeSwitch.innerHTML = isDark ? ICO_SUN : ICO_MOON;
+      }
+
+      elThemeSwitch.addEventListener("click", function () {
+        if (window.mhMotion && window.mhMotion.toggleTheme) {
+          window.mhMotion.toggleTheme(elThemeSwitch, syncThemeUi);
+          return;
+        }
+        var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        var next = isDark ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("mh-estudos-theme", next);
+        syncThemeUi();
+      });
+
+      function normalizeQuestion(raw, meta) {
+        var subject = meta.subject || "Geral";
+        var topic = meta.topic || "Revisão";
+        var category = meta.category || "Bateria";
+        if (Array.isArray(raw.options) && typeof raw.correct === "number") {
+          return {
+            subject: subject,
+            topic: topic,
+            category: category,
+            cat: raw.cat || topic,
+            prompt: raw.prompt || (raw.options.length === 2 ? "Julgue: Certo ou Errado" : "Assinale a alternativa correta"),
+            q: raw.q,
+            options: raw.options,
+            correct: raw.correct,
+            whySteps: Array.isArray(raw.whySteps) ? raw.whySteps : [raw.why || ""].filter(Boolean),
+            tip: raw.tip || ""
+          };
+        }
+        return {
+          subject: subject,
+          topic: topic,
+          category: category,
+          cat: raw.cat || topic,
+          prompt: raw.prompt || "Julgue: Certo ou Errado",
+          q: raw.q,
+          options: ["Certo", "Errado"],
+          correct: raw.answer ? 0 : 1,
+          whySteps: [raw.why || ""].filter(Boolean),
+          tip: raw.tip || ""
+        };
+      }
+
+      function slugifySubject(s) {
+        return String(s || "papiro")
+          .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "_")
+          .replace(/^_+|_+$/g, "")
+          .slice(0, 18) || "papiro";
+      }
+
+      function initials(s) {
+        var words = String(s || "PI").trim().split(/\s+/);
+        if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+        return (words[0][0] + words[1][0]).toUpperCase();
+      }
+
+      function shortSubjectLabel(s) {
+        var str = String(s || "Tudo").trim();
+        if (str.length <= 10) return str;
+        var parts = str.split(/\s+/);
+        if (parts[0].toLowerCase() === "direito" && parts.length > 1) {
+          return "D. " + parts.slice(1).join(" ").slice(0, 7);
+        }
+        return str.slice(0, 9);
+      }
+
+      function shuffle(list) {
+        var arr = list.slice();
+        for (var i = arr.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      function loadAllQuestions() {
+        var catalog = window.mhLibraryBuildCatalog ? window.mhLibraryBuildCatalog() : (window.ESTUDOS_CATALOG || []);
+        var out = [];
+        catalog.forEach(function (s) {
+          (s.topics || []).forEach(function (t) {
+            (t.items || []).forEach(function (it) {
+              if (it.kind !== "bateria" || !it.id || !window.mhLibraryGetItem) return;
+              var libItem = window.mhLibraryGetItem(it.id);
+              var bank = libItem && libItem.config && Array.isArray(libItem.config.bank) ? libItem.config.bank : [];
+              bank.forEach(function (raw) {
+                if (raw && raw.q) {
+                  out.push(normalizeQuestion(raw, {
+                    subject: s.subject,
+                    topic: t.topic,
+                    category: it.category || "Bateria"
+                  }));
+                }
+              });
+            });
+          });
+        });
+        return out;
+      }
+
+      var allPool = loadAllQuestions();
+      var usingDemoMode = false;
+      var activeSubject = "Tudo";
+      var deck = [];
+      var currentIndex = 0;
+      var sessionHits = 0;
+      var sessionAnswered = 0;
+      var sessionStreak = 0;
+      var isAnimating = false;
+      var isRolling = false;
+      var cardStates = {}; // idx -> { chosen, liked, commentOpen }
+
+      function updateSessionHud() {
+        elHits.textContent = String(sessionHits);
+        elTotal.textContent = String(sessionAnswered);
+        elStreak.textContent = String(sessionStreak);
+      }
+
+      function getActiveSourcePool() {
+        var base = usingDemoMode ? DEMO_POOL.map(function (q) {
+          return normalizeQuestion(q, { subject: q.subject, topic: q.topic, category: q.category });
+        }) : allPool;
+        if (activeSubject === "Tudo") return base;
+        return base.filter(function (q) { return q.subject === activeSubject; });
+      }
+
+      function rebuildDeck(keepEmpty) {
+        var src = getActiveSourcePool();
+        deck = shuffle(src);
+        currentIndex = 0;
+        cardStates = {};
+        if (!keepEmpty) renderDeckSlides();
+      }
+
+      function renderStories() {
+        var base = usingDemoMode ? DEMO_POOL : allPool;
+        var seen = {};
+        var subjects = [];
+        base.forEach(function (q) {
+          if (q.subject && !seen[q.subject]) {
+            seen[q.subject] = true;
+            subjects.push(q.subject);
+          }
+        });
+
+        elStories.innerHTML = "";
+        if (!subjects.length) {
+          elStories.hidden = true;
+          return;
+        }
+        elStories.hidden = false;
+
+        var list = ["Tudo"].concat(subjects);
+        list.forEach(function (subj) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "ig-story";
+          btn.setAttribute("aria-pressed", activeSubject === subj ? "true" : "false");
+          btn.setAttribute("title", subj);
+          var badge = subj === "Tudo" ? "ALL" : initials(subj);
+          var lbl = subj === "Tudo" ? "Mistura" : shortSubjectLabel(subj);
+          btn.innerHTML =
+            '<span class="ig-story__ring"><span class="ig-story__inner">' + badge + "</span></span>" +
+            '<span class="ig-story__lbl">' + lbl + "</span>";
+          btn.addEventListener("click", function () {
+            if (isRolling) return;
+            activeSubject = subj;
+            renderStories();
+            triggerRouletteShuffle(subj === "Tudo" ? "Roleta girada! Todas as matérias" : "Roleta em " + subj);
+          });
+          elStories.appendChild(btn);
+        });
+      }
+
+      function buildSlideElement(q, idx) {
+        var slide = document.createElement("div");
+        slide.className = "ig-slide";
+        slide.dataset.index = String(idx);
+
+        var st = cardStates[idx] || (cardStates[idx] = { chosen: null, liked: false, commentOpen: false });
+        var isBin = q.options.length === 2;
+        var LETTERS = ["A", "B", "C", "D", "E"];
+        var handle = "@papiro." + slugifySubject(q.subject);
+
+        var card = document.createElement("article");
+        card.className = "ig-card";
+
+        var head = document.createElement("header");
+        head.className = "ig-post-head";
+        head.innerHTML =
+          '<span class="ig-avatar-ring" aria-hidden="true"><span class="ig-avatar-inner">' + initials(q.subject) + "</span></span>" +
+          '<div class="ig-author-meta">' +
+            '<div class="ig-handle-row"><span class="ig-handle">' + handle + "</span>" + ICO_VERIFIED + "</div>" +
+            '<span class="ig-sub-caption">' + q.subject + " · " + q.topic + "</span>" +
+          "</div>" +
+          '<span class="ig-free-pill">#' + (idx + 1) + "/" + deck.length + "</span>";
+        card.appendChild(head);
+
+        var body = document.createElement("div");
+        body.className = "ig-post-body";
+
+        var heartBurst = document.createElement("div");
+        heartBurst.className = "ig-heart-burst";
+        heartBurst.setAttribute("aria-hidden", "true");
+        heartBurst.innerHTML = ICO_HEART_BIG;
+        body.appendChild(heartBurst);
+
+        var promptRow = document.createElement("div");
+        promptRow.className = "ig-prompt-row";
+        promptRow.innerHTML =
+          '<span class="ig-prompt-tag">' + q.prompt + "</span>" +
+          '<span class="ig-topic-pill">' + (q.cat || q.category) + "</span>";
+        body.appendChild(promptRow);
+
+        var qEl = document.createElement("p");
+        qEl.className = "ig-question-text";
+        qEl.textContent = q.q;
+        body.appendChild(qEl);
+
+        var optsEl = document.createElement("div");
+        optsEl.className = isBin ? "ig-options ig-options--bin" : "ig-options";
+
+        var commentEl = document.createElement("div");
+        commentEl.className = "ig-comment";
+        commentEl.hidden = !(st.chosen !== null || st.commentOpen);
+
+        function renderComment() {
+          var stepsHtml = q.whySteps && q.whySteps.length
+            ? '<ul class="ig-comment__steps">' + q.whySteps.map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ul>"
+            : "";
+          var cleanTip = q.tip ? String(q.tip).trim() : "";
+          var tipHtml = cleanTip
+            ? '<p class="ig-comment__tip">' + (/^macete\s*:/i.test(cleanTip) ? cleanTip : ("Macete: " + cleanTip)) + "</p>"
+            : "";
+
+          var verdictCls = "ig-comment__verdict--info";
+          var verdictTxt = "Comentário do gabarito";
+          if (st.chosen !== null) {
+            if (st.chosen === q.correct) {
+              verdictCls = "ig-comment__verdict--ok";
+              verdictTxt = "Mandou bem! Resposta certa (" + (isBin ? q.options[q.correct] : LETTERS[q.correct]) + ")";
+            } else {
+              verdictCls = "ig-comment__verdict--err";
+              verdictTxt = "Passou perto! Gabarito: " + (isBin ? q.options[q.correct] : LETTERS[q.correct]);
+            }
+          }
+          commentEl.innerHTML =
+            '<div class="ig-comment__verdict ' + verdictCls + '"><span>@papiro.prof · ' + verdictTxt + "</span></div>" +
+            stepsHtml + tipHtml;
+          commentEl.hidden = !(st.chosen !== null || st.commentOpen);
+        }
+
+        function syncOptionStates() {
+          var btns = optsEl.querySelectorAll(".ig-opt");
+          for (var b = 0; b < btns.length; b++) {
+            var optBtn = btns[b];
+            var oi = Number(optBtn.dataset.optIndex);
+            optBtn.classList.remove("ig-opt--right", "ig-opt--wrong", "ig-opt--dim");
+            if (st.chosen !== null) {
+              optBtn.disabled = true;
+              if (oi === q.correct) {
+                optBtn.classList.add("ig-opt--right");
+              } else if (oi === st.chosen) {
+                optBtn.classList.add("ig-opt--wrong");
+              } else {
+                optBtn.classList.add("ig-opt--dim");
+              }
+            }
+          }
+        }
+
+        q.options.forEach(function (optText, oi) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = isBin ? "ig-opt ig-opt--bin" : "ig-opt";
+          btn.dataset.optIndex = String(oi);
+          if (isBin) {
+            btn.textContent = optText;
+          } else {
+            btn.innerHTML = '<span class="ig-opt__let">' + (LETTERS[oi] || (oi + 1)) + '</span><span>' + optText + "</span>";
+          }
+          btn.addEventListener("click", function () {
+            if (st.chosen !== null) return;
+            st.chosen = oi;
+            st.commentOpen = true;
+            var hit = oi === q.correct;
+            sessionAnswered += 1;
+            if (hit) {
+              sessionHits += 1;
+              sessionStreak += 1;
+              if (window.mhMotion && window.mhMotion.pop) window.mhMotion.pop(btn, "success");
+            } else {
+              sessionStreak = 0;
+              if (window.mhMotion && window.mhMotion.pop) window.mhMotion.pop(btn, "shake");
+            }
+            updateSessionHud();
+            syncOptionStates();
+            renderComment();
+            if (swipeHintEl) swipeHintEl.classList.add("is-ready");
+          });
+          optsEl.appendChild(btn);
+        });
+
+        body.appendChild(optsEl);
+        renderComment();
+        syncOptionStates();
+        body.appendChild(commentEl);
+
+        // Double tap para curtir estilo Instagram
+        var lastTapAt = 0;
+        body.addEventListener("pointerup", function (e) {
+          if (e.target.closest("button")) return;
+          var now = Date.now();
+          if (now - lastTapAt < 290) {
+            lastTapAt = 0;
+            st.liked = true;
+            if (likeBtn) likeBtn.classList.add("is-liked");
+            heartBurst.classList.remove("is-pop");
+            void heartBurst.offsetWidth;
+            heartBurst.classList.add("is-pop");
+          } else {
+            lastTapAt = now;
+          }
+        });
+
+        card.appendChild(body);
+
+        // Footer Instagram actions
+        var foot = document.createElement("footer");
+        foot.className = "ig-post-foot";
+
+        var leftActs = document.createElement("div");
+        leftActs.className = "ig-actions-left";
+
+        var likeBtn = document.createElement("button");
+        likeBtn.type = "button";
+        likeBtn.className = "ig-act-btn" + (st.liked ? " is-liked" : "");
+        likeBtn.setAttribute("aria-label", "Curtir questão");
+        likeBtn.innerHTML = ICO_HEART;
+        likeBtn.addEventListener("click", function () {
+          st.liked = !st.liked;
+          likeBtn.classList.toggle("is-liked", st.liked);
+          if (st.liked && window.mhMotion && window.mhMotion.pop) {
+            window.mhMotion.pop(likeBtn, "success");
+          }
+        });
+
+        var commentBtn = document.createElement("button");
+        commentBtn.type = "button";
+        commentBtn.className = "ig-act-btn";
+        commentBtn.setAttribute("aria-label", "Ver explicação");
+        commentBtn.innerHTML = ICO_COMMENT;
+        commentBtn.addEventListener("click", function () {
+          st.commentOpen = !st.commentOpen;
+          renderComment();
+          if (!commentEl.hidden) {
+            commentEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        });
+
+        var diceSlideBtn = document.createElement("button");
+        diceSlideBtn.type = "button";
+        diceSlideBtn.className = "ig-act-btn";
+        diceSlideBtn.setAttribute("aria-label", "Embaralhar deck na roleta");
+        diceSlideBtn.innerHTML = ICO_DICE + "<span>Roleta</span>";
+        diceSlideBtn.addEventListener("click", function () {
+          triggerRouletteShuffle("Roleta girada! Questões embaralhadas");
+        });
+
+        leftActs.appendChild(likeBtn);
+        leftActs.appendChild(commentBtn);
+        leftActs.appendChild(diceSlideBtn);
+        foot.appendChild(leftActs);
+
+        var desktopNav = document.createElement("div");
+        desktopNav.className = "ig-desktop-nav";
+        var btnPrev = document.createElement("button");
+        btnPrev.type = "button";
+        btnPrev.className = "ig-icon-btn";
+        btnPrev.setAttribute("aria-label", "Questão anterior");
+        btnPrev.innerHTML = ICO_UP;
+        btnPrev.disabled = idx === 0;
+        btnPrev.addEventListener("click", function () { goToSlide(currentIndex - 1, -1); });
+
+        var btnNext = document.createElement("button");
+        btnNext.type = "button";
+        btnNext.className = "ig-icon-btn";
+        btnNext.setAttribute("aria-label", "Próxima questão");
+        btnNext.innerHTML = ICO_DOWN;
+        btnNext.addEventListener("click", function () { goToSlide(currentIndex + 1, 1); });
+
+        desktopNav.appendChild(btnPrev);
+        desktopNav.appendChild(btnNext);
+        foot.appendChild(desktopNav);
+
+        var swipeHintEl = document.createElement("button");
+        swipeHintEl.type = "button";
+        swipeHintEl.className = "ig-swipe-hint" + (st.chosen !== null ? " is-ready" : "");
+        swipeHintEl.innerHTML = '<span>↑ Próxima</span>';
+        swipeHintEl.addEventListener("click", function () {
+          goToSlide(currentIndex + 1, 1);
+        });
+        foot.appendChild(swipeHintEl);
+
+        card.appendChild(foot);
+        slide.appendChild(card);
+        return slide;
+      }
+
+      function renderDeckSlides() {
+        elDeck.innerHTML = "";
+        if (!deck.length) {
+          var empty = document.createElement("div");
+          empty.className = "ig-empty-wrap";
+          empty.innerHTML =
+            '<div class="ig-empty-card">' +
+              '<div class="ig-empty-ring"><div class="ig-empty-ring-in">' + ICO_DICE + "</div></div>" +
+              '<h2 style="margin:0;font-size:18px;font-weight:800">Seu PapiGram está pronto</h2>' +
+              '<p style="margin:0;font-size:13px;color:var(--ig-text-muted);line-height:1.5">' +
+                "Nenhuma bateria salva no acervo ainda. Você pode carregar suas questões no Acervo ou brincar agora com o pack rápido de demonstração (sem mexer nas estatísticas)." +
+              "</p>" +
+              '<button id="btn-start-demo-reels" type="button" class="ig-demo-btn">Brincar com pack de exemplo (8Q)</button>' +
+              '<a href="index.html" style="font-size:13px;font-weight:700;color:var(--ig-verified);text-decoration:none">Voltar para o Acervo</a>' +
+            "</div>";
+          elDeck.appendChild(empty);
+          var demoBtn = document.getElementById("btn-start-demo-reels");
+          if (demoBtn) {
+            demoBtn.addEventListener("click", function () {
+              usingDemoMode = true;
+              renderStories();
+              rebuildDeck();
+            });
+          }
+          return;
+        }
+
+        var slide = buildSlideElement(deck[currentIndex], currentIndex);
+        slide.style.transform = "translate3d(0, 0, 0)";
+        elDeck.appendChild(slide);
+      }
+
+      function animateTransform(el, fromY, toY, durationMs, onDone) {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduced) {
+          el.style.transform = toY === 0 ? "translate3d(0, 0, 0)" : "translate3d(0, " + toY + "px, 0)";
+          if (onDone) onDone();
+          return;
+        }
+        el.style.transition = "transform " + (durationMs || 260) + "ms cubic-bezier(0.22, 1, 0.36, 1)";
+        el.style.transform = "translate3d(0, " + toY + "px, 0)";
+        setTimeout(function () {
+          el.style.transition = "";
+          if (onDone) onDone();
+        }, (durationMs || 260) + 16);
+      }
+
+      function goToSlide(targetIdx, dirHint) {
+        if (isAnimating || isRolling || !deck.length) return;
+        if (targetIdx < 0) {
+          triggerRouletteShuffle("Roleta girada! Deck embaralhado");
+          return;
+        }
+        if (targetIdx >= deck.length) {
+          // Loop infinito misturando de novo no final do feed, estilo TikTok!
+          triggerRouletteShuffle("Fim da fila! Novo deck embaralhado");
+          return;
+        }
+
+        var h = elStage.clientHeight || 600;
+        var dir = typeof dirHint === "number" ? dirHint : (targetIdx > currentIndex ? 1 : -1);
+        var curSlide = elDeck.querySelector(".ig-slide");
+        var nextSlide = buildSlideElement(deck[targetIdx], targetIdx);
+
+        isAnimating = true;
+        currentIndex = targetIdx;
+        nextSlide.style.transform = "translate3d(0, " + (dir > 0 ? h : -h) + "px, 0)";
+        elDeck.appendChild(nextSlide);
+        void nextSlide.offsetHeight;
+
+        if (curSlide) {
+          animateTransform(curSlide, 0, dir > 0 ? -h : h, 280, function () {
+            if (curSlide.parentNode) curSlide.parentNode.removeChild(curSlide);
+          });
+        }
+        animateTransform(nextSlide, dir > 0 ? h : -h, 0, 280, function () {
+          isAnimating = false;
+        });
+      }
+
+      function triggerRouletteShuffle(msg) {
+        if (isRolling) return;
+        var src = getActiveSourcePool();
+        if (!src.length) return;
+
+        isRolling = true;
+        elDiceBtn.classList.add("is-spinning");
+        elPullZone.classList.add("is-visible", "is-armed");
+        elRouletteWheel.classList.add("is-rolling");
+        elPullLabel.textContent = "Girando roleta...";
+
+        var h = elStage.clientHeight || 600;
+        elDeck.style.transition = "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)";
+        elDeck.style.transform = "translate3d(0, 74px, 0)";
+
+        setTimeout(function () {
+          deck = shuffle(src);
+          currentIndex = 0;
+          cardStates = {};
+
+          elDeck.style.transition = "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)";
+          elDeck.style.transform = "translate3d(0, 0, 0)";
+
+          renderDeckSlides();
+          var fresh = elDeck.querySelector(".ig-slide");
+          if (fresh) {
+            fresh.style.transform = "translate3d(0, " + Math.round(h * 0.28) + "px, 0)";
+            void fresh.offsetHeight;
+            animateTransform(fresh, Math.round(h * 0.28), 0, 260, function () {
+              isRolling = false;
+            });
+          } else {
+            isRolling = false;
+          }
+
+          elPullZone.classList.remove("is-visible", "is-armed");
+          elRouletteWheel.classList.remove("is-rolling");
+          elDiceBtn.classList.remove("is-spinning");
+          elDeck.style.transition = "";
+
+          if (window.mhEstudosShowToast && msg) {
+            window.mhEstudosShowToast(msg, null, 2200);
+          }
+        }, 560);
+      }
+
+      elDiceBtn.addEventListener("click", function () {
+        triggerRouletteShuffle("Roleta girada! Questões embaralhadas");
+      });
+
+      // Gestos verticais: arrastar para cima (próxima), arrastar para baixo (anterior / roleta pull-to-refresh)
+      var dragState = null;
+
+      function beginVerticalDrag(clientX, clientY, fromHeader, targetEl) {
+        if (isAnimating || isRolling || !deck.length) return;
+        dragState = {
+          startX: clientX,
+          startY: clientY,
+          lastY: clientY,
+          startTime: Date.now(),
+          fromHeader: Boolean(fromHeader),
+          scroller: targetEl && targetEl.closest ? targetEl.closest(".ig-post-body") : null,
+          mode: null, // "pull" | "next" | "prev"
+          curSlide: elDeck.querySelector(".ig-slide"),
+          peekSlide: null,
+          stageH: elStage.clientHeight || 600
+        };
+      }
+
+      function moveVerticalDrag(clientX, clientY) {
+        if (!dragState) return;
+        var dx = clientX - dragState.startX;
+        var dy = clientY - dragState.startY;
+        dragState.lastY = clientY;
+
+        if (!dragState.mode) {
+          if (Math.abs(dy) < 10 || Math.abs(dx) > Math.abs(dy) * 1.15) return;
+          if (!dragState.fromHeader && dragState.scroller && dragState.scroller.scrollHeight > dragState.scroller.clientHeight + 4) {
+            var sc = dragState.scroller;
+            var atTop = sc.scrollTop <= 2;
+            var atBottom = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2;
+            if ((dy < 0 && !atBottom) || (dy > 0 && !atTop)) {
+              dragState = null;
+              return;
+            }
+          }
+          if (dy > 0 && (currentIndex === 0 || dragState.fromHeader)) {
+            dragState.mode = "pull";
+          } else if (dy < 0) {
+            dragState.mode = "next";
+            if (currentIndex + 1 < deck.length) {
+              dragState.peekSlide = buildSlideElement(deck[currentIndex + 1], currentIndex + 1);
+              dragState.peekSlide.style.transform = "translate3d(0, " + dragState.stageH + "px, 0)";
+              elDeck.appendChild(dragState.peekSlide);
+            }
+          } else if (dy > 0 && currentIndex > 0) {
+            dragState.mode = "prev";
+            dragState.peekSlide = buildSlideElement(deck[currentIndex - 1], currentIndex - 1);
+            dragState.peekSlide.style.transform = "translate3d(0, " + (-dragState.stageH) + "px, 0)";
+            elDeck.appendChild(dragState.peekSlide);
+          }
+        }
+
+        if (dragState.mode === "pull") {
+          var pullDist = Math.min(110, Math.max(0, dy * 0.55));
+          elDeck.style.transform = "translate3d(0, " + Math.round(pullDist) + "px, 0)";
+          elPullZone.classList.add("is-visible");
+          elRouletteWheel.style.transform = "rotate(" + Math.round(pullDist * 3.2) + "deg)";
+          if (pullDist >= 60) {
+            elPullZone.classList.add("is-armed");
+            elPullLabel.textContent = "Solte para girar a roleta!";
+          } else {
+            elPullZone.classList.remove("is-armed");
+            elPullLabel.textContent = "Puxe para embaralhar";
+          }
+          return;
+        }
+
+        if (dragState.mode === "next" && dy < 0) {
+          var shiftUp = Math.max(-dragState.stageH, dy);
+          if (dragState.curSlide) {
+            dragState.curSlide.style.transform = "translate3d(0, " + Math.round(shiftUp) + "px, 0)";
+          }
+          if (dragState.peekSlide) {
+            dragState.peekSlide.style.transform = "translate3d(0, " + Math.round(dragState.stageH + shiftUp) + "px, 0)";
+          }
+        } else if (dragState.mode === "prev" && dy > 0) {
+          var shiftDown = Math.min(dragState.stageH, dy);
+          if (dragState.curSlide) {
+            dragState.curSlide.style.transform = "translate3d(0, " + Math.round(shiftDown) + "px, 0)";
+          }
+          if (dragState.peekSlide) {
+            dragState.peekSlide.style.transform = "translate3d(0, " + Math.round(-dragState.stageH + shiftDown) + "px, 0)";
+          }
+        }
+      }
+
+      function endVerticalDrag() {
+        if (!dragState) return;
+        var st = dragState;
+        dragState = null;
+        if (!st.mode) return;
+
+        var dy = st.lastY - st.startY;
+        var dt = Math.max(1, Date.now() - st.startTime);
+        var velocity = Math.abs(dy) / dt;
+
+        if (st.mode === "pull") {
+          elRouletteWheel.style.transform = "";
+          var pullDist = Math.min(110, Math.max(0, dy * 0.55));
+          if (pullDist >= 60) {
+            triggerRouletteShuffle("Roleta girada! Questões embaralhadas");
+          } else {
+            elPullZone.classList.remove("is-visible", "is-armed");
+            animateTransform(elDeck, pullDist, 0, 220);
+          }
+          return;
+        }
+
+        var committed = Math.abs(dy) >= 64 || (Math.abs(dy) >= 24 && velocity > 0.35);
+        if (st.mode === "next") {
+          if (committed) {
+            if (currentIndex + 1 >= deck.length) {
+              animateTransform(st.curSlide, dy, 0, 180, function () {
+                triggerRouletteShuffle("Fim da fila! Novo deck embaralhado");
+              });
+              return;
+            }
+            isAnimating = true;
+            currentIndex += 1;
+            if (st.curSlide) {
+              animateTransform(st.curSlide, dy, -st.stageH, 240, function () {
+                if (st.curSlide.parentNode) st.curSlide.parentNode.removeChild(st.curSlide);
+              });
+            }
+            if (st.peekSlide) {
+              animateTransform(st.peekSlide, st.stageH + dy, 0, 240, function () {
+                isAnimating = false;
+              });
+            } else {
+              isAnimating = false;
+            }
+          } else {
+            if (st.curSlide) animateTransform(st.curSlide, dy, 0, 220);
+            if (st.peekSlide) {
+              animateTransform(st.peekSlide, st.stageH + dy, st.stageH, 220, function () {
+                if (st.peekSlide.parentNode) st.peekSlide.parentNode.removeChild(st.peekSlide);
+              });
+            }
+          }
+          return;
+        }
+
+        if (st.mode === "prev") {
+          if (committed && currentIndex > 0) {
+            isAnimating = true;
+            currentIndex -= 1;
+            if (st.curSlide) {
+              animateTransform(st.curSlide, dy, st.stageH, 240, function () {
+                if (st.curSlide.parentNode) st.curSlide.parentNode.removeChild(st.curSlide);
+              });
+            }
+            if (st.peekSlide) {
+              animateTransform(st.peekSlide, -st.stageH + dy, 0, 240, function () {
+                isAnimating = false;
+              });
+            } else {
+              isAnimating = false;
+            }
+          } else {
+            if (st.curSlide) animateTransform(st.curSlide, dy, 0, 220);
+            if (st.peekSlide) {
+              animateTransform(st.peekSlide, -st.stageH + dy, -st.stageH, 220, function () {
+                if (st.peekSlide.parentNode) st.peekSlide.parentNode.removeChild(st.peekSlide);
+              });
+            }
+          }
+        }
+      }
+
+      // Eventos touch para celular
+      elStage.addEventListener("touchstart", function (e) {
+        if (e.touches.length !== 1) return;
+        beginVerticalDrag(e.touches[0].clientX, e.touches[0].clientY, false, e.target);
+      }, { passive: true });
+      elStage.addEventListener("touchmove", function (e) {
+        if (e.touches.length !== 1 || !dragState) return;
+        moveVerticalDrag(e.touches[0].clientX, e.touches[0].clientY);
+        if (dragState && dragState.mode) e.preventDefault();
+      }, { passive: false });
+      elStage.addEventListener("touchend", endVerticalDrag);
+      elStage.addEventListener("touchcancel", endVerticalDrag);
+
+      // Pull down no cabeçalho também gira a roleta em qualquer momento
+      [elTopbar, elStories].forEach(function (bar) {
+        bar.addEventListener("touchstart", function (e) {
+          if (e.touches.length !== 1) return;
+          beginVerticalDrag(e.touches[0].clientX, e.touches[0].clientY, true);
+        }, { passive: true });
+        bar.addEventListener("touchmove", function (e) {
+          if (e.touches.length !== 1 || !dragState) return;
+          moveVerticalDrag(e.touches[0].clientX, e.touches[0].clientY);
+          if (dragState && dragState.mode === "pull") e.preventDefault();
+        }, { passive: false });
+        bar.addEventListener("touchend", endVerticalDrag);
+      });
+
+      // Suporte mouse drag e wheel no desktop / emulação
+      elStage.addEventListener("pointerdown", function (e) {
+        if (e.pointerType === "touch" || e.button !== 0 || e.target.closest("button, a")) return;
+        beginVerticalDrag(e.clientX, e.clientY, false, e.target);
+      });
+      window.addEventListener("pointermove", function (e) {
+        if (!dragState || e.pointerType === "touch") return;
+        moveVerticalDrag(e.clientX, e.clientY);
+      });
+      window.addEventListener("pointerup", function (e) {
+        if (e.pointerType === "touch") return;
+        endVerticalDrag();
+      });
+
+      var wheelLock = false;
+      elStage.addEventListener("wheel", function (e) {
+        if (wheelLock || isAnimating || isRolling || !deck.length) return;
+        if (Math.abs(e.deltaY) < 28) return;
+        var scroller = e.target.closest(".ig-post-body");
+        if (scroller && scroller.scrollHeight > scroller.clientHeight + 4) {
+          var atTop = scroller.scrollTop <= 2;
+          var atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+          if ((e.deltaY > 0 && !atBottom) || (e.deltaY < 0 && !atTop)) return;
+        }
+        e.preventDefault();
+        wheelLock = true;
+        if (e.deltaY > 0) {
+          goToSlide(currentIndex + 1, 1);
+        } else if (currentIndex > 0) {
+          goToSlide(currentIndex - 1, -1);
+        } else {
+          triggerRouletteShuffle("Roleta girada! Questões embaralhadas");
+        }
+        setTimeout(function () { wheelLock = false; }, 380);
+      }, { passive: false });
+
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowDown" || e.key === "j") {
+          e.preventDefault();
+          goToSlide(currentIndex + 1, 1);
+        } else if (e.key === "ArrowUp" || e.key === "k") {
+          e.preventDefault();
+          goToSlide(currentIndex - 1, -1);
+        } else if (e.key === "r" || e.key === "R") {
+          triggerRouletteShuffle("Roleta girada! Questões embaralhadas");
+        }
+      });
+
+      syncThemeUi();
+      updateSessionHud();
+      renderStories();
+      rebuildDeck();
+    })();
+  </script>
+</body>
+</html>
