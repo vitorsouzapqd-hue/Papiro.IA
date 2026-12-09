@@ -7,6 +7,6 @@
   segurança (RLS) criada no banco, não o segredo da chave.
 */
 window.ESTUDOS_SYNC_CONFIG = {
-  url: "",
-  anonKey: ""
+  url: "https://nihjxbanrzihdkffnluu.supabase.co",
+  anonKey: "sb_publishable_yPoWtRSbNX570lNXwO9MMw_e0ojJRxg"
 };
