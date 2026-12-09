@@ -82,8 +82,25 @@ def check_file(path: pathlib.Path) -> list[str]:
     binary_false = 0
     mc_counts = [0, 0, 0, 0, 0]
     mc_total = 0
+    seen_q: dict[str, int] = {}
 
     for idx, obj in enumerate(objs, 1):
+        q_m = re.search(r'\bq\s*:\s*(["\'])(.*?)\1', obj, re.DOTALL)
+        if q_m:
+            q_norm = re.sub(r"\s+", " ", q_m.group(2)).strip().lower()
+            if q_norm in seen_q:
+                errors.append(f"Q{idx}: enunciado duplicado (igual à Q{seen_q[q_norm]})")
+            else:
+                seen_q[q_norm] = idx
+
+        if not re.search(r"\b(why|whySteps)\s*:", obj):
+            errors.append(f"Q{idx}: falta explicação (`why` ou `whySteps`)")
+        elif re.search(r'\bwhy\s*:\s*(["\'])\s*\1', obj):
+            errors.append(f"Q{idx}: `why` está vazio")
+
+        if re.search(r'\btip\s*:\s*(["\'])\s*\1', obj):
+            errors.append(f"Q{idx}: `tip` está vazio")
+
         cat_m = re.search(r'\bcat\s*:\s*["\']([^"\']+)["\']', obj)
         if cat_m:
             cat_val = cat_m.group(1).strip().lower()
