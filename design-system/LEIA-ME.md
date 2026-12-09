@@ -1,6 +1,6 @@
 # Design System · Papiro IA
 
-Base visual derivada do sistema Método Híbrido (HTML/CSS puros com tokens), aplicada à marca **Papiro IA** (`P` em `.mh-brand__mark` e ícone em `favicon.svg`).
+Base visual derivada do sistema Método Híbrido (HTML/CSS puros com tokens), aplicada à marca **Papiro IA** (ícone oficial em `assets/brand/` com `papiro-icon-64.png` no `.mh-brand__mark`, `favicon-32.png` / `favicon.ico` na aba e `apple-touch-icon.png` / `papiro-icon-192.png` / `papiro-icon-512.png` via `manifest.webmanifest`).
 
 ## Arquivos presentes
 

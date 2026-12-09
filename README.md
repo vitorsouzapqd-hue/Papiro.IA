@@ -2,7 +2,7 @@
 
 Plataforma estática offline-first (HTML, CSS e JS puros) para estudo ativo de concursos públicos com mapas mentais interativos, baterias cronometradas, caderno de erros, simulado misto e painel de evolução.
 
-> **Marca:** **Papiro IA** (do verbo *papirar*, estudar com foco e método) · Subtítulo padrão: *Estudo ativo para concursos* · Ícone: [favicon.svg](favicon.svg).
+> **Marca:** **Papiro IA** (do verbo *papirar*, estudar com foco e método) · Subtítulo padrão: *Estudo ativo para concursos* · Ícone oficial (pergaminho com linhas de anotação + faísca IA): [assets/brand/papiro-icon-512.png](assets/brand/papiro-icon-512.png), [favicon.ico](favicon.ico) e [manifest.webmanifest](manifest.webmanifest).
 
 ## Telas do sistema
 
