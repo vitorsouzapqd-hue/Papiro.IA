@@ -758,6 +758,18 @@
       } catch (err) {
         throw new Error("JSON inválido. Verifique se copiou todo o conteúdo sem texto extra antes/depois.");
       }
+      if (parsed && typeof parsed === "object" && parsed.data && typeof parsed.data === "object" && window.mhEstudosImportBackup) {
+        const bRes = window.mhEstudosImportBackup(rawText);
+        if (!bRes.ok) throw new Error("Arquivo de backup sem dados válidos.");
+        reloadCatalogUi();
+        closeImportModal();
+        elImportJson.value = "";
+        if (window.mhSync && window.mhSync.syncNow) setTimeout(() => window.mhSync.syncNow(), 150);
+        if (window.mhEstudosShowToast) {
+          window.mhEstudosShowToast(`Acervo e progresso restaurados (${bRes.count} registros).`);
+        }
+        return;
+      }
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && !parsed.items) {
         if (elImportSubject.value.trim()) parsed.subject = elImportSubject.value.trim();
         if (elImportTopic.value.trim()) parsed.topic = elImportTopic.value.trim();
@@ -2108,9 +2120,9 @@
         const res = window.mhEstudosImportBackup ? window.mhEstudosImportBackup(String(reader.result || "")) : { ok: false };
         if (res.ok) {
           elBtnImportBackup.textContent = `Restaurado (${res.count})`;
-          updateCadernoButton();
-          updateStats();
-          renderCatalog();
+          reloadCatalogUi();
+          if (window.mhSync && window.mhSync.syncNow) setTimeout(() => window.mhSync.syncNow(), 150);
+          if (window.mhEstudosShowToast) window.mhEstudosShowToast(`Progresso restaurado (${res.count} chaves).`);
         } else {
           elBtnImportBackup.textContent = "Arquivo inválido";
         }
@@ -2367,6 +2379,18 @@
         parsed = JSON.parse(rawText);
       } catch (err) {
         throw new Error("JSON inválido. Verifique se copiou todo o conteúdo sem texto extra antes/depois.");
+      }
+      if (parsed && typeof parsed === "object" && parsed.data && typeof parsed.data === "object" && window.mhEstudosImportBackup) {
+        const bRes = window.mhEstudosImportBackup(rawText);
+        if (!bRes.ok) throw new Error("Arquivo de backup sem dados válidos.");
+        reloadCatalogUi();
+        closeImportModal();
+        elImportJson.value = "";
+        if (window.mhSync && window.mhSync.syncNow) setTimeout(() => window.mhSync.syncNow(), 150);
+        if (window.mhEstudosShowToast) {
+          window.mhEstudosShowToast(`Acervo e progresso restaurados (${bRes.count} registros).`);
+        }
+        return;
       }
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && !parsed.items) {
         if (elImportSubject.value.trim()) parsed.subject = elImportSubject.value.trim();
