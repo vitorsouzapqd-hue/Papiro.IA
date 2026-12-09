@@ -41,9 +41,9 @@ Quando o aluno pedir muitas questões (ex.: 30 ou 50) sobre um recorte pequeno o
    - **Aderência exata:** todo `tip` deve ensinar especificamente a regra ou armadilha daquela questão. É proibido usar um macete genérico (ex.: `"troque por masculino"`) em questão sobre regência específica ou reaproveitar chave de dicionário (`M.xxx`) que trate de outro artigo/assunto.
    - **Independência de ordem:** nunca citar *"questão anterior"*, *"questão acima"*, *"próxima"* ou número de questão, pois os itens são embaralhados.
    - **Foco único:** cada `tip` deve ir direto ao ponto da regra cobrada (sem misturar 2 ou 3 artigos desconexos no mesmo macete).
-6. **Distribuição equilibrada de gabaritos (anti-viés):**
-   - Em **Múltipla Escolha (`A–E`)**, distribuir as respostas corretas de forma uniforme entre todas as 5 letras (~20% em cada letra, nunca concentrando em `B` ou `C`), mantendo `whySteps` alinhado à letra final.
-   - Em **Certo / Errado**, manter proporção equilibrada próxima de **50% Certo / 50% Errado** (aceitável entre 40% e 60%).
+6. **Distribuição equilibrada de gabaritos (anti-viés e anti-previsibilidade):**
+   - Em **Múltipla Escolha (`A–E`)**, distribuir as respostas corretas entre todas as 5 letras sem concentração (evitar >30% em uma letra, mas sem cravar exatamente 20% idênticos toda vez para não ficar previsível), mantendo `whySteps` alinhado à letra final.
+   - Em **Certo / Errado**, **flutuar propositalmente entre 40% e 60%** (ex.: em 20Q usar `9/11`, `11/9`, `8/12` ou `12/8`), evitando cravar sempre 50% / 50% exatos para o aluno não adivinhar o gabarito das últimas questões pelo saldo.
 7. **Validação obrigatória antes de entregar (código + conteúdo):**
    - `python design-system/tools/check-design-system.py "<arquivo>"`
    - `python design-system/tools/check-bateria.py "<arquivo>"`
