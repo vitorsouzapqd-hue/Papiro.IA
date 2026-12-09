@@ -16,14 +16,14 @@ Existem **2 níveis de bateria**. Se o usuário não especificar quantidade ou n
 
 *(Quando misturar os dois níveis no mesmo caderno, categorizar como **Revisão completa**).*
 
-## Baterias Intensivas em Escopo Pequeno (poucos artigos ou regras)
-Quando o aluno pedir muitas questões (ex.: 30 ou 50) sobre poucos artigos ou um subtópico específico onde está errando, **não repetir a mesma frase**. Variar a cobrança cruzando os **5 ângulos**:
-1. **Literalidade e troca cirúrgica:** altera prazo, quórum, palavra absoluta (*apenas, sempre, vedado*), *poderá* por *deverá* ou quem tem competência.
-2. **Historinha prática:** cria caso concreto com personagens (delegado, servidor, cidadão, empresa) para aplicar a regra.
-3. **Fronteira com a regra vizinha:** mistura o ponto errado com a exceção ou com regra parecida de outro artigo/lei para forçar discriminação fina.
-4. **Efeito do descumprimento:** cobra a consequência prática de violar a regra (anulação, mera irregularidade, convalidação, nulidade absoluta/relativa).
-5. **Inversão de comando:** cobra de forma direta, depois em comando negativo (*"exceto"*, *"incorreta"*) e combinando duas condições na mesma assertiva.
-- *Limite de honestidade:* se o escopo for tão estreito que não sustente a quantidade pedida sem repetição (ex.: 1 único inciso simples para 50Q), avisar o aluno e propor completar com artigos vizinhos ou jurisprudência ligada ao tema.
+## Baterias Intensivas em Escopo Pequeno (poucos tópicos, regras ou artigos)
+Quando o aluno pedir muitas questões (ex.: 30 ou 50) sobre um recorte pequeno onde está errando, **não repetir a mesma frase**. Variar a cobrança em **todas as matérias** (Português, Raciocínio Lógico, Informática, Administração Pública, Direito etc.) cruzando os **5 ângulos**:
+1. **Troca cirúrgica na regra:** altera prazo, quórum, palavra absoluta (*apenas, sempre, vedado*), *poderá/deverá*, conectivo lógico (`e`/`ou`), preposição/regência ou parâmetro/atalho.
+2. **Caso prático aplicado:** cria situação concreta (texto/diálogo em Português, situação de escritório/planilha em Informática, problema real em Lógica/Matemática ou caso com personagens em Direito/Adm) para aplicar a regra na prática.
+3. **Fronteira com a regra vizinha:** mistura o ponto errado com a exceção irmã ou regra parecida (ex.: *a medida que* vs. *na medida em que*; negação do *Se... então* vs. equivalência; prazo comum vs. lei especial) para forçar discriminação fina.
+4. **Efeito / consequência do erro:** cobra o que muda quando se viola ou altera a regra (mudança de sentido/erro gramatical, resultado lógico/fórmula, invalidade/convalidação ou nulidade do ato).
+5. **Inversão de comando:** cobra o mesmo ponto de forma direta, em comando negativo (*"exceto"*, *"incorreta"*) e combinando duas condições na mesma assertiva.
+- *Limite de honestidade:* se o escopo for tão estreito que não sustente a quantidade pedida sem repetição (ex.: 1 único inciso ou regra simples para 50Q), avisar o aluno e propor completar com tópicos vizinhos ou casos ligados ao tema.
 
 ---
 
