@@ -290,33 +290,44 @@
       <div id="catalog-container" class="estudos-catalog"></div>
 
       <section id="onboarding-empty" class="mh-card" style="padding:var(--space-6)" hidden aria-label="Primeiros passos">
-        <div class="mh-stack" style="gap:16px">
+        <div class="mh-stack" style="gap:18px">
           <div class="mh-pagehead__titles">
             <span class="mh-eyebrow">Primeiros passos</span>
             <h2 class="mh-h2">Bem-vindo ao Papiro IA</h2>
-            <p style="margin:0;font-size:14px;color:var(--text-secondary)">
-              Seu acervo começa vazio para você montar apenas as matérias do seu concurso. Siga estes 3 passos:
+            <p style="margin:0;font-size:14px;color:var(--text-secondary);line-height:1.55">
+              Aqui você estuda de forma ativa: lê um resumo visual do assunto, resolve questões cronometradas e o sistema separa o que você <strong>realmente domina</strong> do que foi <strong>chute</strong>, guardando os erros para revisão.
             </p>
           </div>
+
+          <div style="padding:16px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--surface-page);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+            <div style="max-width:560px">
+              <div style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:4px">Nunca usou? Veja funcionando em 10 segundos</div>
+              <div style="font-size:13px;color:var(--text-secondary);line-height:1.45">
+                Carregue um assunto de demonstração (1 resumo visual + 5 questões rápidas) para testar o cronômetro, o botão de chute e o painel. Você pode excluir depois com um clique.
+              </div>
+            </div>
+            <button id="btn-load-demo" type="button" class="mh-btn mh-btn--primary mh-btn--sm">Testar com assunto de exemplo</button>
+          </div>
+
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">
             <div style="padding:14px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--surface-page)">
-              <div style="font-size:12px;font-weight:700;color:var(--action);margin-bottom:4px">1. Conta na nuvem (opcional)</div>
-              <div style="font-size:13px;color:var(--text-secondary);line-height:1.45">Clique no ícone da nuvem no topo e entre com seu e-mail para sincronizar seu acervo e progresso entre PC e celular.</div>
+              <div style="font-size:12px;font-weight:700;color:var(--action);margin-bottom:4px">1. Peça para sua IA</div>
+              <div style="font-size:13px;color:var(--text-secondary);line-height:1.45">Clique em <strong>Copiar pedido para a IA</strong> e cole no ChatGPT, Claude ou Gemini junto com o assunto ou PDF que você quer estudar.</div>
             </div>
             <div style="padding:14px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--surface-page)">
-              <div style="font-size:12px;font-weight:700;color:var(--action);margin-bottom:4px">2. Gere com sua IA</div>
-              <div style="font-size:13px;color:var(--text-secondary);line-height:1.45">Copie um dos prompts prontos abaixo e cole no ChatGPT, Claude, Gemini ou Antigravity junto com o seu assunto ou PDF.</div>
+              <div style="font-size:12px;font-weight:700;color:var(--action);margin-bottom:4px">2. Cole a resposta aqui</div>
+              <div style="font-size:13px;color:var(--text-secondary);line-height:1.45">A IA vai devolver um bloco pronto. Clique em <strong>Colar material gerado</strong> para adicionar ao seu acervo e começar a treinar.</div>
             </div>
             <div style="padding:14px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--surface-page)">
-              <div style="font-size:12px;font-weight:700;color:var(--action);margin-bottom:4px">3. Cole o JSON e estude</div>
-              <div style="font-size:13px;color:var(--text-secondary);line-height:1.45">Clique em <strong>Criar ou importar</strong>, cole o JSON gerado (ou envie um arquivo <code>.json</code>) e comece a treinar.</div>
+              <div style="font-size:12px;font-weight:700;color:var(--action);margin-bottom:4px">3. Salve na nuvem (opcional)</div>
+              <div style="font-size:13px;color:var(--text-secondary);line-height:1.45">Quer usar no celular e no PC? Clique no ícone da nuvem no topo e entre com seu e-mail.</div>
             </div>
           </div>
+
           <div class="mh-actions" style="flex-wrap:wrap">
-            <button id="btn-empty-import" type="button" class="mh-btn mh-btn--primary mh-btn--sm">Colar JSON ou importar arquivo</button>
-            <button id="btn-onb-prompt-bateria" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Copiar prompt: Bateria</button>
-            <button id="btn-onb-prompt-mapa" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Copiar prompt: Mapa Mental</button>
-            <a href="guia.html" class="mh-btn mh-btn--quiet mh-btn--sm" style="text-decoration:none">Ver guia completo</a>
+            <button id="btn-onb-prompt-bateria" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">1. Copiar pedido para a IA</button>
+            <button id="btn-empty-import" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">2. Colar material gerado</button>
+            <a href="guia.html" class="mh-btn mh-btn--quiet mh-btn--sm" style="text-decoration:none">Ver guia do sistema</a>
           </div>
         </div>
       </section>
@@ -359,28 +370,28 @@
       <div class="mh-card estudos-modal">
         <div class="estudos-panel-head">
           <div class="mh-pagehead__titles">
-            <span class="mh-eyebrow">Acervo privado</span>
-            <h2 id="import-modal-title" class="mh-h2">Criar ou importar conteúdo</h2>
+            <span class="mh-eyebrow">Meu acervo</span>
+            <h2 id="import-modal-title" class="mh-h2">Adicionar material de estudo</h2>
           </div>
           <div class="mh-actions">
-            <button id="btn-copy-ai-prompt" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Copiar prompt para IA</button>
-            <button id="btn-pick-lib-file" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Escolher arquivo .json</button>
+            <button id="btn-copy-ai-prompt" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Copiar pedido para a IA</button>
+            <button id="btn-pick-lib-file" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Enviar arquivo salvo</button>
             <button id="btn-import-close" type="button" class="mh-btn mh-btn--quiet mh-btn--sm">Fechar</button>
           </div>
         </div>
         <div class="mh-stack" style="gap:12px">
-          <p style="margin:0;font-size:13px;color:var(--text-secondary)">
-            Cole abaixo o JSON de uma bateria ou mapa mental gerado por IA, ou importe um arquivo <code>.json</code> completo de acervo. Tudo fica salvo apenas na sua conta.
+          <p style="margin:0;font-size:13px;color:var(--text-secondary);line-height:1.5">
+            Cole abaixo o bloco gerado pela sua IA (ou envie um arquivo <code>.json</code> que você já tenha salvo). Tudo fica guardado apenas na sua conta.
           </p>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
-            <input id="import-subject" type="text" class="mh-input" placeholder="Matéria (opcional se já vier no JSON)" />
-            <input id="import-topic" type="text" class="mh-input" placeholder="Assunto (opcional)" />
+            <input id="import-subject" type="text" class="mh-input" placeholder="Matéria (opcional, ex.: Português)" />
+            <input id="import-topic" type="text" class="mh-input" placeholder="Assunto (opcional, ex.: Crase)" />
             <input id="import-title" type="text" class="mh-input" placeholder="Título (opcional)" />
           </div>
-          <textarea id="import-json-input" class="mh-input" rows="8" placeholder='Cole aqui o JSON ({ "kind": "bateria", "subject": "...", "topic": "...", "title": "...", "config": { "bank": [...] } })'></textarea>
+          <textarea id="import-json-input" class="mh-input" rows="8" placeholder="Cole aqui a resposta gerada pela IA..."></textarea>
           <div id="import-status" style="font-size:13px;color:var(--text-danger)" hidden></div>
           <div class="mh-actions" style="justify-content:flex-end">
-            <button id="btn-save-import" type="button" class="mh-btn mh-btn--primary mh-btn--sm">Adicionar ao meu acervo</button>
+            <button id="btn-save-import" type="button" class="mh-btn mh-btn--primary mh-btn--sm">Salvar no meu acervo</button>
           </div>
         </div>
       </div>
@@ -546,90 +557,196 @@
       });
     }
 
-    const PROMPT_BATERIA = [
-      "Gere APENAS um JSON válido (sem markdown em volta) para eu importar no Papiro IA:",
+    const PROMPT_IA = [
+      "Quero criar um material de estudo para importar no aplicativo Papiro IA (sistema de treino ativo para concursos).",
+      "",
+      "INSTRUÇÕES PARA VOCÊ (IA):",
+      "1. Se eu ainda NÃO tiver enviado o assunto, PDF ou edital nesta mensagem, me pergunte primeiro qual matéria/assunto eu quero estudar, quantas questões eu quero (ex.: 10 ou 20) e se quero uma Bateria de Questões ou um Mapa Mental.",
+      "2. Quando você tiver o assunto, gere APENAS um bloco JSON válido (sem texto antes ou depois) no formato abaixo:",
+      "",
+      "FORMATO PARA BATERIA DE QUESTÕES:",
       "{",
       '  "kind": "bateria",',
-      '  "subject": "NOME DA MATÉRIA",',
-      '  "topic": "NOME DO ASSUNTO",',
+      '  "subject": "Nome da Matéria",',
+      '  "topic": "Nome do Assunto",',
       '  "category": "Treino rápido",',
       '  "title": "Treino rápido (20)",',
       '  "config": {',
       '    "bank": [',
       "      {",
-      '        "cat": "Subtópico",',
-      '        "q": "Afirmação estilo Cebraspe (Certo ou Errado)...",',
+      '        "cat": "Subtópico da questão",',
+      '        "q": "Afirmação clara para julgar Certo ou Errado...",',
       '        "answer": true,',
-      '        "why": "Explicação objetiva do gabarito.",',
-      '        "tip": "Macete curto."',
+      '        "why": "Explicação objetiva do porquê está certo ou errado.",',
+      '        "tip": "Macete curto para não errar na prova."',
       "      }",
       "    ]",
       "  }",
       "}",
-      "Regras: varie a proporção de true/false entre 40% e 60%, não copie texto-fonte e foque em pegadinhas reais de banca."
+      "",
+      "Regras pedagógicas: varie a proporção de true/false entre 40% e 60% e foque em pegadinhas reais de banca.",
+      "",
+      "MEU ASSUNTO OU MATERIAL (se eu colar aqui embaixo, já pode gerar direto):"
     ].join("\n");
 
-    const PROMPT_MAPA = [
-      "Gere APENAS um JSON válido (sem markdown em volta) de Mapa Mental para eu importar no Papiro IA:",
-      "{",
-      '  "kind": "mapa",',
-      '  "subject": "NOME DA MATÉRIA",',
-      '  "topic": "NOME DO ASSUNTO",',
-      '  "title": "Regras de ouro e pegadinhas",',
-      '  "config": {',
-      '    "rootLesson": {',
-      '      "id": "root",',
-      '      "branchTitle": "Ideia central",',
-      '      "colorVar": "--primary",',
-      '      "title": "Visão geral do assunto",',
-      '      "tag": "Fundamento",',
-      '      "explanation": "Resumo direto do tema em 2 ou 3 frases.",',
-      '      "bullets": ["Ponto-chave 1", "Ponto-chave 2"]',
-      "    },",
-      '    "branches": [',
-      "      {",
-      '        "id": "ramo-1",',
-      '        "title": "1. Primeiro Pilar",',
-      '        "short": "Resumo curto",',
-      '        "colorVar": "--chart-1",',
-      '        "items": [',
-      "          {",
-      '            "id": "item-1",',
-      '            "title": "Regra principal",',
-      '            "keyword": "Palavra-chave",',
-      '            "tag": "Base",',
-      '            "trap": false,',
-      '            "explanation": "Explicação objetiva com foco em prova.",',
-      '            "bullets": ["Exemplo prático 1", "Exemplo prático 2"],',
-      '            "law": "Artigo de lei ou súmula, se houver.",',
-      '            "tip": "Pegadinha de banca ou macete."',
-      "          }",
-      "        ]",
-      "      }",
-      "    ],",
-      '    "quiz": [',
-      '      { "q": "Afirmação rápida Certo/Errado sobre o mapa...", "answer": true, "why": "Explicação curta." }',
-      "    ]",
-      "  }",
-      "}"
-    ].join("\n");
+    const DEMO_PACKAGE = {
+      format: "papiro-library-v1",
+      items: [
+        {
+          id: "demo/como-funciona/mapa-exemplo",
+          kind: "mapa",
+          subject: "Exemplo · Como usar o Papiro IA",
+          topic: "Demonstração rápida",
+          category: "Mapa mental",
+          title: "Como funciona o método (leia em 1 min)",
+          meta: "Entenda o fluxo: mapa visual, treino cronometrado e caderno de erros",
+          badge: "Mapa mental · Exemplo",
+          config: {
+            title: "Como funciona o Papiro IA",
+            subtitle: "Resumo interativo de demonstração",
+            rootBadge: "Método",
+            rootTitle: "Estudo Ativo",
+            rootSub: "3 pilares do sistema",
+            rootLesson: {
+              id: "root",
+              branchTitle: "Visão geral",
+              colorVar: "--primary",
+              title: "Por que estudar aqui é diferente?",
+              tag: "Base",
+              explanation: "Em vez de só ler PDF passivamente, você revisa os pontos-chave no mapa e vai direto para questões cronometradas que medem o que você realmente sabe.",
+              bullets: [
+                "1. Leia o mapa rápido antes de treinar",
+                "2. Resolva questões marcando quando chutou",
+                "3. Ataque só os erros no Caderno de Erros"
+              ]
+            },
+            branches: [
+              {
+                id: "pilar-1",
+                title: "1. Domínio Real vs. Chute",
+                short: "Acerto na sorte não conta",
+                colorVar: "--chart-1",
+                items: [
+                  {
+                    id: "chute",
+                    title: "Botão 'Estou na dúvida / chutei'",
+                    keyword: "Atalho: tecla 0",
+                    tag: "Diferencial",
+                    trap: true,
+                    explanation: "Se você acertou uma questão mas ficou na dúvida ou chutou, marque a opção de chute. Ela vai para o seu Caderno de Erros mesmo tendo acertado.",
+                    bullets: ["Placar bruto = acertos totais", "Domínio real = acertos com segurança (meta: 85%+)"],
+                    tip: "Nunca se engane com chute certo no treino."
+                  }
+                ]
+              },
+              {
+                id: "pilar-2",
+                title: "2. Treino estilo banca",
+                short: "Riscar e cronometrar",
+                colorVar: "--chart-2",
+                items: [
+                  {
+                    id: "riscar",
+                    title: "Clique 1x seleciona · 2x risca",
+                    keyword: "Atalhos: 1, 2, Enter",
+                    tag: "Ritmo",
+                    trap: false,
+                    explanation: "Nas questões de múltipla escolha ou Certo/Errado, você pode eliminar alternativas erradas dando 2 cliques (ou usando as setas/teclado).",
+                    bullets: ["Use o Modo Treino para ver a explicação na hora", "Use o Modo Prova para simular o dia da prova"],
+                    tip: "Ritmo bom em Certo/Errado é entre 15s e 25s por questão."
+                  }
+                ]
+              }
+            ],
+            quiz: [
+              {
+                q: "No Papiro IA, questões acertadas no chute devem ser marcadas como dúvida para aparecerem no Caderno de Erros.",
+                answer: true,
+                why: "Exato! Assim o painel mede seu Domínio Real e você revisa aquilo que ainda não domina com segurança."
+              }
+            ]
+          }
+        },
+        {
+          id: "demo/como-funciona/bateria-exemplo",
+          kind: "bateria",
+          subject: "Exemplo · Como usar o Papiro IA",
+          topic: "Demonstração rápida",
+          category: "Treino rápido",
+          title: "Treino de demonstração (5Q)",
+          meta: "5 questões rápidas para testar o cronômetro, os comentários e o Raio-X",
+          badge: "Treino rápido · 5Q",
+          config: {
+            title: "Treino de demonstração (5)",
+            bank: [
+              {
+                cat: "Uso do Sistema",
+                q: "Ao marcar 'Estou na dúvida / chutei' em uma questão e acertar o gabarito, ela conta para o placar bruto, mas entra para revisão no Caderno de Erros.",
+                answer: true,
+                why: "Correto. O Papiro IA separa o acerto seguro (Domínio Real) do acerto por sorte.",
+                tip: "Use a tecla 0 para marcar chute rápido."
+              },
+              {
+                cat: "Português · Crase",
+                q: "Na frase 'Entreguei o relatório à diretora responsável', o emprego do acento grave é facultativo.",
+                answer: false,
+                why: "Errado. O verbo 'entregar' pede preposição 'a' e 'diretora' aceita artigo 'a', portanto a crase é obrigatória (e não facultativa).",
+                tip: "Crase facultativa só antes de: nome próprio feminino, pronome possessivo feminino singular e após 'até'."
+              },
+              {
+                cat: "Português · Crase",
+                q: "Não ocorre crase antes de verbos no infinitivo, como em 'Passou a estudar todos os dias'.",
+                answer: true,
+                why: "Certo. Verbo não admite artigo feminino, então não há fusão de 'a + a'.",
+                tip: "Antes de verbo, crase é proibida."
+              },
+              {
+                cat: "Técnica de Prova",
+                q: "Uma taxa de 85% ou mais de Domínio Real em um assunto indica que você já está pronto para avançar para baterias pesadas de banca.",
+                answer: true,
+                why: "Certo. Abaixo de 85% real, vale reforçar apenas o subtópico fraco apontado no Raio-X.",
+                tip: "Olhe o Raio-X por tema ao final da bateria."
+              },
+              {
+                cat: "Direito Constitucional",
+                q: "A casa é asilo inviolável do indivíduo, não podendo ninguém nela penetrar sem consentimento do morador, salvo em caso de flagrante delito, desastre, para prestar socorro, ou, durante o dia, por determinação judicial.",
+                answer: true,
+                why: "Certo. É a regra literal do art. 5º, XI, da Constituição Federal.",
+                tip: "Ordem judicial só entra durante o DIA."
+              }
+            ]
+          }
+        }
+      ]
+    };
 
     function bindPromptCopyBtn(btn, promptText, defaultLabel) {
       if (!btn) return;
       btn.addEventListener("click", async () => {
         try {
           await navigator.clipboard.writeText(promptText);
-          btn.textContent = "Prompt copiado!";
+          btn.textContent = "Copiado! Cole na sua IA";
         } catch (err) {
           btn.textContent = "Copie manualmente";
         }
-        setTimeout(() => { btn.textContent = defaultLabel; }, 1800);
+        setTimeout(() => { btn.textContent = defaultLabel; }, 2200);
       });
     }
 
-    bindPromptCopyBtn(elBtnCopyAiPrompt, PROMPT_BATERIA, "Copiar prompt para IA");
-    bindPromptCopyBtn(document.getElementById("btn-onb-prompt-bateria"), PROMPT_BATERIA, "Copiar prompt: Bateria");
-    bindPromptCopyBtn(document.getElementById("btn-onb-prompt-mapa"), PROMPT_MAPA, "Copiar prompt: Mapa Mental");
+    bindPromptCopyBtn(elBtnCopyAiPrompt, PROMPT_IA, "Copiar pedido para a IA");
+    bindPromptCopyBtn(document.getElementById("btn-onb-prompt-bateria"), PROMPT_IA, "1. Copiar pedido para a IA");
+
+    const elBtnLoadDemo = document.getElementById("btn-load-demo");
+    if (elBtnLoadDemo) {
+      elBtnLoadDemo.addEventListener("click", () => {
+        if (!window.mhLibraryImportPayload) return;
+        window.mhLibraryImportPayload(DEMO_PACKAGE);
+        reloadCatalogUi();
+        if (window.mhEstudosShowToast) {
+          window.mhEstudosShowToast("Assunto de exemplo carregado! Clique para testar.");
+        }
+      });
+    }
 
     function applyImportedText(rawText) {
       if (!window.mhLibraryImportPayload) return;
@@ -2044,90 +2161,196 @@
       });
     }
 
-    const PROMPT_BATERIA = [
-      "Gere APENAS um JSON válido (sem markdown em volta) para eu importar no Papiro IA:",
+    const PROMPT_IA = [
+      "Quero criar um material de estudo para importar no aplicativo Papiro IA (sistema de treino ativo para concursos).",
+      "",
+      "INSTRUÇÕES PARA VOCÊ (IA):",
+      "1. Se eu ainda NÃO tiver enviado o assunto, PDF ou edital nesta mensagem, me pergunte primeiro qual matéria/assunto eu quero estudar, quantas questões eu quero (ex.: 10 ou 20) e se quero uma Bateria de Questões ou um Mapa Mental.",
+      "2. Quando você tiver o assunto, gere APENAS um bloco JSON válido (sem texto antes ou depois) no formato abaixo:",
+      "",
+      "FORMATO PARA BATERIA DE QUESTÕES:",
       "{",
       '  "kind": "bateria",',
-      '  "subject": "NOME DA MATÉRIA",',
-      '  "topic": "NOME DO ASSUNTO",',
+      '  "subject": "Nome da Matéria",',
+      '  "topic": "Nome do Assunto",',
       '  "category": "Treino rápido",',
       '  "title": "Treino rápido (20)",',
       '  "config": {',
       '    "bank": [',
       "      {",
-      '        "cat": "Subtópico",',
-      '        "q": "Afirmação estilo Cebraspe (Certo ou Errado)...",',
+      '        "cat": "Subtópico da questão",',
+      '        "q": "Afirmação clara para julgar Certo ou Errado...",',
       '        "answer": true,',
-      '        "why": "Explicação objetiva do gabarito.",',
-      '        "tip": "Macete curto."',
+      '        "why": "Explicação objetiva do porquê está certo ou errado.",',
+      '        "tip": "Macete curto para não errar na prova."',
       "      }",
       "    ]",
       "  }",
       "}",
-      "Regras: varie a proporção de true/false entre 40% e 60%, não copie texto-fonte e foque em pegadinhas reais de banca."
+      "",
+      "Regras pedagógicas: varie a proporção de true/false entre 40% e 60% e foque em pegadinhas reais de banca.",
+      "",
+      "MEU ASSUNTO OU MATERIAL (se eu colar aqui embaixo, já pode gerar direto):"
     ].join("\n");
 
-    const PROMPT_MAPA = [
-      "Gere APENAS um JSON válido (sem markdown em volta) de Mapa Mental para eu importar no Papiro IA:",
-      "{",
-      '  "kind": "mapa",',
-      '  "subject": "NOME DA MATÉRIA",',
-      '  "topic": "NOME DO ASSUNTO",',
-      '  "title": "Regras de ouro e pegadinhas",',
-      '  "config": {',
-      '    "rootLesson": {',
-      '      "id": "root",',
-      '      "branchTitle": "Ideia central",',
-      '      "colorVar": "--primary",',
-      '      "title": "Visão geral do assunto",',
-      '      "tag": "Fundamento",',
-      '      "explanation": "Resumo direto do tema em 2 ou 3 frases.",',
-      '      "bullets": ["Ponto-chave 1", "Ponto-chave 2"]',
-      "    },",
-      '    "branches": [',
-      "      {",
-      '        "id": "ramo-1",',
-      '        "title": "1. Primeiro Pilar",',
-      '        "short": "Resumo curto",',
-      '        "colorVar": "--chart-1",',
-      '        "items": [',
-      "          {",
-      '            "id": "item-1",',
-      '            "title": "Regra principal",',
-      '            "keyword": "Palavra-chave",',
-      '            "tag": "Base",',
-      '            "trap": false,',
-      '            "explanation": "Explicação objetiva com foco em prova.",',
-      '            "bullets": ["Exemplo prático 1", "Exemplo prático 2"],',
-      '            "law": "Artigo de lei ou súmula, se houver.",',
-      '            "tip": "Pegadinha de banca ou macete."',
-      "          }",
-      "        ]",
-      "      }",
-      "    ],",
-      '    "quiz": [',
-      '      { "q": "Afirmação rápida Certo/Errado sobre o mapa...", "answer": true, "why": "Explicação curta." }',
-      "    ]",
-      "  }",
-      "}"
-    ].join("\n");
+    const DEMO_PACKAGE = {
+      format: "papiro-library-v1",
+      items: [
+        {
+          id: "demo/como-funciona/mapa-exemplo",
+          kind: "mapa",
+          subject: "Exemplo · Como usar o Papiro IA",
+          topic: "Demonstração rápida",
+          category: "Mapa mental",
+          title: "Como funciona o método (leia em 1 min)",
+          meta: "Entenda o fluxo: mapa visual, treino cronometrado e caderno de erros",
+          badge: "Mapa mental · Exemplo",
+          config: {
+            title: "Como funciona o Papiro IA",
+            subtitle: "Resumo interativo de demonstração",
+            rootBadge: "Método",
+            rootTitle: "Estudo Ativo",
+            rootSub: "3 pilares do sistema",
+            rootLesson: {
+              id: "root",
+              branchTitle: "Visão geral",
+              colorVar: "--primary",
+              title: "Por que estudar aqui é diferente?",
+              tag: "Base",
+              explanation: "Em vez de só ler PDF passivamente, você revisa os pontos-chave no mapa e vai direto para questões cronometradas que medem o que você realmente sabe.",
+              bullets: [
+                "1. Leia o mapa rápido antes de treinar",
+                "2. Resolva questões marcando quando chutou",
+                "3. Ataque só os erros no Caderno de Erros"
+              ]
+            },
+            branches: [
+              {
+                id: "pilar-1",
+                title: "1. Domínio Real vs. Chute",
+                short: "Acerto na sorte não conta",
+                colorVar: "--chart-1",
+                items: [
+                  {
+                    id: "chute",
+                    title: "Botão 'Estou na dúvida / chutei'",
+                    keyword: "Atalho: tecla 0",
+                    tag: "Diferencial",
+                    trap: true,
+                    explanation: "Se você acertou uma questão mas ficou na dúvida ou chutou, marque a opção de chute. Ela vai para o seu Caderno de Erros mesmo tendo acertado.",
+                    bullets: ["Placar bruto = acertos totais", "Domínio real = acertos com segurança (meta: 85%+)"],
+                    tip: "Nunca se engane com chute certo no treino."
+                  }
+                ]
+              },
+              {
+                id: "pilar-2",
+                title: "2. Treino estilo banca",
+                short: "Riscar e cronometrar",
+                colorVar: "--chart-2",
+                items: [
+                  {
+                    id: "riscar",
+                    title: "Clique 1x seleciona · 2x risca",
+                    keyword: "Atalhos: 1, 2, Enter",
+                    tag: "Ritmo",
+                    trap: false,
+                    explanation: "Nas questões de múltipla escolha ou Certo/Errado, você pode eliminar alternativas erradas dando 2 cliques (ou usando as setas/teclado).",
+                    bullets: ["Use o Modo Treino para ver a explicação na hora", "Use o Modo Prova para simular o dia da prova"],
+                    tip: "Ritmo bom em Certo/Errado é entre 15s e 25s por questão."
+                  }
+                ]
+              }
+            ],
+            quiz: [
+              {
+                q: "No Papiro IA, questões acertadas no chute devem ser marcadas como dúvida para aparecerem no Caderno de Erros.",
+                answer: true,
+                why: "Exato! Assim o painel mede seu Domínio Real e você revisa aquilo que ainda não domina com segurança."
+              }
+            ]
+          }
+        },
+        {
+          id: "demo/como-funciona/bateria-exemplo",
+          kind: "bateria",
+          subject: "Exemplo · Como usar o Papiro IA",
+          topic: "Demonstração rápida",
+          category: "Treino rápido",
+          title: "Treino de demonstração (5Q)",
+          meta: "5 questões rápidas para testar o cronômetro, os comentários e o Raio-X",
+          badge: "Treino rápido · 5Q",
+          config: {
+            title: "Treino de demonstração (5)",
+            bank: [
+              {
+                cat: "Uso do Sistema",
+                q: "Ao marcar 'Estou na dúvida / chutei' em uma questão e acertar o gabarito, ela conta para o placar bruto, mas entra para revisão no Caderno de Erros.",
+                answer: true,
+                why: "Correto. O Papiro IA separa o acerto seguro (Domínio Real) do acerto por sorte.",
+                tip: "Use a tecla 0 para marcar chute rápido."
+              },
+              {
+                cat: "Português · Crase",
+                q: "Na frase 'Entreguei o relatório à diretora responsável', o emprego do acento grave é facultativo.",
+                answer: false,
+                why: "Errado. O verbo 'entregar' pede preposição 'a' e 'diretora' aceita artigo 'a', portanto a crase é obrigatória (e não facultativa).",
+                tip: "Crase facultativa só antes de: nome próprio feminino, pronome possessivo feminino singular e após 'até'."
+              },
+              {
+                cat: "Português · Crase",
+                q: "Não ocorre crase antes de verbos no infinitivo, como em 'Passou a estudar todos os dias'.",
+                answer: true,
+                why: "Certo. Verbo não admite artigo feminino, então não há fusão de 'a + a'.",
+                tip: "Antes de verbo, crase é proibida."
+              },
+              {
+                cat: "Técnica de Prova",
+                q: "Uma taxa de 85% ou mais de Domínio Real em um assunto indica que você já está pronto para avançar para baterias pesadas de banca.",
+                answer: true,
+                why: "Certo. Abaixo de 85% real, vale reforçar apenas o subtópico fraco apontado no Raio-X.",
+                tip: "Olhe o Raio-X por tema ao final da bateria."
+              },
+              {
+                cat: "Direito Constitucional",
+                q: "A casa é asilo inviolável do indivíduo, não podendo ninguém nela penetrar sem consentimento do morador, salvo em caso de flagrante delito, desastre, para prestar socorro, ou, durante o dia, por determinação judicial.",
+                answer: true,
+                why: "Certo. É a regra literal do art. 5º, XI, da Constituição Federal.",
+                tip: "Ordem judicial só entra durante o DIA."
+              }
+            ]
+          }
+        }
+      ]
+    };
 
     function bindPromptCopyBtn(btn, promptText, defaultLabel) {
       if (!btn) return;
       btn.addEventListener("click", async () => {
         try {
           await navigator.clipboard.writeText(promptText);
-          btn.textContent = "Prompt copiado!";
+          btn.textContent = "Copiado! Cole na sua IA";
         } catch (err) {
           btn.textContent = "Copie manualmente";
         }
-        setTimeout(() => { btn.textContent = defaultLabel; }, 1800);
+        setTimeout(() => { btn.textContent = defaultLabel; }, 2200);
       });
     }
 
-    bindPromptCopyBtn(elBtnCopyAiPrompt, PROMPT_BATERIA, "Copiar prompt para IA");
-    bindPromptCopyBtn(document.getElementById("btn-onb-prompt-bateria"), PROMPT_BATERIA, "Copiar prompt: Bateria");
-    bindPromptCopyBtn(document.getElementById("btn-onb-prompt-mapa"), PROMPT_MAPA, "Copiar prompt: Mapa Mental");
+    bindPromptCopyBtn(elBtnCopyAiPrompt, PROMPT_IA, "Copiar pedido para a IA");
+    bindPromptCopyBtn(document.getElementById("btn-onb-prompt-bateria"), PROMPT_IA, "1. Copiar pedido para a IA");
+
+    const elBtnLoadDemo = document.getElementById("btn-load-demo");
+    if (elBtnLoadDemo) {
+      elBtnLoadDemo.addEventListener("click", () => {
+        if (!window.mhLibraryImportPayload) return;
+        window.mhLibraryImportPayload(DEMO_PACKAGE);
+        reloadCatalogUi();
+        if (window.mhEstudosShowToast) {
+          window.mhEstudosShowToast("Assunto de exemplo carregado! Clique para testar.");
+        }
+      });
+    }
 
     function applyImportedText(rawText) {
       if (!window.mhLibraryImportPayload) return;
