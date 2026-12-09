@@ -20,10 +20,10 @@
   </script>
   <link rel="stylesheet" href="design-system/tokens.css?v=5" />
   <link rel="stylesheet" href="design-system/componentes.css?v=5" />
-  <script src="core/library.js"></script>
-  <script src="core/estudos-runtime.js"></script>
+  <script src="core/library.js?v=2"></script>
+  <script src="core/estudos-runtime.js?v=2"></script>
   <script src="core/sync-config.js"></script>
-  <script src="core/sync.js"></script>
+  <script src="core/sync.js?v=4"></script>
   <script src="design-system/motion/motion.min.js"></script>
   <script src="core/motion.js"></script>
   <script src="core/catalog.js"></script>
@@ -194,7 +194,9 @@
       }
 
       function renderChips() {
-        var allIssues = window.mhEstudosGetIssues ? window.mhEstudosGetIssues() : [];
+        var allIssues = window.mhEstudosGetIssues
+          ? window.mhEstudosGetIssues().filter(function (item) { return item.kind !== "revisao"; })
+          : [];
         elSources.innerHTML = "";
         [
           { id: "all", label: "Banco completo" },
@@ -350,6 +352,7 @@
           if (selectedSource === "issues") {
             var issues = window.mhEstudosGetIssues ? window.mhEstudosGetIssues() : [];
             pool = issues.filter(function (it) {
+              if (it.kind === "revisao") return false;
               if (!selectedSubjects.has(it.subject)) return false;
               if (allowedHrefs.size > 0 && it.sourceKey) return allowedHrefs.has(it.sourceKey);
               return true;
@@ -360,8 +363,9 @@
               throw new Error("Nenhum erro ou chute salvo para as matérias/assuntos selecionados.");
             }
           } else {
+            var snapshot = window.mhLibraryLoad ? window.mhLibraryLoad() : null;
             var loaded = await Promise.all(targets.map(async function (tgt) {
-              var libItem = (window.mhLibraryGetItem && tgt.id) ? window.mhLibraryGetItem(tgt.id) : null;
+              var libItem = (window.mhLibraryGetItem && tgt.id) ? window.mhLibraryGetItem(tgt.id, snapshot) : null;
               if (libItem && libItem.config && Array.isArray(libItem.config.bank)) {
                 return libItem.config.bank.map(function (it) {
                   return Object.assign({}, it, { cat: tgt.topicLabel + " · " + (it.cat || "Geral") });

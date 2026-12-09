@@ -8,6 +8,10 @@
 
   var KEY = "mh-estudos-library";
 
+  function getRevision() {
+    return localStorage.getItem(KEY);
+  }
+
   function safeParse(raw) {
     if (!raw) return null;
     try { return JSON.parse(raw); } catch (e) { return null; }
@@ -23,7 +27,7 @@
   }
 
   function loadStore() {
-    var data = safeParse(localStorage.getItem(KEY));
+    var data = safeParse(getRevision());
     if (data && typeof data === "object" && data.items && typeof data.items === "object" && !Array.isArray(data.items)) {
       return data;
     }
@@ -102,9 +106,9 @@
     return out;
   }
 
-  function getItem(id) {
+  function getItem(id, snapshot) {
     if (!id) return null;
-    var store = loadStore();
+    var store = snapshot || loadStore();
     var it = store.items[id];
     if (!it || it.deleted || !it.config) return null;
     return it;
@@ -219,6 +223,7 @@
   }
 
   window.mhLibraryLoad = loadStore;
+  window.mhLibraryGetRevision = getRevision;
   window.mhLibraryList = listItems;
   window.mhLibraryGetItem = getItem;
   window.mhLibrarySaveItem = saveItem;

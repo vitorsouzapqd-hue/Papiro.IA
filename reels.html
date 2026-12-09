@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-theme="dark" data-sync-autoreload>
+<html lang="pt-BR" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -20,13 +20,14 @@
   </script>
   <link rel="stylesheet" href="design-system/tokens.css?v=7" />
   <link rel="stylesheet" href="design-system/componentes.css?v=7" />
-  <script src="core/library.js"></script>
-  <script src="core/estudos-runtime.js"></script>
+  <script src="core/library.js?v=2"></script>
+  <script src="core/estudos-runtime.js?v=2"></script>
   <script src="core/sync-config.js"></script>
-  <script src="core/sync.js"></script>
+  <script src="core/sync.js?v=4"></script>
   <script src="design-system/motion/motion.min.js"></script>
   <script src="core/motion.js"></script>
   <script src="core/catalog.js"></script>
+  <script src="core/papiragram-feed.js"></script>
   <script src="core/mobile-nav.js?v=2"></script>
   <style>
     html, body {
@@ -120,6 +121,7 @@
 
     .ig-brand {
       display: inline-flex;
+      align-self: stretch;
       align-items: center;
       gap: 7px;
       min-width: 0;
@@ -128,11 +130,27 @@
     }
     .ig-brand__word {
       font-size: 27px;
-      line-height: 1.05;
+      line-height: 1.25;
       letter-spacing: 0.01em;
       color: var(--ig-text);
       white-space: nowrap;
-      padding-top: 2px;
+    }
+    .ig-today-questions {
+      font-size: 11px;
+      line-height: 1.2;
+      color: var(--ig-text-muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .ig-today-questions strong { color: var(--ig-text); }
+    @media (max-width: 420px) {
+      .ig-brand {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 0;
+      }
+      .ig-brand__word { font-size: 24px; }
     }
 
     .ig-top-right {
@@ -144,33 +162,24 @@
     }
 
     .ig-streak-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      height: 30px;
-      padding: 0 9px;
-      border-radius: var(--radius-pill);
-      background: var(--ig-surface);
-      border: 1px solid var(--ig-border);
+      width: auto;
+      min-width: var(--space-7);
+      gap: var(--space-1);
+      padding-inline: var(--space-2);
       font: inherit;
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 750;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
-      color: var(--ig-text);
+    }
+    .ig-streak-pill:hover { background: var(--ig-surface-hover); }
+    .ig-streak-pill svg {
+      width: 16px;
+      height: 16px;
       flex-shrink: 0;
-      cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.15s ease;
+      color: var(--ig-text-muted);
     }
-    .ig-streak-pill:active { transform: scale(0.94); }
-    .ig-streak-pill.is-done {
-      border-color: var(--ig-accent-orange);
-    }
-    .ig-streak-pill__fire { color: var(--ig-text-muted); display: inline-flex; align-items: center; gap: 2px; }
-    .ig-streak-pill__fire.is-lit { color: var(--ig-accent-orange); }
-    .ig-streak-pill__daily { color: var(--ig-text); }
-    .ig-streak-pill__daily.is-done { color: var(--text-success); }
-    .ig-streak-pill__trophy { color: var(--ig-gold); display: inline-flex; align-items: center; gap: 2px; }
+    .ig-streak-pill.is-lit svg { color: var(--ig-accent-orange); }
 
     .ig-dice-btn.is-spinning svg {
       animation: igDiceSpin 0.62s cubic-bezier(0.22, 1, 0.36, 1);
@@ -987,6 +996,12 @@
       line-height: 1.5;
       color: var(--ig-text);
     }
+    .ig-rich-p { margin: 0 0 9px; }
+    .ig-rich-h { margin: 6px 0 6px; font-weight: 800; color: var(--ig-text); }
+    .ig-rich-list { margin: 0 0 9px; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+    .ig-rich-list li::marker { color: var(--ig-text-muted); font-weight: 800; }
+    .ig-car-text > :last-child, .ig-comment__steps li > :last-child { margin-bottom: 0; }
+    .ig-car-text strong, .ig-comment__steps strong { font-weight: 800; color: var(--ig-text); }
     .ig-car-examples {
       display: flex;
       flex-direction: column;
@@ -1280,14 +1295,14 @@
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      padding: 12px;
+      padding: var(--space-3);
       box-sizing: border-box;
     }
     .pg-sheet-backdrop[hidden] { display: none; }
     .pg-sheet {
       width: 100%;
-      max-width: 470px;
-      max-height: min(86dvh, 720px);
+      max-width: 640px;
+      max-height: min(90dvh, 760px);
       border-radius: var(--radius-xl);
       background: var(--ig-card);
       border: 1px solid var(--ig-border);
@@ -1299,7 +1314,7 @@
     }
     .pg-sheet-head {
       flex-shrink: 0;
-      padding: 14px 16px;
+      padding: var(--space-2) var(--space-4);
       border-bottom: 1px solid var(--ig-border);
       display: flex;
       align-items: center;
@@ -1308,7 +1323,7 @@
     }
     .pg-sheet-title {
       margin: 0;
-      font-size: 16px;
+      font-size: 18px;
       font-weight: 800;
       color: var(--ig-text);
     }
@@ -1316,20 +1331,25 @@
       flex: 1;
       min-height: 0;
       overflow-y: auto;
-      padding: 14px 16px 20px;
+      padding: var(--space-4);
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: var(--space-5);
+      overscroll-behavior: contain;
+    }
+    @media (min-width: 640px) {
+      .pg-sheet-backdrop { align-items: center; }
+      .pg-sheet-head, .pg-sheet-body { padding-inline: var(--space-5); }
     }
 
     .pg-streak-card {
-      padding: 14px;
+      padding: var(--space-4);
       border-radius: var(--radius-lg);
       background: var(--ig-editorial-bg);
       border: 1px solid var(--ig-border);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: var(--space-4);
     }
     .pg-streak-top {
       display: flex;
@@ -1353,18 +1373,29 @@
       flex-shrink: 0;
     }
     .pg-flame-badge.is-lit {
-      background: var(--ig-tier-gold-bg);
-      color: var(--ig-on-grad);
+      background: var(--ig-surface);
+      color: var(--ig-accent-orange);
     }
+    .pg-flame-badge svg { width: 26px; height: 26px; }
     .pg-streak-num {
       font-size: 20px;
       font-weight: 800;
       line-height: 1.15;
     }
-    .pg-streak-sub {
+    .pg-streak-sub, .pg-goal-copy {
       font-size: 12px;
       color: var(--ig-text-muted);
     }
+    .pg-goal { display: grid; gap: var(--space-2); }
+    .pg-goal-copy {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-1) var(--space-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .pg-goal-copy strong { color: var(--ig-text); }
     .pg-shield-pill {
       display: inline-flex;
       align-items: center;
@@ -1381,7 +1412,7 @@
     .pg-progress-track {
       height: 8px;
       border-radius: var(--radius-pill);
-      background: var(--ig-surface);
+      background: var(--ig-border);
       overflow: hidden;
     }
     .pg-progress-fill {
@@ -1393,8 +1424,10 @@
     }
     .pg-week-grid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: var(--space-1);
+      border-top: 1px solid var(--ig-border);
+      padding-top: var(--space-3);
     }
     .pg-week-day {
       display: flex;
@@ -1416,9 +1449,8 @@
       color: var(--ig-text-muted);
     }
     .pg-week-dot.is-done {
-      background: var(--ig-tier-gold-bg);
-      border-color: transparent;
-      color: var(--ig-on-grad);
+      color: var(--ig-accent-orange);
+      border-color: var(--ig-accent-orange);
     }
     .pg-week-dot.is-shield {
       background: var(--surface-info);
@@ -1426,30 +1458,56 @@
       color: var(--ig-verified);
     }
     .pg-week-dot.is-today:not(.is-done) {
-      border-color: var(--ig-accent-orange);
+      border-color: var(--ig-text-muted);
     }
 
+    .pg-fam-section { min-width: 0; }
     .pg-fam-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 13px;
+      gap: var(--space-2);
+      font-size: 16px;
       font-weight: 800;
       color: var(--ig-text);
+    }
+    .pg-fam-head h3 { margin: 0; font: inherit; }
+    .pg-fam-head span {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ig-text-muted);
     }
     .pg-fam-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      margin-top: var(--space-2);
     }
+    .pg-fam-empty {
+      color: var(--ig-text-muted);
+      font-size: 13px;
+      margin: var(--space-3) 0;
+    }
+    .pg-fam-pending {
+      margin-top: var(--space-3);
+      border-top: 1px solid var(--ig-border);
+    }
+    .pg-fam-pending summary {
+      display: list-item;
+      padding: var(--space-3) var(--space-1);
+      color: var(--text-action);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pg-fam-pending[open] .pg-pending-show,
+    .pg-fam-pending:not([open]) .pg-pending-hide { display: none; }
+    .pg-fam-pending .pg-fam-list { margin-top: 0; }
     .pg-fam-card {
-      padding: 12px;
-      border-radius: var(--radius-md);
-      background: var(--ig-surface);
-      border: 1px solid var(--ig-border);
+      padding: var(--space-3) 0;
+      border-top: 1px solid var(--ig-border);
       display: flex;
-      align-items: center;
-      gap: 11px;
+      align-items: flex-start;
+      gap: var(--space-3);
     }
     .ig-ach-medal {
       width: 38px;
@@ -1496,7 +1554,7 @@
     .pg-fam-bar {
       height: 5px;
       border-radius: var(--radius-pill);
-      background: var(--ig-card);
+      background: var(--ig-surface);
       overflow: hidden;
     }
     .pg-fam-bar > span {
@@ -1586,12 +1644,11 @@
         </a>
         <div class="ig-brand">
           <span class="ig-brand__word ig-wordmark-font">Papiragram</span>
+          <span class="ig-today-questions" role="status" aria-atomic="true"><strong id="pg-today-questions">0</strong> <span id="pg-today-label">questões hoje</span></span>
         </div>
         <div class="ig-top-right">
-          <button id="btn-pg-profile" type="button" class="ig-streak-pill" aria-label="Abrir ofensiva e conquistas do Papiragram" title="Ofensiva (10 ações/dia) e conquistas do Papiragram">
-            <span id="pg-fire-wrap" class="ig-streak-pill__fire"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.7 3.2-.5 5.4-2.1 7.2-.9 1-1.4 2.2-1.2 3.5.1.8.6 1.5 1.3 1.9-.3-1.4.2-2.7 1.3-3.7 1.5-1.3 2.7-2.9 2.9-5 2.7 2 4.8 5.2 4.8 8.6a7 7 0 1 1-14 0c0-3.2 1.8-6.4 4.8-9.2.6-.6 1.4-1.7 2.2-3.3Z"/></svg><span id="pg-streak-num">0</span></span>
-            <span id="pg-daily-num" class="ig-streak-pill__daily">0/10</span>
-            <span class="ig-streak-pill__trophy"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span id="pg-ach-count">0</span></span>
+          <button id="btn-pg-profile" type="button" class="ig-icon-btn ig-streak-pill" aria-label="Abrir ofensiva e conquistas do Papiragram" aria-haspopup="dialog" aria-controls="pg-sheet-backdrop">
+            <span id="pg-streak-num">0</span>
           </button>
           <button id="btn-shuffle-dice" type="button" class="ig-icon-btn ig-dice-btn" aria-label="Embaralhar questões na roleta" title="Girar roleta e embaralhar">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg>
@@ -1620,12 +1677,12 @@
       <div id="pg-sheet-backdrop" class="pg-sheet-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pg-sheet-title">
         <div class="pg-sheet">
           <div class="pg-sheet-head">
-            <h2 id="pg-sheet-title" class="pg-sheet-title">Ofensiva & Conquistas · Papiragram</h2>
+          <h2 id="pg-sheet-title" class="pg-sheet-title">Ofensiva e Conquistas</h2>
             <button id="btn-pg-sheet-close" type="button" class="ig-icon-btn" aria-label="Fechar">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
           </div>
-          <div id="pg-sheet-body" class="pg-sheet-body"></div>
+          <div id="pg-sheet-body" class="pg-sheet-body" tabindex="0"></div>
         </div>
       </div>
     </div>
@@ -1635,8 +1692,8 @@
     (function () {
       "use strict";
 
-      var SAVED_STORAGE_KEY = "mh-papiragram-saved";
-      var PG_META_KEY = "mh-papiragram-meta";
+      var SAVED_STORAGE_KEY = "mh-estudos-papiragram-saved";
+      var PG_META_KEY = "mh-estudos-papiragram-meta";
       var PG_DAILY_GOAL = 10;
       var SAVED_FILTER_KEY = "__SAVED__";
 
@@ -1653,10 +1710,9 @@
       var elPullLabel = document.getElementById("ig-pull-label");
       var elDiceBtn = document.getElementById("btn-shuffle-dice");
       var elSessionPill = document.getElementById("btn-pg-profile");
-      var elFireWrap = document.getElementById("pg-fire-wrap");
       var elStreakNum = document.getElementById("pg-streak-num");
-      var elDailyNum = document.getElementById("pg-daily-num");
-      var elAchCount = document.getElementById("pg-ach-count");
+      var elTodayQuestions = document.getElementById("pg-today-questions");
+      var elTodayLabel = document.getElementById("pg-today-label");
       var elSheetBackdrop = document.getElementById("pg-sheet-backdrop");
       var elSheetBody = document.getElementById("pg-sheet-body");
       var elSheetClose = document.getElementById("btn-pg-sheet-close");
@@ -1674,7 +1730,8 @@
       var ICO_MINI_REPLY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
       var ICO_X_BRAND = '<svg class="ig-tweet-x" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16"/><path d="M20 4L4 20"/></svg>';
       var ICO_TROPHY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
-      var ICO_FLAME = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.7 3.2-.5 5.4-2.1 7.2-.9 1-1.4 2.2-1.2 3.5.1.8.6 1.5 1.3 1.9-.3-1.4.2-2.7 1.3-3.7 1.5-1.3 2.7-2.9 2.9-5 2.7 2 4.8 5.2 4.8 8.6a7 7 0 1 1-14 0c0-3.2 1.8-6.4 4.8-9.2.6-.6 1.4-1.7 2.2-3.3Z"/></svg>';
+      var ICO_FLAME = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M14.2 2.1c.3 3.1 1.9 5 3.7 7.2 1.5 1.9 2.6 3.7 2.6 6.1a8.5 8.5 0 0 1-17 0c0-2.6 1.1-5 3.3-7.1-.2 2 .5 3.2 1.4 3.9.3-3.6 2.4-7 6-10.1Zm-2 10.4c-2.4 2-3.7 3.5-3.7 5.3a3.5 3.5 0 0 0 7 0c0-1.3-.6-2.5-1.5-3.5-.2 1.1-.7 1.9-1.4 2.3.2-1.7 0-2.8-.4-4.1Z"/></svg>';
+      elSessionPill.insertAdjacentHTML("afterbegin", ICO_FLAME);
       var ICO_SHIELD = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>';
 
       function achSvg(paths) {
@@ -1953,6 +2010,54 @@
         }
       ];
 
+      function escHtml(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      // Destaca termos-chave (SIGLAS e PALAVRAS EM CAIXA ALTA) e rótulos antes de dois-pontos
+      function richInline(s) {
+        return escHtml(s)
+          .replace(/\b[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,}-[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,}\b/g, "<strong>$&</strong>")
+          .replace(/\b[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{4,}\b/g, "<strong>$&</strong>");
+      }
+
+      // Converte texto com quebras de linha em parágrafos, listas com marcadores e listas numeradas
+      function fmtRich(text) {
+        var out = [];
+        var list = null;
+        function flush() {
+          if (!list) return;
+          out.push("<" + list.t + ' class="ig-rich-list">' + list.items.map(function (li) { return "<li>" + li + "</li>"; }).join("") + "</" + list.t + ">");
+          list = null;
+        }
+        function liHtml(s) {
+          var m = s.match(/^([^:]{2,42}):\s+(.+)$/);
+          return m ? "<strong>" + richInline(m[1]) + ":</strong> " + richInline(m[2]) : richInline(s);
+        }
+        String(text || "").split(/\n/).forEach(function (raw) {
+          var line = raw.trim();
+          if (!line) { flush(); return; }
+          var b = line.match(/^[•\-–*]\s+(.*)$/);
+          var n = line.match(/^(\d+)[.)]\s+(.*)$/);
+          if (b) {
+            if (!list || list.t !== "ul") { flush(); list = { t: "ul", items: [] }; }
+            list.items.push(liHtml(b[1]));
+          } else if (n) {
+            if (!list || list.t !== "ol") { flush(); list = { t: "ol", items: [] }; }
+            list.items.push(liHtml(n[2]));
+          } else {
+            flush();
+            var isHead = /:$/.test(line) && line.length < 70;
+            out.push('<p class="' + (isHead ? "ig-rich-h" : "ig-rich-p") + '">' + richInline(line) + "</p>");
+          }
+        });
+        flush();
+        return out.join("");
+      }
+
       function haptic(pattern) {
         try {
           if (navigator && typeof navigator.vibrate === "function") {
@@ -1962,68 +2067,30 @@
       }
 
       function computeItemUid(item) {
-        if (!item) return "";
-        if (item.uid) return item.uid;
-        var basis = [
-          item.kind || "q",
-          item.subject || "",
-          item.topic || "",
-          item.q || item.text || item.question || item.title || item.image || ""
-        ].join("|").slice(0, 140);
-        return basis;
+        return item ? window.mhSync.papiragramSavedId(item) : "";
       }
 
       function loadSavedList() {
-        try {
-          var raw = localStorage.getItem(SAVED_STORAGE_KEY);
-          var arr = raw ? JSON.parse(raw) : [];
-          return Array.isArray(arr) ? arr : [];
-        } catch (e) {
-          return [];
-        }
-      }
-
-      function writeSavedList(list) {
-        try {
-          localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(list));
-        } catch (e) {}
+        return window.mhSync.readPapiragramSaved();
       }
 
       function isItemSaved(uid) {
-        if (!uid) return false;
-        return savedList.some(function (it) { return computeItemUid(it) === uid; });
+        return uid && savedList.some(function (it) { return computeItemUid(it) === uid; });
       }
 
       function toggleItemSaved(item) {
-        var uid = computeItemUid(item);
-        if (!uid) return false;
-        var idx = -1;
-        for (var i = 0; i < savedList.length; i++) {
-          if (computeItemUid(savedList[i]) === uid) {
-            idx = i;
-            break;
-          }
-        }
         var nowSaved;
-        if (idx !== -1) {
-          savedList.splice(idx, 1);
-          nowSaved = false;
-        } else {
-          savedList.unshift(Object.assign({}, item, { uid: uid, savedAt: Date.now() }));
-          if (savedList.length > 150) savedList.length = 150;
-          nowSaved = true;
+        try {
+          nowSaved = window.mhSync.togglePapiragramSaved(item);
+        } catch (e) {
+          window.mhEstudosShowToast("Não consegui atualizar os Salvos. Tenta de novo.");
+          return isItemSaved(computeItemUid(item));
         }
-        writeSavedList(savedList);
+        savedList = loadSavedList();
         renderStories();
         haptic(10);
         if (nowSaved) pgRecordAction("saves", 1);
-        if (window.mhEstudosShowToast) {
-          window.mhEstudosShowToast(
-            nowSaved ? "Guardado nos Salvos pra não vacilar de novo" : "Tirou dos Salvos",
-            null,
-            1800
-          );
-        }
+        window.mhEstudosShowToast(nowSaved ? "Guardado nos Salvos" : "Tirou dos Salvos", null, 1800);
         return nowSaved;
       }
 
@@ -2032,41 +2099,30 @@
         return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
       }
 
-      function loadPgMeta() {
-        try {
-          var raw = JSON.parse(localStorage.getItem(PG_META_KEY) || "null");
-          if (raw && typeof raw === "object") {
-            raw.days = raw.days || {};
-            raw.shieldedDays = raw.shieldedDays || {};
-            raw.stats = raw.stats || {};
-            raw.unlocked = raw.unlocked || {};
-            raw.shields = typeof raw.shields === "number" ? raw.shields : 0;
-            raw.rewardedWeeks = typeof raw.rewardedWeeks === "number" ? raw.rewardedWeeks : 0;
-            return raw;
-          }
-        } catch (e) {}
-        return {
-          days: {},
-          shields: 0,
-          rewardedWeeks: 0,
-          shieldedDays: {},
-          stats: { swipes: 0, questions: 0, polls: 0, carousels: 0, roulettes: 0, likes: 0, saves: 0, bestCombo: 0, dawn: 0, morning: 0, lunch: 0 },
-          unlocked: {}
-        };
-      }
+      var pgMeta;
+      var pgMetaSnapshot;
 
-      var pgMeta = loadPgMeta();
+      function loadPgMeta() {
+        pgMetaSnapshot = window.mhSync.readPapiragramMeta();
+        pgMeta = JSON.parse(JSON.stringify(pgMetaSnapshot));
+      }
 
       function savePgMeta() {
-        try { localStorage.setItem(PG_META_KEY, JSON.stringify(pgMeta)); } catch (e) {}
+        try {
+          pgMetaSnapshot = window.mhSync.writePapiragramMeta(pgMetaSnapshot, pgMeta);
+          pgMeta = JSON.parse(JSON.stringify(pgMetaSnapshot));
+        } catch (e) {
+          window.mhEstudosShowToast("Não consegui salvar o progresso do Papiragram.");
+        }
       }
+
+      loadPgMeta();
 
       function isDayComplete(k) {
         return (Number(pgMeta.days[k]) || 0) >= PG_DAILY_GOAL || Boolean(pgMeta.shieldedDays[k]);
       }
 
-      function computePgStreak() {
-        var today = isoDay();
+      function protectPreviousDay() {
         var yestDate = new Date();
         yestDate.setDate(yestDate.getDate() - 1);
         var yestKey = isoDay(yestDate);
@@ -2077,9 +2133,13 @@
           if (isDayComplete(isoDay(twoBack))) {
             pgMeta.shieldedDays[yestKey] = true;
             pgMeta.shields = Math.max(0, pgMeta.shields - 1);
-            savePgMeta();
           }
         }
+
+      }
+
+      function computePgStreak() {
+        var today = isoDay();
 
         var streak = 0;
         var cursor = new Date();
@@ -2132,7 +2192,7 @@
             { target: 500, label: "500Q", tier: "diamond" }
           ]
         },
-        { id: "polls", name: "Pitaco Certeiro", desc: "Enquetes respondidas em 2 segundos", stat: "polls", unit: "enquetes", icon: "poll",
+        { id: "polls", name: "Pitaco Certeiro", desc: "Enquetes respondidas no Papiragram", stat: "polls", unit: "enquetes", icon: "poll",
           tiers: [
             { target: 1, label: "1", tier: "bronze" },
             { target: 5, label: "5", tier: "bronze" },
@@ -2258,6 +2318,7 @@
       function evaluateAchievements(silent) {
         var streak = computePgStreak();
         var newlyUnlocked = [];
+        var changed = false;
         PG_FAMILIES.forEach(function (fam) {
           fam.tiers.forEach(function (t, ti) {
             var achId = fam.id + "_" + (t.statKey || t.target);
@@ -2267,6 +2328,7 @@
               : (fam.stat === "streak" ? streak : (Number(pgMeta.stats[fam.stat]) || 0));
             if (val >= t.target) {
               pgMeta.unlocked[achId] = Date.now();
+              changed = true;
               if (!silent) {
                 newlyUnlocked.push({
                   id: achId,
@@ -2280,45 +2342,46 @@
             }
           });
         });
-        if (newlyUnlocked.length) {
-          savePgMeta();
-          newlyUnlocked.forEach(enqueueAch);
-        }
+        if (changed) savePgMeta();
+        newlyUnlocked.forEach(enqueueAch);
       }
 
       function checkTimeOfDayTag() {
         var now = new Date();
         var mins = now.getHours() * 60 + now.getMinutes();
-        var changed = false;
-        if (mins < 300 && !pgMeta.stats.dawn) { pgMeta.stats.dawn = 1; changed = true; }
-        if (mins >= 300 && mins <= 450 && !pgMeta.stats.morning) { pgMeta.stats.morning = 1; changed = true; }
-        if (mins >= 690 && mins <= 840 && !pgMeta.stats.lunch) { pgMeta.stats.lunch = 1; changed = true; }
-        if (changed) {
-          savePgMeta();
-          evaluateAchievements(false);
-        }
+        if (mins < 300) pgMeta.stats.dawn = 1;
+        if (mins >= 300 && mins <= 450) pgMeta.stats.morning = 1;
+        if (mins >= 690 && mins <= 840) pgMeta.stats.lunch = 1;
+      }
+
+      function rewardStreak() {
+        var weeks = Math.floor(computePgStreak() / 7);
+        if (weeks <= pgMeta.rewardedWeeks) return false;
+        pgMeta.rewardedWeeks = weeks;
+        pgMeta.shields = Math.min(2, pgMeta.shields + 1);
+        return true;
       }
 
       function pgRecordAction(statKey, amount) {
+        if (usingDemoMode) return;
+        loadPgMeta();
+        checkTimeOfDayTag();
+        protectPreviousDay();
         var inc = typeof amount === "number" ? amount : 1;
         var today = isoDay();
         var prevToday = Number(pgMeta.days[today]) || 0;
         var nextToday = prevToday + inc;
         pgMeta.days[today] = nextToday;
-
-        if (statKey === "bestCombo") {
-          if (inc > (Number(pgMeta.stats.bestCombo) || 0)) pgMeta.stats.bestCombo = inc;
-        } else if (statKey) {
-          pgMeta.stats[statKey] = (Number(pgMeta.stats[statKey]) || 0) + inc;
+        if (statKey === "questions") {
+          pgMeta.questionsByDay[today] = (pgMeta.questionsByDay[today] || 0) + inc;
         }
+
+        if (statKey) pgMeta.stats[statKey] = (Number(pgMeta.stats[statKey]) || 0) + inc;
+        if (sessionStreak > (pgMeta.stats.bestCombo || 0)) pgMeta.stats.bestCombo = sessionStreak;
 
         if (prevToday < PG_DAILY_GOAL && nextToday >= PG_DAILY_GOAL) {
           var newStreak = computePgStreak();
-          var weeksEarned = Math.floor(newStreak / 7);
-          if (weeksEarned > (pgMeta.rewardedWeeks || 0)) {
-            pgMeta.rewardedWeeks = weeksEarned;
-            pgMeta.shields = Math.min(2, (pgMeta.shields || 0) + 1);
-          }
+          rewardStreak();
           enqueueAch({
             tier: "gold",
             icon: "flame",
@@ -2337,14 +2400,17 @@
         var today = isoDay();
         var todayCount = Number(pgMeta.days[today]) || 0;
         var pct = Math.min(100, Math.round((todayCount / PG_DAILY_GOAL) * 100));
+        var goalText = todayCount >= PG_DAILY_GOAL
+          ? "Meta batida · " + todayCount + " interações"
+          : todayCount + " de " + PG_DAILY_GOAL + " interações";
         var streak = computePgStreak();
-        var unlockedTotal = Object.keys(pgMeta.unlocked || {}).length;
-        var totalTiers = PG_FAMILIES.reduce(function (acc, f) { return acc + f.tiers.length; }, 0);
+        var unlockedTotal = 0;
+        var pendingTotal = 0;
 
         // Semana atual (Seg .. Dom)
         var now = new Date();
         var dow = (now.getDay() + 6) % 7; // 0=Seg .. 6=Dom
-        var labels = ["S", "T", "Q", "Q", "S", "S", "D"];
+        var labels = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
         var weekHtml = labels.map(function (lbl, idx) {
           var d = new Date(now);
           d.setDate(now.getDate() - dow + idx);
@@ -2354,52 +2420,56 @@
           var isToday = k === today;
           var cls = "pg-week-dot" + (done ? " is-done" : (shielded ? " is-shield" : "")) + (isToday ? " is-today" : "");
           var inner = done ? ICO_FLAME : (shielded ? ICO_SHIELD : "");
-          return '<div class="pg-week-day"><span class="' + cls + '">' + inner + "</span><span>" + lbl + "</span></div>";
+          var status = done ? "meta batida" : (shielded ? "protegido por escudo" : "sem meta batida");
+          return '<div class="pg-week-day"' + (isToday ? ' aria-current="date"' : "") +
+            '><span>' + lbl + '</span><span class="' + cls + '" role="img" aria-label="' + status + '">' + inner + "</span></div>";
         }).join("");
 
-        var famHtml = PG_FAMILIES.map(function (fam) {
-          var curVal = fam.stat === "streak" ? streak : (fam.stat === "hours"
-            ? ((pgMeta.stats.dawn ? 1 : 0) + (pgMeta.stats.morning ? 1 : 0) + (pgMeta.stats.lunch ? 1 : 0))
-            : (Number(pgMeta.stats[fam.stat]) || 0));
-
-          var unlockedTiers = 0;
-          var highestTier = "";
-          var highestIcon = fam.icon;
-          var famColorKey = "";
-          var nextTarget = null;
-          fam.tiers.forEach(function (t) {
-            var achId = fam.id + "_" + (t.statKey || t.target);
-            if (pgMeta.unlocked[achId]) {
-              unlockedTiers += 1;
-              highestTier = t.tier;
-              highestIcon = t.icon || fam.icon;
-              famColorKey = t.fam || "";
-            } else if (nextTarget === null) {
-              nextTarget = t.target;
-            }
-          });
-
-          var barPct = nextTarget === null ? 100 : Math.min(100, Math.round((curVal / nextTarget) * 100));
-          var medalCls = "ig-ach-medal" + (highestTier ? "" : " is-locked");
-          var tierAttr = highestTier ? (' data-tier="' + highestTier + '" data-fam="' + (famColorKey || "c1") + '"') : "";
-          var pills = fam.tiers.map(function (t) {
-            var achId = fam.id + "_" + (t.statKey || t.target);
-            var open = Boolean(pgMeta.unlocked[achId]);
-            return '<span class="pg-tier-dot' + (open ? " is-open" : "") + '" data-fam="' + t.fam + '">' + achIcon(t.icon) + "<span>" + t.label + "</span></span>";
+        function renderFamily(fam, tiers, progress) {
+          var best = progress ? null : tiers[tiers.length - 1];
+          var medalClass = "ig-ach-medal" + (best ? "" : " is-locked");
+          var medalAttrs = best ? (' data-tier="' + best.tier + '" data-fam="' + best.fam + '"') : "";
+          var pills = tiers.map(function (tier) {
+            return '<span class="pg-tier-dot' + (best ? " is-open" : "") + '" data-fam="' + tier.fam + '">' +
+              achIcon(tier.icon) + "<span>" + tier.label + "</span></span>";
           }).join("");
+          return '<div class="pg-fam-card">' +
+            '<span class="' + medalClass + '"' + medalAttrs + ">" + achIcon(best ? best.icon : fam.icon) + "</span>" +
+            '<div class="pg-fam-main">' +
+              '<div class="pg-fam-top"><span>' + fam.name + '</span><span class="pg-fam-count">' +
+                (progress ? progress.current + " / " + progress.target : tiers.length + " de " + fam.tiers.length) + "</span></div>" +
+              '<div class="pg-fam-desc">' + fam.desc + "</div>" +
+              (progress ? '<div class="pg-fam-bar" aria-hidden="true"><span style="width:' + progress.percent + '%"></span></div>' : "") +
+              '<div class="pg-fam-tiers">' + pills + "</div>" +
+            "</div></div>";
+        }
 
-          return (
-            '<div class="pg-fam-card">' +
-              '<span class="' + medalCls + '"' + tierAttr + ">" + achIcon(highestTier ? highestIcon : fam.icon) + "</span>" +
-              '<div class="pg-fam-main">' +
-                '<div class="pg-fam-top"><span>' + fam.name + '</span><span class="pg-fam-count">' + curVal + (nextTarget ? " / " + nextTarget : " (Max)") + "</span></div>" +
-                '<div class="pg-fam-desc">' + fam.desc + "</div>" +
-                '<div class="pg-fam-bar"><span style="width:' + barPct + '%"></span></div>' +
-                '<div class="pg-fam-tiers">' + pills + "</div>" +
-              "</div>" +
-            "</div>"
-          );
-        }).join("");
+        var earnedFamilies = [];
+        var pendingFamilies = [];
+        PG_FAMILIES.forEach(function (fam) {
+          var earned = [];
+          var pending = [];
+          fam.tiers.forEach(function (tier) {
+            var id = fam.id + "_" + (tier.statKey || tier.target);
+            (pgMeta.unlocked[id] ? earned : pending).push(tier);
+          });
+          unlockedTotal += earned.length;
+          pendingTotal += pending.length;
+          if (earned.length) earnedFamilies.push(renderFamily(fam, earned));
+          if (pending.length) {
+            var target = fam.stat === "hours" ? fam.tiers.length : pending[0].target;
+            var current = fam.stat === "streak" ? streak : (fam.stat === "hours" ? earned.length : Number(pgMeta.stats[fam.stat]) || 0);
+            var percent = Math.min(100, Math.round(current * 100 / target));
+            pendingFamilies.push(renderFamily(fam, pending, { current: current, target: target, percent: percent }));
+          }
+        });
+        var earnedHtml = earnedFamilies.length ? earnedFamilies.join("") :
+          '<p class="pg-fam-empty">Nenhuma conquista liberada ainda. Dá uma olhada nas metas abaixo.</p>';
+        var pendingHtml = pendingTotal ?
+          '<details class="pg-fam-pending"><summary>' +
+            '<span class="pg-pending-show">Ver conquistas que faltam (' + pendingTotal + ')</span>' +
+            '<span class="pg-pending-hide">Ocultar conquistas que faltam</span>' +
+          '</summary><div class="pg-fam-list">' + pendingFamilies.join("") + "</div></details>" : "";
 
         elSheetBody.innerHTML =
           '<div class="pg-streak-card">' +
@@ -2408,25 +2478,54 @@
                 '<span class="pg-flame-badge' + (todayCount >= PG_DAILY_GOAL ? " is-lit" : "") + '">' + ICO_FLAME + "</span>" +
                 "<div>" +
                   '<div class="pg-streak-num">' + streak + (streak === 1 ? " dia de ofensiva" : " dias de ofensiva") + "</div>" +
-                  '<div class="pg-streak-sub">Hoje: ' + todayCount + "/" + PG_DAILY_GOAL + " interações · Nesta fila: " + sessionHits + "/" + sessionAnswered + "</div>" +
+                  '<div class="pg-streak-sub">Nesta sessão: ' + sessionHits + "/" + sessionAnswered + " acertos</div>" +
                 "</div>" +
               "</div>" +
-              '<span class="pg-shield-pill" title="Ganha 1 escudo a cada 7 dias seguidos (máx. 2)">' + ICO_SHIELD + "<span>" + (pgMeta.shields || 0) + "</span></span>" +
+              '<span class="pg-shield-pill" title="Ganha 1 escudo a cada 7 dias seguidos (máx. 2)">' + ICO_SHIELD +
+                "<span>" + (pgMeta.shields || 0) + " de 2 escudos</span></span>" +
             "</div>" +
-            '<div class="pg-progress-track"><div class="pg-progress-fill" style="width:' + pct + '%"></div></div>' +
-            '<div class="pg-week-grid">' + weekHtml + "</div>" +
+            '<div class="pg-goal">' +
+              '<div class="pg-goal-copy"><strong>Meta de hoje</strong><span>' + goalText + "</span></div>" +
+              '<div class="pg-progress-track" role="progressbar" aria-label="Meta de hoje" aria-valuemax="' + PG_DAILY_GOAL +
+                '" aria-valuenow="' + Math.min(todayCount, PG_DAILY_GOAL) + '"><div class="pg-progress-fill" style="width:' + pct + '%"></div></div>' +
+            "</div>" +
+            '<div class="pg-week-grid" role="group" aria-label="Semana atual">' + weekHtml + "</div>" +
           "</div>" +
-          '<div class="pg-fam-head"><span>Conquistas do Papiragram</span><span>' + unlockedTotal + " / " + totalTiers + "</span></div>" +
-          '<div class="pg-fam-list">' + famHtml + "</div>";
+          '<section class="pg-fam-section" aria-labelledby="pg-fam-title">' +
+            '<div class="pg-fam-head"><h3 id="pg-fam-title">Conquistas</h3><span>' + unlockedTotal + " de " + (unlockedTotal + pendingTotal) + " liberadas</span></div>" +
+            '<div class="pg-fam-list">' + earnedHtml + "</div>" + pendingHtml +
+          "</section>";
       }
 
-      function openProfileSheet() {
+      var profileTrigger;
+      function openProfileSheet(event) {
+        profileTrigger = event.currentTarget;
         renderProfileSheet();
         elSheetBackdrop.hidden = false;
+        elSheetBody.scrollTop = 0;
+        elSheetClose.focus();
       }
       function closeProfileSheet() {
         elSheetBackdrop.hidden = true;
+        (profileTrigger && !profileTrigger.hidden ? profileTrigger : elSessionPill).focus();
       }
+
+      elSheetBackdrop.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closeProfileSheet();
+        }
+        if (event.key === "Tab") {
+          var last = elSheetBody.querySelector("summary") || elSheetBody;
+          if (event.shiftKey && document.activeElement === elSheetClose) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            elSheetClose.focus();
+          }
+        }
+      });
 
       if (elSessionPill) elSessionPill.addEventListener("click", openProfileSheet);
       if (elAchBanner) elAchBanner.addEventListener("click", openProfileSheet);
@@ -2498,9 +2597,15 @@
         var subject = meta.subject || "Geral";
         var topic = meta.topic || "Revisão";
         var category = meta.category || "Bateria";
+        var reviewText = JSON.stringify([subject, topic, String(raw.q).replace(/\s+/g, " ").trim(),
+          Array.isArray(raw.options) ? raw.options.slice().sort() : []]);
+        var reviewId = hashNumber(reviewText).toString(36) + "-" +
+          hashNumber(reviewText.split("").reverse().join("")).toString(36);
+        var provenance = { sourceKey: meta.sourceKey || "", sourceTitle: meta.sourceTitle || "" };
         if (Array.isArray(raw.options) && typeof raw.correct === "number") {
-          return {
+          return Object.assign({}, provenance, {
             kind: "question",
+            reviewId: reviewId,
             subject: subject,
             topic: topic,
             category: category,
@@ -2511,10 +2616,11 @@
             correct: raw.correct,
             whySteps: Array.isArray(raw.whySteps) ? raw.whySteps : [raw.why || ""].filter(Boolean),
             tip: raw.tip || ""
-          };
+          });
         }
-        return {
+        return Object.assign({}, provenance, {
           kind: "question",
+          reviewId: reviewId,
           subject: subject,
           topic: topic,
           category: category,
@@ -2525,7 +2631,7 @@
           correct: raw.answer ? 0 : 1,
           whySteps: [raw.why || ""].filter(Boolean),
           tip: raw.tip || ""
-        };
+        });
       }
 
       function buildCarouselFromBranch(subject, topic, branch) {
@@ -2590,17 +2696,11 @@
         return str.slice(0, 9);
       }
 
-      function randomItem(arr) {
-        if (!arr || !arr.length) return null;
-        return arr[Math.floor(Math.random() * arr.length)];
-      }
-
       function loadLibraryPools() {
-        var catalog = window.mhLibraryBuildCatalog ? window.mhLibraryBuildCatalog() : (window.ESTUDOS_CATALOG || []);
         var questions = [];
         var carousels = [];
         var tweets = [];
-        var seenTweet = {};
+        var seenTweet = Object.create(null);
 
         function addTweet(obj) {
           var txt = clampTweet(obj.text, 255);
@@ -2614,82 +2714,77 @@
           }));
         }
 
-        catalog.forEach(function (s) {
-          (s.topics || []).forEach(function (t) {
-            (t.items || []).forEach(function (it) {
-              if (!it.id || !window.mhLibraryGetItem) return;
-              var libItem = window.mhLibraryGetItem(it.id);
-              if (!libItem || !libItem.config) return;
-
-              if (it.kind === "bateria" && Array.isArray(libItem.config.bank)) {
-                libItem.config.bank.forEach(function (raw) {
-                  if (!raw || !raw.q) return;
-                  questions.push(normalizeQuestion(raw, {
-                    subject: s.subject,
-                    topic: t.topic,
-                    category: it.category || "Bateria"
-                  }));
-                  if (typeof raw.tip === "string" && raw.tip.trim()) {
-                    var cleanTip = raw.tip.replace(/^macete\s*:\s*/i, "").trim();
-                    addTweet({
-                      subject: s.subject,
-                      topic: t.topic,
-                      displayName: "Bizu de " + shortSubjectLabel(s.subject),
-                      handle: "@bizu_" + slugifySubject(s.subject),
-                      text: cleanTip,
-                      sub: s.subject + " · " + t.topic
-                    });
-                  }
-                });
-              }
-
-              if (it.kind === "mapa" && Array.isArray(libItem.config.branches)) {
-                libItem.config.branches.forEach(function (br) {
-                  var car = buildCarouselFromBranch(s.subject, t.topic, br);
-                  if (car) carousels.push(car);
-                  (br.items || []).forEach(function (node) {
-                    if (typeof node.trap === "string" && node.trap.trim()) {
-                      addTweet({
-                        subject: s.subject,
-                        topic: t.topic,
-                        displayName: "Pegadinha de Banca",
-                        handle: "@pegadinha_" + slugifySubject(s.subject),
-                        text: node.trap,
-                        sub: s.subject + " · " + (node.title || t.topic)
-                      });
-                    } else if (typeof node.tip === "string" && node.tip.trim()) {
-                      addTweet({
-                        subject: s.subject,
-                        topic: t.topic,
-                        displayName: "Bizu Direto",
-                        handle: "@bizu_" + slugifySubject(s.subject),
-                        text: node.tip,
-                        sub: s.subject + " · " + (node.title || t.topic)
-                      });
-                    } else if (typeof node.law === "string" && node.law.trim()) {
-                      addTweet({
-                        subject: s.subject,
-                        topic: t.topic,
-                        displayName: "Letra de Lei & Súmula",
-                        handle: "@lei_" + slugifySubject(s.subject),
-                        text: node.law,
-                        sub: s.subject + " · " + (node.title || t.topic)
-                      });
-                    } else if (typeof node.explanation === "string" && node.explanation.trim()) {
-                      addTweet({
-                        subject: s.subject,
-                        topic: t.topic,
-                        displayName: s.subject + " em 1 Tweet",
-                        handle: "@papiro_" + slugifySubject(s.subject),
-                        text: node.explanation,
-                        sub: s.subject + " · " + (node.title || t.topic)
-                      });
-                    }
-                  });
+        var library = window.mhLibraryList ? window.mhLibraryList() : [];
+        library.forEach(function (it) {
+          if (it.kind === "bateria" && Array.isArray(it.config.bank)) {
+            it.config.bank.forEach(function (raw) {
+              if (!raw || !raw.q) return;
+              questions.push(normalizeQuestion(raw, {
+                subject: it.subject,
+                topic: it.topic,
+                category: it.category || "Bateria",
+                sourceKey: it.id,
+                sourceTitle: it.title
+              }));
+              if (typeof raw.tip === "string" && raw.tip.trim()) {
+                var cleanTip = raw.tip.replace(/^macete\s*:\s*/i, "").trim();
+                addTweet({
+                  subject: it.subject,
+                  topic: it.topic,
+                  displayName: "Bizu de " + shortSubjectLabel(it.subject),
+                  handle: "@bizu_" + slugifySubject(it.subject),
+                  text: cleanTip,
+                  sub: it.subject + " · " + it.topic
                 });
               }
             });
-          });
+          }
+
+          if (it.kind === "mapa" && Array.isArray(it.config.branches)) {
+            it.config.branches.forEach(function (br) {
+              var car = buildCarouselFromBranch(it.subject, it.topic, br);
+              if (car) carousels.push(car);
+              (br.items || []).forEach(function (node) {
+                if (typeof node.trap === "string" && node.trap.trim()) {
+                  addTweet({
+                    subject: it.subject,
+                    topic: it.topic,
+                    displayName: "Pegadinha de Banca",
+                    handle: "@pegadinha_" + slugifySubject(it.subject),
+                    text: node.trap,
+                    sub: it.subject + " · " + (node.title || it.topic)
+                  });
+                } else if (typeof node.tip === "string" && node.tip.trim()) {
+                  addTweet({
+                    subject: it.subject,
+                    topic: it.topic,
+                    displayName: "Bizu Direto",
+                    handle: "@bizu_" + slugifySubject(it.subject),
+                    text: node.tip,
+                    sub: it.subject + " · " + (node.title || it.topic)
+                  });
+                } else if (typeof node.law === "string" && node.law.trim()) {
+                  addTweet({
+                    subject: it.subject,
+                    topic: it.topic,
+                    displayName: "Letra de Lei & Súmula",
+                    handle: "@lei_" + slugifySubject(it.subject),
+                    text: node.law,
+                    sub: it.subject + " · " + (node.title || it.topic)
+                  });
+                } else if (typeof node.explanation === "string" && node.explanation.trim()) {
+                  addTweet({
+                    subject: it.subject,
+                    topic: it.topic,
+                    displayName: it.subject + " em 1 Tweet",
+                    handle: "@papiro_" + slugifySubject(it.subject),
+                    text: node.explanation,
+                    sub: it.subject + " · " + (node.title || it.topic)
+                  });
+                }
+              });
+            });
+          }
         });
 
         return { questions: questions, carousels: carousels, tweets: tweets };
@@ -2709,19 +2804,128 @@
       var cardStates = {}; // idx -> { chosen, liked, commentOpen, carIndex }
 
       var countedSlideIndices = { 0: true };
+      var feedOffset = 0;
+      var feedProgress;
+      var feedSource = null;
+      var reviewKey = "mh-estudos-papiragram-review";
+      var mergeReview = window.mhSync.mergePapiragramReview;
+      var reviewHistory = mergeReview(readFeedReview());
+      var pendingReview = Object.create(null);
+      var demoReviewHistory = Object.create(null);
+      var reviewTimer;
+      var libraryRevision = window.mhLibraryGetRevision();
+      var feedNeedsRefresh = false;
+
+      function readFeedReview() {
+        try { return JSON.parse(localStorage.getItem(reviewKey) || "{}") || {}; }
+        catch (e) { return {}; }
+      }
+
+      function flushFeedReview() {
+        if (reviewTimer) clearTimeout(reviewTimer);
+        reviewTimer = null;
+        if (!Object.keys(pendingReview).length) return;
+        try {
+          var merged = mergeReview(readFeedReview(), pendingReview);
+          localStorage.setItem(reviewKey, JSON.stringify(merged));
+          reviewHistory = merged;
+          pendingReview = Object.create(null);
+        } catch (e) {}
+      }
+
+      function rememberFeedQuestion(item, answered) {
+        if (!item.reviewId) return;
+        var history = usingDemoMode ? demoReviewHistory : reviewHistory;
+        var previous = history[item.reviewId];
+        var entry = [Math.max(Date.now(), previous ? previous[0] : 0), answered || Boolean(previous && previous[1])];
+        history[item.reviewId] = entry;
+        if (usingDemoMode) return;
+        pendingReview[item.reviewId] = entry;
+        if (!reviewTimer) reviewTimer = setTimeout(flushFeedReview, 800);
+      }
+
+      function refreshPapiragramData(event) {
+        if (event && event.type === "storage" && event.key === "mh-sync-session" && event.oldValue) {
+          var oldAccount = JSON.parse(event.oldValue).user_id;
+          var newAccount = event.newValue ? JSON.parse(event.newValue).user_id : null;
+          if (oldAccount && oldAccount !== newAccount) {
+            clearTimeout(reviewTimer);
+            reviewTimer = null;
+            pendingReview = Object.create(null);
+            window.location.reload();
+            return;
+          }
+        }
+        if (!event || event.type !== "storage" || !event.key || event.key === reviewKey) {
+          var updatedReview = mergeReview(readFeedReview(), pendingReview);
+          if (JSON.stringify(updatedReview) !== JSON.stringify(reviewHistory)) {
+            reviewHistory = updatedReview;
+            if (!usingDemoMode) feedNeedsRefresh = true;
+          }
+        }
+        if (!event || event.type !== "storage" || !event.key || event.key === PG_META_KEY) {
+          var previousMeta = JSON.stringify(pgMetaSnapshot);
+          loadPgMeta();
+          if (!usingDemoMode) {
+            if (rewardStreak()) savePgMeta();
+            evaluateAchievements(true);
+          }
+          updateSessionHud();
+          if (!elSheetBackdrop.hidden && JSON.stringify(pgMetaSnapshot) !== previousMeta) {
+            var scroll = elSheetBody.scrollTop;
+            var pending = elSheetBody.querySelector(".pg-fam-pending");
+            var wasExpanded = Boolean(pending && pending.open);
+            var hadFocus = elSheetBody.contains(document.activeElement);
+            renderProfileSheet();
+            pending = elSheetBody.querySelector(".pg-fam-pending");
+            if (pending && wasExpanded) pending.open = true;
+            elSheetBody.scrollTop = scroll;
+            if (hadFocus && !elSheetBody.contains(document.activeElement)) {
+              (pending ? pending.querySelector("summary") : elSheetBody).focus({ preventScroll: true });
+            }
+          }
+        }
+        if (!event || event.type !== "storage" || !event.key || event.key === SAVED_STORAGE_KEY) {
+          var updatedSaved = loadSavedList();
+          if (JSON.stringify(updatedSaved) !== JSON.stringify(savedList)) {
+            savedList = updatedSaved;
+            renderStories();
+            if (activeSubject === SAVED_FILTER_KEY) rebuildDeck();
+            else refreshBookmarkButton();
+          }
+        }
+        var revision = window.mhLibraryGetRevision();
+        if (revision === libraryRevision) return;
+        libraryRevision = revision;
+        libPools = loadLibraryPools();
+        if (usingDemoMode || activeSubject === SAVED_FILTER_KEY) return;
+        if (activeSubject !== "Tudo" && !libPools.questions.some(function (q) { return q.subject === activeSubject; })) {
+          activeSubject = "Tudo";
+        }
+        renderStories();
+        if (!deck.length) rebuildDeck();
+        else feedNeedsRefresh = true;
+      }
+
+      document.addEventListener("mh-sync-pulled", refreshPapiragramData);
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "hidden") flushFeedReview();
+        else refreshPapiragramData();
+      });
+      window.addEventListener("storage", refreshPapiragramData);
+      window.addEventListener("pagehide", flushFeedReview);
 
       function updateSessionHud() {
-        var todayCount = Number(pgMeta.days[isoDay()]) || 0;
+        var todayQuestions = pgMeta.questionsByDay[isoDay()] || 0;
+        elTodayQuestions.textContent = todayQuestions.toLocaleString("pt-BR");
+        elTodayLabel.textContent = todayQuestions === 1 ? "questão hoje" : "questões hoje";
         var streak = computePgStreak();
-        var unlockedCount = Object.keys(pgMeta.unlocked || {}).length;
-        var doneToday = todayCount >= PG_DAILY_GOAL;
-
-        if (elStreakNum) elStreakNum.textContent = String(streak);
-        if (elDailyNum) elDailyNum.textContent = doneToday ? "✓" : (todayCount + "/" + PG_DAILY_GOAL);
-        if (elAchCount) elAchCount.textContent = String(unlockedCount);
-        if (elFireWrap) elFireWrap.classList.toggle("is-lit", doneToday || streak > 0);
-        if (elDailyNum) elDailyNum.classList.toggle("is-done", doneToday);
-        if (elSessionPill) elSessionPill.classList.toggle("is-done", doneToday);
+        var count = streak.toLocaleString("pt-BR");
+        var label = count + (streak === 1 ? " dia de ofensiva" : " dias de ofensiva");
+        elStreakNum.textContent = count;
+        elSessionPill.classList.toggle("is-lit", streak > 0);
+        elSessionPill.setAttribute("aria-label", "Abrir ofensiva e conquistas do Papiragram. " + label);
+        elSessionPill.title = label;
       }
 
       function getFilteredPools() {
@@ -2753,59 +2957,67 @@
         };
       }
 
-      // Algoritmo aleatório misto (~56% questões + ~20% tweets + ~9% enquetes + ~8% carrosséis + ~7% fotos)
-      function buildRandomFeedDeck() {
-        if (activeSubject === SAVED_FILTER_KEY) {
-          return savedList.map(function (it) { return Object.assign({}, it); });
-        }
-
-        var pools = getFilteredPools();
-        if (!pools.questions.length) return [];
-
-        var feedSize = Math.max(28, Math.min(130, Math.round(pools.questions.length * 1.35)));
-        var out = [];
-        var lastQuestionText = "";
-        var nonQuestionStreak = 0;
-
-        for (var i = 0; i < feedSize; i++) {
-          var r = Math.random();
-          var picked = null;
-          var allowSpecial = nonQuestionStreak < 2;
-
-          if (allowSpecial && r >= 0.56 && r < 0.76 && pools.tweets.length) {
-            picked = Object.assign({}, randomItem(pools.tweets));
-          } else if (allowSpecial && r >= 0.76 && r < 0.85 && pools.polls.length) {
-            picked = Object.assign({}, randomItem(pools.polls));
-          } else if (allowSpecial && r >= 0.85 && r < 0.93 && pools.carousels.length) {
-            picked = Object.assign({}, randomItem(pools.carousels));
-          } else if (allowSpecial && r >= 0.93 && pools.photos.length) {
-            picked = Object.assign({}, randomItem(pools.photos));
-          } else {
-            var candidate = randomItem(pools.questions);
-            if (pools.questions.length > 1 && candidate.q === lastQuestionText) {
-              candidate = randomItem(pools.questions);
-            }
-            picked = Object.assign({}, candidate);
-            lastQuestionText = picked.q;
-          }
-
-          if (picked.kind === "question") {
-            nonQuestionStreak = 0;
-          } else {
-            nonQuestionStreak += 1;
-          }
-          picked.uid = computeItemUid(picked);
-          out.push(picked);
-        }
-        return out;
+      function discardUnseenFeed() {
+        var frontier = feedProgress.total - feedOffset;
+        for (var i = frontier; i < deck.length; i++) delete cardStates[feedOffset + i];
+        deck.length = frontier;
+        feedSource = window.mhCreatePapiragramFeed(getFilteredPools(), usingDemoMode ? demoReviewHistory : reviewHistory, feedProgress);
+        feedNeedsRefresh = false;
       }
 
-      function rebuildDeck(keepEmpty) {
-        deck = buildRandomFeedDeck();
+      function fillFeed(targetIndex) {
+        if (!feedSource || deck.length > targetIndex + 5) return;
+        if (feedNeedsRefresh) discardUnseenFeed();
+        while (deck.length < targetIndex + 13) {
+          var item = feedSource.next();
+          if (!item) break;
+          deck.push(item);
+        }
+      }
+
+      function visitSlide(countSwipe) {
+        if (activeSubject === SAVED_FILTER_KEY) {
+          if (countSwipe && !countedSlideIndices[currentIndex]) {
+            countedSlideIndices[currentIndex] = true;
+            pgRecordAction("swipes", 1);
+          }
+          return;
+        }
+        var item = deck[currentIndex];
+        if (item && feedOffset + currentIndex === feedProgress.total) {
+          feedProgress.total += 1;
+          feedProgress.last = item;
+          if (item.kind === "question") {
+            feedProgress.lastQuestion = item;
+            rememberFeedQuestion(item, false);
+          } else {
+            feedProgress.extras += 1;
+          }
+          if (countSwipe) pgRecordAction("swipes", 1);
+        }
+        // Retém apenas os cards recentes para a navegação de volta.
+        if (currentIndex >= 80) {
+          for (var i = 0; i < 40; i++) delete cardStates[feedOffset + i];
+          deck.splice(0, 40);
+          feedOffset += 40;
+          currentIndex -= 40;
+        }
+        fillFeed(currentIndex);
+      }
+
+      function rebuildDeck() {
+        deck = activeSubject === SAVED_FILTER_KEY ? savedList.slice() : [];
+        feedNeedsRefresh = false;
         currentIndex = 0;
+        feedOffset = 0;
+        feedProgress = { total: 0, extras: 0, last: null, lastQuestion: null };
+        feedSource = activeSubject === SAVED_FILTER_KEY ? null :
+          window.mhCreatePapiragramFeed(getFilteredPools(), usingDemoMode ? demoReviewHistory : reviewHistory, feedProgress);
         countedSlideIndices = { 0: true };
         cardStates = {};
-        if (!keepEmpty) renderDeckSlides();
+        fillFeed(currentIndex);
+        visitSlide(false);
+        renderDeckSlides();
       }
 
       function renderStories() {
@@ -2858,13 +3070,13 @@
             '<span class="ig-story__lbl">' + lbl + "</span>";
 
           btn.addEventListener("click", function () {
-            if (isRolling) return;
+            if (isRolling || isAnimating || activeSubject === subj) return;
             activeSubject = subj;
             renderStories();
             if (subj === SAVED_FILTER_KEY) {
               rebuildDeck();
             } else {
-              triggerRouletteShuffle(subj === "Tudo" ? "Roleta girada! Feed aleatório" : "Roleta em " + subj);
+              triggerRouletteShuffle(subj === "Tudo" ? "Roleta girada! Feed aleatório" : "Roleta em " + subj, true);
             }
           });
           elStories.appendChild(btn);
@@ -2941,6 +3153,15 @@
         });
       }
 
+      function refreshBookmarkButton() {
+        var button = elDeck.querySelector("[data-pg-save]");
+        var item = deck[currentIndex];
+        if (!button || !item) return;
+        var saved = isItemSaved(computeItemUid(item));
+        button.classList.toggle("is-saved", saved);
+        button.setAttribute("aria-label", saved ? "Remover dos Salvos" : "Salvar no Papiragram");
+      }
+
       function makePostFooter(item, st, extraBtn) {
         var foot = document.createElement("footer");
         foot.className = "ig-post-foot";
@@ -2969,11 +3190,13 @@
         if (extraBtn) leftActs.appendChild(extraBtn);
 
         foot.appendChild(leftActs);
+        if (usingDemoMode) return { foot: foot, likeBtn: likeBtn };
 
         var uid = computeItemUid(item);
         var saved = isItemSaved(uid);
         var saveBtn = document.createElement("button");
         saveBtn.type = "button";
+        saveBtn.dataset.pgSave = "";
         saveBtn.className = "ig-act-btn" + (saved ? " is-saved" : "");
         saveBtn.setAttribute("aria-label", saved ? "Remover dos Salvos" : "Salvar no Papiragram");
         saveBtn.innerHTML = ICO_BOOKMARK;
@@ -3000,9 +3223,6 @@
           sessionStreak += 1;
           haptic(12);
           triggerComboBanner(sessionStreak);
-          if (sessionStreak > (Number(pgMeta.stats.bestCombo) || 0)) {
-            pgMeta.stats.bestCombo = sessionStreak;
-          }
         } else {
           sessionStreak = 0;
           haptic(28);
@@ -3051,9 +3271,30 @@
         commentEl.className = "ig-comment";
         commentEl.hidden = !(st.chosen !== null || st.commentOpen);
 
+        var reviewBtn = document.createElement("button");
+        reviewBtn.type = "button";
+        reviewBtn.className = "mh-btn mh-btn--secondary mh-btn--sm";
+        reviewBtn.textContent = st.sentToNotebook ? "No Caderno" : "Revisar depois";
+        reviewBtn.disabled = Boolean(st.sentToNotebook);
+        reviewBtn.addEventListener("click", function () {
+          var kind = st.chosen === q.correct ? "revisao" : "erro";
+          var result = window.mhEstudosRecordIssue(q, kind, q.sourceTitle || "Papiragram", {
+            sourceKey: q.sourceKey || "papiragram",
+            subject: q.subject,
+            keepExisting: true
+          });
+          if (result) {
+            st.sentToNotebook = true;
+            reviewBtn.textContent = "No Caderno";
+            reviewBtn.disabled = true;
+          }
+          window.mhEstudosShowToast(result === "saved" ? "Guardada no Caderno de Erros" :
+            (result ? "Essa questão já está no Caderno" : "Não consegui guardar. Tenta de novo."));
+        });
+
         function renderComment() {
           var stepsHtml = q.whySteps && q.whySteps.length
-            ? '<ul class="ig-comment__steps">' + q.whySteps.map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ul>"
+            ? '<ul class="ig-comment__steps">' + q.whySteps.map(function (s) { return "<li>" + fmtRich(s) + "</li>"; }).join("") + "</ul>"
             : "";
           var cleanTip = q.tip ? String(q.tip).trim() : "";
           var tipHtml = cleanTip
@@ -3074,6 +3315,7 @@
           commentEl.innerHTML =
             '<div class="ig-comment__verdict ' + verdictCls + '"><span>@papiro.prof · ' + verdictTxt + "</span></div>" +
             stepsHtml + tipHtml;
+          if (st.chosen !== null && !usingDemoMode) commentEl.appendChild(reviewBtn);
           commentEl.hidden = !(st.chosen !== null || st.commentOpen);
         }
 
@@ -3107,6 +3349,7 @@
             st.chosen = oi;
             st.commentOpen = true;
             var hit = oi === q.correct;
+            rememberFeedQuestion(q, true);
             recordAnswerResult(hit);
             if (window.mhMotion && window.mhMotion.pop) {
               window.mhMotion.pop(btn, hit ? "success" : "shake");
@@ -3404,7 +3647,7 @@
             panel.innerHTML =
               '<span class="ig-car-tag">' + sl.tag + "</span>" +
               '<h3 class="ig-car-title">' + sl.title + "</h3>" +
-              '<p class="ig-car-text">' + sl.text + "</p>" +
+              '<div class="ig-car-text">' + fmtRich(sl.text) + "</div>" +
               exHtml + trapHtml;
           }
           track.appendChild(panel);
@@ -3454,6 +3697,7 @@
       }
 
       function buildSlideElement(item, idx) {
+        idx += feedOffset;
         var slide = document.createElement("div");
         slide.className = "ig-slide";
         slide.dataset.index = String(idx);
@@ -3553,13 +3797,10 @@
           triggerRouletteShuffle("Roleta girada! Feed atualizado");
           return;
         }
+        fillFeed(targetIdx);
         if (targetIdx >= deck.length) {
-          if (activeSubject === SAVED_FILTER_KEY) {
-            targetIdx = 0;
-          } else {
-            triggerRouletteShuffle("Fim da fila! Novo feed embaralhado");
-            return;
-          }
+          if (activeSubject !== SAVED_FILTER_KEY) return;
+          targetIdx = 0;
         }
 
         var h = elStage.clientHeight || 600;
@@ -3569,10 +3810,7 @@
 
         isAnimating = true;
         currentIndex = targetIdx;
-        if (!countedSlideIndices[currentIndex]) {
-          countedSlideIndices[currentIndex] = true;
-          pgRecordAction("swipes", 1);
-        }
+        visitSlide(true);
         nextSlide.style.transform = "translate3d(0, " + (dir > 0 ? h : -h) + "px, 0)";
         elDeck.appendChild(nextSlide);
         void nextSlide.offsetHeight;
@@ -3587,18 +3825,23 @@
         });
       }
 
-      function triggerRouletteShuffle(msg) {
-        if (isRolling) return;
+      function triggerRouletteShuffle(msg, changedSubject) {
+        if (isRolling || isAnimating) return;
         if (activeSubject === SAVED_FILTER_KEY) {
           deck.sort(function () { return Math.random() - 0.5; });
           currentIndex = 0;
+          countedSlideIndices = { 0: true };
+          cardStates = {};
           renderDeckSlides();
           if (window.mhEstudosShowToast) window.mhEstudosShowToast("Salvos reembaralhados", null, 1800);
           return;
         }
 
         var pools = getFilteredPools();
-        if (!pools.questions.length) return;
+        if (!pools.questions.length) {
+          if (changedSubject) rebuildDeck();
+          return;
+        }
 
         isRolling = true;
         haptic(18);
@@ -3612,16 +3855,20 @@
         elDeck.style.transform = "translate3d(0, 74px, 0)";
 
         setTimeout(function () {
-          deck = buildRandomFeedDeck();
-          currentIndex = 0;
-          countedSlideIndices = { 0: true };
-          cardStates = {};
+          if (changedSubject) {
+            rebuildDeck();
+          } else {
+            currentIndex = feedProgress.total - feedOffset;
+            discardUnseenFeed();
+            fillFeed(currentIndex);
+            visitSlide(false);
+            renderDeckSlides();
+          }
           pgRecordAction("roulettes", 1);
 
           elDeck.style.transition = "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)";
           elDeck.style.transform = "translate3d(0, 0, 0)";
 
-          renderDeckSlides();
           var fresh = elDeck.querySelector(".ig-slide");
           if (fresh) {
             fresh.style.transform = "translate3d(0, " + Math.round(h * 0.28) + "px, 0)";
@@ -3693,6 +3940,7 @@
           } else if (dy < 0) {
             dragState.mode = "next";
             var nextIdx = currentIndex + 1;
+            fillFeed(nextIdx);
             if (nextIdx >= deck.length && activeSubject === SAVED_FILTER_KEY) nextIdx = 0;
             if (nextIdx < deck.length) {
               dragState.peekSlide = buildSlideElement(deck[nextIdx], nextIdx);
@@ -3768,18 +4016,13 @@
         var committed = Math.abs(dy) >= 64 || (Math.abs(dy) >= 24 && velocity > 0.35);
         if (st.mode === "next") {
           if (committed) {
-            if (currentIndex + 1 >= deck.length && activeSubject !== SAVED_FILTER_KEY) {
-              animateTransform(st.curSlide, dy, 0, 180, function () {
-                triggerRouletteShuffle("Fim da fila! Novo feed embaralhado");
-              });
+            if (!st.peekSlide) {
+              if (st.curSlide) animateTransform(st.curSlide, dy, 0, 180);
               return;
             }
             isAnimating = true;
             currentIndex = currentIndex + 1 >= deck.length ? 0 : currentIndex + 1;
-            if (!countedSlideIndices[currentIndex]) {
-              countedSlideIndices[currentIndex] = true;
-              pgRecordAction("swipes", 1);
-            }
+            visitSlide(true);
             if (st.curSlide) {
               animateTransform(st.curSlide, dy, -st.stageH, 240, function () {
                 if (st.curSlide.parentNode) st.curSlide.parentNode.removeChild(st.curSlide);
@@ -3892,6 +4135,7 @@
       }, { passive: false });
 
       window.addEventListener("keydown", function (e) {
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName) || !elSheetBackdrop.hidden) return;
         if (e.key === "ArrowDown" || e.key === "j") {
           e.preventDefault();
           goToSlide(currentIndex + 1, 1);
@@ -3904,9 +4148,8 @@
       });
 
       syncThemeUi();
-      checkTimeOfDayTag();
-      evaluateAchievements(true);
       updateSessionHud();
+      setInterval(updateSessionHud, 60000);
       renderStories();
       rebuildDeck();
     })();

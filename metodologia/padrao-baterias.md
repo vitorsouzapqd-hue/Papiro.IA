@@ -47,3 +47,6 @@ Quando o aluno pedir muitas questões (ex.: 30 ou 50) sobre um recorte pequeno o
 7. **Validação obrigatória antes de entregar (código + conteúdo):**
    - `python design-system/tools/check-design-system.py "<arquivo>"`
    - `python design-system/tools/check-bateria.py "<arquivo>"`
+
+## Formatação escaneável (obrigatória)
+Explicações (whySteps), macetes e comentários seguem metodologia/padrao-formatacao-escaneavel.md: frases curtas, uma ideia por bloco e listas com rótulo quando houver enumeração.

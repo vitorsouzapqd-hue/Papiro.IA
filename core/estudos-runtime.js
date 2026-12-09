@@ -1,4 +1,9 @@
 (function () {
+  var PAPIRAGRAM_BACKUP_KEYS = {
+    "mh-papiragram-saved": "mh-estudos-papiragram-saved",
+    "mh-papiragram-meta": "mh-estudos-papiragram-meta"
+  };
+
   var LEGACY_KEY_MAP = {
     "Portugues/Crase/bateria-01-rapida-20.html": "materias/Portugues/Crase/bateria-01-treino-rapido-20.html",
     "Portugues/Crase/bateria-02-insana-50.html": "materias/Portugues/Crase/bateria-02-treino-rapido-50.html",
@@ -24,6 +29,15 @@
   }
 
   (function migrateLocalStorage() {
+    Object.keys(PAPIRAGRAM_BACKUP_KEYS).forEach(function (legacy) {
+      try {
+        var raw = localStorage.getItem(legacy);
+        var key = PAPIRAGRAM_BACKUP_KEYS[legacy];
+        if (raw === null) return;
+        if (localStorage.getItem(key) === null) localStorage.setItem(key, raw);
+        localStorage.removeItem(legacy);
+      } catch (e) {}
+    });
     try {
       var hRaw = localStorage.getItem("mh-estudos-history");
       if (hRaw) {
@@ -167,10 +181,11 @@
     }
   };
 
-  window.mhEstudosRecordIssue = function (item, kind, sourceTitle) {
+  window.mhEstudosRecordIssue = function (item, kind, sourceTitle, opts) {
     try {
-      var key = getBatteryKey() || "geral";
-      var subject = inferSubjectFromKey(key);
+      opts = opts || {};
+      var key = opts.sourceKey || item.sourceKey || getBatteryKey() || "geral";
+      var subject = opts.subject || item.subject || inferSubjectFromKey(key);
       var list = JSON.parse(localStorage.getItem("mh-estudos-mistakes") || "[]");
       if (!Array.isArray(list)) list = [];
       var qText = String(item.q || "");
@@ -181,6 +196,7 @@
           break;
         }
       }
+      if (existingIdx !== -1 && opts.keepExisting) return "existing";
       var options = Array.isArray(item.options) ? item.options : ["Certo", "Errado"];
       var correct = typeof item.correct === "number" ? item.correct : (item.answer ? 0 : 1);
       var whySteps = Array.isArray(item.whySteps)
@@ -193,7 +209,7 @@
         subject: subject,
         sourceTitle: sourceTitle || document.title || key,
         cat: item.cat || "Geral",
-        kind: kind === "chute" ? "chute" : "erro",
+        kind: kind === "chute" || kind === "revisao" ? kind : "erro",
         prompt: item.prompt || (options.length === 2 ? "Julgue (Certo ou Errado):" : "Assinale a alternativa correta:"),
         q: qText,
         options: options,
@@ -210,8 +226,9 @@
         list.unshift(entry);
       }
       localStorage.setItem("mh-estudos-mistakes", JSON.stringify(list.slice(0, 200)));
+      return "saved";
     } catch (e) {
-      // ignore storage errors
+      return null;
     }
   };
 
@@ -426,6 +443,11 @@
           payload.data[k] = localStorage.getItem(k);
         }
       }
+      Object.keys(PAPIRAGRAM_BACKUP_KEYS).forEach(function (legacy) {
+        var key = PAPIRAGRAM_BACKUP_KEYS[legacy];
+        var raw = localStorage.getItem(legacy);
+        if (!Object.hasOwn(payload.data, key) && raw !== null) payload.data[key] = raw;
+      });
     } catch (e) {}
     return JSON.stringify(payload, null, 2);
   };
@@ -437,8 +459,10 @@
       if (!map || typeof map !== "object") return { ok: false, count: 0 };
       var count = 0;
       Object.keys(map).forEach(function (k) {
-        if (k.indexOf("mh-estudos-") === 0 || /_(done|quiz)$/.test(k)) {
-          localStorage.setItem(k, String(map[k]));
+        var key = Object.hasOwn(PAPIRAGRAM_BACKUP_KEYS, k) ? PAPIRAGRAM_BACKUP_KEYS[k] : k;
+        if (key !== k && Object.hasOwn(map, key)) return;
+        if (key.indexOf("mh-estudos-") === 0 || /_(done|quiz)$/.test(key)) {
+          localStorage.setItem(key, String(map[k]));
           count += 1;
         }
       });

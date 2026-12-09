@@ -20,10 +20,10 @@
   </script>
   <link rel="stylesheet" href="design-system/tokens.css?v=5" />
   <link rel="stylesheet" href="design-system/componentes.css?v=5" />
-  <script src="core/library.js"></script>
-  <script src="core/estudos-runtime.js"></script>
+  <script src="core/library.js?v=2"></script>
+  <script src="core/estudos-runtime.js?v=2"></script>
   <script src="core/sync-config.js"></script>
-  <script src="core/sync.js"></script>
+  <script src="core/sync.js?v=4"></script>
   <script src="design-system/motion/motion.min.js"></script>
   <script src="core/motion.js"></script>
   <script src="core/mobile-nav.js?v=2"></script>
@@ -191,6 +191,7 @@
             <button type="button" data-kind="all" class="mh-chip kind-btn" role="radio" aria-checked="true"></button>
             <button type="button" data-kind="erro" class="mh-chip kind-btn" role="radio" aria-checked="false"></button>
             <button type="button" data-kind="chute" class="mh-chip kind-btn" role="radio" aria-checked="false"></button>
+            <button type="button" data-kind="revisao" class="mh-chip kind-btn" role="radio" aria-checked="false"></button>
           </div>
           <button id="btn-clear-all" type="button" class="mh-btn mh-btn--quiet mh-btn--sm">Limpar caderno</button>
         </div>
@@ -426,7 +427,8 @@
       const labels = {
         all: `Tudo (${bySubj.length})`,
         erro: `Erros (${errCount})`,
-        chute: `Chutes (${chuteCount})`
+        chute: `Chutes (${chuteCount})`,
+        revisao: `Pra revisar (${bySubj.filter((x) => x.kind === "revisao").length})`
       };
       document.querySelectorAll(".kind-btn").forEach((btn) => {
         const k = btn.dataset.kind;
@@ -480,8 +482,8 @@
 
         const isBin = it.options.length === 2;
         const gab = isBin ? it.options[it.correct] : `${LETTERS[it.correct]}) ${it.options[it.correct]}`;
-        const kindTagCls = it.kind === "chute" ? "mh-tag--info" : "mh-tag--danger";
-        const kindLabel = it.kind === "chute" ? "Chute" : "Erro";
+        const kindTagCls = it.kind === "erro" ? "mh-tag--danger" : "mh-tag--info";
+        const kindLabel = it.kind === "revisao" ? "Pra revisar" : (it.kind === "chute" ? "Chute" : "Erro");
 
         const head = document.createElement("div");
         head.className = "ce-item__head";
@@ -623,8 +625,8 @@
       elDrillProgress.textContent = `Questão ${drillIdx + 1} de ${drillDeck.length}`;
       elDrillProgressFill.style.width = `${Math.round(((drillIdx + 1) / drillDeck.length) * 100)}%`;
       elDrillMeta.textContent = `${item.subject || "Geral"} · ${item.cat}`;
-      elDrillKindBadge.textContent = item.kind === "chute" ? "Veio de chute" : "Veio de erro";
-      elDrillKindBadge.className = `mh-tag ${item.kind === "chute" ? "mh-tag--info" : "mh-tag--danger"}`;
+      elDrillKindBadge.textContent = item.kind === "revisao" ? "Pra revisar" : (item.kind === "chute" ? "Veio de chute" : "Veio de erro");
+      elDrillKindBadge.className = `mh-tag ${item.kind === "erro" ? "mh-tag--danger" : "mh-tag--info"}`;
       elDrillQ.textContent = item.q;
       const savedQNote = window.mhEstudosGetQuestionNote ? window.mhEstudosGetQuestionNote(item.q) : "";
       elDrillQnoteInput.value = savedQNote;

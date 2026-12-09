@@ -14,6 +14,10 @@
   var cfg = window.ESTUDOS_SYNC_CONFIG || {};
   var enabled = Boolean(cfg.url && cfg.anonKey);
   var BASE = enabled ? String(cfg.url).replace(/\/+$/, "") : "";
+  var PAPIRAGRAM_REVIEW_KEY = "mh-estudos-papiragram-review";
+  var PAPIRAGRAM_SAVED_KEY = "mh-estudos-papiragram-saved";
+  var PAPIRAGRAM_META_KEY = "mh-estudos-papiragram-meta";
+  var PAPIRAGRAM_KEYS = [PAPIRAGRAM_REVIEW_KEY, PAPIRAGRAM_SAVED_KEY, PAPIRAGRAM_META_KEY];
 
   var SYNC_KEYS = [
     "mh-estudos-library",
@@ -25,7 +29,7 @@
     "mh-estudos-qstatus",
     "mh-estudos-resolved-count",
     "mh-estudos-daily"
-  ];
+  ].concat(PAPIRAGRAM_KEYS);
   var SESSION_KEY = "mh-sync-session";
   var META_KEY = "mh-sync-meta";
   var DIRTY_KEY = "mh-sync-dirty";
@@ -166,6 +170,21 @@
   }
 
   function signOut() {
+    var account = getSession();
+    if (account && account.user_id) {
+      var outboxKey = "mh-sync-papiragram-outbox:" + account.user_id;
+      var outbox = jget(outboxKey, {});
+      PAPIRAGRAM_KEYS.forEach(function (key) {
+        var local = jget(key, null);
+        if (local !== null) outbox[key] = mergeValues(key, outbox[key], local);
+      });
+      try {
+        if (Object.keys(outbox).length) rawSet.call(localStorage, outboxKey, JSON.stringify(outbox));
+      } catch (e) {
+        setState("error", "Não foi possível guardar o Papiragram antes de sair. Exporte um backup e libere espaço no navegador.");
+        return false;
+      }
+    }
     clearTimeout(pushTimer);
     ldel(SESSION_KEY);
     ldel(META_KEY);
@@ -174,6 +193,7 @@
     ldel(AUTHERR_KEY);
     SYNC_KEYS.forEach(function (k) { ldel(k); });
     setState(enabled ? "signedout" : "off");
+    return true;
   }
 
   function saveAuthResponse(d) {
@@ -259,7 +279,211 @@
 
   function isPlainObject(v) { return v && typeof v === "object" && !Array.isArray(v); }
 
+  function mergePapiragramReview() {
+    var merged = Object.create(null);
+    Array.prototype.forEach.call(arguments, function (history) {
+      if (!history || typeof history !== "object" || Array.isArray(history)) return;
+      Object.keys(history).forEach(function (id) {
+        var entry = history[id];
+        if (!Array.isArray(entry) || !Number.isFinite(entry[0]) || entry[0] < 0) return;
+        var previous = merged[id];
+        merged[id] = [
+          Math.max(entry[0], previous ? previous[0] : 0),
+          Boolean(entry[1] || (previous && previous[1]))
+        ];
+      });
+    });
+    return merged;
+  }
+
+  function papiragramSavedId(item) {
+    return item.uid || [item.kind || "q", item.subject || "", item.topic || "",
+      item.q || item.text || item.question || item.title || item.image || ""].join("|").slice(0, 140);
+  }
+
+  function mergePapiragramSaved(left, right) {
+    var out = { version: 2, entries: Object.create(null) };
+    [left, right].forEach(function (source) {
+      function add(id, record) {
+        if (!record || !Number.isFinite(record.at)) return;
+        var previous = out.entries[id];
+        if (!previous || record.at > previous.at ||
+            (record.at === previous.at && !record.item && previous.item)) {
+          out.entries[id] = { at: record.at, item: record.item || null };
+        }
+      }
+      if (Array.isArray(source)) {
+        source.forEach(function (item) {
+          if (isPlainObject(item)) add(papiragramSavedId(item), { at: Number(item.savedAt) || 0, item: item });
+        });
+      } else if (source && source.version === 2 && isPlainObject(source.entries)) {
+        Object.keys(source.entries).forEach(function (id) { add(id, source.entries[id]); });
+      }
+    });
+    return out;
+  }
+
+  function readPapiragramSaved() {
+    var fallback = jget("mh-papiragram-saved", []);
+    var entries = mergePapiragramSaved(jget(PAPIRAGRAM_SAVED_KEY, fallback), null).entries;
+    return Object.values(entries).filter(function (record) { return record.item; })
+      .sort(function (a, b) { return b.at - a.at; })
+      .map(function (record) { return record.item; });
+  }
+
+  function togglePapiragramSaved(item) {
+    var fallback = jget("mh-papiragram-saved", []);
+    var data = mergePapiragramSaved(jget(PAPIRAGRAM_SAVED_KEY, fallback), null);
+    var id = papiragramSavedId(item);
+    var previous = data.entries[id];
+    var saved = !(previous && previous.item);
+    var timestamp = Math.max(Date.now(), previous ? previous.at + 1 : 0);
+    data.entries[id] = {
+      at: timestamp,
+      item: saved ? Object.assign({}, item, { uid: id, savedAt: timestamp }) : null
+    };
+    localStorage.setItem(PAPIRAGRAM_SAVED_KEY, JSON.stringify(data));
+    return saved;
+  }
+
+  var PAPIRAGRAM_COUNTERS = ["swipes", "questions", "polls", "carousels", "roulettes", "likes", "saves"];
+
+  function maxMap(a, b) {
+    var result = Object.create(null);
+    [a, b].forEach(function (map) {
+      if (!isPlainObject(map)) return;
+      Object.keys(map).forEach(function (key) {
+        var value = Number(map[key]);
+        if (Number.isFinite(value) && value > (result[key] || 0)) result[key] = value;
+      });
+    });
+    return result;
+  }
+
+  function mergePapiragramMeta(left, right) {
+    var result = { version: 2, base: {}, devices: Object.create(null), milestones: Object.create(null), spends: Object.create(null) };
+    [left, right].forEach(function (source) {
+      if (!isPlainObject(source)) return;
+      var base = source.version === 2 ? (source.base || {}) : source;
+      var prior = result.base;
+      var weeks = Number(base.rewardedWeeks) || 0;
+      var priorWeeks = Number(prior.rewardedWeeks) || 0;
+      var balance = Math.min(2, Math.max(0, Number(base.shields) || 0));
+      // O progresso anterior à sincronização pode existir nos dois aparelhos.
+      // Preserve o maior total conhecido sem contar duas vezes uma cópia do mesmo backup.
+      var shields = !Object.hasOwn(base, "shields") ? prior.shields :
+        (prior.shields === undefined || weeks > priorWeeks ? balance :
+          (weeks < priorWeeks ? prior.shields : Math.min(prior.shields, balance)));
+      result.base = {
+        days: maxMap(prior.days, base.days),
+        questionsByDay: maxMap(prior.questionsByDay, base.questionsByDay),
+        stats: maxMap(prior.stats, base.stats),
+        unlocked: maxMap(prior.unlocked, base.unlocked),
+        shieldedDays: maxMap(prior.shieldedDays, base.shieldedDays),
+        shields: shields,
+        rewardedWeeks: Math.max(priorWeeks, weeks)
+      };
+      if (source.version !== 2) return;
+      Object.keys(source.devices || {}).forEach(function (id) {
+        var device = source.devices[id] || {};
+        var old = result.devices[id] || {};
+        result.devices[id] = {
+          days: maxMap(old.days, device.days),
+          questionsByDay: maxMap(old.questionsByDay, device.questionsByDay),
+          stats: maxMap(old.stats, device.stats)
+        };
+      });
+      [["milestones", source.milestones], ["spends", source.spends]].forEach(function (entry) {
+        if (!isPlainObject(entry[1])) return;
+        var target = result[entry[0]];
+        Object.keys(entry[1]).forEach(function (key) {
+          var time = Number(entry[1][key]);
+          if (Number.isFinite(time) && time > 0 && (!target[key] || time < target[key])) target[key] = time;
+        });
+      });
+    });
+    return result;
+  }
+
+  function papiragramMetaView(state) {
+    var base = state.base;
+    var days = maxMap(base.days);
+    var questionsByDay = maxMap(base.questionsByDay);
+    var stats = maxMap(base.stats);
+    var shieldedDays = maxMap(base.shieldedDays);
+    var shields = base.shields || 0;
+    var rewardedWeeks = base.rewardedWeeks || 0;
+    Object.values(state.devices).forEach(function (device) {
+      Object.keys(device.days).forEach(function (day) { days[day] = (days[day] || 0) + device.days[day]; });
+      Object.keys(device.questionsByDay).forEach(function (day) {
+        questionsByDay[day] = (questionsByDay[day] || 0) + device.questionsByDay[day];
+      });
+      Object.keys(device.stats).forEach(function (key) {
+        var count = device.stats[key];
+        stats[key] = PAPIRAGRAM_COUNTERS.includes(key) ? (stats[key] || 0) + count : Math.max(stats[key] || 0, count);
+      });
+    });
+    var shieldsLog = Object.keys(state.milestones).filter(function (week) { return Number(week) > rewardedWeeks; })
+      .map(function (week) { return { week: Number(week), at: state.milestones[week] }; })
+      .concat(Object.keys(state.spends).map(function (day) { return { day: day, at: state.spends[day] }; }));
+    shieldsLog.sort(function (a, b) { return a.at - b.at || (a.week || 0) - (b.week || 0) ||
+      (a.day || "").localeCompare(b.day || ""); });
+    shieldsLog.forEach(function (event) {
+      if (event.week) {
+        rewardedWeeks = Math.max(rewardedWeeks, event.week);
+        shields = Math.min(2, shields + 1);
+      } else if (shields > 0 && !shieldedDays[event.day] && (days[event.day] || 0) < 10) {
+        shieldedDays[event.day] = 1;
+        shields -= 1;
+      }
+    });
+    return { days: days, questionsByDay: questionsByDay, stats: stats, unlocked: maxMap(base.unlocked), shieldedDays: shieldedDays,
+      shields: shields, rewardedWeeks: rewardedWeeks };
+  }
+
+  function readPapiragramMeta() {
+    return papiragramMetaView(mergePapiragramMeta(jget(PAPIRAGRAM_META_KEY, jget("mh-papiragram-meta", null)), null));
+  }
+
+  function writePapiragramMeta(before, after) {
+    var state = mergePapiragramMeta(jget(PAPIRAGRAM_META_KEY, jget("mh-papiragram-meta", null)), null);
+    var id = lget("mh-sync-papiragram-device");
+    if (!id) {
+      id = Array.from(window.crypto.getRandomValues(new Uint32Array(4)), function (part) { return part.toString(36); }).join("-");
+      lset("mh-sync-papiragram-device", id);
+    }
+    var device = state.devices[id] || { days: Object.create(null), questionsByDay: Object.create(null), stats: Object.create(null) };
+    Object.keys(after.days).forEach(function (day) {
+      var delta = after.days[day] - (before.days[day] || 0);
+      if (delta > 0) device.days[day] = (device.days[day] || 0) + delta;
+    });
+    Object.keys(after.questionsByDay).forEach(function (day) {
+      var delta = after.questionsByDay[day] - (before.questionsByDay[day] || 0);
+      if (delta > 0) device.questionsByDay[day] = (device.questionsByDay[day] || 0) + delta;
+    });
+    Object.keys(after.stats).forEach(function (key) {
+      var delta = after.stats[key] - (before.stats[key] || 0);
+      if (delta <= 0) return;
+      device.stats[key] = PAPIRAGRAM_COUNTERS.includes(key) ? (device.stats[key] || 0) + delta :
+        Math.max(device.stats[key] || 0, after.stats[key]);
+    });
+    state.devices[id] = device;
+    state.base.unlocked = maxMap(state.base.unlocked, after.unlocked);
+    var time = Date.now();
+    if (after.rewardedWeeks > before.rewardedWeeks && !state.milestones[after.rewardedWeeks]) {
+      state.milestones[after.rewardedWeeks] = time;
+    }
+    Object.keys(after.shieldedDays).forEach(function (day) {
+      if (!before.shieldedDays[day] && !state.spends[day]) state.spends[day] = time;
+    });
+    localStorage.setItem(PAPIRAGRAM_META_KEY, JSON.stringify(state));
+    return papiragramMetaView(state);
+  }
+
   function mergeValues(key, local, remote) {
+    if (key === PAPIRAGRAM_REVIEW_KEY) return mergePapiragramReview(local, remote);
+    if (key === PAPIRAGRAM_SAVED_KEY) return mergePapiragramSaved(local, remote);
+    if (key === PAPIRAGRAM_META_KEY) return mergePapiragramMeta(local, remote);
     if (key === "mh-estudos-resolved-count") {
       return Math.max(Number(local) || 0, Number(remote) || 0);
     }
@@ -305,23 +529,92 @@
 
   /* ---------- envio e recebimento ---------- */
 
+  function applyPapiragramFromCloud(key, value) {
+    if (value === null || value === undefined) return false;
+    var local = jget(key, null);
+    var merged = mergeValues(key, local, value);
+    if (JSON.stringify(merged) === JSON.stringify(local)) return false;
+    jset(key, merged);
+    return true;
+  }
+
+  function notifyPull() {
+    document.dispatchEvent(new CustomEvent("mh-sync-pulled"));
+  }
+
+  async function pushPapiragram(key, session, keepalive) {
+    var api = BASE + "/rest/v1/user_state";
+    var filter = "?key=eq." + key + "&user_id=eq." + encodeURIComponent(session.user_id);
+    var headers = { apikey: cfg.anonKey, Authorization: "Bearer " + session.access_token };
+    // Compare a versão no servidor para conciliar alterações simultâneas sem sobrescrever o outro aparelho.
+    for (var attempt = 0; attempt < 4; attempt++) {
+      var current = await fetch(api + filter + "&select=value,updated_at", { headers: headers, cache: "no-store" });
+      if (!current.ok) throw new Error("HTTP " + current.status);
+      var row = (await current.json())[0];
+      var account = getSession();
+      if (!account || account.user_id !== session.user_id) return;
+      var raw = lget(key);
+      var local = jget(key, {});
+      var remote = mergeValues(key, row && row.value, null);
+      var merged = mergeValues(key, remote, local);
+      if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+        var timestamp = new Date(Math.max(Date.now(), row ? Date.parse(row.updated_at) + 1 : 0)).toISOString();
+        var body = JSON.stringify(row ? { value: merged, updated_at: timestamp } : {
+          user_id: session.user_id, key: key, value: merged, updated_at: timestamp
+        });
+        var url = row ? api + filter + "&updated_at=eq." + encodeURIComponent(row.updated_at) :
+          api + "?on_conflict=user_id,key";
+        var result = await fetch(url, {
+          method: row ? "PATCH" : "POST",
+          keepalive: Boolean(keepalive && body.length < 15000),
+          headers: Object.assign({}, headers, {
+            "Content-Type": "application/json",
+            Prefer: row ? "return=representation" : "resolution=ignore-duplicates,return=representation"
+          }),
+          body: body
+        });
+        if (!result.ok) throw new Error("HTTP " + result.status);
+        if (!(await result.json()).length) continue;
+      }
+      account = getSession();
+      if (!account || account.user_id !== session.user_id) return;
+      var changedDuringSend = raw !== lget(key);
+      if (applyPapiragramFromCloud(key, merged)) notifyPull();
+      if (changedDuringSend) schedulePush();
+      else jset(DIRTY_KEY, jget(DIRTY_KEY, []).filter(function (dirtyKey) { return dirtyKey !== key; }));
+      return;
+    }
+    throw new Error("O Papiragram mudou em outro aparelho. Tente sincronizar de novo.");
+  }
+
   async function push(keepalive) {
     if (!enabled || pushing) return;
     var dirty = jget(DIRTY_KEY, []);
     if (!dirty.length) return;
-    var s = await token();
-    if (!s) return;
     pushing = true;
-    var meta = jget(META_KEY, {});
-    var sent = {};
-    var rows = dirty.map(function (k) {
-      var raw = lget(k);
-      var val = null;
-      if (raw !== null) { try { val = JSON.parse(raw); } catch (e) { val = raw; } }
-      sent[k] = meta[k];
-      return { user_id: s.user_id, key: k, value: val, updated_at: meta[k] || new Date().toISOString() };
-    });
     try {
+      var s = await token();
+      if (!s) return;
+      var reviewError;
+      for (var key of dirty.filter(function (key) { return PAPIRAGRAM_KEYS.includes(key); })) {
+        try { await pushPapiragram(key, s, keepalive); } catch (e) { reviewError = e; }
+      }
+      if (!getSession() || getSession().user_id !== s.user_id) return;
+      dirty = dirty.filter(function (key) { return !PAPIRAGRAM_KEYS.includes(key); });
+      if (!dirty.length) {
+        if (reviewError) throw reviewError;
+        markSynced();
+        return;
+      }
+      var meta = jget(META_KEY, {});
+      var sent = {};
+      var rows = dirty.map(function (k) {
+        var raw = lget(k);
+        var val = null;
+        if (raw !== null) { try { val = JSON.parse(raw); } catch (e) { val = raw; } }
+        sent[k] = meta[k];
+        return { user_id: s.user_id, key: k, value: val, updated_at: meta[k] || new Date().toISOString() };
+      });
       var r = await fetch(BASE + "/rest/v1/user_state?on_conflict=user_id,key", {
         method: "POST",
         keepalive: Boolean(keepalive),
@@ -335,34 +628,49 @@
       });
       if (!r.ok) throw new Error("HTTP " + r.status);
       var curMeta = jget(META_KEY, {});
-      jset(DIRTY_KEY, jget(DIRTY_KEY, []).filter(function (k) { return curMeta[k] !== sent[k]; }));
+      jset(DIRTY_KEY, jget(DIRTY_KEY, []).filter(function (k) { return !Object.hasOwn(sent, k) || curMeta[k] !== sent[k]; }));
+      if (reviewError) throw reviewError;
       markSynced();
     } catch (e) {
       setState("error", String((e && e.message) || e));
+    } finally {
+      pushing = false;
     }
-    pushing = false;
   }
 
   async function pull() {
     var s = await token();
     if (!s) return false;
     var r = await fetch(BASE + "/rest/v1/user_state?select=key,value,updated_at", {
+      cache: "no-store",
       headers: { apikey: cfg.anonKey, Authorization: "Bearer " + s.access_token }
     });
     if (!r.ok) throw new Error("HTTP " + r.status);
     var rows = await r.json();
+    if (!getSession() || getSession().user_id !== s.user_id) return false;
     var remote = {};
     rows.forEach(function (x) { remote[x.key] = x; });
 
     var meta = jget(META_KEY, {});
     var dirty = jget(DIRTY_KEY, []);
     var changed = false;
+    var reviewChanged = false;
     function addDirty(k) { if (dirty.indexOf(k) === -1) dirty.push(k); }
 
     SYNC_KEYS.forEach(function (k) {
       var rem = remote[k];
       var raw = lget(k);
       var lm = meta[k];
+
+      if (PAPIRAGRAM_KEYS.includes(k)) {
+        var local = jget(k, null);
+        if (rem && rem.value !== null) {
+          var remoteValue = mergeValues(k, rem.value, null);
+          reviewChanged = applyPapiragramFromCloud(k, remoteValue) || reviewChanged;
+          if (JSON.stringify(mergeValues(k, remoteValue, local)) !== JSON.stringify(remoteValue)) addDirty(k);
+        } else if (local !== null) addDirty(k);
+        return;
+      }
 
       if (!rem) {
         if (raw !== null) {
@@ -407,11 +715,12 @@
 
     jset(META_KEY, meta);
     jset(DIRTY_KEY, dirty);
+    if (reviewChanged && !changed) notifyPull();
     return changed;
   }
 
   function afterPull() {
-    try { document.dispatchEvent(new CustomEvent("mh-sync-pulled")); } catch (e) {}
+    notifyPull();
     var el = document.documentElement;
     if (el && el.hasAttribute("data-sync-autoreload")) {
       var last = Number(sessionStorage.getItem("mh-sync-reloaded") || "0");
@@ -423,9 +732,21 @@
   }
 
   async function syncNow() {
-    if (!enabled || !getSession()) return;
+    var account = getSession();
+    if (!enabled || !account) return;
     setState("syncing");
     try {
+      var outboxKey = "mh-sync-papiragram-outbox:" + account.user_id;
+      var pending = jget(outboxKey, null);
+      if (pending) {
+        PAPIRAGRAM_KEYS.forEach(function (key) {
+          if (Object.hasOwn(pending, key)) {
+            localStorage.setItem(key, JSON.stringify(mergeValues(key, jget(key, null), pending[key])));
+          }
+        });
+        ldel(outboxKey);
+        notifyPull();
+      }
       var changed = await pull();
       await push(false);
       lastSyncAt = Date.now();
@@ -533,7 +854,10 @@
       if (!act) return;
       if (act === "close") closePanel();
       else if (act === "sync") syncNow();
-      else if (act === "out") { signOut(); window.location.reload(); }
+      else if (act === "out") {
+        if (signOut()) window.location.reload();
+        else renderPanel(card);
+      }
       else if (act === "google") {
         panelMsg = "Redirecionando para o Google...";
         renderPanel(card);
@@ -617,6 +941,12 @@
     signInWithPassword: signInWithPassword,
     signUpWithPassword: signUpWithPassword,
     signInWithGoogle: signInWithGoogle,
+    mergePapiragramReview: mergePapiragramReview,
+    papiragramSavedId: papiragramSavedId,
+    readPapiragramSaved: readPapiragramSaved,
+    togglePapiragramSaved: togglePapiragramSaved,
+    readPapiragramMeta: readPapiragramMeta,
+    writePapiragramMeta: writePapiragramMeta,
     _mergeValues: mergeValues
   };
 })();

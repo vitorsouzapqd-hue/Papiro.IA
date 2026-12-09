@@ -6,8 +6,9 @@ Esta etapa é **opcional**. Sem ela, o sistema funciona normalmente e guarda o p
 
 - O site continua usando o `localStorage` (rápido e funciona offline).
 - O arquivo `core/sync.js` envia as mudanças para o Supabase em segundo plano e baixa as mudanças feitas em outros aparelhos.
-- O que sincroniza: `history`, `progress`, `mistakes`, `notes`, `qnotes`, `qstatus` e `resolved-count`. O tema claro/escuro continua individual por aparelho.
-- Em caso de conflito, vale a alteração mais recente. Na primeira vez que um aparelho entra, os dados dele são mesclados com os da nuvem (nada é perdido).
+- O que sincroniza: biblioteca, histórico, progresso, caderno, notas, status das questões, metas de estudo e, no Papiragram, histórico de revisão, Salvos, ofensiva, escudos e conquistas. O tema fica no aparelho.
+- O Papiragram combina o histórico por questão, preserva exclusões nos Salvos e soma as novas interações registradas em aparelhos diferentes. Conquistas desbloqueadas são preservadas. Para contadores antigos sem identificação do aparelho, vale o maior total conhecido, para não duplicar dados vindos de uma cópia ou backup.
+- Dados do Papiragram que ainda não subiram ficam guardados neste aparelho para o próximo login na mesma conta. O backup manual também inclui os dados do Papiragram.
 
 ## Passo a passo
 

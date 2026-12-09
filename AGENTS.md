@@ -27,6 +27,7 @@ Interprete a intenção natural do usuário sem exigir comandos técnicos (ele n
    - Leia `metodologia/padrao-baterias.md`, `metodologia/perfil-bancas.md` e o template (`metodologia/bateria-treino-rapido-template.html` ou `metodologia/bateria-nivel-banca-template.html`).
 3. **Gerar Mapa Mental interativo (`HTML`):**
    - Leia `metodologia/padrao-mapas.md`, `metodologia/perfil-bancas.md` e `metodologia/mapa-mental-template.html`.
+4. **Qualquer conteúdo novo (mapas, baterias, carrosséis, posts):** além do módulo acima, leia sempre `metodologia/padrao-formatacao-escaneavel.md`.
 
 ## Regras de arquitetura e prevenção de bugs
 
@@ -58,6 +59,10 @@ Interprete a intenção natural do usuário sem exigir comandos técnicos (ele n
 7. **Tom de comunicação e microcopy**:
    - **Questões e explicações pedagógicas**: seguem padrão técnico, preciso e formal de prova/banca.
    - **Interface, conquistas, avisos, erros e Papiragram**: tom franco de **amigo concurseiro** (zero linguagem institucional ou corporativa). Pode provocar, brincar, usar gírias típicas de concurseiro ("papirar", "banca maldosa", "chute consciente", "fila do banco") e ter humor ácido leve em nomes de conquistas, banners de combo, toasts, estados vazios e mensagens de erro.
+8. **Formatação escaneável (todo conteúdo novo)**:
+   - Leia `metodologia/padrao-formatacao-escaneavel.md` antes de gerar mapas, baterias, carrosséis ou qualquer texto de conteúdo.
+   - Proibido blocão: no máximo 2 frases por parágrafo, uma ideia por bloco, enumeração sempre em lista (`•` ou `1.`) com rótulo antes de `:`, quebras de linha reais (`\n`) e termo-chave em CAIXA ALTA (no máximo 1 ou 2 por bloco).
+   - Telas que injetam texto com `\n` devem converter para parágrafos e listas (ver `fmtRich()` em `reels.html`), nunca jogar dentro de um `<p>` cru.
 
 ## Validação obrigatória antes de concluir
 

@@ -22,3 +22,6 @@ Antes de gerar um mapa mental novo, ler o molde visual em `references/mapa-menta
 - **Botão de voltar para a Central:** incluir no cabeçalho `← Início` apontando para `../../../index.html`.
 - **Validação obrigatória antes de entregar:**
   - `python design-system/tools/check-design-system.py "<arquivo>"` → saída `OK`
+
+## Formatação escaneável (obrigatória)
+Todo texto de card segue metodologia/padrao-formatacao-escaneavel.md: nada de blocão, uma ideia por bloco, enumeração sempre em lista com rótulo antes de dois-pontos, quebras de linha reais (\n).

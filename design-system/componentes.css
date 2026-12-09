@@ -82,6 +82,11 @@
 .mh-btn--sm.mh-btn--secondary { border-color: var(--border-control); }
 .mh-btn--icon { width: var(--mh-control); padding: 0; }
 .mh-btn--icon.mh-btn--sm { width: var(--mh-control-sm); }
+.mh-btn--reels {
+  background: var(--ig-story-grad);
+  color: var(--ig-on-grad);
+}
+.mh-btn--reels:hover { filter: brightness(0.9); }
 .mh-btn--block { width: 100%; }
 .mh-btn--dashed { width: 100%; height: var(--mh-control-sm); border: 1.5px dashed var(--border-control); border-radius: var(--radius-sm); color: var(--text-action); font-size: var(--mh-label); font-weight: 600; }
 .mh-btn--dashed:hover { border-style: solid; border-color: var(--text-action); background: var(--surface-muted); }
