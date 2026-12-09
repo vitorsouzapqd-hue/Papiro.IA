@@ -289,10 +289,41 @@
 
       <div id="catalog-container" class="estudos-catalog"></div>
 
+      <section id="onboarding-empty" class="mh-card" style="padding:var(--space-6)" hidden aria-label="Primeiros passos">
+        <div class="mh-stack" style="gap:16px">
+          <div class="mh-pagehead__titles">
+            <span class="mh-eyebrow">Primeiros passos</span>
+            <h2 class="mh-h2">Bem-vindo ao Papiro IA</h2>
+            <p style="margin:0;font-size:14px;color:var(--text-secondary)">
+              Seu acervo começa vazio para você montar apenas as matérias do seu concurso. Siga estes 3 passos:
+            </p>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">
+            <div style="padding:14px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--surface-page)">
+              <div style="font-size:12px;font-weight:700;color:var(--action);margin-bottom:4px">1. Conta na nuvem (opcional)</div>
+              <div style="font-size:13px;color:var(--text-secondary);line-height:1.45">Clique no ícone da nuvem no topo e entre com seu e-mail para sincronizar seu acervo e progresso entre PC e celular.</div>
+            </div>
+            <div style="padding:14px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--surface-page)">
+              <div style="font-size:12px;font-weight:700;color:var(--action);margin-bottom:4px">2. Gere com sua IA</div>
+              <div style="font-size:13px;color:var(--text-secondary);line-height:1.45">Copie um dos prompts prontos abaixo e cole no ChatGPT, Claude, Gemini ou Antigravity junto com o seu assunto ou PDF.</div>
+            </div>
+            <div style="padding:14px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--surface-page)">
+              <div style="font-size:12px;font-weight:700;color:var(--action);margin-bottom:4px">3. Cole o JSON e estude</div>
+              <div style="font-size:13px;color:var(--text-secondary);line-height:1.45">Clique em <strong>Criar ou importar</strong>, cole o JSON gerado (ou envie um arquivo <code>.json</code>) e comece a treinar.</div>
+            </div>
+          </div>
+          <div class="mh-actions" style="flex-wrap:wrap">
+            <button id="btn-empty-import" type="button" class="mh-btn mh-btn--primary mh-btn--sm">Colar JSON ou importar arquivo</button>
+            <button id="btn-onb-prompt-bateria" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Copiar prompt: Bateria</button>
+            <button id="btn-onb-prompt-mapa" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Copiar prompt: Mapa Mental</button>
+            <a href="guia.html" class="mh-btn mh-btn--quiet mh-btn--sm" style="text-decoration:none">Ver guia completo</a>
+          </div>
+        </div>
+      </section>
+
       <div id="empty-state" class="mh-card estudos-empty" hidden>
         <span id="empty-state-msg">Nenhum material encontrado para essa busca ou filtro.</span>
         <div class="mh-actions" style="justify-content:center">
-          <button id="btn-empty-import" type="button" class="mh-btn mh-btn--primary mh-btn--sm" hidden>Criar ou importar conteúdo</button>
           <button id="btn-reset-filters" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Limpar filtros</button>
         </div>
       </div>
@@ -515,39 +546,90 @@
       });
     }
 
-    if (elBtnCopyAiPrompt) {
-      elBtnCopyAiPrompt.addEventListener("click", async () => {
-        const prompt = [
-          "Gere APENAS um JSON válido (sem markdown em volta) para eu importar no Papiro IA:",
-          "{",
-          '  "kind": "bateria",',
-          '  "subject": "NOME DA MATÉRIA",',
-          '  "topic": "NOME DO ASSUNTO",',
-          '  "category": "Treino rápido",',
-          '  "title": "Treino rápido (20)",',
-          '  "config": {',
-          '    "bank": [',
-          "      {",
-          '        "cat": "Subtópico",',
-          '        "q": "Afirmação estilo Cebraspe (Certo ou Errado)...",',
-          '        "answer": true,',
-          '        "why": "Explicação objetiva do gabarito.",',
-          '        "tip": "Macete curto."',
-          "      }",
-          "    ]",
-          "  }",
-          "}",
-          "Regras: varie a proporção de true/false entre 40% e 60%, não copie texto-fonte e foque em pegadinhas reais de banca."
-        ].join("\n");
+    const PROMPT_BATERIA = [
+      "Gere APENAS um JSON válido (sem markdown em volta) para eu importar no Papiro IA:",
+      "{",
+      '  "kind": "bateria",',
+      '  "subject": "NOME DA MATÉRIA",',
+      '  "topic": "NOME DO ASSUNTO",',
+      '  "category": "Treino rápido",',
+      '  "title": "Treino rápido (20)",',
+      '  "config": {',
+      '    "bank": [',
+      "      {",
+      '        "cat": "Subtópico",',
+      '        "q": "Afirmação estilo Cebraspe (Certo ou Errado)...",',
+      '        "answer": true,',
+      '        "why": "Explicação objetiva do gabarito.",',
+      '        "tip": "Macete curto."',
+      "      }",
+      "    ]",
+      "  }",
+      "}",
+      "Regras: varie a proporção de true/false entre 40% e 60%, não copie texto-fonte e foque em pegadinhas reais de banca."
+    ].join("\n");
+
+    const PROMPT_MAPA = [
+      "Gere APENAS um JSON válido (sem markdown em volta) de Mapa Mental para eu importar no Papiro IA:",
+      "{",
+      '  "kind": "mapa",',
+      '  "subject": "NOME DA MATÉRIA",',
+      '  "topic": "NOME DO ASSUNTO",',
+      '  "title": "Regras de ouro e pegadinhas",',
+      '  "config": {',
+      '    "rootLesson": {',
+      '      "id": "root",',
+      '      "branchTitle": "Ideia central",',
+      '      "colorVar": "--primary",',
+      '      "title": "Visão geral do assunto",',
+      '      "tag": "Fundamento",',
+      '      "explanation": "Resumo direto do tema em 2 ou 3 frases.",',
+      '      "bullets": ["Ponto-chave 1", "Ponto-chave 2"]',
+      "    },",
+      '    "branches": [',
+      "      {",
+      '        "id": "ramo-1",',
+      '        "title": "1. Primeiro Pilar",',
+      '        "short": "Resumo curto",',
+      '        "colorVar": "--chart-1",',
+      '        "items": [',
+      "          {",
+      '            "id": "item-1",',
+      '            "title": "Regra principal",',
+      '            "keyword": "Palavra-chave",',
+      '            "tag": "Base",',
+      '            "trap": false,',
+      '            "explanation": "Explicação objetiva com foco em prova.",',
+      '            "bullets": ["Exemplo prático 1", "Exemplo prático 2"],',
+      '            "law": "Artigo de lei ou súmula, se houver.",',
+      '            "tip": "Pegadinha de banca ou macete."',
+      "          }",
+      "        ]",
+      "      }",
+      "    ],",
+      '    "quiz": [',
+      '      { "q": "Afirmação rápida Certo/Errado sobre o mapa...", "answer": true, "why": "Explicação curta." }',
+      "    ]",
+      "  }",
+      "}"
+    ].join("\n");
+
+    function bindPromptCopyBtn(btn, promptText, defaultLabel) {
+      if (!btn) return;
+      btn.addEventListener("click", async () => {
         try {
-          await navigator.clipboard.writeText(prompt);
-          elBtnCopyAiPrompt.textContent = "Prompt copiado!";
+          await navigator.clipboard.writeText(promptText);
+          btn.textContent = "Prompt copiado!";
         } catch (err) {
-          elBtnCopyAiPrompt.textContent = "Copie manualmente";
+          btn.textContent = "Copie manualmente";
         }
-        setTimeout(() => { elBtnCopyAiPrompt.textContent = "Copiar prompt para IA"; }, 1800);
+        setTimeout(() => { btn.textContent = defaultLabel; }, 1800);
       });
     }
+
+    bindPromptCopyBtn(elBtnCopyAiPrompt, PROMPT_BATERIA, "Copiar prompt para IA");
+    bindPromptCopyBtn(document.getElementById("btn-onb-prompt-bateria"), PROMPT_BATERIA, "Copiar prompt: Bateria");
+    bindPromptCopyBtn(document.getElementById("btn-onb-prompt-mapa"), PROMPT_MAPA, "Copiar prompt: Mapa Mental");
 
     function applyImportedText(rawText) {
       if (!window.mhLibraryImportPayload) return;
@@ -1252,19 +1334,14 @@
       if (!elActiveBar.hidden) {
         elActiveText.textContent = `Mostrando ${visibleCount} de ${totalItemsCount} ${totalItemsCount === 1 ? "item" : "itens"}`;
       }
-      const elEmptyMsg = document.getElementById("empty-state-msg");
-      const elEmptyImport = document.getElementById("btn-empty-import");
-      const elResetFiltersBtn = document.getElementById("btn-reset-filters");
+      const elOnboarding = document.getElementById("onboarding-empty");
       if (CATALOG.length === 0) {
-        if (elEmptyMsg) elEmptyMsg.textContent = "Seu acervo está vazio. Crie ou importe uma bateria ou mapa mental para começar.";
-        if (elEmptyImport) elEmptyImport.hidden = false;
-        if (elResetFiltersBtn) elResetFiltersBtn.hidden = true;
+        if (elOnboarding) elOnboarding.hidden = false;
+        elEmpty.hidden = true;
       } else {
-        if (elEmptyMsg) elEmptyMsg.textContent = "Nenhum material encontrado para essa busca ou filtro.";
-        if (elEmptyImport) elEmptyImport.hidden = true;
-        if (elResetFiltersBtn) elResetFiltersBtn.hidden = false;
+        if (elOnboarding) elOnboarding.hidden = true;
+        elEmpty.hidden = visibleCount > 0;
       }
-      elEmpty.hidden = visibleCount > 0;
     }
 
     const elReportBackdrop = document.getElementById("report-modal-backdrop");
@@ -1967,39 +2044,90 @@
       });
     }
 
-    if (elBtnCopyAiPrompt) {
-      elBtnCopyAiPrompt.addEventListener("click", async () => {
-        const prompt = [
-          "Gere APENAS um JSON válido (sem markdown em volta) para eu importar no Papiro IA:",
-          "{",
-          '  "kind": "bateria",',
-          '  "subject": "NOME DA MATÉRIA",',
-          '  "topic": "NOME DO ASSUNTO",',
-          '  "category": "Treino rápido",',
-          '  "title": "Treino rápido (20)",',
-          '  "config": {',
-          '    "bank": [',
-          "      {",
-          '        "cat": "Subtópico",',
-          '        "q": "Afirmação estilo Cebraspe (Certo ou Errado)...",',
-          '        "answer": true,',
-          '        "why": "Explicação objetiva do gabarito.",',
-          '        "tip": "Macete curto."',
-          "      }",
-          "    ]",
-          "  }",
-          "}",
-          "Regras: varie a proporção de true/false entre 40% e 60%, não copie texto-fonte e foque em pegadinhas reais de banca."
-        ].join("\n");
+    const PROMPT_BATERIA = [
+      "Gere APENAS um JSON válido (sem markdown em volta) para eu importar no Papiro IA:",
+      "{",
+      '  "kind": "bateria",',
+      '  "subject": "NOME DA MATÉRIA",',
+      '  "topic": "NOME DO ASSUNTO",',
+      '  "category": "Treino rápido",',
+      '  "title": "Treino rápido (20)",',
+      '  "config": {',
+      '    "bank": [',
+      "      {",
+      '        "cat": "Subtópico",',
+      '        "q": "Afirmação estilo Cebraspe (Certo ou Errado)...",',
+      '        "answer": true,',
+      '        "why": "Explicação objetiva do gabarito.",',
+      '        "tip": "Macete curto."',
+      "      }",
+      "    ]",
+      "  }",
+      "}",
+      "Regras: varie a proporção de true/false entre 40% e 60%, não copie texto-fonte e foque em pegadinhas reais de banca."
+    ].join("\n");
+
+    const PROMPT_MAPA = [
+      "Gere APENAS um JSON válido (sem markdown em volta) de Mapa Mental para eu importar no Papiro IA:",
+      "{",
+      '  "kind": "mapa",',
+      '  "subject": "NOME DA MATÉRIA",',
+      '  "topic": "NOME DO ASSUNTO",',
+      '  "title": "Regras de ouro e pegadinhas",',
+      '  "config": {',
+      '    "rootLesson": {',
+      '      "id": "root",',
+      '      "branchTitle": "Ideia central",',
+      '      "colorVar": "--primary",',
+      '      "title": "Visão geral do assunto",',
+      '      "tag": "Fundamento",',
+      '      "explanation": "Resumo direto do tema em 2 ou 3 frases.",',
+      '      "bullets": ["Ponto-chave 1", "Ponto-chave 2"]',
+      "    },",
+      '    "branches": [',
+      "      {",
+      '        "id": "ramo-1",',
+      '        "title": "1. Primeiro Pilar",',
+      '        "short": "Resumo curto",',
+      '        "colorVar": "--chart-1",',
+      '        "items": [',
+      "          {",
+      '            "id": "item-1",',
+      '            "title": "Regra principal",',
+      '            "keyword": "Palavra-chave",',
+      '            "tag": "Base",',
+      '            "trap": false,',
+      '            "explanation": "Explicação objetiva com foco em prova.",',
+      '            "bullets": ["Exemplo prático 1", "Exemplo prático 2"],',
+      '            "law": "Artigo de lei ou súmula, se houver.",',
+      '            "tip": "Pegadinha de banca ou macete."',
+      "          }",
+      "        ]",
+      "      }",
+      "    ],",
+      '    "quiz": [',
+      '      { "q": "Afirmação rápida Certo/Errado sobre o mapa...", "answer": true, "why": "Explicação curta." }',
+      "    ]",
+      "  }",
+      "}"
+    ].join("\n");
+
+    function bindPromptCopyBtn(btn, promptText, defaultLabel) {
+      if (!btn) return;
+      btn.addEventListener("click", async () => {
         try {
-          await navigator.clipboard.writeText(prompt);
-          elBtnCopyAiPrompt.textContent = "Prompt copiado!";
+          await navigator.clipboard.writeText(promptText);
+          btn.textContent = "Prompt copiado!";
         } catch (err) {
-          elBtnCopyAiPrompt.textContent = "Copie manualmente";
+          btn.textContent = "Copie manualmente";
         }
-        setTimeout(() => { elBtnCopyAiPrompt.textContent = "Copiar prompt para IA"; }, 1800);
+        setTimeout(() => { btn.textContent = defaultLabel; }, 1800);
       });
     }
+
+    bindPromptCopyBtn(elBtnCopyAiPrompt, PROMPT_BATERIA, "Copiar prompt para IA");
+    bindPromptCopyBtn(document.getElementById("btn-onb-prompt-bateria"), PROMPT_BATERIA, "Copiar prompt: Bateria");
+    bindPromptCopyBtn(document.getElementById("btn-onb-prompt-mapa"), PROMPT_MAPA, "Copiar prompt: Mapa Mental");
 
     function applyImportedText(rawText) {
       if (!window.mhLibraryImportPayload) return;
