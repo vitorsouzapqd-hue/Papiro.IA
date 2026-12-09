@@ -1,0 +1,270 @@
+.pg-progress {
+  max-width: 59rem;
+}
+
+.pg-progress-header,
+.pg-progress-date-range,
+.pg-progress-radar-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pg-progress-header {
+  margin-bottom: var(--space-4);
+}
+
+#pg-progress-status:not(:empty) {
+  margin-block: var(--space-3);
+}
+
+#pg-progress-content {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.pg-progress-section {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-page);
+}
+
+.pg-progress-section h2,
+.pg-progress-section h3,
+.pg-progress-section p {
+  margin-block: 0;
+}
+
+.pg-progress-metrics,
+.pg-progress-thermometer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--space-3);
+}
+
+.pg-progress-metric {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.pg-progress-metric strong {
+  font-size: clamp(1.45rem, 4vw, 2.25rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.pg-progress-metric span,
+.pg-progress-date-range,
+.pg-progress-badges small,
+.pg-progress-radar small {
+  color: var(--text-secondary);
+}
+
+.pg-progress-calibration,
+.pg-progress-focus,
+.pg-progress-sandwich {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface-muted);
+  border-radius: var(--radius-md);
+}
+
+.pg-progress-calibration progress,
+.pg-progress-radar meter,
+.pg-progress-thermometer meter {
+  width: 100%;
+  accent-color: var(--action);
+}
+
+.pg-progress-heatmap,
+.pg-progress-legend,
+.pg-progress-radar,
+.pg-progress-badges {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pg-progress-heatmap {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.pg-progress-day {
+  min-height: var(--space-3);
+  aspect-ratio: 1.45;
+  background: var(--chart-empty);
+  border-radius: var(--space-1);
+}
+
+.pg-progress-day[data-level="1"] { background: color-mix(in srgb, var(--action) 35%, var(--surface-muted)); }
+.pg-progress-day[data-level="2"] { background: color-mix(in srgb, var(--action) 55%, var(--surface-muted)); }
+.pg-progress-day[data-level="3"] { background: color-mix(in srgb, var(--action) 75%, var(--surface-muted)); }
+.pg-progress-day[data-level="4"] { background: var(--action); }
+
+.pg-progress-periods,
+.pg-progress-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pg-progress-periods [aria-pressed="true"] {
+  color: var(--text-on-action);
+  background: var(--action);
+}
+
+.pg-progress-legend li::before {
+  content: "";
+  display: inline-block;
+  width: var(--space-2);
+  height: var(--space-2);
+  margin-inline-end: var(--space-1);
+  border-radius: var(--space-1);
+  background: var(--action);
+}
+
+.pg-progress-legend [data-series="explore"]::before,
+.pg-chart-explore {
+  background: var(--chart-reference);
+  fill: var(--chart-reference);
+}
+
+.pg-progress-legend [data-series="accuracy"]::before,
+.pg-chart-dot {
+  background: var(--text-success);
+  fill: var(--text-success);
+}
+
+.pg-progress-section > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pg-chart-grid { stroke: var(--chart-grid); }
+.pg-chart-label { fill: var(--text-secondary); font-size: 17px; }
+.pg-chart-main { fill: var(--chart-selected); }
+.pg-chart-accuracy { fill: none; stroke: var(--text-success); stroke-width: 3; }
+
+.pg-progress-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: var(--space-2);
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+
+.pg-progress-table th,
+.pg-progress-table td {
+  padding: var(--space-1);
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: start;
+}
+
+.pg-progress-radar {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pg-progress-radar li {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.pg-progress-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-2);
+}
+
+.pg-progress-badges li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.pg-progress-lock {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 10rem;
+  padding: var(--space-3);
+  overflow: hidden;
+  background: var(--surface-muted);
+  border-radius: var(--radius-md);
+}
+
+.pg-progress-preview {
+  position: absolute;
+  inset: var(--space-3);
+  z-index: -1;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--space-2);
+  opacity: 0.55;
+  filter: blur(var(--space-1));
+}
+
+.pg-progress-preview span {
+  display: block;
+  height: 38%;
+  border-radius: var(--space-1);
+  background: var(--chart-selected);
+}
+
+.pg-progress-preview span:nth-child(2n) { height: 65%; }
+.pg-progress-preview span:nth-child(3n) { height: 84%; }
+.pg-progress-preview span:nth-child(5n) { height: 27%; }
+
+.pg-preview-heat {
+  align-items: stretch;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+
+.pg-preview-heat span:nth-child(n) { height: auto; }
+.pg-preview-heat span:nth-child(3n) { background: var(--chart-reference); }
+
+.pg-preview-bars {
+  grid-template-columns: 1fr;
+  gap: var(--space-1);
+  align-items: stretch;
+}
+
+.pg-preview-bars span:nth-child(n) { height: auto; width: 72%; }
+.pg-preview-bars span:nth-child(2n) { width: 48%; }
+.pg-preview-bars span:nth-child(3n) { width: 93%; }
+
+.pg-progress-lock-copy {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--surface-page);
+}
+
+.pg-progress-lock-copy svg {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+}
+
+@media (max-width: 480px) {
+  .pg-progress-heatmap { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .pg-progress-thermometer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

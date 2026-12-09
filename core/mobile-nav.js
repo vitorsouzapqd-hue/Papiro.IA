@@ -8,7 +8,7 @@
   function getActiveKey() {
     var p = (window.location.pathname || "").toLowerCase();
     if (p.indexOf("caderno-erros") !== -1) return "erros";
-    if (p.indexOf("reels") !== -1) return "reels";
+    if (p.indexOf("reels") !== -1 || /\/(ligas|loja|progresso)(\.html)?\/?$/.test(p)) return "reels";
     if (p.indexOf("simulado") !== -1) return "simulado";
     if (p.indexOf("painel") !== -1) return "painel";
     if (p.indexOf("guia") !== -1) return "guia";

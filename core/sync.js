@@ -146,22 +146,42 @@
     } catch (e) {}
   }
 
+  var pendingTokenRefresh;
+
   async function token() {
     var s = getSession();
     if (!s || !s.user_id) return null;
     var now = Math.floor(Date.now() / 1000);
     if (s.expires_at - now > 60) return s;
     if (!s.refresh_token) { signOut(); return null; }
+    if (pendingTokenRefresh && pendingTokenRefresh.userId === s.user_id &&
+        pendingTokenRefresh.refreshToken === s.refresh_token) return pendingTokenRefresh.promise;
+
+    var refresh = {
+      userId: s.user_id,
+      refreshToken: s.refresh_token,
+      promise: refreshAccessToken(s, now)
+    };
+    pendingTokenRefresh = refresh;
+    try { return await refresh.promise; }
+    finally { if (pendingTokenRefresh === refresh) pendingTokenRefresh = null; }
+  }
+
+  async function refreshAccessToken(s, now) {
     var r;
+    var d;
     try {
       r = await fetch(BASE + "/auth/v1/token?grant_type=refresh_token", {
         method: "POST",
         headers: { apikey: cfg.anonKey, "Content-Type": "application/json" },
         body: JSON.stringify({ refresh_token: s.refresh_token })
       });
+      if (r.ok) d = await r.json();
     } catch (e) { return null; }
+    var current = getSession();
+    if (!current || current.user_id !== s.user_id) return null;
+    if (current.access_token !== s.access_token || current.refresh_token !== s.refresh_token) return current;
     if (!r.ok) { signOut(); return null; }
-    var d = await r.json();
     s.access_token = d.access_token;
     s.refresh_token = d.refresh_token || s.refresh_token;
     s.expires_at = d.expires_at || now + (d.expires_in || 3600);
@@ -208,6 +228,7 @@
       email: (d.user && d.user.email) || jwt.email || ""
     });
     ldel(AUTHERR_KEY);
+    document.dispatchEvent(new CustomEvent("mh-auth-changed"));
     return true;
   }
 
@@ -224,7 +245,7 @@
       if (/invalid login credentials/i.test(msg)) msg = "E-mail ou senha incorretos.";
       else if (/already registered|already exists/i.test(msg)) msg = "Este e-mail já tem conta. Clique em Entrar.";
       else if (/email not confirmed/i.test(msg)) msg = "Confirme seu e-mail ou desative 'Confirm email' no painel do Supabase.";
-      else if (/rate limit/i.test(msg)) msg = "Limite de envio de e-mail atingido. Use 'Continuar com Google' ou desative 'Confirm email' no Supabase.";
+      else if (/rate limit/i.test(msg)) msg = "Muitas tentativas. Aguarde alguns minutos e tente entrar de novo.";
       throw new Error(msg);
     }
     return d;
@@ -241,11 +262,6 @@
     var d = await authRequest("/auth/v1/signup?redirect_to=" + encodeURIComponent(back), { email: email, password: password });
     saveAuthResponse(d);
     return d;
-  }
-
-  function signInWithGoogle() {
-    var back = window.location.origin + window.location.pathname;
-    window.location.href = BASE + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(back);
   }
 
   /* ---------- marcação de mudanças locais ---------- */
@@ -782,15 +798,7 @@
         'Para ligar, siga o passo a passo em <strong>docs/supabase.md</strong> e preencha <strong>core/sync-config.js</strong>.</span>' +
         '</div>';
     } else if (!s) {
-      var googleSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/></svg>';
-      h += '<button type="button" data-act="google" class="mh-btn mh-btn--secondary" style="width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-radius:var(--radius-md);border:1px solid var(--border-default);background:var(--surface-page);color:var(--text-primary);font-size:14px;font-weight:600;cursor:pointer">' +
-        googleSvg + '<span>Continuar com Google</span></button>' +
-        '<div style="display:flex;align-items:center;gap:10px;color:var(--text-secondary);font-size:12px">' +
-          '<span style="flex:1;height:1px;background:var(--border-subtle)"></span>' +
-          '<span>ou e-mail e senha</span>' +
-          '<span style="flex:1;height:1px;background:var(--border-subtle)"></span>' +
-        '</div>' +
-        '<div style="display:flex;flex-direction:column;gap:8px">' +
+      h += '<div style="display:flex;flex-direction:column;gap:8px">' +
           '<div style="display:flex;flex-direction:column;gap:4px">' +
             '<label for="mh-sync-email" style="font-size:12px;font-weight:600;color:var(--text-primary)">E-mail</label>' +
             '<input id="mh-sync-email" class="mh-input" type="email" placeholder="voce@exemplo.com" autocomplete="email" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:var(--radius-md);border:1px solid var(--border-default);background:var(--surface-page);color:var(--text-primary);font-size:14px" />' +
@@ -858,11 +866,7 @@
         if (signOut()) window.location.reload();
         else renderPanel(card);
       }
-      else if (act === "google") {
-        panelMsg = "Redirecionando para o Google...";
-        renderPanel(card);
-        signInWithGoogle();
-      } else if (act === "login" || act === "signup") {
+      else if (act === "login" || act === "signup") {
         var inEmail = document.getElementById("mh-sync-email");
         var inPass = document.getElementById("mh-sync-pass");
         var email = inEmail ? inEmail.value.trim() : "";
@@ -937,10 +941,13 @@
     enabled: enabled,
     syncNow: syncNow,
     openPanel: openPanel,
+    getAccessSession: async function () {
+      var session = await token();
+      return session ? { userId: session.user_id, accessToken: session.access_token, email: session.email } : null;
+    },
     signOut: signOut,
     signInWithPassword: signInWithPassword,
     signUpWithPassword: signUpWithPassword,
-    signInWithGoogle: signInWithGoogle,
     mergePapiragramReview: mergePapiragramReview,
     papiragramSavedId: papiragramSavedId,
     readPapiragramSaved: readPapiragramSaved,

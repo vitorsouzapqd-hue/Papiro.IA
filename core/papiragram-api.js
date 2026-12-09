@@ -1,0 +1,400 @@
+(function () {
+  "use strict";
+
+  const contracts = window.mhPapiragramContracts;
+  const EXPLORE_MODES = ["browse", "saved", "errors", "light_review"];
+  const ANALYTICS_PERIODS = [7, 30, 90, 365];
+  const CARD_COLUMNS = "id,card_type,status,discipline_id,primary_node_id,secondary_node_ids,difficulty_tier,content_payload,created_at";
+  const LEADERBOARD_COLUMNS = "league_id,user_id,display_name,avatar_url,weekly_xp,tier_level,is_private,equipped_frame,equipped_title,equipped_badge";
+  const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+  function apiError(message, code, status) {
+    const error = new Error(message);
+    error.code = code;
+    error.status = status;
+    return error;
+  }
+
+  async function request(path, { query, body, signal, userScoped = false, ownInsert = false, method, prefer } = {}) {
+    const config = window.ESTUDOS_SYNC_CONFIG || {};
+    if (!config.url || !config.anonKey) throw apiError("Supabase não configurado.", "SUPABASE_UNCONFIGURED");
+    const session = await window.mhSync.getAccessSession();
+    if (!session?.userId || !session.accessToken) throw apiError("Entre na sua conta para continuar.", "AUTH_REQUIRED", 401);
+
+    const url = new URL("/rest/v1/" + path, config.url);
+    const params = new URLSearchParams(query);
+    if (userScoped) params.set("user_id", "eq." + session.userId);
+    url.search = params.toString();
+
+    const headers = { apikey: config.anonKey, Authorization: "Bearer " + session.accessToken, Accept: "application/json" };
+    if (prefer) headers.Prefer = prefer;
+    const options = { headers, signal, cache: "no-store", method };
+    if (body !== undefined) {
+      options.method = method || "POST";
+      options.body = JSON.stringify(ownInsert ? body.map(row => ({ ...row, user_id: session.userId })) : body);
+      headers["Content-Type"] = "application/json";
+    }
+
+    const response = await fetch(url, options);
+    if (response.ok) return response.status === 204 || prefer?.includes("return=minimal") ? null : response.json();
+    const error = await response.json().catch(function () { return null; });
+    throw apiError(error?.message || "O Supabase respondeu com HTTP " + response.status + ".", error?.code, response.status);
+  }
+
+  function rows(table, query, signal) {
+    return request(table, { query, signal });
+  }
+
+  function ownRows(table, query, signal) {
+    return request(table, { query, signal, userScoped: true });
+  }
+
+  function rpc(name, body, signal) {
+    return request("rpc/" + name, { body, signal });
+  }
+
+  function optionalId(value, field) {
+    if (value == null) return null;
+    if (typeof value !== "string" || !UUID.test(value)) throw new TypeError(field + " deve ser um UUID.");
+    return value;
+  }
+
+  function requiredId(value, field) {
+    const id = optionalId(value, field);
+    if (id === null) throw new TypeError(field + " é obrigatório.");
+    return id;
+  }
+
+  function date(value, field) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      throw new TypeError(field + " deve usar o formato AAAA-MM-DD.");
+    }
+    return value;
+  }
+
+  function page(limit, offset, max = 100) {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > max) {
+      throw new RangeError("Limite deve estar entre 1 e " + max + ".");
+    }
+    if (!Number.isSafeInteger(offset) || offset < 0) throw new RangeError("Deslocamento inválido.");
+    return { limit, offset };
+  }
+
+  async function getProfile({ signal } = {}) {
+    const profiles = await ownRows("papiragram_profiles", { limit: 1 }, signal);
+    return profiles[0] ?? null;
+  }
+
+  async function ensureProfile() {
+    const existing = await getProfile();
+    if (existing) return existing;
+    await upsertOwnRows("papiragram_profiles", "user_id", [{}], "ignore-duplicates");
+    return getProfile();
+  }
+
+  async function listOnboardingReferences(examTemplateId) {
+    const id = requiredId(examTemplateId, "examTemplateId");
+    const steps = await rows("onboarding_sequence_cards", {
+      select: "exam_template_id,step_order,card_id,reinforcement_card_id,bonus_card_id,is_trap",
+      is_active: "eq.true",
+      or: "(exam_template_id.is.null,exam_template_id.eq." + id + ")",
+      order: "step_order.asc",
+      limit: 100
+    });
+    const specific = steps.filter(step => step.exam_template_id === id);
+    return specific.length ? specific : steps.filter(step => step.exam_template_id === null);
+  }
+
+  function listExamTemplates({ careerGroup, limit = 50, offset = 0, signal } = {}) {
+    const query = { is_active: "eq.true", order: "title.asc,id.asc", ...page(limit, offset) };
+    if (careerGroup != null) query.career_group = "eq." + careerGroup;
+    return rows("exam_templates", query, signal);
+  }
+
+  function listExamTemplateNodes({ templateId, limit = 100, offset = 0, signal } = {}) {
+    return rows("exam_template_nodes", {
+      template_id: "eq." + requiredId(templateId, "templateId"),
+      order: "node_id.asc",
+      ...page(limit, offset)
+    }, signal);
+  }
+
+  function listTaxonomyNodes({ parentId, limit = 100, offset = 0, signal } = {}) {
+    const query = { is_active: "eq.true", order: "sort_order.asc,id.asc", ...page(limit, offset) };
+    if (parentId === null) query.parent_id = "is.null";
+    else if (parentId !== undefined) query.parent_id = "eq." + requiredId(parentId, "parentId");
+    return rows("taxonomy_nodes", query, signal);
+  }
+
+  function listActiveNodes({ limit = 100, offset = 0, signal } = {}) {
+    return ownRows("user_active_nodes", { order: "created_at.asc,node_id.asc", ...page(limit, offset) }, signal);
+  }
+
+  function listNodeFsrs({ disciplineId, limit = 100, offset = 0, signal } = {}) {
+    const query = { order: "due_date.asc.nullslast,node_id.asc", ...page(limit, offset) };
+    const discipline = optionalId(disciplineId, "disciplineId");
+    if (discipline) query.discipline_id = "eq." + discipline;
+    return ownRows("user_node_fsrs", query, signal);
+  }
+
+  // Para seleção pedagógica por nó. Os modos do Explorar usam getExploreFeed.
+  async function listApprovedCards({ disciplineId, nodeId, cardType, difficultyTier, limit = 20, offset = 0, signal } = {}) {
+    const query = { select: CARD_COLUMNS, status: "eq.aprovado", order: "created_at.desc,id.desc", ...page(limit, offset) };
+    const discipline = optionalId(disciplineId, "disciplineId");
+    const node = optionalId(nodeId, "nodeId");
+    if (discipline) query.discipline_id = "eq." + discipline;
+    if (node) query.primary_node_id = "eq." + node;
+    if (cardType != null) {
+      if (!contracts.isCardType(cardType)) throw new TypeError("Tipo de card inválido.");
+      query.card_type = "eq." + cardType;
+    }
+    if (difficultyTier != null) {
+      if (!contracts.isDifficultyTier(difficultyTier)) throw new TypeError("Nível de dificuldade inválido.");
+      query.difficulty_tier = "eq." + difficultyTier;
+    }
+    return (await rows("feed_cards", query, signal)).map(contracts.normalizeApprovedCard);
+  }
+
+  function listCardInteractions({ cardId, cardIds, nodeId, feedSource, limit = 50, offset = 0, signal } = {}) {
+    const query = { order: "answered_at.desc,id.desc", ...page(limit, offset) };
+    const card = optionalId(cardId, "cardId");
+    const node = optionalId(nodeId, "nodeId");
+    if (card) query.card_id = "eq." + card;
+    if (cardIds?.length) query.card_id = "in.(" + cardIds.map(id => requiredId(id, "cardIds")).join(",") + ")";
+    if (node) query.node_id = "eq." + node;
+    if (feedSource != null) {
+      if (!contracts.isFeedSource(feedSource)) throw new TypeError("Origem do feed inválida.");
+      query.feed_source = "eq." + feedSource;
+    }
+    return ownRows("user_card_interactions", query, signal);
+  }
+
+  function listDailyStats({ from, to, limit = 100, offset = 0, signal } = {}) {
+    const query = new URLSearchParams({ order: "stat_date.desc", ...page(limit, offset) });
+    if (from != null) query.append("stat_date", "gte." + date(from, "from"));
+    if (to != null) query.append("stat_date", "lte." + date(to, "to"));
+    return ownRows("user_daily_stats", query, signal);
+  }
+
+  function listForYouQuestionsSince(since, { limit = 100, offset = 0, signal } = {}) {
+    return ownRows("user_card_interactions", {
+      select: "answered_at,feed_cards!inner(card_type)",
+      "feed_cards.card_type": "eq.question",
+      feed_source: "eq.for_you",
+      answered_at: "gte." + new Date(since).toISOString(),
+      order: "answered_at.desc,id.desc",
+      ...page(limit, offset)
+    }, signal);
+  }
+
+  function listSavedCards({ cardId, limit = 50, offset = 0, signal } = {}) {
+    const query = { order: "saved_at.desc,card_id.desc", ...page(limit, offset) };
+    if (cardId != null) query.card_id = "eq." + requiredId(cardId, "cardId");
+    return ownRows("user_saved_cards", query, signal);
+  }
+
+  function listDailyQuests({ day, limit = 20, offset = 0, signal } = {}) {
+    return ownRows("user_daily_quests", {
+      quest_date: "eq." + date(day, "day"),
+      order: "quest_code.asc,id.asc",
+      ...page(limit, offset)
+    }, signal);
+  }
+
+  function listStoreItems({ limit = 20, offset = 0, signal } = {}) {
+    return rows("store_items", { is_active: "eq.true", order: "price_coins.asc,code.asc", ...page(limit, offset) }, signal);
+  }
+
+  function listInventory({ limit = 50, offset = 0, signal } = {}) {
+    return ownRows("user_inventory", { order: "created_at.desc,id.desc", ...page(limit, offset) }, signal);
+  }
+
+  function listLeagues({ limit = 50, offset = 0, signal } = {}) {
+    return rows("leagues", { select: "id,name,is_private,tier_level,created_at", order: "tier_level.asc,id.asc", ...page(limit, offset) }, signal);
+  }
+
+  function listLeagueMemberships({ limit = 50, offset = 0, signal } = {}) {
+    return ownRows("league_members", { order: "joined_at.desc,league_id.asc", ...page(limit, offset) }, signal);
+  }
+
+  function listLeagueLeaderboard({ leagueId, limit = 50, offset = 0, signal } = {}) {
+    return rows("league_leaderboard", {
+      select: LEADERBOARD_COLUMNS,
+      league_id: "eq." + requiredId(leagueId, "leagueId"),
+      order: "weekly_xp.desc,user_id.asc",
+      ...page(limit, offset)
+    }, signal);
+  }
+
+  async function getOnboardingSequence({ examTemplateId, signal } = {}) {
+    const result = await rpc("get_onboarding_sequence", { p_exam_template_id: optionalId(examTemplateId, "examTemplateId") }, signal);
+    return contracts.normalizeOnboarding(result);
+  }
+
+  async function getExploreFeed({ mode = "browse", disciplineId, nodeId, difficultyTier = null, limit = 20, offset = 0, signal } = {}) {
+    if (!EXPLORE_MODES.includes(mode)) throw new TypeError("Modo do Explorar inválido.");
+    if (difficultyTier !== null && !contracts.isDifficultyTier(difficultyTier)) throw new TypeError("Nível de dificuldade inválido.");
+    page(limit, offset, 50);
+    const result = await rpc("get_explore_feed", {
+      p_mode: mode,
+      p_discipline_id: optionalId(disciplineId, "disciplineId"),
+      p_node_id: optionalId(nodeId, "nodeId"),
+      p_difficulty_tier: difficultyTier,
+      p_limit: limit,
+      p_offset: offset
+    }, signal);
+    return contracts.normalizeExplore(result);
+  }
+
+  function getUserAnalyticsDashboard({ days = 30, signal } = {}) {
+    if (!ANALYTICS_PERIODS.includes(days)) throw new RangeError("Período de estatísticas inválido.");
+    return rpc("get_user_analytics_dashboard", {
+      p_days: days,
+      p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone
+    }, signal);
+  }
+
+  function purchaseStoreItem(itemCode, { signal } = {}) {
+    if (typeof itemCode !== "string" || !itemCode.trim()) throw new TypeError("Código do item inválido.");
+    return rpc("purchase_store_item", { p_item_code: itemCode }, signal);
+  }
+
+  function openPapiroVault({ signal } = {}) {
+    return rpc("open_papiro_vault", { p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone }, signal);
+  }
+
+  const COSMETIC_COLUMNS = { moldura: "equipped_frame", titulo: "equipped_title" };
+
+  async function equipCosmetic(item) {
+    const column = Object.hasOwn(COSMETIC_COLUMNS, item.slot) && COSMETIC_COLUMNS[item.slot];
+    if (!column) throw new TypeError("Slot cosmético inválido.");
+    const itemId = requiredId(item.id, "item.id");
+    const [inventory, profile] = await Promise.all([listInventory(), getProfile()]);
+    const owned = inventory.find(row => row.item_id === itemId && row.slot === item.slot && row.quantity > 0);
+    if (!owned || !profile) throw new Error("Esse item ainda não está no seu inventário.");
+
+    const target = { id: "eq." + owned.id, slot: "eq." + item.slot };
+    const patch = (table, query, body) => request(table, {
+      method: "PATCH", userScoped: true, query, body, prefer: "return=representation"
+    });
+    const cleared = await patch("user_inventory", {
+      slot: target.slot, id: "neq." + owned.id, is_equipped: "eq.true"
+    }, { is_equipped: false });
+    let equippedHere = false;
+    try {
+      const equipped = await patch("user_inventory", target, { is_equipped: true });
+      if (equipped.length !== 1) throw new Error("O item não pôde ser equipado.");
+      equippedHere = !owned.is_equipped;
+      const updated = await patch("papiragram_profiles", {}, { [column]: item.code });
+      if (updated[0]?.[column] !== item.code) throw new Error("O perfil ainda não confirmou o cosmético.");
+      return updated[0];
+    } catch (error) {
+      if (equippedHere) await patch("user_inventory", target, { is_equipped: false }).catch(() => {});
+      if (cleared[0]) await patch("user_inventory", {
+        id: "eq." + cleared[0].id, slot: target.slot
+      }, { is_equipped: true }).catch(() => {});
+      throw error;
+    }
+  }
+
+  function updateOnboardingPreferences({ examTemplateId, dailyGoal, signal }) {
+    if (![5, 15, 30].includes(dailyGoal)) throw new RangeError("Meta diária inválida.");
+    return rpc("update_onboarding_preferences", {
+      p_exam_template_id: requiredId(examTemplateId, "examTemplateId"),
+      p_daily_goal: dailyGoal,
+      p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone
+    }, signal);
+  }
+
+  function submitCardAnswer({ cardId, feedSource, optionId = null, isCorrect = null, elapsedMs = null, signal }) {
+    if (!contracts.isFeedSource(feedSource)) throw new TypeError("Origem do feed inválida.");
+    const timedOut = feedSource === "weekend_challenge" && isCorrect === false && optionId === null &&
+      Number.isInteger(elapsedMs) && elapsedMs >= 90000 && elapsedMs <= 2147483647;
+    if (!timedOut && (isCorrect !== null || optionId !== null)) {
+      if (typeof isCorrect !== "boolean") throw new TypeError("Resultado da alternativa inválido.");
+      optionId = contracts.normalizeCardAnswer({ cardId, feedSource, optionId, elapsedMs }).optionId;
+    }
+    return rpc("submit_card_answer", {
+      p_card_id: requiredId(cardId, "cardId"),
+      p_feed_source: feedSource,
+      p_is_correct: isCorrect,
+      p_response_time_ms: elapsedMs,
+      p_selected_option: optionId,
+      p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone
+    }, signal);
+  }
+
+  function setCareerGroup(careerGroup) {
+    if (!["policial", "tribunais", "fiscal", "geral"].includes(careerGroup)) throw new TypeError("Carreira inválida.");
+    return request("papiragram_profiles", {
+      method: "PATCH", userScoped: true, body: { career_group: careerGroup }, prefer: "return=minimal"
+    });
+  }
+
+  function upsertOwnRows(table, keys, body, resolution) {
+    return request(table, {
+      query: { on_conflict: keys }, ownInsert: true, body,
+      prefer: "resolution=" + resolution + ",return=minimal"
+    });
+  }
+
+  function addActiveNodes(nodes) {
+    return upsertOwnRows("user_active_nodes", "user_id,node_id", nodes.map(node => ({
+      node_id: requiredId(node.node_id, "node_id"),
+      discipline_id: requiredId(node.discipline_id, "discipline_id")
+    })), "ignore-duplicates");
+  }
+
+  const FSRS_COLUMNS = ["node_id", "discipline_id", "focus_state", "stability", "difficulty",
+    "elapsed_days", "scheduled_days", "reps", "lapses", "fsrs_state", "due_date",
+    "last_review_at", "last_error_at", "needs_sandwich_reinforcement"];
+
+  function upsertNodeFsrs(state, { initialize = false } = {}) {
+    const payload = Object.fromEntries(FSRS_COLUMNS.filter(key => Object.hasOwn(state, key)).map(key => [key, state[key]]));
+    requiredId(payload.node_id, "node_id");
+    requiredId(payload.discipline_id, "discipline_id");
+    return upsertOwnRows("user_node_fsrs", "user_id,node_id", [payload], initialize ? "ignore-duplicates" : "merge-duplicates");
+  }
+
+  function setCardSaved(cardId, saved) {
+    const id = requiredId(cardId, "cardId");
+    if (saved) return upsertOwnRows("user_saved_cards", "user_id,card_id", [{ card_id: id }], "ignore-duplicates");
+    return request("user_saved_cards", {
+      method: "DELETE", userScoped: true, query: { card_id: "eq." + id }, prefer: "return=minimal"
+    });
+  }
+
+  window.mhPapiragramApi = Object.freeze({
+    getProfile,
+    ensureProfile,
+    listOnboardingReferences,
+    listExamTemplates,
+    listExamTemplateNodes,
+    listTaxonomyNodes,
+    listActiveNodes,
+    listNodeFsrs,
+    listApprovedCards,
+    listCardInteractions,
+    listDailyStats,
+    listForYouQuestionsSince,
+    listSavedCards,
+    listDailyQuests,
+    listStoreItems,
+    listInventory,
+    listLeagues,
+    listLeagueMemberships,
+    listLeagueLeaderboard,
+    getOnboardingSequence,
+    getExploreFeed,
+    getUserAnalyticsDashboard,
+    purchaseStoreItem,
+    openPapiroVault,
+    equipCosmetic,
+    updateOnboardingPreferences,
+    submitCardAnswer,
+    setCareerGroup,
+    addActiveNodes,
+    upsertNodeFsrs,
+    setCardSaved
+  });
+})();

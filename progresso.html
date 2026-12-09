@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Progresso · Papiragram</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="design-system/tokens.css?v=7">
+  <link rel="stylesheet" href="design-system/componentes.css?v=7">
+  <link rel="stylesheet" href="design-system/papiragram-feed.css">
+  <link rel="stylesheet" href="design-system/papiragram-community.css">
+  <link rel="stylesheet" href="design-system/papiragram-progress.css">
+  <script>
+    const theme = localStorage.getItem("mh-estudos-theme");
+    if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+  </script>
+  <script src="core/estudos-runtime.js?v=2" defer></script>
+  <script src="core/sync-config.js" defer></script>
+  <script src="core/sync.js?v=5" defer></script>
+  <script src="core/papiragram-contracts.js" defer></script>
+  <script src="core/papiragram-api.js" defer></script>
+  <script src="core/papiragram-ui.js" defer></script>
+  <script src="core/papiragram-checkout-config.js" defer></script>
+  <script src="core/papiragram-checkout.js" defer></script>
+  <script src="core/papiragram-paywall.js" defer></script>
+  <script src="core/papiragram-analytics.js" defer></script>
+  <script src="core/papiragram-progress.js" defer></script>
+  <script src="core/mobile-nav.js?v=2" defer></script>
+  <script src="core/pwa.js" defer></script>
+</head>
+<body class="mh-pro">
+  <main class="pg-community pg-progress" id="pg-progress">
+    <nav class="pg-community-nav" aria-label="Papiragram">
+      <a class="mh-btn mh-btn--quiet" href="reels.html">Para Você</a>
+      <a class="mh-btn mh-btn--quiet" href="loja.html">Loja</a>
+      <a class="mh-btn mh-btn--quiet" href="ligas.html">Ligas</a>
+      <a class="mh-btn mh-btn--quiet" href="progresso.html" aria-current="page">Progresso</a>
+    </nav>
+    <header class="pg-progress-header">
+      <h1>Seu progresso</h1>
+      <button type="button" class="mh-btn mh-btn--secondary" id="pg-share-progress" hidden>Compartilhar evolução</button>
+    </header>
+    <div id="pg-progress-status" role="status">Buscando suas estatísticas…</div>
+    <div id="pg-progress-content"></div>
+  </main>
+</body>
+</html>

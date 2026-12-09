@@ -23,12 +23,24 @@
   <script src="core/library.js?v=2"></script>
   <script src="core/estudos-runtime.js?v=2"></script>
   <script src="core/sync-config.js"></script>
-  <script src="core/sync.js?v=4"></script>
+  <script src="core/sync.js?v=5"></script>
   <script src="design-system/motion/motion.min.js"></script>
   <script src="core/motion.js"></script>
   <script src="core/catalog.js"></script>
   <script src="core/papiragram-feed.js"></script>
   <script src="core/mobile-nav.js?v=2"></script>
+  <link rel="stylesheet" href="design-system/papiragram-feed.css" />
+  <link rel="stylesheet" href="design-system/papiragram-community.css" />
+  <script src="core/papiragram-contracts.js" defer></script>
+  <script src="core/papiragram-api.js" defer></script>
+  <script src="core/papiragram-analytics.js" defer></script>
+  <script src="core/papiragram-study.js" defer></script>
+  <script src="core/papiragram-ui.js" defer></script>
+  <script src="core/papiragram-checkout-config.js" defer></script>
+  <script src="core/papiragram-checkout.js" defer></script>
+  <script src="core/papiragram-paywall.js" defer></script>
+  <script src="core/papiragram-economy.js" defer></script>
+  <script src="core/papiragram-official.js" defer></script>
   <style>
     html, body {
       height: 100%;
@@ -135,21 +147,7 @@
       color: var(--ig-text);
       white-space: nowrap;
     }
-    .ig-today-questions {
-      font-size: 11px;
-      line-height: 1.2;
-      color: var(--ig-text-muted);
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
-    .ig-today-questions strong { color: var(--ig-text); }
     @media (max-width: 420px) {
-      .ig-brand {
-        flex-direction: column;
-        align-items: flex-start;
-        justify-content: center;
-        gap: 0;
-      }
       .ig-brand__word { font-size: 24px; }
     }
 
@@ -180,6 +178,22 @@
       color: var(--ig-text-muted);
     }
     .ig-streak-pill.is-lit svg { color: var(--ig-accent-orange); }
+    .ig-daily-count {
+      height: var(--space-7);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      padding-inline: var(--space-2);
+      border-radius: var(--radius-pill);
+      background: var(--ig-card);
+      border: 1px solid var(--ig-border);
+      color: var(--ig-text);
+      font-size: 13px;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .ig-daily-count svg { width: 16px; height: 16px; color: var(--ig-text-muted); flex-shrink: 0; }
 
     .ig-dice-btn.is-spinning svg {
       animation: igDiceSpin 0.62s cubic-bezier(0.22, 1, 0.36, 1);
@@ -380,7 +394,6 @@
     .ig-slide {
       position: absolute;
       inset: 0;
-      padding: 10px 10px 12px;
       display: flex;
       flex-direction: column;
       will-change: transform, opacity;
@@ -393,9 +406,7 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
-      border-radius: var(--radius-xl);
       background: var(--ig-card);
-      border: 1px solid var(--ig-border);
       overflow: hidden;
     }
 
@@ -1636,7 +1647,35 @@
   </style>
 </head>
 <body class="mh-pro">
-  <div class="ig-app">
+  <div id="papiragram-official" class="pg-official" hidden>
+    <header class="pg-official-header">
+      <div class="pg-official-bar">
+        <a class="mh-btn mh-btn--quiet" href="index.html">Acervo</a>
+        <strong class="ig-wordmark-font">Papiragram</strong>
+        <a class="mh-btn mh-btn--quiet" href="reels.html?acervo=1">Treino do Acervo</a>
+      </div>
+      <div class="pg-official-bar" aria-label="Modos do feed">
+        <button type="button" class="mh-btn mh-btn--quiet" data-feed="for_you" aria-pressed="true" disabled>Para Você</button>
+        <button type="button" class="mh-btn mh-btn--quiet" data-feed="explore" aria-pressed="false" disabled>Explorar</button>
+        <button type="button" class="mh-btn mh-btn--quiet" id="pg-official-roulette" hidden>Roleta</button>
+      </div>
+      <p id="pg-official-hud" class="pg-official-meta"></p>
+      <div class="pg-official-links" aria-label="Economia e ligas">
+        <a class="mh-btn mh-btn--quiet" href="progresso.html">Progresso</a>
+        <a class="mh-btn mh-btn--quiet" href="loja.html">Loja</a>
+        <a class="mh-btn mh-btn--quiet" href="ligas.html">Ligas</a>
+        <button type="button" class="mh-btn mh-btn--secondary" id="pg-vault" hidden>Abrir Cofre</button>
+        <span id="pg-xp-boost" class="pg-official-meta" hidden></span>
+      </div>
+      <p id="pg-vault-status" role="status"></p>
+      <div id="pg-official-controls"></div>
+    </header>
+    <main aria-label="Feed do Papiragram" tabindex="0">
+      <article class="pg-official-card"><p>Buscando seu plano de estudo…</p></article>
+    </main>
+    <p id="pg-official-status" role="status" aria-live="polite"></p>
+  </div>
+  <div class="ig-app" id="papiragram-acervo" hidden>
     <div id="ig-frame" class="ig-frame">
       <header id="ig-topbar" class="ig-topbar">
         <a href="index.html" class="ig-icon-btn" aria-label="Voltar ao Acervo" title="Voltar ao Acervo">
@@ -1644,9 +1683,12 @@
         </a>
         <div class="ig-brand">
           <span class="ig-brand__word ig-wordmark-font">Papiragram</span>
-          <span class="ig-today-questions" role="status" aria-atomic="true"><strong id="pg-today-questions">0</strong> <span id="pg-today-label">questões hoje</span></span>
         </div>
         <div class="ig-top-right">
+          <span id="pg-today-count" class="ig-daily-count" role="status" aria-label="0 questões respondidas hoje" title="Questões respondidas hoje">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 13l2 2 4-4"/></svg>
+            <span id="pg-today-questions" aria-hidden="true">0</span>
+          </span>
           <button id="btn-pg-profile" type="button" class="ig-icon-btn ig-streak-pill" aria-label="Abrir ofensiva e conquistas do Papiragram" aria-haspopup="dialog" aria-controls="pg-sheet-backdrop">
             <span id="pg-streak-num">0</span>
           </button>
@@ -1692,6 +1734,11 @@
     (function () {
       "use strict";
 
+      var fromAcervo = new URLSearchParams(window.location.search).get("acervo") === "1";
+      document.getElementById("papiragram-official").hidden = fromAcervo;
+      document.getElementById("papiragram-acervo").hidden = !fromAcervo;
+      if (!fromAcervo) return;
+
       var SAVED_STORAGE_KEY = "mh-estudos-papiragram-saved";
       var PG_META_KEY = "mh-estudos-papiragram-meta";
       var PG_DAILY_GOAL = 10;
@@ -1712,7 +1759,7 @@
       var elSessionPill = document.getElementById("btn-pg-profile");
       var elStreakNum = document.getElementById("pg-streak-num");
       var elTodayQuestions = document.getElementById("pg-today-questions");
-      var elTodayLabel = document.getElementById("pg-today-label");
+      var elTodayCount = document.getElementById("pg-today-count");
       var elSheetBackdrop = document.getElementById("pg-sheet-backdrop");
       var elSheetBody = document.getElementById("pg-sheet-body");
       var elSheetClose = document.getElementById("btn-pg-sheet-close");
@@ -2918,7 +2965,10 @@
       function updateSessionHud() {
         var todayQuestions = pgMeta.questionsByDay[isoDay()] || 0;
         elTodayQuestions.textContent = todayQuestions.toLocaleString("pt-BR");
-        elTodayLabel.textContent = todayQuestions === 1 ? "questão hoje" : "questões hoje";
+        var dailyLabel = todayQuestions.toLocaleString("pt-BR") +
+          (todayQuestions === 1 ? " questão respondida hoje" : " questões respondidas hoje");
+        elTodayCount.setAttribute("aria-label", dailyLabel);
+        elTodayCount.title = dailyLabel;
         var streak = computePgStreak();
         var count = streak.toLocaleString("pt-BR");
         var label = count + (streak === 1 ? " dia de ofensiva" : " dias de ofensiva");
