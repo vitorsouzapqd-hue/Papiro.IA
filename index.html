@@ -1464,7 +1464,7 @@
         if (elOnboarding) elOnboarding.hidden = true;
         elEmpty.hidden = visibleCount > 0;
         if (window.mhMotion && visibleCount > 0) {
-          window.mhMotion.stagger(elCatalog.querySelectorAll(".estudos-subject"), { y: 12, step: 0.05 });
+          window.mhMotion.stagger(elCatalog.querySelectorAll(".estudos-subject, .estudos-topic, .estudos-row"), { y: 20, scale: 0.94, step: 0.025 });
         }
       }
     }
@@ -2447,6 +2447,10 @@
     updateStats();
     renderFilters();
     renderCatalog();
+    if (window.mhMotion) {
+      window.mhMotion.stagger(".estudos-topgrid > *, #filter-bar", { y: 20, scale: 0.94, step: 0.05 });
+      window.mhMotion.fillBars("#stat-bar-fill");
+    }
   </script>
 </body>
 </html>

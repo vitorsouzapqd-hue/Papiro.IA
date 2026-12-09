@@ -519,7 +519,7 @@
 
       readerBody.scrollTop = 0;
       if (window.mhMotion && readerBody.firstElementChild) {
-        window.mhMotion.enterBanner(readerBody.firstElementChild);
+        window.mhMotion.enterQuestion(readerBody.firstElementChild);
       }
       renderTree();
       var targetEl = id === "root" ? rootNodeEl : document.getElementById("leaf-" + id);
@@ -675,6 +675,9 @@
 
     updateProgress();
     selectLesson("root", false);
+    if (window.mhMotion) {
+      window.mhMotion.stagger(rootEl.querySelectorAll(".node-btn, [data-select-lesson]"), { y: 14, scale: 0.93, step: 0.025 });
+    }
     renderQuiz();
   };
 })();

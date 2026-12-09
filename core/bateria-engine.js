@@ -774,6 +774,10 @@
       }
 
       elBtnNextLabel.textContent = currentIndex === total - 1 ? "Ver resultado" : "Próxima";
+      if (window.mhMotion) {
+        window.mhMotion.enterQuestion(elQuestionCard);
+        window.mhMotion.stagger(elOptionsContainer.children, { y: 12, scale: 0.94, step: 0.03 });
+      }
       if (isQnavOpen) renderQnav();
       questionAccumMs = 0;
       questionStartMs = Date.now();
@@ -864,8 +868,14 @@
 
       paintFeedbackBanner(item, isRight, isDoubt);
       if (window.mhMotion) {
-        if (!isRight) window.mhMotion.pop(elFeedbackBox, "shake");
-        else if (!isDoubt) window.mhMotion.pop(elFeedbackBox, "success");
+        if (buttons[chosenIdx]) window.mhMotion.pop(buttons[chosenIdx], "option");
+        if (isRight) {
+          window.mhMotion.pop(elHeaderScore, "streak");
+          if (!isDoubt) window.mhMotion.pop(elFeedbackBox, "success");
+          if (currentStreak > 0 && currentStreak % 5 === 0) window.mhMotion.celebrate(elHeaderScore, false);
+        } else {
+          window.mhMotion.pop(elFeedbackBox, "shake");
+        }
       }
     }
 
@@ -1099,11 +1109,13 @@
       }
       lastReportText = lines.join("\n");
       if (window.mhMotion) {
-        window.mhMotion.stagger(elSummaryCard.children, { y: 12, step: 0.04 });
+        window.mhMotion.stagger(elSummaryCard.children, { y: 22, scale: 0.94, step: 0.045 });
+        window.mhMotion.stagger(elStatCategories.children, { y: 16, scale: 0.95, step: 0.035 });
+        window.mhMotion.stagger(elMistakesList.children, { y: 16, scale: 0.95, step: 0.03 });
         if (realPct > 0) window.mhMotion.countUp(elStatAcc, realPct, { suffix: "%" });
         if (bestStreak > 0) window.mhMotion.countUp(elStatStreak, bestStreak);
         window.mhMotion.fillBars(elStatCategories.querySelectorAll("[data-bar-fill]"));
-        if (realPct >= 85) window.mhMotion.celebrate(elSummaryBadge);
+        if (realPct >= 70) window.mhMotion.celebrate(elSummaryBadge, realPct >= 85);
       }
       elBtnCopyLabel.textContent = "Copiar métricas";
       elIconCopy.innerHTML = svgIcon("copy", 14);

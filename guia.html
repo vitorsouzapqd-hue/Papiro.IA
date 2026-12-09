@@ -443,14 +443,19 @@
     document.getElementById("ex-prev").addEventListener("click", () => {
       exIdx = (exIdx - 1 + EXAMPLES.length) % EXAMPLES.length;
       renderExample();
+      if (window.mhMotion && elExSlide) window.mhMotion.enterQuestion(elExSlide);
     });
     document.getElementById("ex-next").addEventListener("click", () => {
       exIdx = (exIdx + 1) % EXAMPLES.length;
       renderExample();
+      if (window.mhMotion && elExSlide) window.mhMotion.enterQuestion(elExSlide);
     });
 
     syncThemeUi();
     renderExample();
+    if (window.mhMotion) {
+      window.mhMotion.stagger(".gu-hero, .gu-pillar, .mh-card, .gu-steps > *", { y: 22, scale: 0.94, step: 0.035 });
+    }
   </script>
 </body>
 </html>

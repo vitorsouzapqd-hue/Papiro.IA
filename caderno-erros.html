@@ -665,6 +665,10 @@
         elDrillOptions.appendChild(btn);
       });
 
+      if (window.mhMotion) {
+        window.mhMotion.enterQuestion(elDrillCard);
+        window.mhMotion.stagger(elDrillOptions.children, { y: 14, scale: 0.94, step: 0.035 });
+      }
       elBtnDrillSubmit.hidden = Boolean(saved) || isBin;
       elBtnDrillSubmit.disabled = true;
       if (saved) {
@@ -973,7 +977,7 @@
 
     syncThemeUi();
     renderList();
-    if (window.mhMotion) window.mhMotion.stagger(".ce-kpis > *, #ce-list > *", { y: 10, step: 0.04 });
+    if (window.mhMotion) window.mhMotion.stagger(".ce-kpis > *, .ce-controls, #ce-list > *", { y: 20, scale: 0.94, step: 0.035 });
   </script>
 </body>
 </html>

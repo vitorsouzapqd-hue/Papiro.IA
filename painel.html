@@ -468,7 +468,7 @@
     syncThemeUi();
     render();
     if (window.mhMotion) {
-      window.mhMotion.stagger(".pn-kpi, .pn-grid > *, .pn-section", { y: 12, step: 0.045 });
+      window.mhMotion.stagger(".pn-kpi, .pn-grid > *, .pn-section, #subjects-list > *, #weak-list > *, #recent-list > *", { y: 22, scale: 0.94, step: 0.03 });
       window.mhMotion.fillBars("#subjects-list .mh-progress__bar");
       var kQ = document.getElementById("kpi-questions");
       var kR = document.getElementById("kpi-real");
