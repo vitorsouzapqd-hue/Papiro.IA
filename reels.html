@@ -18,8 +18,8 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="design-system/tokens.css?v=6" />
-  <link rel="stylesheet" href="design-system/componentes.css?v=6" />
+  <link rel="stylesheet" href="design-system/tokens.css?v=7" />
+  <link rel="stylesheet" href="design-system/componentes.css?v=7" />
   <script src="core/library.js"></script>
   <script src="core/estudos-runtime.js"></script>
   <script src="core/sync-config.js"></script>
@@ -68,6 +68,23 @@
         border-right: 0;
         height: calc(100dvh - var(--nav-aluno) - env(safe-area-inset-bottom, 0px));
       }
+    }
+
+    /* Segurar para limpar a tela (modo foco Instagram/TikTok) */
+    .ig-topbar,
+    .ig-stories,
+    .ig-post-head,
+    .ig-post-foot,
+    .ig-photo-badge {
+      transition: opacity 0.18s ease;
+    }
+    .ig-frame.is-holding .ig-topbar,
+    .ig-frame.is-holding .ig-stories,
+    .ig-frame.is-holding .ig-post-head,
+    .ig-frame.is-holding .ig-post-foot,
+    .ig-frame.is-holding .ig-photo-badge {
+      opacity: 0;
+      pointer-events: none;
     }
 
     /* Top bar estilo Instagram */
@@ -149,7 +166,7 @@
       animation: igDiceSpin 0.62s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Stories tray por matéria */
+    /* Stories tray por matéria + Salvos */
     .ig-stories {
       flex-shrink: 0;
       display: flex;
@@ -166,6 +183,7 @@
     .ig-stories::-webkit-scrollbar { display: none; }
 
     .ig-story {
+      position: relative;
       flex: 0 0 auto;
       display: flex;
       flex-direction: column;
@@ -180,6 +198,7 @@
     }
 
     .ig-story__ring {
+      position: relative;
       width: 46px;
       height: 46px;
       border-radius: var(--radius-pill);
@@ -208,6 +227,22 @@
     .ig-story[aria-pressed="true"] .ig-story__inner {
       color: var(--ig-accent-pink);
     }
+    .ig-story__count {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-verified);
+      color: var(--ig-on-grad);
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 17px;
+      text-align: center;
+      border: 2px solid var(--ig-canvas);
+    }
     .ig-story__lbl {
       font-size: 11px;
       font-weight: 500;
@@ -233,6 +268,31 @@
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
+    }
+
+    /* Combo flutuante de dopamina leve */
+    .ig-combo-banner {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translate(-50%, -10px) scale(0.9);
+      z-index: 25;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-story-grad);
+      color: var(--ig-on-grad);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: var(--shadow-lg);
+      transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+    .ig-combo-banner.is-show {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
     }
 
     /* Roleta pull-to-refresh com dadinho */
@@ -398,7 +458,7 @@
       color: var(--ig-text-muted);
     }
 
-    /* Corpo da questão / post (duplo toque para curtir) */
+    /* Corpo do post */
     .ig-post-body {
       position: relative;
       flex: 1;
@@ -524,7 +584,7 @@
     }
     .ig-opt--dim { opacity: 0.45; }
 
-    /* Comentário fixado / explicação estilo Instagram */
+    /* Comentário fixado */
     .ig-comment {
       margin-top: 2px;
       padding: 11px 12px;
@@ -564,54 +624,198 @@
       color: var(--ig-text-muted);
     }
 
-    /* Post curto estilo Twitter / Threads */
+    /* Post estilo Print de Twitter / X */
     .ig-tweet-wrap {
       flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 14px;
-      padding: 8px 4px;
+      padding: 10px 4px;
     }
     .ig-tweet-card {
-      padding: 18px 16px;
+      padding: 18px 16px 14px;
       border-radius: var(--radius-lg);
-      background: var(--ig-surface);
+      background: var(--ig-editorial-bg);
       border: 1px solid var(--ig-border);
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
-    .ig-tweet-kicker {
-      display: inline-flex;
+    .ig-tweet-top {
+      display: flex;
       align-items: center;
-      gap: 6px;
-      align-self: flex-start;
-      padding: 3px 9px;
-      border-radius: var(--radius-pill);
-      background: var(--ig-story-grad);
-      color: var(--ig-on-grad);
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      gap: 10px;
     }
-    .ig-tweet-text {
-      margin: 0;
-      font-size: 20px;
-      line-height: 1.42;
-      font-weight: 700;
-      letter-spacing: -0.015em;
+    .ig-tweet-av {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-strong);
+      color: var(--text-on-strong);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .ig-tweet-id {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .ig-tweet-name {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 14px;
+      font-weight: 800;
       color: var(--ig-text);
     }
-    .ig-tweet-sub {
-      margin: 0;
-      font-size: 13px;
-      line-height: 1.45;
+    .ig-tweet-user {
+      font-size: 12px;
       color: var(--ig-text-muted);
     }
+    .ig-tweet-x {
+      color: var(--ig-text-muted);
+      flex-shrink: 0;
+    }
+    .ig-tweet-text {
+      margin: 2px 0;
+      font-size: 18px;
+      line-height: 1.46;
+      font-weight: 500;
+      color: var(--ig-text);
+    }
+    .ig-tweet-meta {
+      font-size: 12px;
+      color: var(--ig-text-muted);
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--ig-border);
+    }
+    .ig-tweet-stats {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ig-text-muted);
+    }
+    .ig-tweet-stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
 
-    /* Post visual motivacional (PF / PRF) */
+    /* Enquete estilo Instagram Stories ("Qual você marca?") */
+    .ig-poll-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      padding: 6px 2px;
+    }
+    .ig-poll-box {
+      padding: 18px 15px;
+      border-radius: var(--radius-lg);
+      background: var(--ig-editorial-bg);
+      border: 1px solid var(--ig-border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ig-poll-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ig-verified);
+    }
+    .ig-poll-q {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.38;
+      font-weight: 800;
+      color: var(--ig-text);
+    }
+    .ig-poll-opts {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 2px;
+    }
+    .ig-poll-opt {
+      position: relative;
+      width: 100%;
+      min-height: 50px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--ig-border);
+      background: var(--ig-card);
+      color: var(--ig-text);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: left;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+    .ig-poll-opt:active:not(:disabled) { transform: scale(0.98); }
+    .ig-poll-opt:disabled { cursor: default; }
+    .ig-poll-bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: var(--ig-poll-fill);
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 1;
+    }
+    .ig-poll-opt.is-right {
+      border-color: var(--text-success);
+      color: var(--text-success);
+    }
+    .ig-poll-opt.is-right .ig-poll-bar {
+      background: var(--surface-success);
+    }
+    .ig-poll-opt.is-wrong {
+      border-color: var(--text-danger);
+      color: var(--text-danger);
+    }
+    .ig-poll-opt.is-wrong .ig-poll-bar {
+      background: var(--surface-danger);
+    }
+    .ig-poll-lbl, .ig-poll-pct {
+      position: relative;
+      z-index: 2;
+    }
+    .ig-poll-pct {
+      font-size: 13px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .ig-poll-why {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--ig-card);
+      border: 1px solid var(--ig-border);
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ig-text);
+    }
+    .ig-poll-why[hidden] { display: none; }
+
+    /* Post visual motivacional (PF / PRF / Academia / Mesa) */
     .ig-photo-box {
       position: relative;
       flex: 1;
@@ -623,7 +827,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 20%;
+      object-position: center 22%;
       display: block;
     }
     .ig-photo-badge {
@@ -650,7 +854,7 @@
     }
     .ig-photo-caption strong { font-weight: 800; margin-right: 6px; }
 
-    /* Carrossel horizontal do Instagram (até 10 slides) */
+    /* Carrossel horizontal do Instagram (capa editorial limpa sem degradê) */
     .ig-car-wrap {
       position: relative;
       flex: 1;
@@ -700,8 +904,8 @@
       gap: 10px;
     }
     .ig-car-item--cover {
-      background: var(--ig-story-grad);
-      color: var(--ig-on-grad);
+      background: var(--ig-editorial-bg);
+      color: var(--ig-text);
       text-align: left;
       padding: 24px 20px;
     }
@@ -710,31 +914,45 @@
       align-self: flex-start;
       padding: 4px 10px;
       border-radius: var(--radius-pill);
-      background: var(--ig-scrim);
-      color: var(--ig-on-grad);
+      background: var(--ig-card);
+      border: 1px solid var(--ig-border);
+      color: var(--ig-text-muted);
       font-size: 11px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
+    .ig-car-cover-bar {
+      width: 44px;
+      height: 3px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-verified);
+      margin-top: 4px;
+    }
     .ig-car-cover-title {
-      margin: 4px 0 0;
+      margin: 2px 0 0;
       font-size: 24px;
       line-height: 1.22;
       font-weight: 800;
       letter-spacing: -0.02em;
+      color: var(--ig-text);
     }
     .ig-car-cover-sub {
       margin: 0;
       font-size: 14px;
-      line-height: 1.45;
-      opacity: 0.92;
+      line-height: 1.48;
+      color: var(--ig-text-muted);
     }
     .ig-car-cover-hint {
       margin-top: auto;
+      align-self: flex-start;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-card);
+      border: 1px solid var(--ig-border);
+      color: var(--ig-text);
       font-size: 12px;
       font-weight: 700;
-      opacity: 0.95;
     }
 
     .ig-car-tag {
@@ -914,7 +1132,7 @@
       height: 44px;
       border-radius: var(--radius-pill);
       border: 0;
-      background: var(--ig-story-grad);
+      background: var(--ig-verified);
       color: var(--ig-on-grad);
       font: inherit;
       font-size: 14px;
@@ -943,7 +1161,14 @@
       .ig-opt,
       .ig-story__ring,
       .ig-act-btn,
-      .ig-car-dot {
+      .ig-car-dot,
+      .ig-poll-bar,
+      .ig-combo-banner,
+      .ig-topbar,
+      .ig-stories,
+      .ig-post-head,
+      .ig-post-foot,
+      .ig-photo-badge {
         transition: none !important;
       }
     }
@@ -951,7 +1176,7 @@
 </head>
 <body class="mh-pro">
   <div class="ig-app">
-    <div class="ig-frame">
+    <div id="ig-frame" class="ig-frame">
       <header id="ig-topbar" class="ig-topbar">
         <a href="index.html" class="ig-icon-btn" aria-label="Voltar ao Acervo" title="Voltar ao Acervo">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
@@ -971,9 +1196,11 @@
         </div>
       </header>
 
-      <div id="ig-stories" class="ig-stories" aria-label="Stories por matéria"></div>
+      <div id="ig-stories" class="ig-stories" aria-label="Stories e Salvos"></div>
 
       <main id="ig-stage" class="ig-stage" aria-label="Feed vertical do Papiragram">
+        <div id="ig-combo-banner" class="ig-combo-banner" aria-live="polite"></div>
+
         <div id="ig-pull-zone" class="ig-pull-zone" aria-hidden="true">
           <div id="ig-roulette-wheel" class="ig-roulette-wheel">
             <div class="ig-roulette-core">
@@ -992,15 +1219,21 @@
     (function () {
       "use strict";
 
+      var SAVED_STORAGE_KEY = "mh-papiragram-saved";
+      var SAVED_FILTER_KEY = "__SAVED__";
+
+      var elFrame = document.getElementById("ig-frame");
       var elThemeSwitch = document.getElementById("theme-switch");
       var elStories = document.getElementById("ig-stories");
       var elTopbar = document.getElementById("ig-topbar");
       var elStage = document.getElementById("ig-stage");
       var elDeck = document.getElementById("ig-deck");
+      var elComboBanner = document.getElementById("ig-combo-banner");
       var elPullZone = document.getElementById("ig-pull-zone");
       var elRouletteWheel = document.getElementById("ig-roulette-wheel");
       var elPullLabel = document.getElementById("ig-pull-label");
       var elDiceBtn = document.getElementById("btn-shuffle-dice");
+      var elSessionPill = document.getElementById("ig-session-pill");
       var elHits = document.getElementById("ig-session-hits");
       var elTotal = document.getElementById("ig-session-total");
       var elStreak = document.getElementById("ig-session-streak");
@@ -1010,9 +1243,13 @@
       var ICO_VERIFIED = '<svg class="ig-verified" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 2.1 3.1-.3.8 3 2.8 1.5-.8 3.1 1.7 2.7-2.2 2.3.1 3.1-3.1.8-1.6 2.8-3.1-.9-2.8 1.7-2.2-2.2-3.1.1-.8-3.1-2.8-1.6.9-3.1-1.7-2.8 2.2-2.2-.1-3.1 3.1-.8 1.5-2.8 3.1.8L12 2zm-1.2 13.7l5.3-5.3-1.4-1.4-3.9 3.9-1.9-1.9-1.4 1.4 3.3 3.3z"/></svg>';
       var ICO_HEART = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
       var ICO_HEART_BIG = '<svg width="86" height="86" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
-      var ICO_COMMENT = '<svg width="18" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
+      var ICO_COMMENT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
       var ICO_DICE = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg>';
       var ICO_BOOKMARK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>';
+      var ICO_REPOST = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>';
+      var ICO_MINI_HEART = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
+      var ICO_MINI_REPLY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
+      var ICO_X_BRAND = '<svg class="ig-tweet-x" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16"/><path d="M20 4L4 20"/></svg>';
 
       var PHOTO_POSTS = [
         {
@@ -1036,6 +1273,28 @@
           image: "assets/reels/prf-formatura.jpg",
           captionTitle: "Disciplina silenciosa hoje, distintivo no peito amanhã.",
           captionText: "Enquanto o algoritmo comum rouba seu foco, aqui cada deslize fixa uma regra nova."
+        },
+        {
+          kind: "photo",
+          subject: "Motivação",
+          topic: "Academia de Polícia",
+          handle: "@papiro.academia",
+          initials: "AP",
+          badge: "Alvorada · Academia",
+          image: "assets/reels/academia-treino.jpg",
+          captionTitle: "Ninguém vê o treino das 6h, só veem a posse depois.",
+          captionText: "Constância diária constrói o resultado que parece sorte para quem olha de fora."
+        },
+        {
+          kind: "photo",
+          subject: "Motivação",
+          topic: "Papiro de Madrugada",
+          handle: "@papiro.foco",
+          initials: "PM",
+          badge: "Papiro · Madrugada",
+          image: "assets/reels/mesa-papiro.jpg",
+          captionTitle: "Café quente, edital aberto e 10 questões antes de sair.",
+          captionText: "O concurso é vencido nos dias normais em que você escolheu revisar."
         }
       ];
 
@@ -1044,25 +1303,156 @@
           kind: "tweet",
           subject: "Motivação",
           topic: "Mentalidade",
-          kicker: "Foco operacional",
+          displayName: "Papiro Bizu",
+          handle: "@papiro_bizu",
           text: "Você não precisa de mais 4 horas livres perfeitas. Precisa matar 10 questões na fila antes do almoço sem nem sentir peso.",
-          sub: "Constância diária ganha de maratona isolada."
-        },
-        {
-          kind: "tweet",
-          subject: "Motivação",
-          topic: "Banca",
-          kicker: "Regra de ouro",
-          text: "Na prova, você não erra o que nunca viu. Você erra a pegadinha clássica que achou que não precisava revisar ontem.",
-          sub: "Papiragram · revisão leve sem pressão"
+          sub: "Constância diária"
         },
         {
           kind: "tweet",
           subject: "Motivação",
           topic: "Estratégia",
-          kicker: "Papiro ativo",
-          text: "Trocar 10 minutos de rolagem vazia por 10 deslizes no Papiragram equivale a mais de 300 questões extras revisadas no mês.",
-          sub: "Sem mexer no seu placar oficial."
+          displayName: "Manual do Aprovado",
+          handle: "@manual_aprovado",
+          text: "Na prova, você não erra o que nunca viu. Você erra a pegadinha clássica que achou boba demais para revisar ontem.",
+          sub: "Revisão ativa"
+        },
+        {
+          kind: "tweet",
+          subject: "Motivação",
+          topic: "Foco PF/PRF",
+          displayName: "Operação Edital",
+          handle: "@operacao_edital",
+          text: "Trocar 10 minutos de rolagem vazia por 10 deslizes no Papiragram equivale a mais de 300 questões revisadas no mês.",
+          sub: "Papiragram"
+        },
+        {
+          kind: "tweet",
+          subject: "Motivação",
+          topic: "Disciplina",
+          displayName: "QAP Concursos",
+          handle: "@qap_concursos",
+          text: "Quem passa não é o gênio que estuda 12h numa segunda e some por duas semanas. É quem não quebra o ritmo nem na fila do banco.",
+          sub: "Ritmo constante"
+        },
+        {
+          kind: "tweet",
+          subject: "Português",
+          topic: "Crase",
+          displayName: "Bizu de Português",
+          handle: "@bizu_portugues",
+          text: "Viu verbo depois de 'a' (a partir, a fazer, a estudar)? Nem pensa: crase é PROIBIDA. Banca adora 'à partir de' justamente porque soa bonito.",
+          sub: "Português · Crase"
+        },
+        {
+          kind: "tweet",
+          subject: "Direito Administrativo",
+          topic: "Atos",
+          displayName: "Direito Direto",
+          handle: "@direito_direto",
+          text: "Anulação = vício de legalidade = efeito EX TUNC (retroage). Revogação = mérito administrativo = efeito EX NUNC (não retroage). Não troque na prova.",
+          sub: "Direito Administrativo"
+        },
+        {
+          kind: "tweet",
+          subject: "Direito Processual Penal",
+          topic: "Inquérito",
+          displayName: "Processo Penal Raiz",
+          handle: "@penal_raiz",
+          text: "Delegado NUNCA pode mandar arquivar inquérito policial (art. 17 do CPP). Nem quando tem certeza absoluta de que o fato é atípico.",
+          sub: "Inquérito Policial"
+        },
+        {
+          kind: "tweet",
+          subject: "Direito Constitucional",
+          topic: "Direitos Fundamentais",
+          displayName: "CF na Veia",
+          handle: "@cf_naveia",
+          text: "Ordem judicial para entrar na casa do morador sem consentimento? SÓ DE DIA. À noite só em flagrante delito, desastre ou para prestar socorro.",
+          sub: "Art. 5º, XI · CF/88"
+        }
+      ];
+
+      var POLL_POOL = [
+        {
+          kind: "poll",
+          subject: "Direito Administrativo",
+          topic: "Atos Administrativos",
+          question: "Qual ato é VINCULADO e não pode ser negado se o particular cumpriu a lei?",
+          options: ["Licença (ex.: CNH)", "Autorização (ex.: porte de arma)"],
+          correct: 0,
+          pcts: [74, 26],
+          why: "Licença é vinculada e declara direito após cumpridos os requisitos legais; autorização é discricionária e precária."
+        },
+        {
+          kind: "poll",
+          subject: "Direito Administrativo",
+          topic: "Extinção de Atos",
+          question: "Qual forma de extinção retroage à origem do ato (efeito EX TUNC)?",
+          options: ["Anulação (por ilegalidade)", "Revogação (por mérito)"],
+          correct: 0,
+          pcts: [79, 21],
+          why: "A anulação desfaz ato ilegal desde a origem (ex tunc); a revogação respeita efeitos passados de ato válido (ex nunc)."
+        },
+        {
+          kind: "poll",
+          subject: "Direito Administrativo",
+          topic: "Poderes",
+          question: "Multa da vigilância sanitária em restaurante particular decorre de qual poder?",
+          options: ["Poder Disciplinar", "Poder de Polícia"],
+          correct: 1,
+          pcts: [29, 71],
+          why: "Não há vínculo funcional/especial entre o restaurante e o Estado: é restrição geral do Poder de Polícia."
+        },
+        {
+          kind: "poll",
+          subject: "Português",
+          topic: "Crase",
+          question: "Em 'Entreguei o relatório ___ Maria', o acento grave é:",
+          options: ["Facultativo (pode usar ou não)", "Proibido antes de nome próprio"],
+          correct: 0,
+          pcts: [66, 34],
+          why: "Antes de nome próprio feminino sem especificação, o artigo 'a' é facultativo — logo a crase também é facultativa."
+        },
+        {
+          kind: "poll",
+          subject: "Português",
+          topic: "Crase",
+          question: "Na frase 'As inscrições começam ___ partir de amanhã', usa-se crase?",
+          options: ["Não (antes de verbo é proibida)", "Sim (locução adverbial feminina)"],
+          correct: 0,
+          pcts: [82, 18],
+          why: "'Partir' é verbo no infinitivo, jamais aceita artigo feminino 'a'. Logo, crase é impossível."
+        },
+        {
+          kind: "poll",
+          subject: "Direito Processual Penal",
+          topic: "Inquérito Policial",
+          question: "O inquérito policial em relação à ação penal é:",
+          options: ["Obrigatório (sem IP não há denúncia)", "Dispensável (se houver justa causa)"],
+          correct: 1,
+          pcts: [22, 78],
+          why: "Havendo elementos mínimos de autoria e materialidade por outras peças de informação, o MP pode denunciar sem IP."
+        },
+        {
+          kind: "poll",
+          subject: "Direito Processual Penal",
+          topic: "Inquérito Policial",
+          question: "Se o delegado concluir que não houve crime, pode arquivar o inquérito por despacho próprio?",
+          options: ["Sim, se fundamentado", "Não (princípio da indisponibilidade)"],
+          correct: 1,
+          pcts: [19, 81],
+          why: "Art. 17 do CPP: a autoridade policial não pode mandar arquivar autos de inquérito."
+        },
+        {
+          kind: "poll",
+          subject: "Direito Constitucional",
+          topic: "Direitos Fundamentais",
+          question: "Com mandado judicial, a polícia pode ingressar em domicílio sem consentimento:",
+          options: ["Apenas durante o dia", "De dia ou à noite, com mandado"],
+          correct: 0,
+          pcts: [73, 27],
+          why: "Por determinação judicial, somente durante o dia (art. 5º, XI, CF/88). À noite só flagrante, desastre ou socorro."
         }
       ];
 
@@ -1073,7 +1463,7 @@
         { subject: "Direito Processual Penal", topic: "Inquérito Policial", category: "Modo livre", q: "O inquérito policial é procedimento administrativo inquisitório e dispensável ao oferecimento da denúncia quando o titular já dispõe de elementos mínimos de autoria e materialidade.", options: ["Certo", "Errado"], correct: 0, whySteps: ["O IP não é obrigatório para a ação penal: havendo peças de informação suficientes, o MP pode denunciar diretamente."], tip: "Inquérito Policial = escrito, sigiloso, oficial, oficioso, indisponível e dispensável." },
         { subject: "Português", topic: "Concordância", category: "Modo livre", q: "Na frase 'Fazem dez anos que não estudo crase', o verbo fazer está corretamente flexionado no plural.", options: ["Certo", "Errado"], correct: 1, whySteps: ["O verbo 'fazer' indicando tempo decorrido é impessoal, devendo ficar obrigatoriamente na 3ª pessoa do singular: 'Faz dez anos...'."], tip: "Fazer = tempo decorrido ou clima -> sempre no singular (Faz dois meses)." },
         { subject: "Direito Administrativo", topic: "Poderes", category: "Modo livre", q: "A aplicação de multa pela vigilância sanitária a um restaurante que descumpriu normas de higiene decorre do poder disciplinar.", options: ["Certo", "Errado"], correct: 1, whySteps: ["Multar particular sem vínculo específico funcional com a Administração é manifestação do poder de polícia, não do poder disciplinar."], tip: "Disciplinar = vínculo interno/especial. Polícia = restrição geral ao particular." },
-        { subject: "Direito Constitucional", topic: "Nacionalidade", category: "Modo livre", q: "São brasileiros natos os nascidos no estrangeiro de pai brasileiro ou de mãe brasileira, desde que registrados em repartição brasileira competente ou venham a residir no Brasil e optem pela nacionalidade após a maioridade.", options: ["Certo", "Errado"], correct: 0, whySteps: ["Redação fiel ao art. 12, I, 'c', da CF/88 (critério sanguíneo + registro ou residência e opção após atingir a maioridade)."], tip: "Registro em consulado OU residência no Brasil + opção após a maioridade." },
+        { subject: "Direito Constitucional", topic: "Nacionalidade", category: "Modo livre", q: "São brasileiros natos os nascidos no estrangeiro de pai brasileiro ou de mãe brasileira, desde que registrados em repartição brasileira competente ou venham a residir no Brasil e optem pela nacionalidade após a maioridade.", options: ["Certo", "Errado"], correct: 0, whySteps: ["Redação fiel ao art. 12, I, 'c', da CF/88 (critério sanguíneo + registro ou residência e opção após a maioridade)."], tip: "Registro em consulado OU residência no Brasil + opção após a maioridade." },
         { subject: "Direito Processual Penal", topic: "Prisões", category: "Modo livre", q: "A autoridade policial não pode mandar arquivar os autos do inquérito policial, mesmo quando concluir que o fato investigado é atípico.", options: ["Certo", "Errado"], correct: 0, whySteps: ["Art. 17 do CPP: a autoridade policial não poderá mandar arquivar autos de inquérito (princípio da indisponibilidade)."], tip: "Delegado instaura e relata; quem promove/requer arquivamento é o MP com controle legal." }
       ];
 
@@ -1088,10 +1478,105 @@
             { tag: "Proibida", title: "1. Antes de verbo", text: "Verbo nunca aceita artigo 'a' antes dele. Se depois do 'a' vem uma ação, crase é impossível.", examples: [{ ok: true, text: "O prazo começa a contar hoje." }, { ok: false, text: "Começou à chover ontem." }], trap: "'A partir de' nunca leva crase porque 'partir' é verbo." },
             { tag: "Proibida", title: "2. Antes de palavra masculina", text: "Sem artigo feminino, não existe crase (exceto 'à moda de' subentendida).", examples: [{ ok: true, text: "Pagamento a prazo." }, { ok: false, text: "Andar à cavalo." }], trap: "'Bife à milanesa' tem crase porque subentende 'à moda de'." },
             { tag: "Proibida", title: "3. Entre palavras repetidas", text: "Expressões espelhadas como face a face, dia a dia e gota a gota nunca recebem acento grave.", examples: [{ ok: true, text: "Ficaram frente a frente." }, { ok: false, text: "Passo à passo." }], trap: "" },
-            { tag: "Proibida", title: "4. Singular + 'a' no singular antes de plural", text: "Quando o 'a' está no singular diante de substantivo plural, não há artigo: apenas preposição.", examples: [{ ok: true, text: "Refiro-me a decisões antigas." }, { ok: false, text: "Refiro-me à decisões." }], trap: "Se colocar 'às decisões', aí passa a ser crase obrigatória!" }
+            { tag: "Proibida", title: "4. Singular + 'a' antes de plural", text: "Quando o 'a' está no singular diante de substantivo plural, não há artigo: apenas preposição.", examples: [{ ok: true, text: "Refiro-me a decisões antigas." }, { ok: false, text: "Refiro-me à decisões." }], trap: "Se colocar 'às decisões', aí passa a ser crase obrigatória!" }
           ]
         }
       ];
+
+      function haptic(pattern) {
+        try {
+          if (navigator && typeof navigator.vibrate === "function") {
+            navigator.vibrate(pattern);
+          }
+        } catch (e) {}
+      }
+
+      function computeItemUid(item) {
+        if (!item) return "";
+        if (item.uid) return item.uid;
+        var basis = [
+          item.kind || "q",
+          item.subject || "",
+          item.topic || "",
+          item.q || item.text || item.question || item.title || item.image || ""
+        ].join("|").slice(0, 140);
+        return basis;
+      }
+
+      function loadSavedList() {
+        try {
+          var raw = localStorage.getItem(SAVED_STORAGE_KEY);
+          var arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function writeSavedList(list) {
+        try {
+          localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      function isItemSaved(uid) {
+        if (!uid) return false;
+        return savedList.some(function (it) { return computeItemUid(it) === uid; });
+      }
+
+      function toggleItemSaved(item) {
+        var uid = computeItemUid(item);
+        if (!uid) return false;
+        var idx = -1;
+        for (var i = 0; i < savedList.length; i++) {
+          if (computeItemUid(savedList[i]) === uid) {
+            idx = i;
+            break;
+          }
+        }
+        var nowSaved;
+        if (idx !== -1) {
+          savedList.splice(idx, 1);
+          nowSaved = false;
+        } else {
+          savedList.unshift(Object.assign({}, item, { uid: uid, savedAt: Date.now() }));
+          if (savedList.length > 150) savedList.length = 150;
+          nowSaved = true;
+        }
+        writeSavedList(savedList);
+        renderStories();
+        haptic(10);
+        if (window.mhEstudosShowToast) {
+          window.mhEstudosShowToast(
+            nowSaved ? "Salvo na coleção do Papiragram" : "Removido dos Salvos",
+            null,
+            1800
+          );
+        }
+        return nowSaved;
+      }
+
+      var comboTimer = null;
+      function triggerComboBanner(streak) {
+        if (!elComboBanner) return;
+        var msg = "";
+        if (streak === 3) msg = "Combo 3x · Pegando ritmo!";
+        else if (streak === 5) msg = "Combo 5x · Sequência braba!";
+        else if (streak === 10) msg = "Combo 10x · Modo máquina!";
+        else if (streak > 10 && streak % 5 === 0) msg = "Combo " + streak + "x · Imparável!";
+        if (!msg) return;
+
+        elComboBanner.textContent = msg;
+        elComboBanner.classList.add("is-show");
+        haptic([14, 30, 18]);
+        if (window.mhMotion && window.mhMotion.pop) {
+          window.mhMotion.pop(elSessionPill, "success");
+        }
+        clearTimeout(comboTimer);
+        comboTimer = setTimeout(function () {
+          elComboBanner.classList.remove("is-show");
+        }, 2100);
+      }
 
       function syncThemeUi() {
         var isDark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -1117,6 +1602,15 @@
         if (!clean) return "";
         if (clean.length <= maxLen) return clean;
         return clean.slice(0, maxLen - 1).replace(/\s+\S*$/, "") + "…";
+      }
+
+      function hashNumber(str) {
+        var h = 2166136261;
+        for (var i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return Math.abs(h);
       }
 
       function normalizeQuestion(raw, meta) {
@@ -1175,9 +1669,9 @@
         });
         var slides = [{
           isCover: true,
-          tag: topic,
+          tag: subject + " · " + topic,
           title: branch.title || topic,
-          subtitle: branch.hint || ("Resumo em " + pages.length + " cards para revisar deslizando para o lado."),
+          subtitle: branch.hint || ("Resumo em " + (pages.length + 1) + " cards para revisar deslizando para o lado."),
           totalCards: pages.length + 1
         }].concat(pages);
 
@@ -1228,10 +1722,15 @@
         var seenTweet = {};
 
         function addTweet(obj) {
-          var txt = clampTweet(obj.text, 265);
+          var txt = clampTweet(obj.text, 255);
           if (!txt || txt.length < 32 || seenTweet[txt]) return;
           seenTweet[txt] = true;
-          tweets.push(Object.assign({}, obj, { kind: "tweet", text: txt }));
+          tweets.push(Object.assign({}, obj, {
+            kind: "tweet",
+            displayName: obj.displayName || (obj.subject + " Direto"),
+            handle: obj.handle || ("@papiro_" + slugifySubject(obj.subject)),
+            text: txt
+          }));
         }
 
         catalog.forEach(function (s) {
@@ -1249,12 +1748,13 @@
                     topic: t.topic,
                     category: it.category || "Bateria"
                   }));
-                  if (raw.tip) {
-                    var cleanTip = String(raw.tip).replace(/^macete\s*:\s*/i, "").trim();
+                  if (typeof raw.tip === "string" && raw.tip.trim()) {
+                    var cleanTip = raw.tip.replace(/^macete\s*:\s*/i, "").trim();
                     addTweet({
                       subject: s.subject,
                       topic: t.topic,
-                      kicker: "Macete rápido",
+                      displayName: "Bizu de " + shortSubjectLabel(s.subject),
+                      handle: "@bizu_" + slugifySubject(s.subject),
                       text: cleanTip,
                       sub: s.subject + " · " + t.topic
                     });
@@ -1271,7 +1771,8 @@
                       addTweet({
                         subject: s.subject,
                         topic: t.topic,
-                        kicker: "Pegadinha de banca",
+                        displayName: "Pegadinha de Banca",
+                        handle: "@pegadinha_" + slugifySubject(s.subject),
                         text: node.trap,
                         sub: s.subject + " · " + (node.title || t.topic)
                       });
@@ -1279,7 +1780,8 @@
                       addTweet({
                         subject: s.subject,
                         topic: t.topic,
-                        kicker: node.trap === true ? "Pegadinha de banca" : "Dica rápida",
+                        displayName: "Bizu Direto",
+                        handle: "@bizu_" + slugifySubject(s.subject),
                         text: node.tip,
                         sub: s.subject + " · " + (node.title || t.topic)
                       });
@@ -1287,7 +1789,8 @@
                       addTweet({
                         subject: s.subject,
                         topic: t.topic,
-                        kicker: "Base legal",
+                        displayName: "Letra de Lei & Súmula",
+                        handle: "@lei_" + slugifySubject(s.subject),
                         text: node.law,
                         sub: s.subject + " · " + (node.title || t.topic)
                       });
@@ -1295,7 +1798,8 @@
                       addTweet({
                         subject: s.subject,
                         topic: t.topic,
-                        kicker: node.tag || "Ponto-chave",
+                        displayName: s.subject + " em 1 Tweet",
+                        handle: "@papiro_" + slugifySubject(s.subject),
                         text: node.explanation,
                         sub: s.subject + " · " + (node.title || t.topic)
                       });
@@ -1310,6 +1814,7 @@
         return { questions: questions, carousels: carousels, tweets: tweets };
       }
 
+      var savedList = loadSavedList();
       var libPools = loadLibraryPools();
       var usingDemoMode = false;
       var activeSubject = "Tudo";
@@ -1320,7 +1825,7 @@
       var sessionStreak = 0;
       var isAnimating = false;
       var isRolling = false;
-      var cardStates = {}; // idx -> { chosen, liked, saved, commentOpen, carIndex }
+      var cardStates = {}; // idx -> { chosen, liked, commentOpen, carIndex }
 
       function updateSessionHud() {
         elHits.textContent = String(sessionHits);
@@ -1335,48 +1840,56 @@
 
         var cSrc = usingDemoMode ? DEMO_CAROUSELS : libPools.carousels;
         var tSrc = usingDemoMode ? [] : libPools.tweets;
+        var pSrc = POLL_POOL;
 
-        if (activeSubject !== "Tudo") {
+        if (activeSubject !== "Tudo" && activeSubject !== SAVED_FILTER_KEY) {
           qSrc = qSrc.filter(function (x) { return x.subject === activeSubject; });
           cSrc = cSrc.filter(function (x) { return x.subject === activeSubject; });
           tSrc = tSrc.filter(function (x) { return x.subject === activeSubject; });
+          pSrc = pSrc.filter(function (x) { return x.subject === activeSubject; });
         }
 
-        // Mistura pílulas motivacionais junto às pílulas de conteúdo no modo Mistura
-        var extraTweets = activeSubject === "Tudo" ? MOTIVATIONAL_TWEETS : [];
+        var extraTweets = activeSubject === "Tudo"
+          ? MOTIVATIONAL_TWEETS
+          : MOTIVATIONAL_TWEETS.filter(function (x) { return x.subject === activeSubject; });
+
         return {
           questions: qSrc,
           carousels: cSrc,
           tweets: tSrc.concat(extraTweets),
-          photos: activeSubject === "Tudo" ? PHOTO_POSTS : PHOTO_POSTS
+          polls: pSrc,
+          photos: PHOTO_POSTS
         };
       }
 
-      // Algoritmo verdadeiramente aleatório sem cota fixa por matéria (efeito rede social)
+      // Algoritmo aleatório misto (~56% questões + ~20% tweets + ~9% enquetes + ~8% carrosséis + ~7% fotos)
       function buildRandomFeedDeck() {
+        if (activeSubject === SAVED_FILTER_KEY) {
+          return savedList.map(function (it) { return Object.assign({}, it); });
+        }
+
         var pools = getFilteredPools();
         if (!pools.questions.length) return [];
 
-        var feedSize = Math.max(24, Math.min(120, Math.round(pools.questions.length * 1.35)));
+        var feedSize = Math.max(28, Math.min(130, Math.round(pools.questions.length * 1.35)));
         var out = [];
         var lastQuestionText = "";
-        var lastFormat = "";
+        var nonQuestionStreak = 0;
 
         for (var i = 0; i < feedSize; i++) {
           var r = Math.random();
           var picked = null;
+          var allowSpecial = nonQuestionStreak < 2;
 
-          // Evita que apareçam 2 posts especiais seguidos logo após outro especial
-          var allowSpecial = i > 0 && lastFormat === "question";
-
-          if (allowSpecial && r >= 0.72 && r < 0.84 && pools.tweets.length) {
+          if (allowSpecial && r >= 0.56 && r < 0.76 && pools.tweets.length) {
             picked = Object.assign({}, randomItem(pools.tweets));
-          } else if (allowSpecial && r >= 0.84 && r < 0.94 && pools.carousels.length) {
+          } else if (allowSpecial && r >= 0.76 && r < 0.85 && pools.polls.length) {
+            picked = Object.assign({}, randomItem(pools.polls));
+          } else if (allowSpecial && r >= 0.85 && r < 0.93 && pools.carousels.length) {
             picked = Object.assign({}, randomItem(pools.carousels));
-          } else if (allowSpecial && r >= 0.94 && pools.photos.length) {
+          } else if (allowSpecial && r >= 0.93 && pools.photos.length) {
             picked = Object.assign({}, randomItem(pools.photos));
           } else {
-            // Sorteio puramente aleatório dentre todas as questões disponíveis (sem equilibrar matérias)
             var candidate = randomItem(pools.questions);
             if (pools.questions.length > 1 && candidate.q === lastQuestionText) {
               candidate = randomItem(pools.questions);
@@ -1385,7 +1898,12 @@
             lastQuestionText = picked.q;
           }
 
-          lastFormat = picked.kind;
+          if (picked.kind === "question") {
+            nonQuestionStreak = 0;
+          } else {
+            nonQuestionStreak += 1;
+          }
+          picked.uid = computeItemUid(picked);
           out.push(picked);
         }
         return out;
@@ -1410,29 +1928,52 @@
         });
 
         elStories.innerHTML = "";
-        if (!subjects.length) {
+        if (!subjects.length && !savedList.length) {
           elStories.hidden = true;
           return;
         }
         elStories.hidden = false;
 
-        var list = ["Tudo"].concat(subjects);
-        list.forEach(function (subj) {
+        var items = ["Tudo", SAVED_FILTER_KEY].concat(subjects);
+        items.forEach(function (subj) {
           var btn = document.createElement("button");
           btn.type = "button";
           btn.className = "ig-story";
           btn.setAttribute("aria-pressed", activeSubject === subj ? "true" : "false");
-          btn.setAttribute("title", subj);
-          var badge = subj === "Tudo" ? "ALL" : initials(subj);
-          var lbl = subj === "Tudo" ? "Mistura" : shortSubjectLabel(subj);
+
+          var innerHtml = "";
+          var lbl = "";
+          var countHtml = "";
+          if (subj === "Tudo") {
+            innerHtml = "ALL";
+            lbl = "Mistura";
+            btn.setAttribute("title", "Todas as matérias misturadas");
+          } else if (subj === SAVED_FILTER_KEY) {
+            innerHtml = ICO_BOOKMARK;
+            lbl = "Salvos";
+            btn.setAttribute("title", "Coleção de posts salvos no Papiragram");
+            if (savedList.length > 0) {
+              countHtml = '<span class="ig-story__count">' + (savedList.length > 99 ? "99+" : savedList.length) + "</span>";
+            }
+          } else {
+            innerHtml = initials(subj);
+            lbl = shortSubjectLabel(subj);
+            btn.setAttribute("title", subj);
+          }
+
           btn.innerHTML =
-            '<span class="ig-story__ring"><span class="ig-story__inner">' + badge + "</span></span>" +
+            '<span class="ig-story__ring"><span class="ig-story__inner">' + innerHtml + "</span>" + countHtml + "</span>" +
             '<span class="ig-story__lbl">' + lbl + "</span>";
+
           btn.addEventListener("click", function () {
             if (isRolling) return;
             activeSubject = subj;
             renderStories();
-            triggerRouletteShuffle(subj === "Tudo" ? "Roleta girada! Feed aleatório" : "Roleta em " + subj);
+            if (subj === SAVED_FILTER_KEY) {
+              rebuildDeck();
+            } else {
+              triggerRouletteShuffle(subj === "Tudo" ? "Roleta girada! Feed aleatório" : "Roleta em " + subj);
+            }
           });
           elStories.appendChild(btn);
         });
@@ -1451,10 +1992,47 @@
         return head;
       }
 
-      function attachDoubleTapHeart(targetEl, st, likeBtn, heartBurst) {
+      function attachDoubleTapAndHold(targetEl, st, likeBtn, heartBurst) {
         var lastTapAt = 0;
-        targetEl.addEventListener("pointerup", function (e) {
+        var holdTimer = null;
+        var holdStartX = 0;
+        var holdStartY = 0;
+        var wasHolding = false;
+
+        function clearHold() {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+          if (wasHolding) {
+            wasHolding = false;
+            elFrame.classList.remove("is-holding");
+          }
+        }
+
+        targetEl.addEventListener("pointerdown", function (e) {
           if (e.target.closest("button, a")) return;
+          holdStartX = e.clientX;
+          holdStartY = e.clientY;
+          clearTimeout(holdTimer);
+          holdTimer = setTimeout(function () {
+            wasHolding = true;
+            elFrame.classList.add("is-holding");
+            haptic(8);
+          }, 340);
+        });
+
+        targetEl.addEventListener("pointermove", function (e) {
+          if (!holdTimer) return;
+          if (Math.abs(e.clientX - holdStartX) > 10 || Math.abs(e.clientY - holdStartY) > 10) {
+            clearHold();
+          }
+        });
+
+        targetEl.addEventListener("pointercancel", clearHold);
+
+        targetEl.addEventListener("pointerup", function (e) {
+          var held = wasHolding;
+          clearHold();
+          if (held || e.target.closest("button, a")) return;
           var now = Date.now();
           if (now - lastTapAt < 290) {
             lastTapAt = 0;
@@ -1463,13 +2041,14 @@
             heartBurst.classList.remove("is-pop");
             void heartBurst.offsetWidth;
             heartBurst.classList.add("is-pop");
+            haptic(12);
           } else {
             lastTapAt = now;
           }
         });
       }
 
-      function makePostFooter(st, extraBtn) {
+      function makePostFooter(item, st, extraBtn) {
         var foot = document.createElement("footer");
         foot.className = "ig-post-foot";
 
@@ -1484,6 +2063,7 @@
         likeBtn.addEventListener("click", function () {
           st.liked = !st.liked;
           likeBtn.classList.toggle("is-liked", st.liked);
+          haptic(10);
           if (st.liked && window.mhMotion && window.mhMotion.pop) {
             window.mhMotion.pop(likeBtn, "success");
           }
@@ -1504,18 +2084,41 @@
 
         foot.appendChild(leftActs);
 
+        var uid = computeItemUid(item);
+        var saved = isItemSaved(uid);
         var saveBtn = document.createElement("button");
         saveBtn.type = "button";
-        saveBtn.className = "ig-act-btn" + (st.saved ? " is-saved" : "");
-        saveBtn.setAttribute("aria-label", "Favoritar neste feed");
+        saveBtn.className = "ig-act-btn" + (saved ? " is-saved" : "");
+        saveBtn.setAttribute("aria-label", saved ? "Remover dos Salvos" : "Salvar no Papiragram");
         saveBtn.innerHTML = ICO_BOOKMARK;
         saveBtn.addEventListener("click", function () {
-          st.saved = !st.saved;
-          saveBtn.classList.toggle("is-saved", st.saved);
+          var nowSaved = toggleItemSaved(item);
+          saveBtn.classList.toggle("is-saved", nowSaved);
+          saveBtn.setAttribute("aria-label", nowSaved ? "Remover dos Salvos" : "Salvar no Papiragram");
+          if (nowSaved && window.mhMotion && window.mhMotion.pop) {
+            window.mhMotion.pop(saveBtn, "success");
+          }
+          if (activeSubject === SAVED_FILTER_KEY && !nowSaved) {
+            rebuildDeck();
+          }
         });
         foot.appendChild(saveBtn);
 
         return { foot: foot, likeBtn: likeBtn };
+      }
+
+      function recordAnswerResult(hit) {
+        sessionAnswered += 1;
+        if (hit) {
+          sessionHits += 1;
+          sessionStreak += 1;
+          haptic(12);
+          triggerComboBanner(sessionStreak);
+        } else {
+          sessionStreak = 0;
+          haptic(28);
+        }
+        updateSessionHud();
       }
 
       function buildQuestionCard(q, idx, st) {
@@ -1615,16 +2218,10 @@
             st.chosen = oi;
             st.commentOpen = true;
             var hit = oi === q.correct;
-            sessionAnswered += 1;
-            if (hit) {
-              sessionHits += 1;
-              sessionStreak += 1;
-              if (window.mhMotion && window.mhMotion.pop) window.mhMotion.pop(btn, "success");
-            } else {
-              sessionStreak = 0;
-              if (window.mhMotion && window.mhMotion.pop) window.mhMotion.pop(btn, "shake");
+            recordAnswerResult(hit);
+            if (window.mhMotion && window.mhMotion.pop) {
+              window.mhMotion.pop(btn, hit ? "success" : "shake");
             }
-            updateSessionHud();
             syncOptionStates();
             renderComment();
           });
@@ -1648,8 +2245,8 @@
           if (!commentEl.hidden) commentEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
         });
 
-        var f = makePostFooter(st, commentBtn);
-        attachDoubleTapHeart(body, st, f.likeBtn, heartBurst);
+        var f = makePostFooter(q, st, commentBtn);
+        attachDoubleTapAndHold(body, st, f.likeBtn, heartBurst);
         card.appendChild(f.foot);
         return card;
       }
@@ -1660,9 +2257,72 @@
 
         card.appendChild(makeCardHeader({
           initials: initials(post.subject),
+          handle: post.handle || ("@papiro_" + slugifySubject(post.subject)),
+          caption: post.subject + " · Post rápido",
+          pill: "#" + (idx + 1)
+        }));
+
+        var body = document.createElement("div");
+        body.className = "ig-post-body";
+
+        var heartBurst = document.createElement("div");
+        heartBurst.className = "ig-heart-burst";
+        heartBurst.setAttribute("aria-hidden", "true");
+        heartBurst.innerHTML = ICO_HEART_BIG;
+        body.appendChild(heartBurst);
+
+        var h = hashNumber(post.text || "papiro");
+        var replies = 4 + (h % 28);
+        var reposts = 12 + (h % 94);
+        var likes = 85 + (h % 640);
+
+        var wrap = document.createElement("div");
+        wrap.className = "ig-tweet-wrap";
+        var box = document.createElement("div");
+        box.className = "ig-tweet-card";
+
+        var dName = post.displayName || (post.subject + " Direto");
+        var uHandle = post.handle || ("@papiro_" + slugifySubject(post.subject));
+        var now = new Date();
+        var hhmm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+
+        box.innerHTML =
+          '<div class="ig-tweet-top">' +
+            '<span class="ig-tweet-av" aria-hidden="true">' + initials(dName) + "</span>" +
+            '<div class="ig-tweet-id">' +
+              '<span class="ig-tweet-name"><span>' + dName + "</span>" + ICO_VERIFIED + "</span>" +
+              '<span class="ig-tweet-user">' + uHandle + "</span>" +
+            "</div>" +
+            ICO_X_BRAND +
+          "</div>" +
+          '<p class="ig-tweet-text"></p>' +
+          '<div class="ig-tweet-meta">' + hhmm + " · Hoje · " + (post.sub || post.subject) + "</div>" +
+          '<div class="ig-tweet-stats">' +
+            '<span class="ig-tweet-stat">' + ICO_MINI_REPLY + "<span>" + replies + "</span></span>" +
+            '<span class="ig-tweet-stat">' + ICO_REPOST + "<span>" + reposts + "</span></span>" +
+            '<span class="ig-tweet-stat">' + ICO_MINI_HEART + "<span>" + likes + "</span></span>" +
+          "</div>";
+
+        box.querySelector(".ig-tweet-text").textContent = post.text;
+        wrap.appendChild(box);
+        body.appendChild(wrap);
+        card.appendChild(body);
+
+        var f = makePostFooter(post, st, null);
+        attachDoubleTapAndHold(body, st, f.likeBtn, heartBurst);
+        card.appendChild(f.foot);
+        return card;
+      }
+
+      function buildPollCard(post, idx, st) {
+        var card = document.createElement("article");
+        card.className = "ig-card";
+
+        card.appendChild(makeCardHeader({
+          initials: initials(post.subject),
           handle: "@papiro." + slugifySubject(post.subject),
-          caption: post.subject + " · Nota rápida",
-          pill: "Nota #" + (idx + 1)
+          caption: post.subject + " · Enquete",
+          pill: "Enquete"
         }));
 
         var body = document.createElement("div");
@@ -1675,33 +2335,73 @@
         body.appendChild(heartBurst);
 
         var wrap = document.createElement("div");
-        wrap.className = "ig-tweet-wrap";
+        wrap.className = "ig-poll-wrap";
+
         var box = document.createElement("div");
-        box.className = "ig-tweet-card";
+        box.className = "ig-poll-box";
+        box.innerHTML =
+          '<span class="ig-poll-kicker">Qual você marca?</span>' +
+          '<h3 class="ig-poll-q"></h3>';
+        box.querySelector(".ig-poll-q").textContent = post.question;
 
-        var kicker = document.createElement("span");
-        kicker.className = "ig-tweet-kicker";
-        kicker.textContent = post.kicker || "Ponto-chave";
-        box.appendChild(kicker);
+        var optsEl = document.createElement("div");
+        optsEl.className = "ig-poll-opts";
 
-        var txt = document.createElement("p");
-        txt.className = "ig-tweet-text";
-        txt.textContent = post.text;
-        box.appendChild(txt);
+        var whyEl = document.createElement("p");
+        whyEl.className = "ig-poll-why";
+        whyEl.textContent = post.why;
+        whyEl.hidden = st.chosen === null;
 
-        if (post.sub) {
-          var sub = document.createElement("p");
-          sub.className = "ig-tweet-sub";
-          sub.textContent = post.sub;
-          box.appendChild(sub);
+        function renderPollOptions() {
+          var btns = optsEl.querySelectorAll(".ig-poll-opt");
+          for (var i = 0; i < btns.length; i++) {
+            var b = btns[i];
+            var bar = b.querySelector(".ig-poll-bar");
+            var pct = b.querySelector(".ig-poll-pct");
+            var oi = Number(b.dataset.optIndex);
+            b.classList.remove("is-right", "is-wrong");
+            if (st.chosen !== null) {
+              b.disabled = true;
+              var val = (post.pcts && typeof post.pcts[oi] === "number") ? post.pcts[oi] : (oi === post.correct ? 72 : 28);
+              bar.style.width = val + "%";
+              pct.textContent = val + "%";
+              if (oi === post.correct) b.classList.add("is-right");
+              else if (oi === st.chosen) b.classList.add("is-wrong");
+            }
+          }
+          whyEl.hidden = st.chosen === null;
         }
+
+        (post.options || []).forEach(function (label, oi) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "ig-poll-opt";
+          b.dataset.optIndex = String(oi);
+          b.innerHTML =
+            '<span class="ig-poll-bar" aria-hidden="true"></span>' +
+            '<span class="ig-poll-lbl"></span>' +
+            '<span class="ig-poll-pct"></span>';
+          b.querySelector(".ig-poll-lbl").textContent = label;
+          b.addEventListener("click", function () {
+            if (st.chosen !== null) return;
+            st.chosen = oi;
+            var hit = oi === post.correct;
+            recordAnswerResult(hit);
+            renderPollOptions();
+          });
+          optsEl.appendChild(b);
+        });
+
+        box.appendChild(optsEl);
+        box.appendChild(whyEl);
+        renderPollOptions();
 
         wrap.appendChild(box);
         body.appendChild(wrap);
         card.appendChild(body);
 
-        var f = makePostFooter(st, null);
-        attachDoubleTapHeart(body, st, f.likeBtn, heartBurst);
+        var f = makePostFooter(post, st, null);
+        attachDoubleTapAndHold(body, st, f.likeBtn, heartBurst);
         card.appendChild(f.foot);
         return card;
       }
@@ -1749,8 +2449,8 @@
 
         card.appendChild(body);
 
-        var f = makePostFooter(st, null);
-        attachDoubleTapHeart(body, st, f.likeBtn, heartBurst);
+        var f = makePostFooter(post, st, null);
+        attachDoubleTapAndHold(body, st, f.likeBtn, heartBurst);
         card.appendChild(f.foot);
         return card;
       }
@@ -1795,9 +2495,10 @@
             panel.className = "ig-car-item ig-car-item--cover";
             panel.innerHTML =
               '<span class="ig-car-cover-tag">' + sl.tag + "</span>" +
+              '<div class="ig-car-cover-bar" aria-hidden="true"></div>' +
               '<h2 class="ig-car-cover-title">' + sl.title + "</h2>" +
               '<p class="ig-car-cover-sub">' + sl.subtitle + "</p>" +
-              '<span class="ig-car-cover-hint">Deslize para o lado →</span>';
+              '<span class="ig-car-cover-hint">' + total + " cards · Deslize para o lado →</span>";
           } else {
             panel.className = "ig-car-item";
             var exHtml = sl.examples && sl.examples.length
@@ -1853,8 +2554,8 @@
         body.appendChild(wrap);
         card.appendChild(body);
 
-        var f = makePostFooter(st, null);
-        attachDoubleTapHeart(body, st, f.likeBtn, heartBurst);
+        var f = makePostFooter(post, st, null);
+        attachDoubleTapAndHold(body, st, f.likeBtn, heartBurst);
         card.appendChild(f.foot);
         return card;
       }
@@ -1865,10 +2566,12 @@
         slide.dataset.index = String(idx);
         slide.dataset.kind = item.kind || "question";
 
-        var st = cardStates[idx] || (cardStates[idx] = { chosen: null, liked: false, saved: false, commentOpen: false, carIndex: 0 });
+        var st = cardStates[idx] || (cardStates[idx] = { chosen: null, liked: false, commentOpen: false, carIndex: 0 });
         var card;
         if (item.kind === "tweet") {
           card = buildTweetCard(item, idx, st);
+        } else if (item.kind === "poll") {
+          card = buildPollCard(item, idx, st);
         } else if (item.kind === "photo") {
           card = buildPhotoCard(item, idx, st);
         } else if (item.kind === "carousel") {
@@ -1886,6 +2589,29 @@
         if (!deck.length) {
           var empty = document.createElement("div");
           empty.className = "ig-empty-wrap";
+
+          if (activeSubject === SAVED_FILTER_KEY) {
+            empty.innerHTML =
+              '<div class="ig-empty-card">' +
+                '<div class="ig-empty-ring"><div class="ig-empty-ring-in">' + ICO_BOOKMARK + "</div></div>" +
+                '<h2 style="margin:0;font-size:18px;font-weight:800">Sua coleção de Salvos está vazia</h2>' +
+                '<p style="margin:0;font-size:13px;color:var(--ig-text-muted);line-height:1.5">' +
+                  "Toque no marcador no rodapé de qualquer questão, tweet, enquete ou carrossel para guardar aqui no Papiragram (sem afetar seu Caderno de Erros oficial)." +
+                "</p>" +
+                '<button id="btn-back-mix" type="button" class="ig-demo-btn">Explorar feed Mistura</button>' +
+              "</div>";
+            elDeck.appendChild(empty);
+            var backBtn = document.getElementById("btn-back-mix");
+            if (backBtn) {
+              backBtn.addEventListener("click", function () {
+                activeSubject = "Tudo";
+                renderStories();
+                rebuildDeck();
+              });
+            }
+            return;
+          }
+
           empty.innerHTML =
             '<div class="ig-empty-card">' +
               '<div class="ig-empty-ring"><div class="ig-empty-ring-in">' + ICO_DICE + "</div></div>" +
@@ -1935,8 +2661,12 @@
           return;
         }
         if (targetIdx >= deck.length) {
-          triggerRouletteShuffle("Fim da fila! Novo feed embaralhado");
-          return;
+          if (activeSubject === SAVED_FILTER_KEY) {
+            targetIdx = 0;
+          } else {
+            triggerRouletteShuffle("Fim da fila! Novo feed embaralhado");
+            return;
+          }
         }
 
         var h = elStage.clientHeight || 600;
@@ -1962,10 +2692,19 @@
 
       function triggerRouletteShuffle(msg) {
         if (isRolling) return;
+        if (activeSubject === SAVED_FILTER_KEY) {
+          deck.sort(function () { return Math.random() - 0.5; });
+          currentIndex = 0;
+          renderDeckSlides();
+          if (window.mhEstudosShowToast) window.mhEstudosShowToast("Salvos reembaralhados", null, 1800);
+          return;
+        }
+
         var pools = getFilteredPools();
         if (!pools.questions.length) return;
 
         isRolling = true;
+        haptic(18);
         elDiceBtn.classList.add("is-spinning");
         elPullZone.classList.add("is-visible", "is-armed");
         elRouletteWheel.classList.add("is-rolling");
@@ -2010,7 +2749,6 @@
         triggerRouletteShuffle("Roleta girada! Feed atualizado");
       });
 
-      // Gestos verticais: arrastar para cima (próximo), arrastar para baixo (anterior / roleta pull-to-refresh)
       var dragState = null;
 
       function beginVerticalDrag(clientX, clientY, fromHeader, targetEl) {
@@ -2055,8 +2793,10 @@
             dragState.mode = "pull";
           } else if (dy < 0) {
             dragState.mode = "next";
-            if (currentIndex + 1 < deck.length) {
-              dragState.peekSlide = buildSlideElement(deck[currentIndex + 1], currentIndex + 1);
+            var nextIdx = currentIndex + 1;
+            if (nextIdx >= deck.length && activeSubject === SAVED_FILTER_KEY) nextIdx = 0;
+            if (nextIdx < deck.length) {
+              dragState.peekSlide = buildSlideElement(deck[nextIdx], nextIdx);
               dragState.peekSlide.style.transform = "translate3d(0, " + dragState.stageH + "px, 0)";
               elDeck.appendChild(dragState.peekSlide);
             }
@@ -2067,6 +2807,8 @@
             elDeck.appendChild(dragState.peekSlide);
           }
         }
+
+        elFrame.classList.remove("is-holding");
 
         if (dragState.mode === "pull") {
           var pullDist = Math.min(110, Math.max(0, dy * 0.55));
@@ -2127,14 +2869,14 @@
         var committed = Math.abs(dy) >= 64 || (Math.abs(dy) >= 24 && velocity > 0.35);
         if (st.mode === "next") {
           if (committed) {
-            if (currentIndex + 1 >= deck.length) {
+            if (currentIndex + 1 >= deck.length && activeSubject !== SAVED_FILTER_KEY) {
               animateTransform(st.curSlide, dy, 0, 180, function () {
                 triggerRouletteShuffle("Fim da fila! Novo feed embaralhado");
               });
               return;
             }
             isAnimating = true;
-            currentIndex += 1;
+            currentIndex = currentIndex + 1 >= deck.length ? 0 : currentIndex + 1;
             if (st.curSlide) {
               animateTransform(st.curSlide, dy, -st.stageH, 240, function () {
                 if (st.curSlide.parentNode) st.curSlide.parentNode.removeChild(st.curSlide);
