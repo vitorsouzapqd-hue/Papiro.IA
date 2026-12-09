@@ -16,6 +16,15 @@ Existem **2 níveis de bateria**. Se o usuário não especificar quantidade ou n
 
 *(Quando misturar os dois níveis no mesmo caderno, categorizar como **Revisão completa**).*
 
+## Baterias Intensivas em Escopo Pequeno (poucos artigos ou regras)
+Quando o aluno pedir muitas questões (ex.: 30 ou 50) sobre poucos artigos ou um subtópico específico onde está errando, **não repetir a mesma frase**. Variar a cobrança cruzando os **5 ângulos**:
+1. **Literalidade e troca cirúrgica:** altera prazo, quórum, palavra absoluta (*apenas, sempre, vedado*), *poderá* por *deverá* ou quem tem competência.
+2. **Historinha prática:** cria caso concreto com personagens (delegado, servidor, cidadão, empresa) para aplicar a regra.
+3. **Fronteira com a regra vizinha:** mistura o ponto errado com a exceção ou com regra parecida de outro artigo/lei para forçar discriminação fina.
+4. **Efeito do descumprimento:** cobra a consequência prática de violar a regra (anulação, mera irregularidade, convalidação, nulidade absoluta/relativa).
+5. **Inversão de comando:** cobra de forma direta, depois em comando negativo (*"exceto"*, *"incorreta"*) e combinando duas condições na mesma assertiva.
+- *Limite de honestidade:* se o escopo for tão estreito que não sustente a quantidade pedida sem repetição (ex.: 1 único inciso simples para 50Q), avisar o aluno e propor completar com artigos vizinhos ou jurisprudência ligada ao tema.
+
 ---
 
 ## Regras Fixas das Duas Baterias
