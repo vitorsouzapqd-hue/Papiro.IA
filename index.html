@@ -1,5 +1,5 @@
-﻿<!doctype html>
-<html lang="pt-BR" data-theme="light">
+<!doctype html>
+<html lang="pt-BR" data-theme="light" data-sync-autoreload>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="design-system/tokens.css?v=4" />
   <link rel="stylesheet" href="design-system/componentes.css?v=4" />
   <script src="core/estudos-runtime.js"></script>
+  <script src="core/sync-config.js"></script>
+  <script src="core/sync.js"></script>
   <script src="core/catalog.js"></script>
   <style>
     .estudos-eyebrow-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
@@ -47,6 +49,12 @@
     .estudos-menu__item { width: 100%; justify-content: flex-start; text-align: left; border-radius: var(--radius-sm); }
     .estudos-menu__item:hover { background: var(--surface-page); }
     .estudos-icon-act { width: 38px; height: 38px; padding: 0; border-radius: var(--radius-md); position: relative; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+    #sync-btn[data-state="off"] { opacity: 0.55; }
+    #sync-btn[data-state="ok"] { color: var(--text-success); }
+    #sync-btn[data-state="error"] { color: var(--text-danger); }
+    #sync-btn[data-state="syncing"] svg { animation: estudos-sync-pulse 1s ease-in-out infinite; }
+    @keyframes estudos-sync-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    @media (prefers-reduced-motion: reduce) { #sync-btn[data-state="syncing"] svg { animation: none; } }
     .estudos-icon-act__badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--text-danger); color: var(--text-on-strong); font-size: 10px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--surface-page); }
     [data-tip] { position: relative; }
     [data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--text-primary); color: var(--surface-page); pointer-events: none; z-index: 60; box-shadow: var(--shadow-lg); }
@@ -137,6 +145,9 @@
           <span class="mh-brand__name">Central de Estudos</span>
         </a>
         <div style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">
+          <button id="sync-btn" type="button" class="mh-btn mh-btn--quiet mh-btn--sm" data-state="off" data-tip="Sincronização na nuvem" aria-label="Sincronização na nuvem" style="width:36px;height:36px;padding:0;border-radius:var(--radius-md);border:1px solid var(--border-subtle);background:var(--surface-page)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+          </button>
           <a href="guia.html" class="mh-btn mh-btn--quiet mh-btn--sm" aria-label="Guia do sistema" data-tip="Guia do sistema" style="width:36px;height:36px;padding:0;border-radius:var(--radius-md);border:1px solid var(--border-subtle);background:var(--surface-page);text-decoration:none">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           </a>

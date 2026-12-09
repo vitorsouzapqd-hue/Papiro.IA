@@ -1,0 +1,73 @@
+# Sincronização na nuvem com Supabase
+
+Esta etapa é **opcional**. Sem ela, o sistema funciona normalmente e guarda o progresso só no navegador de cada aparelho. Com ela, o progresso (histórico, caderno de erros, notas, status das questões) fica igual no computador e no celular.
+
+## Como funciona
+
+- O site continua usando o `localStorage` (rápido e funciona offline).
+- O arquivo `core/sync.js` envia as mudanças para o Supabase em segundo plano e baixa as mudanças feitas em outros aparelhos.
+- O que sincroniza: `history`, `progress`, `mistakes`, `notes`, `qnotes`, `qstatus` e `resolved-count`. O tema claro/escuro continua individual por aparelho.
+- Em caso de conflito, vale a alteração mais recente. Na primeira vez que um aparelho entra, os dados dele são mesclados com os da nuvem (nada é perdido).
+
+## Passo a passo
+
+### 1. Criar o projeto
+1. Entre em https://supabase.com e crie um projeto gratuito.
+2. Em **Project Settings > API**, copie a **Project URL** e a chave **anon public**.
+
+### 2. Criar a tabela
+No **SQL Editor** do Supabase, rode:
+
+```sql
+create table if not exists public.user_state (
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  key        text not null,
+  value      jsonb,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, key)
+);
+
+alter table public.user_state enable row level security;
+
+create policy "ler o proprio estado" on public.user_state
+  for select using (auth.uid() = user_id);
+create policy "inserir o proprio estado" on public.user_state
+  for insert with check (auth.uid() = user_id);
+create policy "atualizar o proprio estado" on public.user_state
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "apagar o proprio estado" on public.user_state
+  for delete using (auth.uid() = user_id);
+```
+
+As regras de segurança (RLS) garantem que cada conta só enxerga as próprias linhas. Por isso a chave `anon` pode ficar no código sem risco.
+
+### 3. Configurar o login por e-mail
+Em **Authentication > URL Configuration**:
+- **Site URL**: o endereço do seu site na Vercel (ex.: `https://seu-projeto.vercel.app`).
+- **Redirect URLs**: adicione o mesmo endereço (e `http://localhost:8765` se quiser testar localmente).
+
+### 4. Preencher a configuração
+Edite `core/sync-config.js`:
+
+```js
+window.ESTUDOS_SYNC_CONFIG = {
+  url: "https://SEU-PROJETO.supabase.co",
+  anonKey: "SUA-CHAVE-ANON"
+};
+```
+
+### 5. Fazer o primeiro login
+1. Abra o Acervo e clique no ícone de nuvem na barra superior.
+2. Digite seu e-mail e clique em **Enviar link de acesso**.
+3. Abra o e-mail **no mesmo aparelho** e toque no link. A sincronização liga sozinha.
+4. Repita nos outros aparelhos com o mesmo e-mail.
+
+### 6. Fechar a porta para outras pessoas
+Depois de criar a sua conta, vá em **Authentication > Sign In / Providers** e desligue **Allow new users to sign up**. Assim ninguém além de você consegue criar conta no seu projeto.
+
+## Limites e cuidados
+
+- **Offline:** o que você fizer sem internet fica salvo no aparelho e é enviado na próxima vez que abrir o site conectado.
+- **Dois aparelhos ao mesmo tempo:** vale a última alteração. Evite estudar a mesma bateria nos dois ao mesmo tempo.
+- **Backup manual:** continua disponível em **Dados > Exportar backup**. Vale exportar de vez em quando.
+- **Segurança:** o link de acesso vale para quem abrir o e-mail. Mantenha sua caixa de e-mail protegida.

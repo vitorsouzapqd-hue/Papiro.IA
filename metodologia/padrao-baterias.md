@@ -32,7 +32,7 @@ Quando o aluno pedir muitas questões (ex.: 30 ou 50) sobre um recorte pequeno o
 2. **Cronômetro com Pausar/Retomar (`P`) + Modos `Treino | Prova` + Chute (`0`):**
    - Topo: relógio (`00:00`), seletor **Treino | Prova**, botão **Pausar/Retomar**, botão **Embaralhar** e botão **← Início** (`../../../index.html`).
    - Abaixo das opções: botão **Estou na dúvida / chutei (`0`)**; acertos marcados como chute contam no placar bruto, mas reduzem o Domínio Real e entram no Caderno de Erros.
-3. **Motor compartilhado, Histórico e Caderno de Erros (`localStorage`):** carregar `../../../core/estudos-runtime.js` e `../../../core/bateria-engine.js`, chamando `window.mhInitBateria({ title, shuffleOnStart, bank: BANK })`. O motor já integra `mhEstudosSaveResult(...)`, `mhEstudosSaveSummary(...)` e `mhEstudosRecordIssue(...)`.
+3. **Motor compartilhado, Histórico e Caderno de Erros (`localStorage`):** carregar, nesta ordem, `../../../core/estudos-runtime.js`, `../../../core/sync-config.js`, `../../../core/sync.js` (sincronização opcional na nuvem) e `../../../core/bateria-engine.js`, chamando `window.mhInitBateria({ title, shuffleOnStart, bank: BANK })`. O motor já integra `mhEstudosSaveResult(...)`, `mhEstudosSaveSummary(...)` e `mhEstudosRecordIssue(...)`.
 4. **Painel de Estatísticas** no resultado final (sem `nested-cards` — usar `bg-[var(--background)]` sem borda interna):
    - **4 KPIs:** **Domínio real %** (sem chutes), Tempo total + média/questão + Delta vs. tentativa anterior, Maior sequência, Velocidade;
    - **Ritmo de resposta:** Seguros vs. Chutes vs. Erros;

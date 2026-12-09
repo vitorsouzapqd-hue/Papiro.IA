@@ -34,6 +34,8 @@ Estudos/
 │   ├── bateria-engine.js      # Engine das baterias (window.mhInitBateria)
 │   ├── mapa-engine.js         # Engine dos mapas mentais (window.mhInitMapa)
 │   ├── estudos-runtime.js     # Persistência localStorage (mh-estudos-*), toast e backup
+│   ├── sync.js                # Sincronização opcional na nuvem (Supabase, sem SDK)
+│   ├── sync-config.js         # URL e chave anon do Supabase (vazio = só local)
 │   └── catalog.js             # Catálogo único (window.ESTUDOS_CATALOG)
 ├── design-system/
 │   ├── tokens.css / tokens.json

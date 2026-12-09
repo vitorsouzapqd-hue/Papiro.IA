@@ -11,6 +11,7 @@ Projeto estático offline-first (HTML/CSS/JS puros, sem build) para estudos de c
 - `core/bateria-engine.js`: Engine única das baterias (`window.mhInitBateria`).
 - `core/mapa-engine.js`: Engine única dos mapas mentais (`window.mhInitMapa`).
 - `core/estudos-runtime.js`: Camada de `localStorage` (`mh-estudos-*`), toast e backup.
+- `core/sync.js` + `core/sync-config.js`: Sincronização opcional com Supabase (sem SDK). Config vazia = só local. Passo a passo em `docs/supabase.md`.
 - `core/catalog.js`: Catálogo central (`window.ESTUDOS_CATALOG`), consumido por `index.html`, `simulado.html`, `painel.html` e `check-catalog.py`.
 - `materias/<Materia>/<Assunto>/`: Páginas de conteúdo (`bateria-XX-*.html`, `mapa-mental-*.html`) e materiais-base opcionais em `fontes/` (`*.pdf`, `*.indice.md`).
 - `metodologia/`: Módulos didáticos e templates HTML (leia apenas o necessário pelo roteamento abaixo).
@@ -52,6 +53,8 @@ Interprete a intenção natural do usuário sem exigir comandos técnicos (ele n
    - Atalhos globais de `keydown` devem ignorar eventos quando o foco estiver em `INPUT`, `TEXTAREA` ou `SELECT`.
 6. **Persistência**:
    - Novas chaves em `localStorage` devem começar com `mh-estudos-` para entrar automaticamente no backup/restore.
+   - Se a chave nova precisa acompanhar o aluno entre aparelhos, adicione-a à lista `SYNC_KEYS` em `core/sync.js`. Chaves `mh-sync-*` são internas da sincronização e nunca entram no backup.
+   - Toda página que lê ou grava progresso deve carregar `estudos-runtime.js`, `sync-config.js` e `sync.js` (nessa ordem).
 
 ## Validação obrigatória antes de concluir
 
