@@ -154,7 +154,13 @@
   }
 
   function signOut() {
+    clearTimeout(pushTimer);
     ldel(SESSION_KEY);
+    ldel(META_KEY);
+    ldel(DIRTY_KEY);
+    ldel(LAST_KEY);
+    ldel(AUTHERR_KEY);
+    SYNC_KEYS.forEach(function (k) { ldel(k); });
     setState(enabled ? "signedout" : "off");
   }
 
@@ -425,7 +431,7 @@
       var act = e.target && e.target.getAttribute && e.target.getAttribute("data-act");
       if (act === "close") closePanel();
       else if (act === "sync") syncNow();
-      else if (act === "out") { signOut(); renderPanel(card); }
+      else if (act === "out") { signOut(); window.location.reload(); }
       else if (act === "send") {
         var input = document.getElementById("mh-sync-email");
         var email = input ? input.value.trim() : "";
