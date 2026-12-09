@@ -739,3 +739,18 @@ textarea.mh-input { height: auto; min-height: 96px; padding: 10px 12px; line-hei
   .mh-pro .mh-chip { height: 44px; }
   .mh-pro .mh-stepper .mh-input { height: 44px; }
 }
+
+/* ==========================================================================
+   Motion e Micro-interações (Papiro IA)
+   ========================================================================== */
+.mh-btn, .mh-chip, .mh-card--link, .mh-tab {
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 180ms ease;
+}
+.mh-progress__bar, .mh-bars__bar {
+  transition: width 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mh-btn, .mh-chip, .mh-card--link, .mh-tab, .mh-progress__bar, .mh-bars__bar {
+    transition: none !important;
+  }
+}

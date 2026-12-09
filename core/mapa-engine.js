@@ -518,6 +518,9 @@
         '</div>';
 
       readerBody.scrollTop = 0;
+      if (window.mhMotion && readerBody.firstElementChild) {
+        window.mhMotion.enterBanner(readerBody.firstElementChild);
+      }
       renderTree();
       var targetEl = id === "root" ? rootNodeEl : document.getElementById("leaf-" + id);
       if (targetEl) {

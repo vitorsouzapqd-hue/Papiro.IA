@@ -665,6 +665,7 @@
       elFeedbackTip.textContent = item.tip;
       elFeedbackTip.style.display = item.tip ? "" : "none";
       elFeedbackBox.classList.remove("hidden");
+      if (window.mhMotion) window.mhMotion.enterBanner(elFeedbackBox);
     }
 
     function renderQuestion() {
@@ -862,6 +863,10 @@
       if (isQnavOpen) renderQnav();
 
       paintFeedbackBanner(item, isRight, isDoubt);
+      if (window.mhMotion) {
+        if (!isRight) window.mhMotion.pop(elFeedbackBox, "shake");
+        else if (!isDoubt) window.mhMotion.pop(elFeedbackBox, "success");
+      }
     }
 
     function finishExam() {
@@ -1014,7 +1019,7 @@
             '<span class="tabular-nums font-semibold" style="color: ' + cTone + '">' + rightMeta + '</span>' +
           '</div>' +
           '<div class="w-full h-1.5 rounded-full bg-[var(--card)] overflow-hidden">' +
-            '<div class="h-full rounded-full" style="width: ' + rPct + '%; background-color: ' + cTone + ';"></div>' +
+            '<div data-bar-fill class="h-full rounded-full" style="width: ' + rPct + '%; background-color: ' + cTone + ';"></div>' +
           '</div>';
         elStatCategories.appendChild(row);
       });
@@ -1093,6 +1098,13 @@
         });
       }
       lastReportText = lines.join("\n");
+      if (window.mhMotion) {
+        window.mhMotion.stagger(elSummaryCard.children, { y: 12, step: 0.04 });
+        if (realPct > 0) window.mhMotion.countUp(elStatAcc, realPct, { suffix: "%" });
+        if (bestStreak > 0) window.mhMotion.countUp(elStatStreak, bestStreak);
+        window.mhMotion.fillBars(elStatCategories.querySelectorAll("[data-bar-fill]"));
+        if (realPct >= 85) window.mhMotion.celebrate(elSummaryBadge);
+      }
       elBtnCopyLabel.textContent = "Copiar métricas";
       elIconCopy.innerHTML = svgIcon("copy", 14);
 
