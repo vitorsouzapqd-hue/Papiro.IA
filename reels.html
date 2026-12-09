@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>PapiGram Reels · Papiro IA</title>
+  <title>Papiragram · Papiro IA</title>
   <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png" />
   <link rel="icon" href="favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/brand/apple-touch-icon.png" />
@@ -18,8 +18,8 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="design-system/tokens.css?v=5" />
-  <link rel="stylesheet" href="design-system/componentes.css?v=5" />
+  <link rel="stylesheet" href="design-system/tokens.css?v=6" />
+  <link rel="stylesheet" href="design-system/componentes.css?v=6" />
   <script src="core/library.js"></script>
   <script src="core/estudos-runtime.js"></script>
   <script src="core/sync-config.js"></script>
@@ -73,7 +73,7 @@
     /* Top bar estilo Instagram */
     .ig-topbar {
       flex-shrink: 0;
-      height: 50px;
+      height: 52px;
       padding: 0 10px;
       display: flex;
       align-items: center;
@@ -104,31 +104,18 @@
     .ig-brand {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       min-width: 0;
       flex: 1 1 auto;
       overflow: hidden;
     }
     .ig-brand__word {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      font-style: italic;
+      font-size: 27px;
+      line-height: 1.05;
+      letter-spacing: 0.01em;
       color: var(--ig-text);
-      line-height: 1;
       white-space: nowrap;
-    }
-    .ig-brand__badge {
-      padding: 3px 7px;
-      border-radius: var(--radius-pill);
-      background: var(--ig-story-grad);
-      color: var(--ig-on-grad);
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      line-height: 1.1;
-      flex-shrink: 0;
+      padding-top: 2px;
     }
 
     .ig-top-right {
@@ -411,7 +398,7 @@
       color: var(--ig-text-muted);
     }
 
-    /* Corpo da questão (duplo toque para curtir) */
+    /* Corpo da questão / post (duplo toque para curtir) */
     .ig-post-body {
       position: relative;
       flex: 1;
@@ -423,6 +410,13 @@
       gap: 12px;
       scrollbar-width: thin;
       touch-action: pan-y;
+    }
+    .ig-post-body--media {
+      padding: 0;
+      gap: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
 
     .ig-prompt-row {
@@ -570,6 +564,257 @@
       color: var(--ig-text-muted);
     }
 
+    /* Post curto estilo Twitter / Threads */
+    .ig-tweet-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      padding: 8px 4px;
+    }
+    .ig-tweet-card {
+      padding: 18px 16px;
+      border-radius: var(--radius-lg);
+      background: var(--ig-surface);
+      border: 1px solid var(--ig-border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ig-tweet-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-story-grad);
+      color: var(--ig-on-grad);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .ig-tweet-text {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.42;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ig-text);
+    }
+    .ig-tweet-sub {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ig-text-muted);
+    }
+
+    /* Post visual motivacional (PF / PRF) */
+    .ig-photo-box {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: var(--ig-surface);
+      overflow: hidden;
+    }
+    .ig-photo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      display: block;
+    }
+    .ig-photo-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-scrim);
+      color: var(--ig-on-grad);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      backdrop-filter: blur(8px);
+    }
+    .ig-photo-caption {
+      flex-shrink: 0;
+      padding: 12px 14px;
+      border-top: 1px solid var(--ig-border);
+      background: var(--ig-card);
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ig-text);
+    }
+    .ig-photo-caption strong { font-weight: 800; margin-right: 6px; }
+
+    /* Carrossel horizontal do Instagram (até 10 slides) */
+    .ig-car-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .ig-car-counter {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      z-index: 6;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-scrim);
+      color: var(--ig-on-grad);
+      font-size: 11px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+    .ig-car-track {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      touch-action: pan-x;
+    }
+    .ig-car-track::-webkit-scrollbar { display: none; }
+
+    .ig-car-item {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      padding: 16px 16px 12px;
+      box-sizing: border-box;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+    .ig-car-item--cover {
+      background: var(--ig-story-grad);
+      color: var(--ig-on-grad);
+      text-align: left;
+      padding: 24px 20px;
+    }
+    .ig-car-cover-tag {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-scrim);
+      color: var(--ig-on-grad);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .ig-car-cover-title {
+      margin: 4px 0 0;
+      font-size: 24px;
+      line-height: 1.22;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .ig-car-cover-sub {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.45;
+      opacity: 0.92;
+    }
+    .ig-car-cover-hint {
+      margin-top: auto;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0.95;
+    }
+
+    .ig-car-tag {
+      align-self: flex-start;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-info);
+      color: var(--text-info);
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .ig-car-title {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.3;
+      font-weight: 800;
+      color: var(--ig-text);
+    }
+    .ig-car-text {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ig-text);
+    }
+    .ig-car-examples {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ig-car-ex {
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      line-height: 1.4;
+      font-weight: 600;
+      border: 1px solid var(--ig-border);
+      background: var(--ig-surface);
+    }
+    .ig-car-ex--ok {
+      border-color: var(--text-success);
+      background: var(--surface-success);
+      color: var(--text-success);
+    }
+    .ig-car-ex--err {
+      border-color: var(--text-danger);
+      background: var(--surface-danger);
+      color: var(--text-danger);
+    }
+    .ig-car-trap {
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      background: var(--surface-danger);
+      color: var(--text-danger);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .ig-car-dots {
+      flex-shrink: 0;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border-top: 1px solid var(--ig-border);
+      background: var(--ig-card);
+    }
+    .ig-car-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-border);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    .ig-car-dot.is-active {
+      background: var(--ig-verified);
+      transform: scale(1.28);
+    }
+
     /* Double-tap heart burst */
     .ig-heart-burst {
       position: absolute;
@@ -623,34 +868,8 @@
     .ig-act-btn:active { transform: scale(0.92); }
     .ig-act-btn.is-liked { color: var(--ig-like); }
     .ig-act-btn.is-liked svg { fill: var(--ig-like); stroke: var(--ig-like); }
-
-    .ig-swipe-hint {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 10px;
-      border-radius: var(--radius-pill);
-      background: var(--ig-surface);
-      border: 1px solid var(--ig-border);
-      color: var(--ig-text-muted);
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .ig-swipe-hint.is-ready {
-      background: var(--ig-story-grad);
-      border-color: transparent;
-      color: var(--ig-on-grad);
-    }
-
-    .ig-desktop-nav {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    @media (max-width: 760px) {
-      .ig-desktop-nav { display: none; }
-    }
+    .ig-act-btn.is-saved { color: var(--ig-verified); }
+    .ig-act-btn.is-saved svg { fill: var(--ig-verified); stroke: var(--ig-verified); }
 
     /* Empty / demo card */
     .ig-empty-wrap {
@@ -723,7 +942,8 @@
       .ig-pull-zone,
       .ig-opt,
       .ig-story__ring,
-      .ig-act-btn {
+      .ig-act-btn,
+      .ig-car-dot {
         transition: none !important;
       }
     }
@@ -737,8 +957,7 @@
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
         </a>
         <div class="ig-brand">
-          <span class="ig-brand__word">PapiGram</span>
-          <span class="ig-brand__badge">Reels</span>
+          <span class="ig-brand__word ig-wordmark-font">Papiragram</span>
         </div>
         <div class="ig-top-right">
           <span id="ig-session-pill" class="ig-streak-pill" title="Placar livre desta sessão (não salva estatísticas)">
@@ -754,7 +973,7 @@
 
       <div id="ig-stories" class="ig-stories" aria-label="Stories por matéria"></div>
 
-      <main id="ig-stage" class="ig-stage" aria-label="Feed vertical de questões">
+      <main id="ig-stage" class="ig-stage" aria-label="Feed vertical do Papiragram">
         <div id="ig-pull-zone" class="ig-pull-zone" aria-hidden="true">
           <div id="ig-roulette-wheel" class="ig-roulette-wheel">
             <div class="ig-roulette-core">
@@ -791,12 +1010,63 @@
       var ICO_VERIFIED = '<svg class="ig-verified" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 2.1 3.1-.3.8 3 2.8 1.5-.8 3.1 1.7 2.7-2.2 2.3.1 3.1-3.1.8-1.6 2.8-3.1-.9-2.8 1.7-2.2-2.2-3.1.1-.8-3.1-2.8-1.6.9-3.1-1.7-2.8 2.2-2.2-.1-3.1 3.1-.8 1.5-2.8 3.1.8L12 2zm-1.2 13.7l5.3-5.3-1.4-1.4-3.9 3.9-1.9-1.9-1.4 1.4 3.3 3.3z"/></svg>';
       var ICO_HEART = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
       var ICO_HEART_BIG = '<svg width="86" height="86" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
-      var ICO_COMMENT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
+      var ICO_COMMENT = '<svg width="18" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
       var ICO_DICE = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg>';
-      var ICO_UP = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>';
-      var ICO_DOWN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+      var ICO_BOOKMARK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>';
 
-      var DEMO_POOL = [
+      var PHOTO_POSTS = [
+        {
+          kind: "photo",
+          subject: "Motivação",
+          topic: "Polícia Federal",
+          handle: "@papiro.pf",
+          initials: "PF",
+          badge: "Formatura ANP · PF",
+          image: "assets/reels/pf-formatura.jpg",
+          captionTitle: "Um dia vai ser o seu nome no Diário Oficial.",
+          captionText: "Cada 5 minutos na fila bem aproveitados encurtam a distância até a Academia Nacional de Polícia."
+        },
+        {
+          kind: "photo",
+          subject: "Motivação",
+          topic: "Polícia Rodoviária Federal",
+          handle: "@papiro.prf",
+          initials: "PRF",
+          badge: "Formatura UNIPRF · PRF",
+          image: "assets/reels/prf-formatura.jpg",
+          captionTitle: "Disciplina silenciosa hoje, distintivo no peito amanhã.",
+          captionText: "Enquanto o algoritmo comum rouba seu foco, aqui cada deslize fixa uma regra nova."
+        }
+      ];
+
+      var MOTIVATIONAL_TWEETS = [
+        {
+          kind: "tweet",
+          subject: "Motivação",
+          topic: "Mentalidade",
+          kicker: "Foco operacional",
+          text: "Você não precisa de mais 4 horas livres perfeitas. Precisa matar 10 questões na fila antes do almoço sem nem sentir peso.",
+          sub: "Constância diária ganha de maratona isolada."
+        },
+        {
+          kind: "tweet",
+          subject: "Motivação",
+          topic: "Banca",
+          kicker: "Regra de ouro",
+          text: "Na prova, você não erra o que nunca viu. Você erra a pegadinha clássica que achou que não precisava revisar ontem.",
+          sub: "Papiragram · revisão leve sem pressão"
+        },
+        {
+          kind: "tweet",
+          subject: "Motivação",
+          topic: "Estratégia",
+          kicker: "Papiro ativo",
+          text: "Trocar 10 minutos de rolagem vazia por 10 deslizes no Papiragram equivale a mais de 300 questões extras revisadas no mês.",
+          sub: "Sem mexer no seu placar oficial."
+        }
+      ];
+
+      var DEMO_QUESTIONS = [
         { subject: "Português", topic: "Crase", category: "Modo livre", q: "O acento grave é facultativo antes de nomes próprios femininos quando não houver especificação.", options: ["Certo", "Errado"], correct: 0, whySteps: ["Diante de nome próprio feminino (ex.: Entreguei a Maria / à Maria), o artigo 'a' é facultativo; logo, a crase também é facultativa."], tip: "Regra dos 3 facultativos: pronome possessivo feminino, nome próprio feminino e depois de 'até'." },
         { subject: "Direito Administrativo", topic: "Atos Administrativos", category: "Modo livre", q: "A revogação de um ato administrativo válido produz efeitos retroativos (ex tunc) e pode ser feita pelo Judiciário no exercício de função jurisdicional.", options: ["Certo", "Errado"], correct: 1, whySteps: ["A revogação tem efeitos ex nunc (não retroage) e decorre de mérito (conveniência e oportunidade), cabendo apenas à própria Administração que editou o ato."], tip: "Anulação = ilegalidade = ex tunc (Administração ou Judiciário). Revogação = mérito = ex nunc (só Administração)." },
         { subject: "Direito Constitucional", topic: "Direitos Fundamentais", category: "Modo livre", q: "A casa é asilo inviolável do indivíduo, podendo nela penetrar sem consentimento, a qualquer hora do dia ou da noite, por determinação judicial.", options: ["Certo", "Errado"], correct: 1, whySteps: ["Por determinação judicial, a entrada só é permitida durante o DIA (art. 5º, XI, CF/88). À noite só em flagrante, desastre ou para prestar socorro."], tip: "Ordem judicial = só de dia! Flagrante/desastre/socorro = dia ou noite." },
@@ -805,6 +1075,22 @@
         { subject: "Direito Administrativo", topic: "Poderes", category: "Modo livre", q: "A aplicação de multa pela vigilância sanitária a um restaurante que descumpriu normas de higiene decorre do poder disciplinar.", options: ["Certo", "Errado"], correct: 1, whySteps: ["Multar particular sem vínculo específico funcional com a Administração é manifestação do poder de polícia, não do poder disciplinar."], tip: "Disciplinar = vínculo interno/especial. Polícia = restrição geral ao particular." },
         { subject: "Direito Constitucional", topic: "Nacionalidade", category: "Modo livre", q: "São brasileiros natos os nascidos no estrangeiro de pai brasileiro ou de mãe brasileira, desde que registrados em repartição brasileira competente ou venham a residir no Brasil e optem pela nacionalidade após a maioridade.", options: ["Certo", "Errado"], correct: 0, whySteps: ["Redação fiel ao art. 12, I, 'c', da CF/88 (critério sanguíneo + registro ou residência e opção após atingir a maioridade)."], tip: "Registro em consulado OU residência no Brasil + opção após a maioridade." },
         { subject: "Direito Processual Penal", topic: "Prisões", category: "Modo livre", q: "A autoridade policial não pode mandar arquivar os autos do inquérito policial, mesmo quando concluir que o fato investigado é atípico.", options: ["Certo", "Errado"], correct: 0, whySteps: ["Art. 17 do CPP: a autoridade policial não poderá mandar arquivar autos de inquérito (princípio da indisponibilidade)."], tip: "Delegado instaura e relata; quem promove/requer arquivamento é o MP com controle legal." }
+      ];
+
+      var DEMO_CAROUSELS = [
+        {
+          kind: "carousel",
+          subject: "Português",
+          topic: "Crase",
+          title: "4 proibições clássicas de crase",
+          slides: [
+            { isCover: true, tag: "Português", title: "4 Proibições Clássicas da Crase", subtitle: "Deslize para revisar o que derruba 70% dos candidatos.", totalCards: 5 },
+            { tag: "Proibida", title: "1. Antes de verbo", text: "Verbo nunca aceita artigo 'a' antes dele. Se depois do 'a' vem uma ação, crase é impossível.", examples: [{ ok: true, text: "O prazo começa a contar hoje." }, { ok: false, text: "Começou à chover ontem." }], trap: "'A partir de' nunca leva crase porque 'partir' é verbo." },
+            { tag: "Proibida", title: "2. Antes de palavra masculina", text: "Sem artigo feminino, não existe crase (exceto 'à moda de' subentendida).", examples: [{ ok: true, text: "Pagamento a prazo." }, { ok: false, text: "Andar à cavalo." }], trap: "'Bife à milanesa' tem crase porque subentende 'à moda de'." },
+            { tag: "Proibida", title: "3. Entre palavras repetidas", text: "Expressões espelhadas como face a face, dia a dia e gota a gota nunca recebem acento grave.", examples: [{ ok: true, text: "Ficaram frente a frente." }, { ok: false, text: "Passo à passo." }], trap: "" },
+            { tag: "Proibida", title: "4. Singular + 'a' no singular antes de plural", text: "Quando o 'a' está no singular diante de substantivo plural, não há artigo: apenas preposição.", examples: [{ ok: true, text: "Refiro-me a decisões antigas." }, { ok: false, text: "Refiro-me à decisões." }], trap: "Se colocar 'às decisões', aí passa a ser crase obrigatória!" }
+          ]
+        }
       ];
 
       function syncThemeUi() {
@@ -826,12 +1112,20 @@
         syncThemeUi();
       });
 
+      function clampTweet(txt, maxLen) {
+        var clean = String(txt || "").replace(/\s+/g, " ").trim();
+        if (!clean) return "";
+        if (clean.length <= maxLen) return clean;
+        return clean.slice(0, maxLen - 1).replace(/\s+\S*$/, "") + "…";
+      }
+
       function normalizeQuestion(raw, meta) {
         var subject = meta.subject || "Geral";
         var topic = meta.topic || "Revisão";
         var category = meta.category || "Bateria";
         if (Array.isArray(raw.options) && typeof raw.correct === "number") {
           return {
+            kind: "question",
             subject: subject,
             topic: topic,
             category: category,
@@ -845,6 +1139,7 @@
           };
         }
         return {
+          kind: "question",
           subject: subject,
           topic: topic,
           category: category,
@@ -855,6 +1150,43 @@
           correct: raw.answer ? 0 : 1,
           whySteps: [raw.why || ""].filter(Boolean),
           tip: raw.tip || ""
+        };
+      }
+
+      function buildCarouselFromBranch(subject, topic, branch) {
+        var items = Array.isArray(branch.items) ? branch.items : [];
+        if (!items.length) return null;
+        var pages = items.slice(0, 9).map(function (item) {
+          var trapText = typeof item.trap === "string" ? item.trap.trim() : "";
+          var tipText = typeof item.tip === "string" ? item.tip.trim() : "";
+          var noteText = trapText || tipText;
+          var noteLabel = (trapText || item.trap === true) ? "Pegadinha" : "Dica";
+          var exList = Array.isArray(item.examples) ? item.examples.slice(0, 2) : [];
+          var bullets = (!exList.length && Array.isArray(item.bullets)) ? item.bullets.slice(0, 2) : [];
+          return {
+            tag: item.tag || "Ponto-chave",
+            title: item.title || "Regra",
+            text: item.explanation || item.hint || "",
+            examples: exList,
+            bullets: bullets,
+            trap: noteText,
+            trapLabel: noteLabel
+          };
+        });
+        var slides = [{
+          isCover: true,
+          tag: topic,
+          title: branch.title || topic,
+          subtitle: branch.hint || ("Resumo em " + pages.length + " cards para revisar deslizando para o lado."),
+          totalCards: pages.length + 1
+        }].concat(pages);
+
+        return {
+          kind: "carousel",
+          subject: subject,
+          topic: topic,
+          title: branch.title || topic,
+          slides: slides.slice(0, 10)
         };
       }
 
@@ -883,42 +1215,102 @@
         return str.slice(0, 9);
       }
 
-      function shuffle(list) {
-        var arr = list.slice();
-        for (var i = arr.length - 1; i > 0; i--) {
-          var j = Math.floor(Math.random() * (i + 1));
-          var tmp = arr[i];
-          arr[i] = arr[j];
-          arr[j] = tmp;
-        }
-        return arr;
+      function randomItem(arr) {
+        if (!arr || !arr.length) return null;
+        return arr[Math.floor(Math.random() * arr.length)];
       }
 
-      function loadAllQuestions() {
+      function loadLibraryPools() {
         var catalog = window.mhLibraryBuildCatalog ? window.mhLibraryBuildCatalog() : (window.ESTUDOS_CATALOG || []);
-        var out = [];
+        var questions = [];
+        var carousels = [];
+        var tweets = [];
+        var seenTweet = {};
+
+        function addTweet(obj) {
+          var txt = clampTweet(obj.text, 265);
+          if (!txt || txt.length < 32 || seenTweet[txt]) return;
+          seenTweet[txt] = true;
+          tweets.push(Object.assign({}, obj, { kind: "tweet", text: txt }));
+        }
+
         catalog.forEach(function (s) {
           (s.topics || []).forEach(function (t) {
             (t.items || []).forEach(function (it) {
-              if (it.kind !== "bateria" || !it.id || !window.mhLibraryGetItem) return;
+              if (!it.id || !window.mhLibraryGetItem) return;
               var libItem = window.mhLibraryGetItem(it.id);
-              var bank = libItem && libItem.config && Array.isArray(libItem.config.bank) ? libItem.config.bank : [];
-              bank.forEach(function (raw) {
-                if (raw && raw.q) {
-                  out.push(normalizeQuestion(raw, {
+              if (!libItem || !libItem.config) return;
+
+              if (it.kind === "bateria" && Array.isArray(libItem.config.bank)) {
+                libItem.config.bank.forEach(function (raw) {
+                  if (!raw || !raw.q) return;
+                  questions.push(normalizeQuestion(raw, {
                     subject: s.subject,
                     topic: t.topic,
                     category: it.category || "Bateria"
                   }));
-                }
-              });
+                  if (raw.tip) {
+                    var cleanTip = String(raw.tip).replace(/^macete\s*:\s*/i, "").trim();
+                    addTweet({
+                      subject: s.subject,
+                      topic: t.topic,
+                      kicker: "Macete rápido",
+                      text: cleanTip,
+                      sub: s.subject + " · " + t.topic
+                    });
+                  }
+                });
+              }
+
+              if (it.kind === "mapa" && Array.isArray(libItem.config.branches)) {
+                libItem.config.branches.forEach(function (br) {
+                  var car = buildCarouselFromBranch(s.subject, t.topic, br);
+                  if (car) carousels.push(car);
+                  (br.items || []).forEach(function (node) {
+                    if (typeof node.trap === "string" && node.trap.trim()) {
+                      addTweet({
+                        subject: s.subject,
+                        topic: t.topic,
+                        kicker: "Pegadinha de banca",
+                        text: node.trap,
+                        sub: s.subject + " · " + (node.title || t.topic)
+                      });
+                    } else if (typeof node.tip === "string" && node.tip.trim()) {
+                      addTweet({
+                        subject: s.subject,
+                        topic: t.topic,
+                        kicker: node.trap === true ? "Pegadinha de banca" : "Dica rápida",
+                        text: node.tip,
+                        sub: s.subject + " · " + (node.title || t.topic)
+                      });
+                    } else if (typeof node.law === "string" && node.law.trim()) {
+                      addTweet({
+                        subject: s.subject,
+                        topic: t.topic,
+                        kicker: "Base legal",
+                        text: node.law,
+                        sub: s.subject + " · " + (node.title || t.topic)
+                      });
+                    } else if (typeof node.explanation === "string" && node.explanation.trim()) {
+                      addTweet({
+                        subject: s.subject,
+                        topic: t.topic,
+                        kicker: node.tag || "Ponto-chave",
+                        text: node.explanation,
+                        sub: s.subject + " · " + (node.title || t.topic)
+                      });
+                    }
+                  });
+                });
+              }
             });
           });
         });
-        return out;
+
+        return { questions: questions, carousels: carousels, tweets: tweets };
       }
 
-      var allPool = loadAllQuestions();
+      var libPools = loadLibraryPools();
       var usingDemoMode = false;
       var activeSubject = "Tudo";
       var deck = [];
@@ -928,7 +1320,7 @@
       var sessionStreak = 0;
       var isAnimating = false;
       var isRolling = false;
-      var cardStates = {}; // idx -> { chosen, liked, commentOpen }
+      var cardStates = {}; // idx -> { chosen, liked, saved, commentOpen, carIndex }
 
       function updateSessionHud() {
         elHits.textContent = String(sessionHits);
@@ -936,24 +1328,78 @@
         elStreak.textContent = String(sessionStreak);
       }
 
-      function getActiveSourcePool() {
-        var base = usingDemoMode ? DEMO_POOL.map(function (q) {
-          return normalizeQuestion(q, { subject: q.subject, topic: q.topic, category: q.category });
-        }) : allPool;
-        if (activeSubject === "Tudo") return base;
-        return base.filter(function (q) { return q.subject === activeSubject; });
+      function getFilteredPools() {
+        var qSrc = usingDemoMode
+          ? DEMO_QUESTIONS.map(function (q) { return normalizeQuestion(q, { subject: q.subject, topic: q.topic, category: q.category }); })
+          : libPools.questions;
+
+        var cSrc = usingDemoMode ? DEMO_CAROUSELS : libPools.carousels;
+        var tSrc = usingDemoMode ? [] : libPools.tweets;
+
+        if (activeSubject !== "Tudo") {
+          qSrc = qSrc.filter(function (x) { return x.subject === activeSubject; });
+          cSrc = cSrc.filter(function (x) { return x.subject === activeSubject; });
+          tSrc = tSrc.filter(function (x) { return x.subject === activeSubject; });
+        }
+
+        // Mistura pílulas motivacionais junto às pílulas de conteúdo no modo Mistura
+        var extraTweets = activeSubject === "Tudo" ? MOTIVATIONAL_TWEETS : [];
+        return {
+          questions: qSrc,
+          carousels: cSrc,
+          tweets: tSrc.concat(extraTweets),
+          photos: activeSubject === "Tudo" ? PHOTO_POSTS : PHOTO_POSTS
+        };
+      }
+
+      // Algoritmo verdadeiramente aleatório sem cota fixa por matéria (efeito rede social)
+      function buildRandomFeedDeck() {
+        var pools = getFilteredPools();
+        if (!pools.questions.length) return [];
+
+        var feedSize = Math.max(24, Math.min(120, Math.round(pools.questions.length * 1.35)));
+        var out = [];
+        var lastQuestionText = "";
+        var lastFormat = "";
+
+        for (var i = 0; i < feedSize; i++) {
+          var r = Math.random();
+          var picked = null;
+
+          // Evita que apareçam 2 posts especiais seguidos logo após outro especial
+          var allowSpecial = i > 0 && lastFormat === "question";
+
+          if (allowSpecial && r >= 0.72 && r < 0.84 && pools.tweets.length) {
+            picked = Object.assign({}, randomItem(pools.tweets));
+          } else if (allowSpecial && r >= 0.84 && r < 0.94 && pools.carousels.length) {
+            picked = Object.assign({}, randomItem(pools.carousels));
+          } else if (allowSpecial && r >= 0.94 && pools.photos.length) {
+            picked = Object.assign({}, randomItem(pools.photos));
+          } else {
+            // Sorteio puramente aleatório dentre todas as questões disponíveis (sem equilibrar matérias)
+            var candidate = randomItem(pools.questions);
+            if (pools.questions.length > 1 && candidate.q === lastQuestionText) {
+              candidate = randomItem(pools.questions);
+            }
+            picked = Object.assign({}, candidate);
+            lastQuestionText = picked.q;
+          }
+
+          lastFormat = picked.kind;
+          out.push(picked);
+        }
+        return out;
       }
 
       function rebuildDeck(keepEmpty) {
-        var src = getActiveSourcePool();
-        deck = shuffle(src);
+        deck = buildRandomFeedDeck();
         currentIndex = 0;
         cardStates = {};
         if (!keepEmpty) renderDeckSlides();
       }
 
       function renderStories() {
-        var base = usingDemoMode ? DEMO_POOL : allPool;
+        var base = usingDemoMode ? DEMO_QUESTIONS : libPools.questions;
         var seen = {};
         var subjects = [];
         base.forEach(function (q) {
@@ -986,35 +1432,104 @@
             if (isRolling) return;
             activeSubject = subj;
             renderStories();
-            triggerRouletteShuffle(subj === "Tudo" ? "Roleta girada! Todas as matérias" : "Roleta em " + subj);
+            triggerRouletteShuffle(subj === "Tudo" ? "Roleta girada! Feed aleatório" : "Roleta em " + subj);
           });
           elStories.appendChild(btn);
         });
       }
 
-      function buildSlideElement(q, idx) {
-        var slide = document.createElement("div");
-        slide.className = "ig-slide";
-        slide.dataset.index = String(idx);
-
-        var st = cardStates[idx] || (cardStates[idx] = { chosen: null, liked: false, commentOpen: false });
-        var isBin = q.options.length === 2;
-        var LETTERS = ["A", "B", "C", "D", "E"];
-        var handle = "@papiro." + slugifySubject(q.subject);
-
-        var card = document.createElement("article");
-        card.className = "ig-card";
-
+      function makeCardHeader(opts) {
         var head = document.createElement("header");
         head.className = "ig-post-head";
         head.innerHTML =
-          '<span class="ig-avatar-ring" aria-hidden="true"><span class="ig-avatar-inner">' + initials(q.subject) + "</span></span>" +
+          '<span class="ig-avatar-ring" aria-hidden="true"><span class="ig-avatar-inner">' + opts.initials + "</span></span>" +
           '<div class="ig-author-meta">' +
-            '<div class="ig-handle-row"><span class="ig-handle">' + handle + "</span>" + ICO_VERIFIED + "</div>" +
-            '<span class="ig-sub-caption">' + q.subject + " · " + q.topic + "</span>" +
+            '<div class="ig-handle-row"><span class="ig-handle">' + opts.handle + "</span>" + ICO_VERIFIED + "</div>" +
+            '<span class="ig-sub-caption">' + opts.caption + "</span>" +
           "</div>" +
-          '<span class="ig-free-pill">#' + (idx + 1) + "/" + deck.length + "</span>";
-        card.appendChild(head);
+          '<span class="ig-free-pill">' + opts.pill + "</span>";
+        return head;
+      }
+
+      function attachDoubleTapHeart(targetEl, st, likeBtn, heartBurst) {
+        var lastTapAt = 0;
+        targetEl.addEventListener("pointerup", function (e) {
+          if (e.target.closest("button, a")) return;
+          var now = Date.now();
+          if (now - lastTapAt < 290) {
+            lastTapAt = 0;
+            st.liked = true;
+            if (likeBtn) likeBtn.classList.add("is-liked");
+            heartBurst.classList.remove("is-pop");
+            void heartBurst.offsetWidth;
+            heartBurst.classList.add("is-pop");
+          } else {
+            lastTapAt = now;
+          }
+        });
+      }
+
+      function makePostFooter(st, extraBtn) {
+        var foot = document.createElement("footer");
+        foot.className = "ig-post-foot";
+
+        var leftActs = document.createElement("div");
+        leftActs.className = "ig-actions-left";
+
+        var likeBtn = document.createElement("button");
+        likeBtn.type = "button";
+        likeBtn.className = "ig-act-btn" + (st.liked ? " is-liked" : "");
+        likeBtn.setAttribute("aria-label", "Curtir post");
+        likeBtn.innerHTML = ICO_HEART;
+        likeBtn.addEventListener("click", function () {
+          st.liked = !st.liked;
+          likeBtn.classList.toggle("is-liked", st.liked);
+          if (st.liked && window.mhMotion && window.mhMotion.pop) {
+            window.mhMotion.pop(likeBtn, "success");
+          }
+        });
+        leftActs.appendChild(likeBtn);
+
+        if (extraBtn) leftActs.appendChild(extraBtn);
+
+        var diceSlideBtn = document.createElement("button");
+        diceSlideBtn.type = "button";
+        diceSlideBtn.className = "ig-act-btn";
+        diceSlideBtn.setAttribute("aria-label", "Embaralhar deck na roleta");
+        diceSlideBtn.innerHTML = ICO_DICE + "<span>Roleta</span>";
+        diceSlideBtn.addEventListener("click", function () {
+          triggerRouletteShuffle("Roleta girada! Feed atualizado");
+        });
+        leftActs.appendChild(diceSlideBtn);
+
+        foot.appendChild(leftActs);
+
+        var saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.className = "ig-act-btn" + (st.saved ? " is-saved" : "");
+        saveBtn.setAttribute("aria-label", "Favoritar neste feed");
+        saveBtn.innerHTML = ICO_BOOKMARK;
+        saveBtn.addEventListener("click", function () {
+          st.saved = !st.saved;
+          saveBtn.classList.toggle("is-saved", st.saved);
+        });
+        foot.appendChild(saveBtn);
+
+        return { foot: foot, likeBtn: likeBtn };
+      }
+
+      function buildQuestionCard(q, idx, st) {
+        var isBin = q.options.length === 2;
+        var LETTERS = ["A", "B", "C", "D", "E"];
+        var card = document.createElement("article");
+        card.className = "ig-card";
+
+        card.appendChild(makeCardHeader({
+          initials: initials(q.subject),
+          handle: "@papiro." + slugifySubject(q.subject),
+          caption: q.subject + " · " + q.topic,
+          pill: "#" + (idx + 1)
+        }));
 
         var body = document.createElement("div");
         body.className = "ig-post-body";
@@ -1078,13 +1593,9 @@
             optBtn.classList.remove("ig-opt--right", "ig-opt--wrong", "ig-opt--dim");
             if (st.chosen !== null) {
               optBtn.disabled = true;
-              if (oi === q.correct) {
-                optBtn.classList.add("ig-opt--right");
-              } else if (oi === st.chosen) {
-                optBtn.classList.add("ig-opt--wrong");
-              } else {
-                optBtn.classList.add("ig-opt--dim");
-              }
+              if (oi === q.correct) optBtn.classList.add("ig-opt--right");
+              else if (oi === st.chosen) optBtn.classList.add("ig-opt--wrong");
+              else optBtn.classList.add("ig-opt--dim");
             }
           }
         }
@@ -1116,7 +1627,6 @@
             updateSessionHud();
             syncOptionStates();
             renderComment();
-            if (swipeHintEl) swipeHintEl.classList.add("is-ready");
           });
           optsEl.appendChild(btn);
         });
@@ -1125,45 +1635,7 @@
         renderComment();
         syncOptionStates();
         body.appendChild(commentEl);
-
-        // Double tap para curtir estilo Instagram
-        var lastTapAt = 0;
-        body.addEventListener("pointerup", function (e) {
-          if (e.target.closest("button")) return;
-          var now = Date.now();
-          if (now - lastTapAt < 290) {
-            lastTapAt = 0;
-            st.liked = true;
-            if (likeBtn) likeBtn.classList.add("is-liked");
-            heartBurst.classList.remove("is-pop");
-            void heartBurst.offsetWidth;
-            heartBurst.classList.add("is-pop");
-          } else {
-            lastTapAt = now;
-          }
-        });
-
         card.appendChild(body);
-
-        // Footer Instagram actions
-        var foot = document.createElement("footer");
-        foot.className = "ig-post-foot";
-
-        var leftActs = document.createElement("div");
-        leftActs.className = "ig-actions-left";
-
-        var likeBtn = document.createElement("button");
-        likeBtn.type = "button";
-        likeBtn.className = "ig-act-btn" + (st.liked ? " is-liked" : "");
-        likeBtn.setAttribute("aria-label", "Curtir questão");
-        likeBtn.innerHTML = ICO_HEART;
-        likeBtn.addEventListener("click", function () {
-          st.liked = !st.liked;
-          likeBtn.classList.toggle("is-liked", st.liked);
-          if (st.liked && window.mhMotion && window.mhMotion.pop) {
-            window.mhMotion.pop(likeBtn, "success");
-          }
-        });
 
         var commentBtn = document.createElement("button");
         commentBtn.type = "button";
@@ -1173,56 +1645,238 @@
         commentBtn.addEventListener("click", function () {
           st.commentOpen = !st.commentOpen;
           renderComment();
-          if (!commentEl.hidden) {
-            commentEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          if (!commentEl.hidden) commentEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+
+        var f = makePostFooter(st, commentBtn);
+        attachDoubleTapHeart(body, st, f.likeBtn, heartBurst);
+        card.appendChild(f.foot);
+        return card;
+      }
+
+      function buildTweetCard(post, idx, st) {
+        var card = document.createElement("article");
+        card.className = "ig-card";
+
+        card.appendChild(makeCardHeader({
+          initials: initials(post.subject),
+          handle: "@papiro." + slugifySubject(post.subject),
+          caption: post.subject + " · Nota rápida",
+          pill: "Nota #" + (idx + 1)
+        }));
+
+        var body = document.createElement("div");
+        body.className = "ig-post-body";
+
+        var heartBurst = document.createElement("div");
+        heartBurst.className = "ig-heart-burst";
+        heartBurst.setAttribute("aria-hidden", "true");
+        heartBurst.innerHTML = ICO_HEART_BIG;
+        body.appendChild(heartBurst);
+
+        var wrap = document.createElement("div");
+        wrap.className = "ig-tweet-wrap";
+        var box = document.createElement("div");
+        box.className = "ig-tweet-card";
+
+        var kicker = document.createElement("span");
+        kicker.className = "ig-tweet-kicker";
+        kicker.textContent = post.kicker || "Ponto-chave";
+        box.appendChild(kicker);
+
+        var txt = document.createElement("p");
+        txt.className = "ig-tweet-text";
+        txt.textContent = post.text;
+        box.appendChild(txt);
+
+        if (post.sub) {
+          var sub = document.createElement("p");
+          sub.className = "ig-tweet-sub";
+          sub.textContent = post.sub;
+          box.appendChild(sub);
+        }
+
+        wrap.appendChild(box);
+        body.appendChild(wrap);
+        card.appendChild(body);
+
+        var f = makePostFooter(st, null);
+        attachDoubleTapHeart(body, st, f.likeBtn, heartBurst);
+        card.appendChild(f.foot);
+        return card;
+      }
+
+      function buildPhotoCard(post, idx, st) {
+        var card = document.createElement("article");
+        card.className = "ig-card";
+
+        card.appendChild(makeCardHeader({
+          initials: post.initials || "PF",
+          handle: post.handle || "@papiro.motivacao",
+          caption: post.topic + " · Motivação",
+          pill: "#" + (idx + 1)
+        }));
+
+        var body = document.createElement("div");
+        body.className = "ig-post-body ig-post-body--media";
+
+        var heartBurst = document.createElement("div");
+        heartBurst.className = "ig-heart-burst";
+        heartBurst.setAttribute("aria-hidden", "true");
+        heartBurst.innerHTML = ICO_HEART_BIG;
+        body.appendChild(heartBurst);
+
+        var photoBox = document.createElement("div");
+        photoBox.className = "ig-photo-box";
+
+        var img = document.createElement("img");
+        img.className = "ig-photo-img";
+        img.src = post.image;
+        img.alt = post.badge;
+        img.loading = "eager";
+        photoBox.appendChild(img);
+
+        var badge = document.createElement("span");
+        badge.className = "ig-photo-badge";
+        badge.textContent = post.badge;
+        photoBox.appendChild(badge);
+        body.appendChild(photoBox);
+
+        var cap = document.createElement("div");
+        cap.className = "ig-photo-caption";
+        cap.innerHTML = "<strong>" + post.handle + "</strong>" + post.captionTitle + " " + post.captionText;
+        body.appendChild(cap);
+
+        card.appendChild(body);
+
+        var f = makePostFooter(st, null);
+        attachDoubleTapHeart(body, st, f.likeBtn, heartBurst);
+        card.appendChild(f.foot);
+        return card;
+      }
+
+      function buildCarouselCard(post, idx, st) {
+        var card = document.createElement("article");
+        card.className = "ig-card";
+        var slides = post.slides || [];
+        var total = slides.length;
+        var curSlideIdx = st.carIndex || 0;
+
+        card.appendChild(makeCardHeader({
+          initials: initials(post.subject),
+          handle: "@papiro." + slugifySubject(post.subject),
+          caption: post.subject + " · Carrossel",
+          pill: "Carrossel"
+        }));
+
+        var body = document.createElement("div");
+        body.className = "ig-post-body ig-post-body--media";
+
+        var heartBurst = document.createElement("div");
+        heartBurst.className = "ig-heart-burst";
+        heartBurst.setAttribute("aria-hidden", "true");
+        heartBurst.innerHTML = ICO_HEART_BIG;
+        body.appendChild(heartBurst);
+
+        var wrap = document.createElement("div");
+        wrap.className = "ig-car-wrap";
+
+        var counter = document.createElement("span");
+        counter.className = "ig-car-counter";
+        counter.textContent = (curSlideIdx + 1) + "/" + total;
+        wrap.appendChild(counter);
+
+        var track = document.createElement("div");
+        track.className = "ig-car-track";
+
+        slides.forEach(function (sl) {
+          var panel = document.createElement("div");
+          if (sl.isCover) {
+            panel.className = "ig-car-item ig-car-item--cover";
+            panel.innerHTML =
+              '<span class="ig-car-cover-tag">' + sl.tag + "</span>" +
+              '<h2 class="ig-car-cover-title">' + sl.title + "</h2>" +
+              '<p class="ig-car-cover-sub">' + sl.subtitle + "</p>" +
+              '<span class="ig-car-cover-hint">Deslize para o lado →</span>';
+          } else {
+            panel.className = "ig-car-item";
+            var exHtml = sl.examples && sl.examples.length
+              ? '<div class="ig-car-examples">' + sl.examples.map(function (ex) {
+                  return '<div class="ig-car-ex ' + (ex.ok ? "ig-car-ex--ok" : "ig-car-ex--err") + '">' +
+                    (ex.ok ? "Certo: " : "Errado: ") + ex.text + "</div>";
+                }).join("") + "</div>"
+              : (sl.bullets && sl.bullets.length
+                ? '<div class="ig-car-examples">' + sl.bullets.map(function (bl) {
+                    return '<div class="ig-car-ex">' + bl + "</div>";
+                  }).join("") + "</div>"
+                : "");
+            var trapHtml = sl.trap ? '<div class="ig-car-trap">' + (sl.trapLabel || "Pegadinha") + ": " + sl.trap + "</div>" : "";
+            panel.innerHTML =
+              '<span class="ig-car-tag">' + sl.tag + "</span>" +
+              '<h3 class="ig-car-title">' + sl.title + "</h3>" +
+              '<p class="ig-car-text">' + sl.text + "</p>" +
+              exHtml + trapHtml;
           }
+          track.appendChild(panel);
         });
 
-        var diceSlideBtn = document.createElement("button");
-        diceSlideBtn.type = "button";
-        diceSlideBtn.className = "ig-act-btn";
-        diceSlideBtn.setAttribute("aria-label", "Embaralhar deck na roleta");
-        diceSlideBtn.innerHTML = ICO_DICE + "<span>Roleta</span>";
-        diceSlideBtn.addEventListener("click", function () {
-          triggerRouletteShuffle("Roleta girada! Questões embaralhadas");
+        var dotsRow = document.createElement("div");
+        dotsRow.className = "ig-car-dots";
+        var dotEls = [];
+        slides.forEach(function (_, di) {
+          var dot = document.createElement("span");
+          dot.className = "ig-car-dot" + (di === curSlideIdx ? " is-active" : "");
+          dotsRow.appendChild(dot);
+          dotEls.push(dot);
         });
 
-        leftActs.appendChild(likeBtn);
-        leftActs.appendChild(commentBtn);
-        leftActs.appendChild(diceSlideBtn);
-        foot.appendChild(leftActs);
+        track.addEventListener("scroll", function () {
+          var w = track.clientWidth || 1;
+          var pos = Math.round(track.scrollLeft / w);
+          if (pos < 0) pos = 0;
+          if (pos >= total) pos = total - 1;
+          if (pos !== st.carIndex) {
+            st.carIndex = pos;
+            counter.textContent = (pos + 1) + "/" + total;
+            dotEls.forEach(function (d, di) { d.classList.toggle("is-active", di === pos); });
+          }
+        }, { passive: true });
 
-        var desktopNav = document.createElement("div");
-        desktopNav.className = "ig-desktop-nav";
-        var btnPrev = document.createElement("button");
-        btnPrev.type = "button";
-        btnPrev.className = "ig-icon-btn";
-        btnPrev.setAttribute("aria-label", "Questão anterior");
-        btnPrev.innerHTML = ICO_UP;
-        btnPrev.disabled = idx === 0;
-        btnPrev.addEventListener("click", function () { goToSlide(currentIndex - 1, -1); });
+        if (curSlideIdx > 0) {
+          requestAnimationFrame(function () {
+            track.scrollLeft = curSlideIdx * (track.clientWidth || 0);
+          });
+        }
 
-        var btnNext = document.createElement("button");
-        btnNext.type = "button";
-        btnNext.className = "ig-icon-btn";
-        btnNext.setAttribute("aria-label", "Próxima questão");
-        btnNext.innerHTML = ICO_DOWN;
-        btnNext.addEventListener("click", function () { goToSlide(currentIndex + 1, 1); });
+        wrap.appendChild(track);
+        wrap.appendChild(dotsRow);
+        body.appendChild(wrap);
+        card.appendChild(body);
 
-        desktopNav.appendChild(btnPrev);
-        desktopNav.appendChild(btnNext);
-        foot.appendChild(desktopNav);
+        var f = makePostFooter(st, null);
+        attachDoubleTapHeart(body, st, f.likeBtn, heartBurst);
+        card.appendChild(f.foot);
+        return card;
+      }
 
-        var swipeHintEl = document.createElement("button");
-        swipeHintEl.type = "button";
-        swipeHintEl.className = "ig-swipe-hint" + (st.chosen !== null ? " is-ready" : "");
-        swipeHintEl.innerHTML = '<span>↑ Próxima</span>';
-        swipeHintEl.addEventListener("click", function () {
-          goToSlide(currentIndex + 1, 1);
-        });
-        foot.appendChild(swipeHintEl);
+      function buildSlideElement(item, idx) {
+        var slide = document.createElement("div");
+        slide.className = "ig-slide";
+        slide.dataset.index = String(idx);
+        slide.dataset.kind = item.kind || "question";
 
-        card.appendChild(foot);
+        var st = cardStates[idx] || (cardStates[idx] = { chosen: null, liked: false, saved: false, commentOpen: false, carIndex: 0 });
+        var card;
+        if (item.kind === "tweet") {
+          card = buildTweetCard(item, idx, st);
+        } else if (item.kind === "photo") {
+          card = buildPhotoCard(item, idx, st);
+        } else if (item.kind === "carousel") {
+          card = buildCarouselCard(item, idx, st);
+        } else {
+          card = buildQuestionCard(item, idx, st);
+        }
+
         slide.appendChild(card);
         return slide;
       }
@@ -1235,9 +1889,9 @@
           empty.innerHTML =
             '<div class="ig-empty-card">' +
               '<div class="ig-empty-ring"><div class="ig-empty-ring-in">' + ICO_DICE + "</div></div>" +
-              '<h2 style="margin:0;font-size:18px;font-weight:800">Seu PapiGram está pronto</h2>' +
+              '<h2 style="margin:0;font-size:18px;font-weight:800">Seu Papiragram está pronto</h2>' +
               '<p style="margin:0;font-size:13px;color:var(--ig-text-muted);line-height:1.5">' +
-                "Nenhuma bateria salva no acervo ainda. Você pode carregar suas questões no Acervo ou brincar agora com o pack rápido de demonstração (sem mexer nas estatísticas)." +
+                "Nenhuma bateria salva no acervo ainda. Carregue suas questões no Acervo ou brinque agora com o pack rápido de demonstração (sem mexer nas estatísticas)." +
               "</p>" +
               '<button id="btn-start-demo-reels" type="button" class="ig-demo-btn">Brincar com pack de exemplo (8Q)</button>' +
               '<a href="index.html" style="font-size:13px;font-weight:700;color:var(--ig-verified);text-decoration:none">Voltar para o Acervo</a>' +
@@ -1277,12 +1931,11 @@
       function goToSlide(targetIdx, dirHint) {
         if (isAnimating || isRolling || !deck.length) return;
         if (targetIdx < 0) {
-          triggerRouletteShuffle("Roleta girada! Deck embaralhado");
+          triggerRouletteShuffle("Roleta girada! Feed atualizado");
           return;
         }
         if (targetIdx >= deck.length) {
-          // Loop infinito misturando de novo no final do feed, estilo TikTok!
-          triggerRouletteShuffle("Fim da fila! Novo deck embaralhado");
+          triggerRouletteShuffle("Fim da fila! Novo feed embaralhado");
           return;
         }
 
@@ -1309,8 +1962,8 @@
 
       function triggerRouletteShuffle(msg) {
         if (isRolling) return;
-        var src = getActiveSourcePool();
-        if (!src.length) return;
+        var pools = getFilteredPools();
+        if (!pools.questions.length) return;
 
         isRolling = true;
         elDiceBtn.classList.add("is-spinning");
@@ -1323,7 +1976,7 @@
         elDeck.style.transform = "translate3d(0, 74px, 0)";
 
         setTimeout(function () {
-          deck = shuffle(src);
+          deck = buildRandomFeedDeck();
           currentIndex = 0;
           cardStates = {};
 
@@ -1354,10 +2007,10 @@
       }
 
       elDiceBtn.addEventListener("click", function () {
-        triggerRouletteShuffle("Roleta girada! Questões embaralhadas");
+        triggerRouletteShuffle("Roleta girada! Feed atualizado");
       });
 
-      // Gestos verticais: arrastar para cima (próxima), arrastar para baixo (anterior / roleta pull-to-refresh)
+      // Gestos verticais: arrastar para cima (próximo), arrastar para baixo (anterior / roleta pull-to-refresh)
       var dragState = null;
 
       function beginVerticalDrag(clientX, clientY, fromHeader, targetEl) {
@@ -1368,8 +2021,9 @@
           lastY: clientY,
           startTime: Date.now(),
           fromHeader: Boolean(fromHeader),
-          scroller: targetEl && targetEl.closest ? targetEl.closest(".ig-post-body") : null,
-          mode: null, // "pull" | "next" | "prev"
+          scroller: targetEl && targetEl.closest ? targetEl.closest(".ig-post-body, .ig-car-item") : null,
+          inCarousel: Boolean(targetEl && targetEl.closest && targetEl.closest(".ig-car-track")),
+          mode: null,
           curSlide: elDeck.querySelector(".ig-slide"),
           peekSlide: null,
           stageH: elStage.clientHeight || 600
@@ -1383,6 +2037,10 @@
         dragState.lastY = clientY;
 
         if (!dragState.mode) {
+          if (dragState.inCarousel && Math.abs(dx) > 8 && Math.abs(dx) >= Math.abs(dy)) {
+            dragState = null;
+            return;
+          }
           if (Math.abs(dy) < 10 || Math.abs(dx) > Math.abs(dy) * 1.15) return;
           if (!dragState.fromHeader && dragState.scroller && dragState.scroller.scrollHeight > dragState.scroller.clientHeight + 4) {
             var sc = dragState.scroller;
@@ -1458,7 +2116,7 @@
           elRouletteWheel.style.transform = "";
           var pullDist = Math.min(110, Math.max(0, dy * 0.55));
           if (pullDist >= 60) {
-            triggerRouletteShuffle("Roleta girada! Questões embaralhadas");
+            triggerRouletteShuffle("Roleta girada! Feed atualizado");
           } else {
             elPullZone.classList.remove("is-visible", "is-armed");
             animateTransform(elDeck, pullDist, 0, 220);
@@ -1471,7 +2129,7 @@
           if (committed) {
             if (currentIndex + 1 >= deck.length) {
               animateTransform(st.curSlide, dy, 0, 180, function () {
-                triggerRouletteShuffle("Fim da fila! Novo deck embaralhado");
+                triggerRouletteShuffle("Fim da fila! Novo feed embaralhado");
               });
               return;
             }
@@ -1527,7 +2185,6 @@
         }
       }
 
-      // Eventos touch para celular
       elStage.addEventListener("touchstart", function (e) {
         if (e.touches.length !== 1) return;
         beginVerticalDrag(e.touches[0].clientX, e.touches[0].clientY, false, e.target);
@@ -1540,11 +2197,10 @@
       elStage.addEventListener("touchend", endVerticalDrag);
       elStage.addEventListener("touchcancel", endVerticalDrag);
 
-      // Pull down no cabeçalho também gira a roleta em qualquer momento
       [elTopbar, elStories].forEach(function (bar) {
         bar.addEventListener("touchstart", function (e) {
           if (e.touches.length !== 1) return;
-          beginVerticalDrag(e.touches[0].clientX, e.touches[0].clientY, true);
+          beginVerticalDrag(e.touches[0].clientX, e.touches[0].clientY, true, e.target);
         }, { passive: true });
         bar.addEventListener("touchmove", function (e) {
           if (e.touches.length !== 1 || !dragState) return;
@@ -1554,7 +2210,6 @@
         bar.addEventListener("touchend", endVerticalDrag);
       });
 
-      // Suporte mouse drag e wheel no desktop / emulação
       elStage.addEventListener("pointerdown", function (e) {
         if (e.pointerType === "touch" || e.button !== 0 || e.target.closest("button, a")) return;
         beginVerticalDrag(e.clientX, e.clientY, false, e.target);
@@ -1571,8 +2226,9 @@
       var wheelLock = false;
       elStage.addEventListener("wheel", function (e) {
         if (wheelLock || isAnimating || isRolling || !deck.length) return;
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
         if (Math.abs(e.deltaY) < 28) return;
-        var scroller = e.target.closest(".ig-post-body");
+        var scroller = e.target.closest(".ig-post-body, .ig-car-item");
         if (scroller && scroller.scrollHeight > scroller.clientHeight + 4) {
           var atTop = scroller.scrollTop <= 2;
           var atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
@@ -1585,7 +2241,7 @@
         } else if (currentIndex > 0) {
           goToSlide(currentIndex - 1, -1);
         } else {
-          triggerRouletteShuffle("Roleta girada! Questões embaralhadas");
+          triggerRouletteShuffle("Roleta girada! Feed atualizado");
         }
         setTimeout(function () { wheelLock = false; }, 380);
       }, { passive: false });
@@ -1598,7 +2254,7 @@
           e.preventDefault();
           goToSlide(currentIndex - 1, -1);
         } else if (e.key === "r" || e.key === "R") {
-          triggerRouletteShuffle("Roleta girada! Questões embaralhadas");
+          triggerRouletteShuffle("Roleta girada! Feed atualizado");
         }
       });
 

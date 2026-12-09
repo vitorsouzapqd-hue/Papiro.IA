@@ -1,5 +1,6 @@
 /* Método Híbrido — generated from tokens.json */
 @font-face { font-family: "Inter"; src: url("fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Grand Hotel"; src: url("fonts/grand-hotel-latin.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 :root, [data-theme="light"] {
   color-scheme: light;
   --surface-page: #f3f0e7;
@@ -69,6 +70,7 @@
   --ig-accent-purple: #833ab4;
   --ig-on-grad: #ffffff;
   --ig-pill-dark: rgba(15, 20, 25, 0.72);
+  --ig-scrim: rgba(15, 20, 25, 0.72);
 }
 /* Tema escuro: Aluno e Profissional. Manual com data-theme="dark" no <html>; automático pelo sistema (só no Aluno) quando o <html> não tem data-theme. */
 [data-theme="dark"] {
@@ -137,6 +139,7 @@
   --ig-accent-purple: #c77dff;
   --ig-on-grad: #ffffff;
   --ig-pill-dark: rgba(255, 255, 255, 0.14);
+  --ig-scrim: rgba(15, 20, 25, 0.72);
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme]) .mh-aluno {
@@ -339,6 +342,7 @@
   --easing-enter: cubic-bezier(0, 0, 0, 1);
   --easing-exit: cubic-bezier(0.3, 0, 1, 1);
   --font-sans: Inter, -apple-system, system-ui, sans-serif;
+  --font-ig-brand: "Grand Hotel", "Brush Script MT", cursive;
 }
 .t-pro-display { font-family: var(--font-sans); font-size: 34px; line-height: 1.1; font-weight: 800; letter-spacing: -0.025em; }
 .t-pro-title { font-family: var(--font-sans); font-size: 20px; line-height: 1.25; font-weight: 700; letter-spacing: -0.015em; }
