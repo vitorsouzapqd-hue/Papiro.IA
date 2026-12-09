@@ -388,28 +388,53 @@
   function renderPanel(card) {
     var s = getSession();
     var authErr = lget(AUTHERR_KEY);
-    var h = '<div class="mh-row" style="justify-content:space-between;align-items:center">' +
-      '<h2 class="mh-h2">Sincronização na nuvem</h2>' +
-      '<button type="button" class="mh-btn mh-btn--quiet mh-btn--sm" data-act="close">Fechar</button></div>';
+    var h = '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--border-subtle)">' +
+      '<div style="display:flex;flex-direction:column;gap:2px">' +
+        '<span style="font-size:12px;font-weight:700;color:var(--text-action);letter-spacing:0.01em">Conta &amp; Nuvem</span>' +
+        '<h2 style="margin:0;font-size:18px;font-weight:700;color:var(--text-primary);letter-spacing:-0.01em">Sincronização na nuvem</h2>' +
+      '</div>' +
+      '<button type="button" data-act="close" aria-label="Fechar" style="width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius-md);border:1px solid var(--border-subtle);background:var(--surface-page);color:var(--text-secondary);font-size:18px;line-height:1;cursor:pointer">&times;</button>' +
+    '</div>';
 
     if (!enabled) {
-      h += '<div class="mh-notice mh-notice--neutral"><div class="mh-notice__body"><span>' +
-        'A sincronização ainda não foi configurada. Seus dados continuam salvos só neste navegador. ' +
-        'Para ligar, siga o passo a passo em <strong>docs/supabase.md</strong> e preencha <strong>core/sync-config.js</strong>.' +
-        '</span></div></div>';
+      h += '<div class="mh-notice mh-notice--neutral" style="padding:12px 14px;border-radius:var(--radius-md);background:var(--surface-muted);color:var(--text-primary);font-size:13px;line-height:1.5">' +
+        '<span>A sincronização ainda não foi configurada. Seus dados continuam salvos só neste navegador. ' +
+        'Para ligar, siga o passo a passo em <strong>docs/supabase.md</strong> e preencha <strong>core/sync-config.js</strong>.</span>' +
+        '</div>';
     } else if (!s) {
-      h += '<p class="mh-hint" style="margin:0">Digite seu e-mail para receber um link de acesso. Abra o link neste mesmo aparelho e a sincronização liga sozinha.</p>' +
-        '<div class="mh-field"><label class="mh-label" for="mh-sync-email">E-mail</label>' +
-        '<input id="mh-sync-email" class="mh-input" type="email" placeholder="voce@exemplo.com" autocomplete="email" /></div>' +
-        '<button type="button" class="mh-btn mh-btn--primary" data-act="send">Enviar link de acesso</button>';
-      if (authErr) h += '<div class="mh-notice mh-notice--danger"><div class="mh-notice__body">' + esc(authErr) + '</div></div>';
+      h += '<p style="margin:0;font-size:13px;line-height:1.5;color:var(--text-secondary)">Digite seu e-mail para receber um link de acesso. Abra o link neste mesmo aparelho para ativar a sincronização.</p>' +
+        '<div style="display:flex;flex-direction:column;gap:6px">' +
+          '<label for="mh-sync-email" style="font-size:12px;font-weight:600;color:var(--text-primary)">E-mail</label>' +
+          '<input id="mh-sync-email" class="mh-input" type="email" placeholder="voce@exemplo.com" autocomplete="email" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:var(--radius-md);border:1px solid var(--border-default);background:var(--surface-page);color:var(--text-primary);font-size:14px" />' +
+        '</div>' +
+        '<button type="button" data-act="send" class="mh-btn mh-btn--primary" style="width:100%;padding:10px 14px;border-radius:var(--radius-md);border:0;background:var(--action);color:var(--text-on-action);font-size:14px;font-weight:600;cursor:pointer">Enviar link de acesso</button>';
+      if (authErr) {
+        h += '<div style="padding:10px 12px;border-radius:var(--radius-md);background:var(--surface-danger);color:var(--text-danger);font-size:13px">' + esc(authErr) + '</div>';
+      }
     } else {
-      h += '<p style="margin:0;font-size:14px">Conectado como <strong>' + esc(s.email || "sua conta") + '</strong>.</p>' +
-        '<p class="mh-hint" style="margin:0">' + esc(tipText()) + (lastError ? " (" + esc(lastError) + ")" : "") + '</p>' +
-        '<div class="mh-actions"><button type="button" class="mh-btn mh-btn--primary mh-btn--sm" data-act="sync">Sincronizar agora</button>' +
-        '<button type="button" class="mh-btn mh-btn--secondary mh-btn--sm" data-act="out">Sair</button></div>';
+      var initial = String(s.email || "P").trim().charAt(0).toUpperCase() || "P";
+      var isErr = state === "error";
+      var badgeBg = isErr ? "var(--surface-danger)" : "var(--surface-success)";
+      var badgeFg = isErr ? "var(--text-danger)" : "var(--text-success)";
+      h += '<div style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:var(--radius-md);border:1px solid var(--border-subtle);background:var(--surface-page)">' +
+        '<div style="width:40px;height:40px;flex-shrink:0;border-radius:var(--radius-md);background:' + badgeBg + ';color:' + badgeFg + ';display:grid;place-items:center;font-size:16px;font-weight:700">' + esc(initial) + '</div>' +
+        '<div style="min-width:0;display:flex;flex-direction:column;gap:2px">' +
+          '<span style="font-size:14px;font-weight:600;color:var(--text-primary);word-break:break-all">' + esc(s.email || "Sua conta") + '</span>' +
+          '<span style="font-size:12px;color:' + (isErr ? "var(--text-danger)" : "var(--text-secondary)") + '">' + esc(tipText()) + '</span>' +
+        '</div>' +
+      '</div>';
+      if (lastError) {
+        h += '<div style="padding:10px 12px;border-radius:var(--radius-md);background:var(--surface-danger);color:var(--text-danger);font-size:12px;line-height:1.45">' + esc(lastError) + '</div>';
+      }
+      h += '<p style="margin:0;font-size:12px;line-height:1.5;color:var(--text-secondary)">Seu acervo, histórico e caderno de erros sincronizam automaticamente com esta conta. Ao sair, os dados locais deste navegador são limpos sem apagar sua nuvem.</p>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px">' +
+          '<button type="button" data-act="sync" class="mh-btn mh-btn--primary mh-btn--sm" style="padding:9px 14px;border-radius:var(--radius-md);border:0;background:var(--action);color:var(--text-on-action);font-size:13px;font-weight:600;cursor:pointer">Sincronizar agora</button>' +
+          '<button type="button" data-act="out" class="mh-btn mh-btn--quiet mh-btn--sm" style="padding:9px 14px;border-radius:var(--radius-md);border:1px solid var(--border-subtle);background:transparent;color:var(--text-danger);font-size:13px;font-weight:600;cursor:pointer">Sair da conta</button>' +
+        '</div>';
     }
-    if (panelMsg) h += '<div class="mh-notice"><div class="mh-notice__body">' + esc(panelMsg) + '</div></div>';
+    if (panelMsg) {
+      h += '<div style="padding:10px 12px;border-radius:var(--radius-md);background:var(--surface-info);color:var(--text-info);font-size:13px;line-height:1.45">' + esc(panelMsg) + '</div>';
+    }
     card.innerHTML = h;
   }
 
@@ -417,11 +442,11 @@
     closePanel();
     var bd = document.createElement("div");
     bd.id = "mh-sync-panel";
-    bd.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;z-index:70;background:var(--overlay);display:flex;align-items:center;justify-content:center;padding:16px;";
+    bd.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;z-index:70;background:var(--overlay);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;";
     var card = document.createElement("div");
     card.id = "mh-sync-card";
     card.className = "mh-card mh-stack";
-    card.style.cssText = "width:100%;max-width:420px;";
+    card.style.cssText = "width:100%;max-width:420px;padding:20px 22px;border-radius:var(--radius-lg);border:1px solid var(--border-subtle);background:var(--surface-card);box-shadow:var(--shadow-lg);display:flex;flex-direction:column;gap:16px;";
     bd.appendChild(card);
     document.body.appendChild(bd);
     renderPanel(card);
