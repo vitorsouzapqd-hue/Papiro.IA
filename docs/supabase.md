@@ -41,10 +41,17 @@ create policy "apagar o proprio estado" on public.user_state
 
 As regras de segurança (RLS) garantem que cada conta só enxerga as próprias linhas. Por isso a chave `anon` pode ficar no código sem risco.
 
-### 3. Configurar o login por e-mail
-Em **Authentication > URL Configuration**:
-- **Site URL**: o endereço do seu site na Vercel (ex.: `https://seu-projeto.vercel.app`).
-- **Redirect URLs**: adicione o mesmo endereço (e `http://localhost:8765` se quiser testar localmente).
+### 3. Configurar o login (Google ou E-mail e Senha sem limite de envio)
+
+O plano gratuito do Supabase limita o envio de e-mails a poucos disparos por hora. Para nunca esbarrar em *email rate limit exceeded*, ative uma ou ambas as opções:
+
+**Opção A — Login com Google (recomendado):**
+1. Em **Authentication > URL Configuration**, preencha **Site URL** (ex.: `https://seu-projeto.vercel.app`) e adicione `https://seu-projeto.vercel.app/**` e `http://localhost:8765/**` em **Redirect URLs**.
+2. Em **Authentication > Providers > Google**, ative o provedor e cole o **Client ID** e **Client Secret** criados no Google Cloud Console (colocando como *Authorized redirect URI* a URL `https://SEU-PROJETO.supabase.co/auth/v1/callback`).
+
+**Opção B — E-mail e Senha imediato (sem envio de e-mail):**
+1. Em **Authentication > Providers > Email**, **desative** a opção **Confirm email**.
+2. Salve. Assim você e outras pessoas criam conta e entram na hora só com e-mail e senha, sem disparar e-mails.
 
 ### 4. Preencher a configuração
 Edite `core/sync-config.js`:

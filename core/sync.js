@@ -164,18 +164,56 @@
     setState(enabled ? "signedout" : "off");
   }
 
-  async function signIn(email) {
-    var back = window.location.origin + window.location.pathname;
-    var r = await fetch(BASE + "/auth/v1/otp?redirect_to=" + encodeURIComponent(back), {
+  function saveAuthResponse(d) {
+    if (!d || !d.access_token) return false;
+    var jwt = decodeJwt(d.access_token);
+    var now = Math.floor(Date.now() / 1000);
+    jset(SESSION_KEY, {
+      access_token: d.access_token,
+      refresh_token: d.refresh_token || "",
+      expires_at: Number(d.expires_at) || (now + Number(d.expires_in || 3600)),
+      user_id: (d.user && d.user.id) || jwt.sub || "",
+      email: (d.user && d.user.email) || jwt.email || ""
+    });
+    ldel(AUTHERR_KEY);
+    return true;
+  }
+
+  async function authRequest(path, bodyObj) {
+    var r = await fetch(BASE + path, {
       method: "POST",
       headers: { apikey: cfg.anonKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email, create_user: true })
+      body: JSON.stringify(bodyObj)
     });
+    var d = {};
+    try { d = await r.json(); } catch (e) {}
     if (!r.ok) {
-      var msg = "";
-      try { var d = await r.json(); msg = d.msg || d.error_description || d.message || ""; } catch (e) {}
-      throw new Error(msg || "HTTP " + r.status);
+      var msg = d.msg || d.error_description || d.message || ("HTTP " + r.status);
+      if (/invalid login credentials/i.test(msg)) msg = "E-mail ou senha incorretos.";
+      else if (/already registered|already exists/i.test(msg)) msg = "Este e-mail já tem conta. Clique em Entrar.";
+      else if (/email not confirmed/i.test(msg)) msg = "Confirme seu e-mail ou desative 'Confirm email' no painel do Supabase.";
+      else if (/rate limit/i.test(msg)) msg = "Limite de envio de e-mail atingido. Use 'Continuar com Google' ou desative 'Confirm email' no Supabase.";
+      throw new Error(msg);
     }
+    return d;
+  }
+
+  async function signInWithPassword(email, password) {
+    var d = await authRequest("/auth/v1/token?grant_type=password", { email: email, password: password });
+    saveAuthResponse(d);
+    return d;
+  }
+
+  async function signUpWithPassword(email, password) {
+    var back = window.location.origin + window.location.pathname;
+    var d = await authRequest("/auth/v1/signup?redirect_to=" + encodeURIComponent(back), { email: email, password: password });
+    saveAuthResponse(d);
+    return d;
+  }
+
+  function signInWithGoogle() {
+    var back = window.location.origin + window.location.pathname;
+    window.location.href = BASE + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(back);
   }
 
   /* ---------- marcação de mudanças locais ---------- */
@@ -402,12 +440,28 @@
         'Para ligar, siga o passo a passo em <strong>docs/supabase.md</strong> e preencha <strong>core/sync-config.js</strong>.</span>' +
         '</div>';
     } else if (!s) {
-      h += '<p style="margin:0;font-size:13px;line-height:1.5;color:var(--text-secondary)">Digite seu e-mail para receber um link de acesso. Abra o link neste mesmo aparelho para ativar a sincronização.</p>' +
-        '<div style="display:flex;flex-direction:column;gap:6px">' +
-          '<label for="mh-sync-email" style="font-size:12px;font-weight:600;color:var(--text-primary)">E-mail</label>' +
-          '<input id="mh-sync-email" class="mh-input" type="email" placeholder="voce@exemplo.com" autocomplete="email" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:var(--radius-md);border:1px solid var(--border-default);background:var(--surface-page);color:var(--text-primary);font-size:14px" />' +
+      var googleSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/></svg>';
+      h += '<button type="button" data-act="google" class="mh-btn mh-btn--secondary" style="width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-radius:var(--radius-md);border:1px solid var(--border-default);background:var(--surface-page);color:var(--text-primary);font-size:14px;font-weight:600;cursor:pointer">' +
+        googleSvg + '<span>Continuar com Google</span></button>' +
+        '<div style="display:flex;align-items:center;gap:10px;color:var(--text-secondary);font-size:12px">' +
+          '<span style="flex:1;height:1px;background:var(--border-subtle)"></span>' +
+          '<span>ou e-mail e senha</span>' +
+          '<span style="flex:1;height:1px;background:var(--border-subtle)"></span>' +
         '</div>' +
-        '<button type="button" data-act="send" class="mh-btn mh-btn--primary" style="width:100%;padding:10px 14px;border-radius:var(--radius-md);border:0;background:var(--action);color:var(--text-on-action);font-size:14px;font-weight:600;cursor:pointer">Enviar link de acesso</button>';
+        '<div style="display:flex;flex-direction:column;gap:8px">' +
+          '<div style="display:flex;flex-direction:column;gap:4px">' +
+            '<label for="mh-sync-email" style="font-size:12px;font-weight:600;color:var(--text-primary)">E-mail</label>' +
+            '<input id="mh-sync-email" class="mh-input" type="email" placeholder="voce@exemplo.com" autocomplete="email" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:var(--radius-md);border:1px solid var(--border-default);background:var(--surface-page);color:var(--text-primary);font-size:14px" />' +
+          '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:4px">' +
+            '<label for="mh-sync-pass" style="font-size:12px;font-weight:600;color:var(--text-primary)">Senha (mín. 6 caracteres)</label>' +
+            '<input id="mh-sync-pass" class="mh-input" type="password" placeholder="••••••••" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:var(--radius-md);border:1px solid var(--border-default);background:var(--surface-page);color:var(--text-primary);font-size:14px" />' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+          '<button type="button" data-act="login" class="mh-btn mh-btn--primary" style="padding:10px 12px;border-radius:var(--radius-md);border:0;background:var(--action);color:var(--text-on-action);font-size:13px;font-weight:600;cursor:pointer">Entrar</button>' +
+          '<button type="button" data-act="signup" class="mh-btn mh-btn--secondary" style="padding:10px 12px;border-radius:var(--radius-md);border:1px solid var(--border-subtle);background:var(--surface-page);color:var(--text-primary);font-size:13px;font-weight:600;cursor:pointer">Criar conta</button>' +
+        '</div>';
       if (authErr) {
         h += '<div style="padding:10px 12px;border-radius:var(--radius-md);background:var(--surface-danger);color:var(--text-danger);font-size:13px">' + esc(authErr) + '</div>';
       }
@@ -453,23 +507,56 @@
 
     bd.addEventListener("click", async function (e) {
       if (e.target === bd) { closePanel(); return; }
-      var act = e.target && e.target.getAttribute && e.target.getAttribute("data-act");
+      var actBtn = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
+      var act = actBtn ? actBtn.getAttribute("data-act") : "";
+      if (!act) return;
       if (act === "close") closePanel();
       else if (act === "sync") syncNow();
       else if (act === "out") { signOut(); window.location.reload(); }
-      else if (act === "send") {
-        var input = document.getElementById("mh-sync-email");
-        var email = input ? input.value.trim() : "";
-        if (!email) { panelMsg = "Digite um e-mail válido."; renderPanel(card); return; }
-        panelMsg = "Enviando...";
+      else if (act === "google") {
+        panelMsg = "Redirecionando para o Google...";
+        renderPanel(card);
+        signInWithGoogle();
+      } else if (act === "login" || act === "signup") {
+        var inEmail = document.getElementById("mh-sync-email");
+        var inPass = document.getElementById("mh-sync-pass");
+        var email = inEmail ? inEmail.value.trim() : "";
+        var pass = inPass ? inPass.value : "";
+        if (!email || !pass) { panelMsg = "Preencha e-mail e senha."; renderPanel(card); return; }
+        if (act === "signup" && pass.length < 6) { panelMsg = "A senha precisa ter pelo menos 6 caracteres."; renderPanel(card); return; }
+        panelMsg = act === "signup" ? "Criando conta..." : "Entrando...";
         renderPanel(card);
         try {
-          await signIn(email);
-          panelMsg = "Link enviado para " + email + ". Abra o e-mail neste aparelho e toque no link.";
+          if (act === "signup") {
+            var res = await signUpWithPassword(email, pass);
+            if (res && res.access_token) {
+              panelMsg = "";
+              setState("ok");
+              await syncNow();
+              renderPanel(card);
+            } else {
+              panelMsg = "Conta criada! Para entrar sem confirmar e-mail, desligue 'Confirm email' no Supabase (Authentication > Providers > Email) e clique em Entrar.";
+              renderPanel(card);
+            }
+          } else {
+            await signInWithPassword(email, pass);
+            panelMsg = "";
+            setState("ok");
+            await syncNow();
+            renderPanel(card);
+          }
         } catch (err) {
-          panelMsg = "Não foi possível enviar: " + ((err && err.message) || err);
+          panelMsg = (err && err.message) || "Não foi possível autenticar.";
+          renderPanel(card);
         }
-        renderPanel(card);
+      }
+    });
+
+    bd.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && (e.target.id === "mh-sync-email" || e.target.id === "mh-sync-pass")) {
+        e.preventDefault();
+        var btn = card.querySelector('[data-act="login"]');
+        if (btn) btn.click();
       }
     });
   }
@@ -506,7 +593,9 @@
     syncNow: syncNow,
     openPanel: openPanel,
     signOut: signOut,
-    signIn: signIn,
+    signInWithPassword: signInWithPassword,
+    signUpWithPassword: signUpWithPassword,
+    signInWithGoogle: signInWithGoogle,
     _mergeValues: mergeValues
   };
 })();
