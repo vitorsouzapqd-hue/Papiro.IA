@@ -1,7 +1,7 @@
 "use strict";
 
 // Troque a versão sempre que publicar mudanças nos arquivos do aplicativo.
-const CACHE = "papiro-ia-shell-v6";
+const CACHE = "papiro-ia-shell-v10";
 const BASE = new URL("./", self.location.href);
 const FILES = [
   "index.html", "bateria.html", "mapa.html", "caderno-erros.html", "simulado.html",
@@ -12,6 +12,8 @@ const FILES = [
   "core/papiragram-feed.js", "core/bateria-engine.js", "core/mapa-engine.js",
   "core/papiragram-api.js", "core/papiragram-contracts.js",
   "core/papiragram-study.js", "core/papiragram-official.js", "design-system/papiragram-feed.css",
+  "design-system/papiragram-onboarding.css",
+  "core/papiragram-onboarding-test.js",
   "core/papiragram-ui.js", "core/papiragram-checkout-config.js", "core/papiragram-checkout.js",
   "core/papiragram-paywall.js", "core/papiragram-economy.js", "core/papiragram-leagues.js",
   "design-system/papiragram-community.css",

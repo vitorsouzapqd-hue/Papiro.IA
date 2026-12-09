@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  if (window.PAPIRAGRAM_LOCAL_ONBOARDING) return;
 
   const maxAge = 5 * 60 * 1000;
   const entries = new Map();

@@ -23,6 +23,15 @@
   <script src="core/library.js?v=2"></script>
   <script src="core/estudos-runtime.js?v=2"></script>
   <script src="core/sync-config.js"></script>
+  <script>
+    (() => {
+      const local = location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+      if (local && new URLSearchParams(location.search).get("teste-onboarding") === "1") {
+        window.ESTUDOS_SYNC_CONFIG = {};
+        window.PAPIRAGRAM_LOCAL_ONBOARDING = true;
+      }
+    })();
+  </script>
   <script src="core/sync.js?v=5"></script>
   <script src="design-system/motion/motion.min.js"></script>
   <script src="core/motion.js"></script>
@@ -30,12 +39,15 @@
   <script src="core/papiragram-feed.js"></script>
   <script src="core/mobile-nav.js?v=2"></script>
   <link rel="stylesheet" href="design-system/papiragram-feed.css" />
+  <link rel="stylesheet" href="design-system/papiragram-onboarding.css" />
   <link rel="stylesheet" href="design-system/papiragram-community.css" />
+  <script src="design-system/icons/lucide.min.js" defer></script>
   <script src="core/papiragram-contracts.js" defer></script>
   <script src="core/papiragram-api.js" defer></script>
   <script src="core/papiragram-analytics.js" defer></script>
   <script src="core/papiragram-study.js" defer></script>
   <script src="core/papiragram-ui.js" defer></script>
+  <script src="core/papiragram-onboarding-test.js" defer></script>
   <script src="core/papiragram-checkout-config.js" defer></script>
   <script src="core/papiragram-checkout.js" defer></script>
   <script src="core/papiragram-paywall.js" defer></script>
@@ -1734,7 +1746,7 @@
     (function () {
       "use strict";
 
-      var fromAcervo = new URLSearchParams(window.location.search).get("acervo") === "1";
+      var fromAcervo = !window.PAPIRAGRAM_LOCAL_ONBOARDING && new URLSearchParams(window.location.search).get("acervo") === "1";
       document.getElementById("papiragram-official").hidden = fromAcervo;
       document.getElementById("papiragram-acervo").hidden = !fromAcervo;
       if (!fromAcervo) return;

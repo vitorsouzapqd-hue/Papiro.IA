@@ -96,6 +96,7 @@
   }
 
   function panel(title, message, action) {
+    app.classList.remove("is-setting-up");
     current = null;
     const article = element("article", null, "pg-official-card");
     article.append(element("h1", title));
@@ -143,86 +144,219 @@
     return { wrapper, select };
   }
 
+  function setupIcon(name, className) {
+    const glyph = window.lucide?.icons?.[name];
+    if (!glyph) return element("span", "", className);
+    const icon = window.lucide.createElement(glyph);
+    icon.setAttribute("aria-hidden", "true");
+    if (className) icon.setAttribute("class", className);
+    return icon;
+  }
+
+  function brandHeader() {
+    const bar = element("header", null, "ig-topbar");
+    const test = window.mhPapiragramOnboardingTest;
+    const back = element("a", null, "ig-icon-btn");
+    const label = test ? "Sair do teste" : "Voltar ao Acervo";
+    back.setAttribute("aria-label", label);
+    back.title = label;
+    back.href = test ? "reels.html?teste-onboarding=1" : "index.html";
+    back.append(setupIcon("ArrowLeft"));
+    if (test) back.addEventListener("click", test.exit);
+    const brand = element("div", null, "ig-brand");
+    brand.append(element("span", "Papiragram", "ig-brand__word ig-wordmark-font"));
+    const theme = element("button", null, "ig-icon-btn");
+    theme.type = "button";
+    function updateTheme() {
+      const dark = document.documentElement.dataset.theme === "dark";
+      theme.setAttribute("aria-label", dark ? "Ativar tema claro" : "Ativar tema escuro");
+      theme.replaceChildren(setupIcon(dark ? "Sun" : "Moon"));
+    }
+    theme.addEventListener("click", () => window.mhMotion.toggleTheme(theme, updateTheme));
+    updateTheme();
+    bar.append(back, brand, theme);
+    return bar;
+  }
+
+  function setupChoice(name, value, title, detail, iconName, selected, tone) {
+    const card = element("label", null, "pg-setup-choice ig-opt");
+    if (tone) card.dataset.tone = tone;
+    const input = element("input");
+    input.type = "radio";
+    input.name = name;
+    input.value = value;
+    input.checked = selected;
+    const copy = element("span", null, "pg-setup-choice-copy");
+    copy.append(element("strong", title));
+    if (detail) copy.append(element("span", detail));
+    const marker = element("span", null, "pg-setup-marker");
+    marker.append(setupIcon("Check"));
+    card.append(input, setupIcon(iconName, "pg-setup-choice-icon"), copy, marker);
+    return card;
+  }
+
+  function feedCard() {
+    return element("article", null, "ig-card pg-official-deck-card");
+  }
+
   async function setup() {
     tabs.forEach(tab => { tab.disabled = true; });
     roulette.hidden = true;
     const templateList = await all(api.listExamTemplates);
-    const article = panel("Monte seu plano de estudo", "Escolha a carreira, o edital e uma meta que caiba no seu dia.");
-    const form = element("form", null, "pg-official-form");
-    const career = selectField("Carreira", [
-      ["policial", "Policial"], ["tribunais", "Tribunais"], ["fiscal", "Fiscal"], ["geral", "Geral"]
-    ], profile.career_group || "geral");
-    const exam = selectField("Edital alvo", [], "");
+    current = null;
+    app.classList.add("is-setting-up");
+    const article = feedCard();
+    article.classList.add("pg-setup");
+
+    const form = element("form", null, "pg-setup-form");
+    const intro = element("header", null, "pg-setup-intro");
+    const stepLabel = element("p", null, "ig-prompt-tag");
+    const progress = element("ol", null, "pg-setup-steps ig-stories");
+    progress.setAttribute("aria-label", "Progresso da configuração");
+    const steps = [["Carreira", "Compass"], ["Edital", "FileText"], ["Meta", "Target"]].map(([label, icon]) => {
+      const item = element("li", null, "ig-story");
+      const ring = element("span", null, "ig-story__ring");
+      const inner = element("span", null, "ig-story__inner");
+      inner.append(setupIcon(icon));
+      ring.append(inner);
+      item.append(ring, element("span", label, "ig-story__lbl"));
+      progress.append(item);
+      return item;
+    });
+    const titles = ["Qual carreira você quer seguir?", "Qual edital você está mirando?", "Troque tempo de tela por questões feitas."];
+    const captions = [
+      "Escolha sua área para encontrar os editais que fazem sentido pro seu estudo.",
+      "Seu edital define os assuntos que entram na rotina de revisão.",
+      "Deu vontade de rolar o feed? Use esses minutos para resolver questões do seu edital. Escolha quantas por dia."
+    ];
+    const hero = element("div", null, "pg-setup-hero");
+    const title = element("h1");
+    title.tabIndex = -1;
+    const caption = element("p", null, "pg-setup-caption");
+    hero.append(stepLabel, title, caption);
+    intro.append(progress, hero);
+
+    const options = element("fieldset", null, "pg-setup-options");
+    const description = element("legend", null, "pg-setup-sr");
+    options.append(description);
     const showAll = element("input");
     showAll.type = "checkbox";
-    const allLabel = element("label");
-    allLabel.append(showAll, document.createTextNode(" Ver todos os editais"));
-    const goal = selectField("Meta diária", [["5", "Leve · 5 questões"], ["15", "Constante · 15 questões"], ["30", "Intensivo · 30 questões"]],
-      String(profile.daily_goal || 15));
-    const submit = element("button", "Começar a papirar", "mh-btn mh-btn--primary");
-    submit.type = "submit";
-    let step = 1;
-    const stepLabel = element("p", "", "pg-official-meta");
+    const allLabel = element("label", null, "pg-setup-filter");
+    allLabel.append(showAll, element("span", "Ver todos os editais"));
+    const empty = element("p", "Nenhum edital nesta carreira. Abra a lista completa para continuar.", "pg-setup-empty");
+    const errorStatus = element("p", null, "pg-setup-error");
+    errorStatus.setAttribute("role", "status");
+
+    const footer = element("footer", null, "pg-setup-actions ig-post-foot");
     const back = button("Voltar", () => {
-      if (step > 1 && !busy) { step--; showStep(); }
+      if (!busy && step > 0) { step--; showStep(true); }
     });
-    function showStep() {
-      stepLabel.textContent = "Etapa " + step + " de 3";
-      career.wrapper.hidden = step !== 1;
-      exam.wrapper.hidden = allLabel.hidden = step !== 2;
-      goal.wrapper.hidden = step !== 3;
-      back.hidden = step === 1;
-      submit.textContent = step === 3 ? "Começar a papirar" : "Continuar";
-      submit.disabled = step === 2 && !exam.select.value;
-    }
-    function fillExams() {
-      const selected = exam.select.value || profile.active_exam_template_id;
-      const filtered = templateList.filter(item => showAll.checked || career.select.value === "geral" || item.career_group === career.select.value);
-      exam.select.replaceChildren();
-      for (const item of filtered) {
-        const option = element("option", item.title);
-        option.value = item.id;
-        exam.select.append(option);
+    back.className = "ig-opt pg-setup-back";
+    back.prepend(setupIcon("ArrowLeft"));
+    const submit = element("button", null, "ig-demo-btn pg-setup-next");
+    submit.type = "submit";
+    footer.append(back, submit);
+    const stepBody = element("div", null, "pg-setup-step-body");
+    stepBody.append(options, allLabel, empty);
+    const cardBody = element("div", null, "ig-post-body pg-setup-scroll");
+    cardBody.append(intro, stepBody, errorStatus);
+    form.append(cardBody, footer);
+    article.append(form);
+    main.replaceChildren(article);
+
+    let step = 0;
+    const chosen = { career: profile.career_group || "geral", exam: profile.active_exam_template_id || "", goal: String(profile.daily_goal || 15) };
+    const careers = [
+      ["policial", "Policial", "Segurança pública", "ShieldCheck", "blue"],
+      ["tribunais", "Tribunais", "Justiça e carreiras jurídicas", "Landmark", "purple"],
+      ["fiscal", "Fiscal", "Tributos e fiscalização", "Calculator", "orange"],
+      ["geral", "Geral", "Tronco comum e outros concursos", "BookOpen", "neutral"]
+    ];
+    const goals = [
+      ["5", "Leve", "5 questões por dia", "Leaf", "green"],
+      ["15", "Constante", "15 questões por dia · Recomendado", "Target", "blue"],
+      ["30", "Intensivo", "30 questões por dia", "Zap", "orange"]
+    ];
+
+    function renderOptions() {
+      empty.hidden = true;
+      allLabel.hidden = step !== 1 || chosen.career === "geral";
+      options.dataset.step = String(step);
+      const key = ["career", "exam", "goal"][step];
+      let choices = step === 0 ? careers : goals;
+      if (step === 1) {
+        choices = templateList.filter(item => showAll.checked || chosen.career === "geral" || item.career_group === chosen.career)
+          .map(item => [item.id, item.title, careers.find(career => career[0] === item.career_group)?.[1], "FileText", "blue"]);
+        if (!choices.some(choice => choice[0] === chosen.exam)) chosen.exam = choices[0]?.[0] || "";
+        empty.hidden = choices.length > 0;
       }
-      if (filtered.some(item => item.id === selected)) exam.select.value = selected;
-      if (!filtered.length) {
-        const empty = element("option", "Nenhum edital nesta carreira");
-        empty.value = "";
-        exam.select.append(empty);
-      }
-      showStep();
+      options.replaceChildren(description, ...choices.map(([value, label, detail, icon, tone]) =>
+        setupChoice(key, value, label, detail, icon, chosen[key] === value, tone)));
+      submit.disabled = !chosen[key];
     }
-    career.select.addEventListener("change", fillExams);
-    showAll.addEventListener("change", fillExams);
-    fillExams();
-    form.append(stepLabel, career.wrapper, exam.wrapper, allLabel, goal.wrapper, submit, back);
+
+    function showStep(focus = false) {
+      stepLabel.textContent = "Etapa " + (step + 1) + " de " + steps.length;
+      steps.forEach((item, index) => {
+        item.dataset.state = index < step ? "done" : index === step ? "active" : "pending";
+        if (index === step) item.setAttribute("aria-current", "step");
+        else item.removeAttribute("aria-current");
+      });
+      title.textContent = titles[step];
+      caption.textContent = captions[step];
+      description.textContent = steps[step].textContent;
+      submit.replaceChildren(document.createTextNode(step === 2 ? "Começar a papirar" : "Continuar"), setupIcon("ArrowRight"));
+      back.hidden = step === 0;
+      errorStatus.textContent = "";
+      renderOptions();
+      cardBody.scrollTop = 0;
+      if (focus) title.focus({ preventScroll: true });
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        for (const node of [hero, stepBody]) {
+          node.getAnimations().forEach(animation => animation.cancel());
+          node.animate([{ transform: "translateY(6px)" }, { transform: "translateY(0)" }], {
+            duration: 180, easing: "ease-out"
+          });
+        }
+      }
+    }
+
+    options.addEventListener("change", event => {
+      const input = event.target;
+      if (input.type !== "radio" || !input.checked) return;
+      chosen[input.name] = input.value;
+      submit.disabled = false;
+    });
+    showAll.addEventListener("change", renderOptions);
+    showStep();
+
     form.addEventListener("submit", async event => {
       event.preventDefault();
-      if (busy) return;
-      if (step < 3) {
-        if (step === 2 && !exam.select.value) return;
+      if (busy || submit.disabled) return;
+      if (step < 2) {
         step++;
-        showStep();
+        showStep(true);
         return;
       }
-      if (!exam.select.value) return;
       busy = true;
       const fields = [...form.elements];
       fields.forEach(field => { field.disabled = true; });
+      submit.textContent = "Montando seu plano…";
+      errorStatus.textContent = "";
       try {
-        await api.setCareerGroup(career.select.value);
+        await api.setCareerGroup(chosen.career);
         const result = await api.updateOnboardingPreferences({
-          examTemplateId: exam.select.value, dailyGoal: Number(goal.select.value)
+          examTemplateId: chosen.exam, dailyGoal: Number(chosen.goal)
         });
         if (!result.success) throw failure(result);
-        Object.assign(profile, result, { career_group: career.select.value });
+        Object.assign(profile, result, { career_group: chosen.career });
         await openFeed();
       } catch (error) {
-        status.textContent = error.status ? network : error.message;
         fields.forEach(field => { field.disabled = false; });
+        showStep();
+        errorStatus.textContent = error.status ? network : error.message;
       } finally { busy = false; }
     });
-    article.append(form);
   }
 
   function entry(card, extra = {}) { return { card, ...extra }; }
@@ -565,22 +699,25 @@
     const poll = card.card_type === "poll";
     if (!poll) {
       const metadata = [payload.banca, payload.ano, payload.orgao].filter(Boolean).join(" · ");
-      if (metadata) article.append(element("p", metadata, "pg-official-meta"));
+      if (metadata) article.append(element("p", metadata, "ig-prompt-tag"));
     }
-    article.append(element("h1", poll ? payload.pergunta : payload.enunciado));
-    const options = element("div", null, "pg-official-options");
-    for (const option of (poll ? payload.opcoes : payload.alternativas)) {
+    article.append(element("h1", poll ? payload.pergunta : payload.enunciado, "ig-question-text"));
+    const alternatives = poll ? payload.opcoes : payload.alternativas;
+    const binary = !poll && payload.formato === "certo_errado";
+    const options = element("div", null, "ig-options" + (binary ? " ig-options--bin" : ""));
+    for (const option of alternatives) {
       const answer = option.id === payload.gabarito;
       const label = resolved && answer ? "Correta · " : resolved && option.id === chosen ? "Sua resposta · " : "";
       const action = button(label + option.texto, () => complete(option.id));
+      action.className = "ig-opt" + (binary ? " ig-opt--bin" : "");
       action.disabled = resolved;
-      if (resolved && answer) action.classList.add("pg-official-success");
-      else if (resolved && option.id === chosen) action.classList.add("pg-official-error");
+      if (resolved && answer) action.classList.add("ig-opt--right");
+      else if (resolved && option.id === chosen) action.classList.add("ig-opt--wrong");
       options.append(action);
     }
     article.append(options);
     if (resolved) {
-      const review = element("section");
+      const review = element("section", null, "pg-official-review");
       review.append(element("h2", item.correct ? "Acertou" : "Veja o comentário"));
       if (item.correct && item.step?.is_trap && item.step.trap_accuracy_label) review.append(element("p", item.step.trap_accuracy_label, "pg-official-success"));
       rich(review, poll ? payload.explicacao : payload.comentario);
@@ -685,25 +822,32 @@
   }
 
   function renderCard() {
+    app.classList.remove("is-setting-up");
     const item = current;
     if (!item) return;
     const card = item.card;
-    const article = element("article", null, "pg-official-card");
-    if (item.step) article.append(element("p", "Questão " + number(item.step.step_order) + " de " + number(profile.trial_questions_limit), "pg-official-meta"));
-    else if (item.sandwich) article.append(element("p", card.card_type === "question" ? "Validação imediata" : "Reforço", "pg-official-meta"));
+    const article = feedCard();
+    const body = element("div", null, "ig-post-body");
+    article.append(body);
+    if (item.step) body.append(element("p", "Questão " + number(item.step.step_order) + " de " + number(profile.trial_questions_limit), "pg-official-meta"));
+    else if (item.sandwich) body.append(element("p", card.card_type === "question" ? "Validação imediata" : "Reforço", "pg-official-meta"));
     const payload = card.content_payload;
-    if (payload.handle || payload.tag) article.append(element("p", [payload.handle, payload.tag].filter(Boolean).join(" · "), "pg-official-meta"));
+    if (payload.handle || payload.tag) body.append(element("p", [payload.handle, payload.tag].filter(Boolean).join(" · "), "pg-official-meta"));
     switch (card.card_type) {
       case "question":
-      case "poll": renderQuestion(article, item); break;
-      case "carousel": renderCarousel(article, item); break;
-      case "short_post": renderShortPost(article, item); break;
-      case "photo_post": renderPhoto(article, item); break;
+      case "poll": renderQuestion(body, item); break;
+      case "carousel": renderCarousel(body, item); break;
+      case "short_post": renderShortPost(body, item); break;
+      case "photo_post": renderPhoto(body, item); break;
     }
     if (item.resolved) {
-      cardFeedback(article, item);
-      article.append(button(item.reviewFailed ? "Preparar revisão de novo" :
-        item.trialCompleted ? "Ver resultado do lote" : "Próximo card", next, true));
+      cardFeedback(body, item);
+      const advanceButton = button(item.reviewFailed ? "Preparar revisão de novo" :
+        item.trialCompleted ? "Ver resultado do lote" : "Próximo card", next, true);
+      advanceButton.className = "ig-demo-btn";
+      const footer = element("footer", null, "ig-post-foot");
+      footer.append(advanceButton);
+      article.append(footer);
     }
     main.replaceChildren(article);
     if (!item.resolved) main.scrollTop = 0;
@@ -729,7 +873,8 @@
     if (!gesture) return;
     const touch = event.changedTouches[0];
     const distance = gesture.y - touch.clientY;
-    const atEnd = main.scrollTop + main.clientHeight >= main.scrollHeight - 2;
+    const scroller = main.querySelector(".ig-post-body") || main;
+    const atEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
     if (current?.resolved && atEnd && distance > 65 && distance > Math.abs(touch.clientX - gesture.x)) next();
     gesture = null;
   }, { passive: true });
@@ -746,7 +891,13 @@
       await openFeed();
     } catch (error) {
       if (error.code === "AUTH_REQUIRED" || error.code === "SUPABASE_UNCONFIGURED") {
-        panel("Entre para papirar", "Sua conta guarda o edital e suas revisões.", button("Entrar com a minha conta", window.mhSync.openPanel, true));
+        const test = window.mhPapiragramOnboardingTest;
+        if (test) {
+          const login = panel("Teste de onboarding", "Cada entrada começa com um perfil novo.");
+          login.classList.add("pg-official-deck-card");
+          test.renderLogin(login);
+        }
+        else panel("Entre para papirar", "Sua conta guarda o edital e suas revisões.", button("Entrar com a minha conta", window.mhSync.openPanel, true));
       } else {
         panel("O Papiragram não abriu", network, button("Tentar de novo", start, true));
       }
@@ -767,5 +918,10 @@
     const after = JSON.parse(event.newValue || "null");
     if (before?.user_id !== after?.user_id) window.location.reload();
   });
+  const header = app.querySelector(".pg-official-header");
+  const originalBar = header.querySelector(".pg-official-bar");
+  const libraryLink = originalBar.querySelector('a[href="reels.html?acervo=1"]');
+  if (!window.mhPapiragramOnboardingTest && libraryLink) header.querySelector(".pg-official-links").append(libraryLink);
+  originalBar.replaceWith(brandHeader());
   start();
 })();

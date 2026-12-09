@@ -917,6 +917,7 @@
   /* ---------- inicialização ---------- */
 
   function init() {
+    if (window.PAPIRAGRAM_LOCAL_ONBOARDING) return;
     captureHash();
     var btn = document.getElementById("sync-btn");
     if (btn) btn.addEventListener("click", openPanel);
@@ -942,6 +943,7 @@
     syncNow: syncNow,
     openPanel: openPanel,
     getAccessSession: async function () {
+      if (window.PAPIRAGRAM_LOCAL_ONBOARDING) return null;
       var session = await token();
       return session ? { userId: session.user_id, accessToken: session.access_token, email: session.email } : null;
     },
