@@ -110,10 +110,18 @@
     } catch (e) { return {}; }
   }
 
+  function decodeOAuthErr(raw) {
+    var txt = String(raw || "").replace(/\+/g, " ");
+    try { txt = decodeURIComponent(txt); } catch (e) {}
+    return txt;
+  }
+
   function captureHash() {
     var h = window.location.hash || "";
-    if (h.indexOf("access_token") === -1 && h.indexOf("error_description") === -1) return;
-    var p = new URLSearchParams(h.replace(/^#/, ""));
+    var q = window.location.search || "";
+    var src = (h.indexOf("access_token") !== -1 || h.indexOf("error") !== -1) ? h : q;
+    if (src.indexOf("access_token") === -1 && src.indexOf("error") === -1) return;
+    var p = new URLSearchParams(src.replace(/^[#?]/, ""));
     if (p.get("access_token")) {
       var jwt = decodeJwt(p.get("access_token"));
       jset(SESSION_KEY, {
@@ -124,10 +132,13 @@
         email: jwt.email || ""
       });
       ldel(AUTHERR_KEY);
-    } else if (p.get("error_description")) {
-      lset(AUTHERR_KEY, p.get("error_description").replace(/\+/g, " "));
+    } else if (p.get("error_description") || p.get("error")) {
+      lset(AUTHERR_KEY, decodeOAuthErr(p.get("error_description") || p.get("error")));
     }
-    try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
+    try {
+      var cleanSearch = (src === q) ? "" : window.location.search;
+      window.history.replaceState(null, "", window.location.pathname + cleanSearch);
+    } catch (e) {}
   }
 
   async function token() {
