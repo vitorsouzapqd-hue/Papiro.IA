@@ -20,6 +20,8 @@
     if (name === "grid") return "<svg " + common + '><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg>';
     if (name === "flag") return "<svg " + common + '><path d="M3.5 14V2.5"/><path d="M3.5 3h8.5l-1.6 3L12 9H3.5"/></svg>';
     if (name === "note") return "<svg " + common + '><path d="M3 3.5h10v7l-2.5 2.5H3z"/><path d="M10.5 13v-2.5H13"/><path d="M5.5 6.5h5M5.5 9h3.5"/></svg>';
+    if (name === "moon") return "<svg " + common + '><path d="M13 9.6A5.2 5.2 0 0 1 6.4 3 5.5 5.5 0 1 0 13 9.6Z"/></svg>';
+    if (name === "sun") return "<svg " + common + '><circle cx="8" cy="8" r="2.8"/><path d="M8 2.2v1.3M8 12.5v1.3M3.9 3.9l.9.9M11.2 11.2l.9.9M2.2 8h1.3M12.5 8h1.3M3.9 12.1l.9-.9M11.2 4.8l.9-.9"/></svg>';
     return "";
   }
 
@@ -117,6 +119,9 @@
                 '</button>' +
                 '<button id="btn-shuffle" type="button" aria-label="Embaralhar questões" data-tip="Embaralhar questões" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">' +
                   svgIcon("shuffle", 14) +
+                '</button>' +
+                '<button id="btn-bateria-theme" type="button" aria-label="Alternar tema claro/escuro" data-tip="Alternar tema" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">' +
+                  svgIcon("moon", 14) +
                 '</button>' +
               '</div>' +
             '</div>' +
@@ -295,6 +300,14 @@
     var elIconPause = document.getElementById("icon-pause");
     var elBtnZen = document.getElementById("btn-zen");
     var elBtnPractice = document.getElementById("btn-practice");
+    var elBtnTheme = document.getElementById("btn-bateria-theme");
+    function syncBateriaThemeIcon() {
+      if (!elBtnTheme) return;
+      var dark = document.documentElement.getAttribute("data-theme") === "dark";
+      elBtnTheme.innerHTML = svgIcon(dark ? "sun" : "moon", 14);
+      elBtnTheme.setAttribute("aria-label", dark ? "Ativar tema claro" : "Ativar tema escuro");
+    }
+    syncBateriaThemeIcon();
     var elBtnResume = document.getElementById("btn-resume");
     var elQuestionPrompt = document.getElementById("question-prompt");
     var elQuestionText = document.getElementById("question-text");
@@ -1330,6 +1343,19 @@
     elBtnPause.addEventListener("click", togglePause);
     elBtnZen.addEventListener("click", toggleZen);
     elBtnPractice.addEventListener("click", togglePractice);
+    if (elBtnTheme) {
+      elBtnTheme.addEventListener("click", function () {
+        if (window.mhMotion && window.mhMotion.toggleTheme) {
+          window.mhMotion.toggleTheme(elBtnTheme, syncBateriaThemeIcon);
+          return;
+        }
+        var dark = document.documentElement.getAttribute("data-theme") === "dark";
+        var next = dark ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("mh-estudos-theme", next);
+        syncBateriaThemeIcon();
+      });
+    }
     elBtnResume.addEventListener("click", function () { setPaused(false); });
     elBtnRestartAll.addEventListener("click", function () { startQuiz(BANK, shouldShuffleInit, true); });
     elBtnRetryWrong.addEventListener("click", function () { startQuiz(mistakes, false, false); });

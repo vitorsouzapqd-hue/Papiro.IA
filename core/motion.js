@@ -312,6 +312,95 @@
     else document.addEventListener("DOMContentLoaded", startObserve);
   }
 
+  function ensureThemeVeilStyle() {
+    if (document.getElementById("mh-theme-veil-style")) return;
+    var st = document.createElement("style");
+    st.id = "mh-theme-veil-style";
+    st.textContent =
+      "::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal;}" +
+      "html.mh-vt-reverse::view-transition-old(root){z-index:2;}" +
+      "html.mh-vt-reverse::view-transition-new(root){z-index:1;}" +
+      "html:not(.mh-vt-reverse)::view-transition-old(root){z-index:1;}" +
+      "html:not(.mh-vt-reverse)::view-transition-new(root){z-index:2;}";
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function toggleTheme(triggerEl, onUpdated) {
+    var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    var next = isDark ? "light" : "dark";
+    var goingDark = next === "dark";
+    var apply = function () {
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("mh-estudos-theme", next); } catch (e) {}
+      if (typeof onUpdated === "function") onUpdated(next);
+    };
+
+    if (REDUCED) {
+      apply();
+      return;
+    }
+
+    var rect = triggerEl && triggerEl.getBoundingClientRect ? triggerEl.getBoundingClientRect() : null;
+    var x = rect ? Math.round(rect.left + rect.width / 2) : Math.max(24, window.innerWidth - 36);
+    var y = rect ? Math.round(rect.top + rect.height / 2) : 28;
+    var endR = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)));
+
+    if (triggerEl && canAnimate()) {
+      try {
+        M.animate(triggerEl, { rotate: goingDark ? [0, -28, 0] : [0, 28, 0], scale: [0.84, 1.16, 1] }, { type: M.spring, stiffness: 440, damping: 16 });
+      } catch (e) {}
+    }
+
+    if (typeof document.startViewTransition === "function") {
+      ensureThemeVeilStyle();
+      if (!goingDark) document.documentElement.classList.add("mh-vt-reverse");
+      else document.documentElement.classList.remove("mh-vt-reverse");
+      try {
+        var vt = document.startViewTransition(apply);
+        vt.ready.then(function () {
+          var c0 = "circle(0px at " + x + "px " + y + "px)";
+          var c1 = "circle(" + endR + "px at " + x + "px " + y + "px)";
+          document.documentElement.animate(
+            { clipPath: goingDark ? [c0, c1] : [c1, c0] },
+            {
+              duration: 640,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              pseudoElement: goingDark ? "::view-transition-new(root)" : "::view-transition-old(root)"
+            }
+          );
+        }).catch(function () {});
+        vt.finished.finally(function () {
+          document.documentElement.classList.remove("mh-vt-reverse");
+        });
+        return;
+      } catch (e) {
+        document.documentElement.classList.remove("mh-vt-reverse");
+      }
+    }
+
+    // Fallback sem View Transitions API: veu com Motion cobrindo e descobrindo a tela
+    if (canAnimate()) {
+      var veil = document.createElement("div");
+      veil.setAttribute("aria-hidden", "true");
+      veil.setAttribute("data-theme", "dark");
+      veil.style.cssText =
+        "position:fixed;inset:0;z-index:999;pointer-events:none;" +
+        "background:var(--surface-page);clip-path:circle(" + (goingDark ? "0px" : endR + "px") + " at " + x + "px " + y + "px);";
+      document.body.appendChild(veil);
+      var fromClip = "circle(" + (goingDark ? "0px" : endR + "px") + " at " + x + "px " + y + "px)";
+      var toClip = "circle(" + (goingDark ? endR + "px" : "0px") + " at " + x + "px " + y + "px)";
+      if (!goingDark) apply();
+      M.animate(veil, { clipPath: [fromClip, toClip] }, { duration: 0.52, ease: [0.22, 1, 0.36, 1] });
+      setTimeout(function () {
+        if (goingDark) apply();
+        if (veil.parentNode) veil.remove();
+      }, 530);
+      return;
+    }
+
+    apply();
+  }
+
   window.mhMotion = {
     available: canAnimate,
     stagger: stagger,
@@ -321,7 +410,8 @@
     pop: pop,
     countUp: countUp,
     fillBars: fillBars,
-    celebrate: celebrate
+    celebrate: celebrate,
+    toggleTheme: toggleTheme
   };
 
   if (document.readyState === "loading") {

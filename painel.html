@@ -150,6 +150,10 @@
     }
 
     elThemeSwitch.addEventListener("click", () => {
+      if (window.mhMotion && window.mhMotion.toggleTheme) {
+        window.mhMotion.toggleTheme(elThemeSwitch, syncThemeUi);
+        return;
+      }
       const isDark = document.documentElement.getAttribute("data-theme") === "dark";
       const next = isDark ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);

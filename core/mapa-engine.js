@@ -255,6 +255,10 @@
     });
     btnMapZen.addEventListener("click", toggleMapZen);
     btnMapTheme.addEventListener("click", function () {
+      if (window.mhMotion && window.mhMotion.toggleTheme) {
+        window.mhMotion.toggleTheme(btnMapTheme);
+        return;
+      }
       var isDark = document.documentElement.getAttribute("data-theme") === "dark";
       var next = isDark ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
