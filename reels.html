@@ -2072,16 +2072,6 @@
 
         if (extraBtn) leftActs.appendChild(extraBtn);
 
-        var diceSlideBtn = document.createElement("button");
-        diceSlideBtn.type = "button";
-        diceSlideBtn.className = "ig-act-btn";
-        diceSlideBtn.setAttribute("aria-label", "Embaralhar deck na roleta");
-        diceSlideBtn.innerHTML = ICO_DICE + "<span>Roleta</span>";
-        diceSlideBtn.addEventListener("click", function () {
-          triggerRouletteShuffle("Roleta girada! Feed atualizado");
-        });
-        leftActs.appendChild(diceSlideBtn);
-
         foot.appendChild(leftActs);
 
         var uid = computeItemUid(item);
