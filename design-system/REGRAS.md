@@ -1,4 +1,4 @@
-# Regras do Design System · Central de Estudos
+# Regras do Design System · Papiro IA
 
 Sistema visual em HTML e CSS puros baseado em `tokens.css` e `componentes.css`. Todas as telas usam a classe `mh-pro` no `<body>` e suportam `data-theme="light"` e `data-theme="dark"` no `<html>`.
 

@@ -84,7 +84,7 @@
             '</div>' +
             '<div class="h-12 flex items-center justify-between gap-3">' +
               '<div class="flex items-center gap-2.5">' +
-                '<a href="' + homeHref + '" aria-label="Voltar à Central de Estudos" data-tip="Voltar ao Acervo" class="inline-flex items-center justify-center p-1.5 -ml-1.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors no-underline">' +
+                '<a href="' + homeHref + '" aria-label="Voltar ao Papiro IA" data-tip="Voltar ao Acervo" class="inline-flex items-center justify-center p-1.5 -ml-1.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors no-underline">' +
                   '<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 8H3.5M7 4.5L3.5 8L7 11.5"/></svg>' +
                 '</a>' +
                 '<div role="group" aria-label="Modo da bateria" class="inline-flex items-center bg-[var(--background)] border border-[var(--border)] rounded-xl p-0.5">' +

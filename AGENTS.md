@@ -1,6 +1,6 @@
-# AGENTS.md · Central de Estudos
+# AGENTS.md · Papiro IA
 
-Projeto estático offline-first (HTML/CSS/JS puros, sem build) para estudos de concursos. Estas instruções valem para qualquer agente (Codex, Claude Code, Antigravity) e priorizam precisão e economia de contexto.
+Projeto estático offline-first (HTML/CSS/JS puros, sem build) para estudo ativo de concursos (**Papiro IA**, marca do sistema). Estas instruções valem para qualquer agente (Codex, Claude Code, Antigravity) e priorizam precisão e economia de contexto.
 
 ## Mapa do repositório (leia só o necessário)
 

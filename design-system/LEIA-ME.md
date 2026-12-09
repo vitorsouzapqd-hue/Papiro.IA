@@ -1,6 +1,6 @@
-# Design System · Central de Estudos
+# Design System · Papiro IA
 
-Base visual derivada do sistema Método Híbrido (HTML/CSS puros com tokens).
+Base visual derivada do sistema Método Híbrido (HTML/CSS puros com tokens), aplicada à marca **Papiro IA** (`P` em `.mh-brand__mark` e ícone em `favicon.svg`).
 
 ## Arquivos presentes
 
