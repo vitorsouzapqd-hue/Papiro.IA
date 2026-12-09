@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atos Administrativos · Treino rápido (20)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("mh-estudos-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="../../../design-system/tokens.css?v=4" />
+  <script src="../../../core/estudos-runtime.js"></script>
+  <script src="../../../core/bateria-engine.js"></script>
+  <style>
+    :root {
+      --background: var(--surface-page);
+      --card: var(--surface-card);
+      --foreground: var(--text-primary);
+      --muted: var(--surface-muted);
+      --muted-foreground: var(--text-secondary);
+      --border: var(--border-subtle);
+      --primary: var(--action);
+      --primary-foreground: var(--text-on-action);
+      --success: var(--text-success);
+      --warning: var(--study-warn);
+      --error: var(--text-danger);
+    }
+    body { font-size: 16px; line-height: 1.55; caret-color: var(--primary); }
+    h1 { font-size: 1.5rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { font-size: 1.15rem; line-height: 1.48; font-weight: 600; letter-spacing: -0.01em; }
+    ::selection { background-color: color-mix(in srgb, var(--primary) 26%, transparent); color: var(--foreground); }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    @media (max-width: 639px) { button { min-height: 44px; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app"></div>
+  <script>
+    const BANK = [
+      {
+        cat: "Competência e Delegação (Lei 9.784/99)",
+        q: "Não podem ser objeto de delegação a edição de atos de caráter normativo, a decisão de recursos administrativos e as matérias de competência exclusiva do órgão ou autoridade.",
+        answer: true,
+        why: "É a regra literal do art. 13 da Lei 9.784/1999: edição de atos normativos, decisão de recursos administrativos e competências exclusivas não podem ser delegadas.",
+        tip: "Macete CE-NO-RA: Competência Exclusiva, atos NOrmativos e decisão de Recursos Administrativos nunca se delegam."
+      },
+      {
+        cat: "Competência e Delegação (Lei 9.784/99)",
+        q: "A delegação de competência exige relação de subordinação hierárquica entre a autoridade delegante e a delegada, enquanto a avocação dispensa hierarquia.",
+        answer: false,
+        why: "É exatamente o contrário: a delegação pode ocorrer mesmo sem subordinação hierárquica (art. 12 da Lei 9.784/99), já a avocação exige vínculo hierárquico e caráter excepcional e temporário (art. 15).",
+        tip: "Macete: Delegar vai para o lado ou para baixo (dispensa hierarquia); Avocar puxa de baixo para cima (exige hierarquia)."
+      },
+      {
+        cat: "Elementos (CO-FI-FO-MO-OB)",
+        q: "Na hipótese de vício de competência em ato praticado por agente que extrapolou a esfera de atribuições dentro do mesmo órgão, admite-se a convalidação por ratificação, desde que não se trate de competência exclusiva.",
+        answer: true,
+        why: "Vícios sanáveis ocorrem apenas em competência (quanto à pessoa, se não for exclusiva) e em forma (se não for essencial à validade do ato). A convalidação de competência chama-se ratificação.",
+        tip: "Macete: só FOCO convalida (FOrma não essencial + COmpetência não exclusiva)."
+      },
+      {
+        cat: "Elementos (CO-FI-FO-MO-OB)",
+        q: "Se o gestor público pratica um ato discricionário e apresenta motivação falsa para justificá-lo, o ato permanece válido caso a lei não exigisse motivação prévia para aquela espécie de ato.",
+        answer: false,
+        why: "Pela Teoria dos Motivos Determinantes, mesmo quando a lei dispensa motivação (ex.: exoneração ad nutum), se o administrador declarar os motivos, fica vinculado a eles; se forem falsos ou inexistentes, o ato é nulo.",
+        tip: "Macete: falou o motivo, casou com ele. Motivo declarado falso torna o ato nulo pela Teoria dos Motivos Determinantes."
+      },
+      {
+        cat: "Atributos (PATI)",
+        q: "A autoexecutoriedade permite que a Administração execute materialmente suas decisões sem autorização prévia do Judiciário, mas não impede que o interessado busque controle judicial posterior.",
+        answer: true,
+        why: "A autoexecutoriedade dispensa autorização judicial prévia quando prevista em lei ou em situação de urgência, porém nunca afasta o controle jurisdicional posterior (princípio da inafastabilidade da jurisdição).",
+        tip: "Macete: autoexecutoriedade dispensa aval prévio do juiz, nunca proíbe revisão judicial depois."
+      },
+      {
+        cat: "Atributos (PATI)",
+        q: "Todos os atos administrativos possuem o atributo da autoexecutoriedade, inclusive a cobrança forçada de multas administrativas não pagas voluntariamente pelo particular.",
+        answer: false,
+        why: "A multa administrativa tem exigibilidade (meio indireto de coerção), mas não tem executoriedade: se o particular não pagar, o Estado não pode penhorar bens por conta própria, precisando ajuizar execução fiscal.",
+        tip: "Macete: multa tem exigibilidade, não executoriedade. Para cobrar à força no patrimônio, só via Judiciário."
+      },
+      {
+        cat: "Atributos (PATI)",
+        q: "Em razão da presunção de legitimidade e veracidade, o ônus de provar a ilegalidade ou a falsidade dos fatos narrados no ato administrativo cabe a quem o impugna, mas essa presunção é relativa.",
+        answer: true,
+        why: "A presunção de legitimidade e veracidade é relativa (juris tantum): admite prova em contrário e transfere ao particular o ônus de demonstrar o vício do ato.",
+        tip: "Macete: presunção é juris tantum (relativa). O ato nasce presumidamente certo, mas aceita prova em contrário."
+      },
+      {
+        cat: "Atributos (PATI)",
+        q: "A imperatividade está presente em todos os atos administrativos, inclusive nos atos enunciativos como certidões, atestados e pareceres.",
+        answer: false,
+        why: "Atos enunciativos (certidões, atestados) e atos negociais que ampliam direitos a pedido do particular (licenças, autorizações) não impõem obrigações unilateralmente e, por isso, não possuem imperatividade.",
+        tip: "Macete: imperatividade (poder extroverso) falta nos atos enunciativos e nos negociais solicitados pelo particular."
+      },
+      {
+        cat: "Extinção (Anulação vs. Revogação)",
+        q: "A Administração pode revogar seus próprios atos por motivo de conveniência ou oportunidade, produzindo efeitos prospectivos (ex nunc) e respeitados os direitos adquiridos.",
+        answer: true,
+        why: "Conforme a Súmula 473 do STF, a Administração pode revogar atos válidos por conveniência e oportunidade, com efeitos ex nunc (não retroagem) e resguardados os direitos adquiridos.",
+        tip: "Macete: Revogação = ato válido + mérito + efeitos ex Nunc (N de Nunca retroage) + respeita direito adquirido."
+      },
+      {
+        cat: "Extinção (Anulação vs. Revogação)",
+        q: "O Poder Judiciário pode anular atos administrativos ilegais e também revogar atos discricionários da Administração Pública quando considerá-los inconvenientes ao interesse público.",
+        answer: false,
+        why: "O Judiciário só controla a legalidade (pode anular atos ilegais da Administração), mas não pode revogar atos administrativos de outro Poder por razões de mérito (conveniência e oportunidade).",
+        tip: "Macete: Judiciário anula ato ilegal de qualquer Poder, mas só revoga seus próprios atos administrativos."
+      },
+      {
+        cat: "Decadência (Lei 9.784/99)",
+        q: "No âmbito federal, o direito da Administração de anular os atos administrativos de que decorram efeitos favoráveis para os destinatários decai em cinco anos, contados da data em que foram praticados, salvo comprovada má-fé.",
+        answer: true,
+        why: "Regra expressa do art. 54 da Lei 9.784/1999: prazo decadencial de 5 anos para anular atos favoráveis ao administrado, salvo se houver má-fé comprovada.",
+        tip: "Macete: Art. 54 da Lei 9.784 -> 5 anos para anular ato favorável; com má-fé comprovada, não decai."
+      },
+      {
+        cat: "Extinção (Cassação e Caducidade)",
+        q: "Ocorre a caducidade do ato administrativo quando o beneficiário descumpre as condições impostas para a manutenção do ato, como no caso de restaurante que tem seu alvará retirado por violar normas sanitárias.",
+        answer: false,
+        why: "Quando o particular descumpre as condições exigidas para manter o ato, ocorre cassação. A caducidade ocorre quando sobrevém uma nova lei que torna o ato anterior incompatível com o ordenamento.",
+        tip: "Macete: CAssação = Culpa do Administrado que descumpriu condição; CAducidade = lei nova derrubou o ato."
+      },
+      {
+        cat: "Extinção (Contraposição)",
+        q: "A exoneração de servidor comissionado que extingue os efeitos do ato anterior de nomeação é exemplo clássico de extinção do ato administrativo por contraposição (ou derrubada).",
+        answer: true,
+        why: "Na contraposição, um segundo ato administrativo emitido com base em competência diversa possui efeitos incompatíveis com os do primeiro ato e o extingue automaticamente.",
+        tip: "Macete: Contraposição = ato novo oposto derruba o anterior (exoneração derruba nomeação)."
+      },
+      {
+        cat: "Extinção (Anulação vs. Revogação)",
+        q: "Os atos vinculados, por não envolverem juízo de mérito, podem ser revogados pela Administração sempre que houver mudança de governo, desde que indenizado o particular.",
+        answer: false,
+        why: "Atos vinculados não comportam análise de conveniência e oportunidade e, portanto, não podem ser revogados. Se forem ilegais, devem ser anulados; se válidos, permanecem intactos.",
+        tip: "Macete: ato vinculado não tem mérito, logo nunca se revoga (nem os que já exauriram seus efeitos ou geraram direito adquirido)."
+      },
+      {
+        cat: "Silêncio Administrativo",
+        q: "No silêncio administrativo, a regra geral no Direito Brasileiro é que a omissão da Administração não equivale a manifestação de vontade favorável ao pedido, salvo expressa previsão legal em sentido contrário.",
+        answer: true,
+        why: "O silêncio não é ato administrativo, mas fato jurídico. Como regra, não importa aprovação tácita (nem recusa absoluta), dependendo de lei específica para atribuir efeito positivo ou negativo à omissão.",
+        tip: "Macete: silêncio não é ato, é fato jurídico. Só vale como 'sim' ou 'não' se a lei disser expressamente."
+      },
+      {
+        cat: "Classificação (Simples, Complexo e Composto)",
+        q: "Ato administrativo composto é aquele que resulta da conjugação de vontades de dois ou mais órgãos distintos em pé de igualdade, formando um único ato perfeito somente após a última manifestação.",
+        answer: false,
+        why: "A definição descreve o ato complexo (vontades autônomas de órgãos distintos se fundem em um único ato, ex.: aposentadoria pelo órgão + TCU na leitura tradicional). No ato composto há um ato principal e outro acessório (visto, aprovação, homologação) para dar exequibilidade.",
+        tip: "Macete: Complexo = 2+ órgãos em um único ato (ex.: aposentadoria + TCU); Composto = 1 ato principal + 1 visto/ratificação."
+      },
+      {
+        cat: "Classificação (Licença vs. Autorização)",
+        q: "A licença é ato administrativo vinculado e definitivo, de modo que, preenchidos todos os requisitos legais pelo particular, a Administração tem o dever de concedê-la.",
+        answer: true,
+        why: "A licença é ato vinculado e declara direito prévio do particular que cumpriu os requisitos legais (ex.: carteira de habilitação, alvará de construção regular).",
+        tip: "Macete: Licença = vinculada (cumpriu a lei, tem direito); Autorização = discricionária e precária."
+      },
+      {
+        cat: "Classificação (Licença vs. Autorização)",
+        q: "A autorização para uso de bem público, por ser ato vinculado que gera direito adquirido ao particular, só pode ser extinta mediante prévia indenização integral.",
+        answer: false,
+        why: "A autorização é ato discricionário e precário, concedido no interesse predominante do particular; pode ser revogada a qualquer tempo sem dever de indenizar, salvo se concedida com prazo certo (autorização condicionada).",
+        tip: "Macete: Autorização comum é precária (revoga sem indenização); só gera indenização se tiver prazo certo descumprido."
+      },
+      {
+        cat: "Elementos (CO-FI-FO-MO-OB)",
+        q: "Configura desvio de finalidade (ou desvio de poder) o ato praticado por autoridade competente que utiliza o instrumento legal previsto em lei para alcançar objetivo diverso do interesse público indicado na norma, como remover servidor por perseguição política.",
+        answer: true,
+        why: "O vício na finalidade (elemento sempre vinculado) ocorre quando o agente busca fim pessoal ou alheio ao previsto na lei, mesmo que tenha competência e use a forma correta. É vício insanável.",
+        tip: "Macete: competência certa + forma certa + motivo falso ou perseguição = desvio de finalidade (nulo e insanável)."
+      },
+      {
+        cat: "Atos e Súmulas",
+        q: "Ainda que um ato administrativo ilegal já tenha sido anulado por via judicial em ação própria, a Administração Pública pode convalidá-lo posteriormente se demonstrar interesse econômico relevante.",
+        answer: false,
+        why: "A convalidação é faculdade discricionária para vícios sanáveis (forma não essencial e competência não exclusiva) e exige que o ato ainda não tenha sido impugnado judicial ou administrativamente nem anulado.",
+        tip: "Macete: ato já impugnado ou com vício em Motivo, Objeto ou Finalidade não pode ser convalidado."
+      }
+    ];
+
+    window.mhInitBateria({
+      title: "Atos Administrativos · Treino rápido (20)",
+      shuffleOnStart: true,
+      bank: BANK
+    });
+  </script>
+</body>
+</html>

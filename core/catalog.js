@@ -110,6 +110,14 @@ window.ESTUDOS_CATALOG = [
             meta: "Teoria dos motivos determinantes, CE-NO-RA, PATI e extinção",
             badge: "Nível banca · 20Q",
             href: "materias/Direito-Administrativo/Atos-Administrativos/bateria-02-nivel-banca-20.html"
+          },
+          {
+            kind: "bateria",
+            category: "Treino rápido",
+            title: "Delegação, decadência e classificações",
+            meta: "Lei 9.784/99, Súmula 473, silêncio, cassação e licença vs. autorização",
+            badge: "Treino rápido · 20Q",
+            href: "materias/Direito-Administrativo/Atos-Administrativos/bateria-03-treino-rapido-20.html"
           }
         ]
       }
