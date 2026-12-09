@@ -55,6 +55,9 @@ Interprete a intenção natural do usuário sem exigir comandos técnicos (ele n
    - Novas chaves em `localStorage` devem começar com `mh-estudos-` para entrar automaticamente no backup/restore.
    - Se a chave nova precisa acompanhar o aluno entre aparelhos, adicione-a à lista `SYNC_KEYS` em `core/sync.js`. Chaves `mh-sync-*` são internas da sincronização e nunca entram no backup.
    - Toda página que lê ou grava progresso deve carregar `estudos-runtime.js`, `sync-config.js` e `sync.js` (nessa ordem).
+7. **Tom de comunicação e microcopy**:
+   - **Questões e explicações pedagógicas**: seguem padrão técnico, preciso e formal de prova/banca.
+   - **Interface, conquistas, avisos, erros e Papiragram**: tom franco de **amigo concurseiro** (zero linguagem institucional ou corporativa). Pode provocar, brincar, usar gírias típicas de concurseiro ("papirar", "banca maldosa", "chute consciente", "fila do banco") e ter humor ácido leve em nomes de conquistas, banners de combo, toasts, estados vazios e mensagens de erro.
 
 ## Validação obrigatória antes de concluir
 

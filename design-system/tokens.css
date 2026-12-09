@@ -73,6 +73,26 @@
   --ig-scrim: rgba(15, 20, 25, 0.72);
   --ig-editorial-bg: #f6f4ee;
   --ig-poll-fill: rgba(0, 149, 246, 0.14);
+  --ig-bronze: #b86b35;
+  --ig-silver: #7c8798;
+  --ig-gold: #d99b00;
+  --ig-diamond: #0095f6;
+  --ig-tier-bronze-bg: linear-gradient(135deg, #d88b52 0%, #9c5221 100%);
+  --ig-tier-silver-bg: linear-gradient(135deg, #b8c2cf 0%, #6d7787 100%);
+  --ig-tier-gold-bg: linear-gradient(135deg, #ffd147 0%, #e08d00 100%);
+  --ig-tier-diamond-bg: linear-gradient(135deg, #4fc3ff 0%, #833ab4 55%, #dc2743 100%);
+  --ig-ach-c1: #f97316;
+  --ig-ach-c2: #0ea5e9;
+  --ig-ach-c3: #16a34a;
+  --ig-ach-c4: #8b5cf6;
+  --ig-ach-c5: #d97706;
+  --ig-ach-c6: #ec4899;
+  --ig-ach-c7: #0d9488;
+  --ig-ach-c8: #6366f1;
+  --ig-ach-c9: #dc2626;
+  --ig-ach-c10: #65a30d;
+  --ig-ach-c11: #0891b2;
+  --ig-ach-c12: #be185d;
 }
 /* Tema escuro: Aluno e Profissional. Manual com data-theme="dark" no <html>; automático pelo sistema (só no Aluno) quando o <html> não tem data-theme. */
 [data-theme="dark"] {
@@ -144,6 +164,26 @@
   --ig-scrim: rgba(15, 20, 25, 0.72);
   --ig-editorial-bg: #16181d;
   --ig-poll-fill: rgba(0, 149, 246, 0.22);
+  --ig-bronze: #e09662;
+  --ig-silver: #b9c3d1;
+  --ig-gold: #ffca3a;
+  --ig-diamond: #56ccf2;
+  --ig-tier-bronze-bg: linear-gradient(135deg, #d88b52 0%, #9c5221 100%);
+  --ig-tier-silver-bg: linear-gradient(135deg, #b8c2cf 0%, #6d7787 100%);
+  --ig-tier-gold-bg: linear-gradient(135deg, #ffd147 0%, #e08d00 100%);
+  --ig-tier-diamond-bg: linear-gradient(135deg, #4fc3ff 0%, #833ab4 55%, #dc2743 100%);
+  --ig-ach-c1: #f97316;
+  --ig-ach-c2: #0ea5e9;
+  --ig-ach-c3: #16a34a;
+  --ig-ach-c4: #8b5cf6;
+  --ig-ach-c5: #d97706;
+  --ig-ach-c6: #ec4899;
+  --ig-ach-c7: #0d9488;
+  --ig-ach-c8: #6366f1;
+  --ig-ach-c9: #dc2626;
+  --ig-ach-c10: #65a30d;
+  --ig-ach-c11: #0891b2;
+  --ig-ach-c12: #be185d;
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme]) .mh-aluno {

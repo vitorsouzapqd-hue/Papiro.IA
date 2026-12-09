@@ -146,21 +146,31 @@
     .ig-streak-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      height: 28px;
-      padding: 0 8px;
+      gap: 5px;
+      height: 30px;
+      padding: 0 9px;
       border-radius: var(--radius-pill);
       background: var(--ig-surface);
       border: 1px solid var(--ig-border);
+      font: inherit;
       font-size: 11px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
       color: var(--ig-text);
       flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
     }
-    .ig-streak-pill__fire { color: var(--ig-accent-orange); display: inline-flex; align-items: center; gap: 2px; }
-    .ig-streak-pill__ok { color: var(--text-success); }
+    .ig-streak-pill:active { transform: scale(0.94); }
+    .ig-streak-pill.is-done {
+      border-color: var(--ig-accent-orange);
+    }
+    .ig-streak-pill__fire { color: var(--ig-text-muted); display: inline-flex; align-items: center; gap: 2px; }
+    .ig-streak-pill__fire.is-lit { color: var(--ig-accent-orange); }
+    .ig-streak-pill__daily { color: var(--ig-text); }
+    .ig-streak-pill__daily.is-done { color: var(--text-success); }
+    .ig-streak-pill__trophy { color: var(--ig-gold); display: inline-flex; align-items: center; gap: 2px; }
 
     .ig-dice-btn.is-spinning svg {
       animation: igDiceSpin 0.62s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1140,6 +1150,396 @@
       cursor: pointer;
     }
 
+    /* Banner estilo cápsula iOS / Game Center no topo */
+    .ig-ach-banner {
+      position: absolute;
+      left: 50%;
+      top: 12px;
+      z-index: 30;
+      width: min(350px, calc(100% - 24px));
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px 8px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-bar-card);
+      backdrop-filter: blur(18px);
+      border: 1px solid color-mix(in srgb, var(--ig-text) 12%, transparent);
+      box-shadow: var(--shadow-lg);
+      color: var(--ig-text);
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+      overflow: hidden;
+      opacity: 0;
+      transform: translate(-50%, -22px) scale(0.88);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ig-ach-banner.is-show {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+      pointer-events: auto;
+    }
+
+    .ig-ach-banner::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 38%;
+      background: var(--ig-on-grad);
+      opacity: 0.08;
+      transform: translateX(-160%) skewX(-22deg);
+      pointer-events: none;
+    }
+    .ig-ach-banner.is-show::after {
+      animation: igAchShine 0.95s 0.12s ease-out forwards;
+    }
+
+    .ig-ach-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-pill);
+      display: grid;
+      place-items: center;
+      color: var(--ig-on-grad);
+      flex-shrink: 0;
+      background: var(--fam, var(--ig-gold));
+      box-shadow: 0 0 0 2px var(--ig-gold);
+    }
+    .ig-ach-banner[data-tier="bronze"] .ig-ach-badge,
+    .ig-ach-medal[data-tier="bronze"] { box-shadow: 0 0 0 2px var(--ig-bronze); }
+    .ig-ach-banner[data-tier="silver"] .ig-ach-badge,
+    .ig-ach-medal[data-tier="silver"] { box-shadow: 0 0 0 2px var(--ig-silver); }
+    .ig-ach-banner[data-tier="gold"] .ig-ach-badge,
+    .ig-ach-medal[data-tier="gold"] { box-shadow: 0 0 0 2px var(--ig-gold); }
+    .ig-ach-banner[data-tier="diamond"] .ig-ach-badge,
+    .ig-ach-medal[data-tier="diamond"] { box-shadow: 0 0 0 2px var(--ig-diamond); }
+    .ig-ach-medal[data-fam]:not(.is-locked) { background: var(--fam); }
+    [data-fam="c1"] { --fam: var(--ig-ach-c1); }
+    [data-fam="c2"] { --fam: var(--ig-ach-c2); }
+    [data-fam="c3"] { --fam: var(--ig-ach-c3); }
+    [data-fam="c4"] { --fam: var(--ig-ach-c4); }
+    [data-fam="c5"] { --fam: var(--ig-ach-c5); }
+    [data-fam="c6"] { --fam: var(--ig-ach-c6); }
+    [data-fam="c7"] { --fam: var(--ig-ach-c7); }
+    [data-fam="c8"] { --fam: var(--ig-ach-c8); }
+    [data-fam="c9"] { --fam: var(--ig-ach-c9); }
+    [data-fam="c10"] { --fam: var(--ig-ach-c10); }
+    [data-fam="c11"] { --fam: var(--ig-ach-c11); }
+    [data-fam="c12"] { --fam: var(--ig-ach-c12); }
+
+    .ig-ach-banner.is-show .ig-ach-badge {
+      animation: igAchPop 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ig-ach-meta {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .ig-ach-title {
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--ig-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ig-ach-sub {
+      font-size: 11px;
+      line-height: 1.25;
+      color: var(--ig-text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ig-ach-pill {
+      flex-shrink: 0;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      background: var(--ig-surface);
+      color: var(--ig-gold);
+    }
+    .ig-ach-banner[data-tier="bronze"] .ig-ach-pill { color: var(--ig-bronze); }
+    .ig-ach-banner[data-tier="silver"] .ig-ach-pill { color: var(--ig-silver); }
+    .ig-ach-banner[data-tier="gold"] .ig-ach-pill { color: var(--ig-gold); }
+    .ig-ach-banner[data-tier="diamond"] .ig-ach-pill { color: var(--ig-diamond); }
+
+    /* Sheet de Ofensiva e Conquistas (estilo perfil do Instagram) */
+    .pg-sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: var(--overlay);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      box-sizing: border-box;
+    }
+    .pg-sheet-backdrop[hidden] { display: none; }
+    .pg-sheet {
+      width: 100%;
+      max-width: 470px;
+      max-height: min(86dvh, 720px);
+      border-radius: var(--radius-xl);
+      background: var(--ig-card);
+      border: 1px solid var(--ig-border);
+      box-shadow: var(--shadow-sheet);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      color: var(--ig-text);
+    }
+    .pg-sheet-head {
+      flex-shrink: 0;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--ig-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pg-sheet-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ig-text);
+    }
+    .pg-sheet-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pg-streak-card {
+      padding: 14px;
+      border-radius: var(--radius-lg);
+      background: var(--ig-editorial-bg);
+      border: 1px solid var(--ig-border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .pg-streak-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pg-streak-big {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pg-flame-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-surface);
+      color: var(--ig-text-muted);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .pg-flame-badge.is-lit {
+      background: var(--ig-tier-gold-bg);
+      color: var(--ig-on-grad);
+    }
+    .pg-streak-num {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .pg-streak-sub {
+      font-size: 12px;
+      color: var(--ig-text-muted);
+    }
+    .pg-shield-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-info);
+      color: var(--text-info);
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .pg-progress-track {
+      height: 8px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-surface);
+      overflow: hidden;
+    }
+    .pg-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--radius-pill);
+      background: var(--ig-story-grad);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .pg-week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+    .pg-week-day {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ig-text-muted);
+    }
+    .pg-week-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-surface);
+      border: 1px solid var(--ig-border);
+      display: grid;
+      place-items: center;
+      color: var(--ig-text-muted);
+    }
+    .pg-week-dot.is-done {
+      background: var(--ig-tier-gold-bg);
+      border-color: transparent;
+      color: var(--ig-on-grad);
+    }
+    .pg-week-dot.is-shield {
+      background: var(--surface-info);
+      border-color: var(--ig-verified);
+      color: var(--ig-verified);
+    }
+    .pg-week-dot.is-today:not(.is-done) {
+      border-color: var(--ig-accent-orange);
+    }
+
+    .pg-fam-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ig-text);
+    }
+    .pg-fam-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pg-fam-card {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--ig-surface);
+      border: 1px solid var(--ig-border);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .ig-ach-medal {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-pill);
+      display: grid;
+      place-items: center;
+      color: var(--ig-on-grad);
+      background: var(--ig-card);
+      border: 1px solid var(--ig-border);
+      flex-shrink: 0;
+    }
+    .ig-ach-medal.is-locked {
+      background: var(--ig-card);
+      color: var(--ig-text-muted);
+    }
+    .pg-fam-main {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .pg-fam-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .pg-fam-count {
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ig-text-muted);
+      flex-shrink: 0;
+    }
+    .pg-fam-desc {
+      font-size: 12px;
+      color: var(--ig-text-muted);
+      line-height: 1.35;
+    }
+    .pg-fam-bar {
+      height: 5px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-card);
+      overflow: hidden;
+    }
+    .pg-fam-bar > span {
+      display: block;
+      height: 100%;
+      border-radius: var(--radius-pill);
+      background: var(--ig-verified);
+    }
+    .pg-fam-tiers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .pg-tier-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px 2px 5px;
+      border-radius: var(--radius-pill);
+      font-size: 10px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      background: var(--ig-card);
+      border: 1px solid var(--ig-border);
+      color: var(--ig-text-muted);
+    }
+    .pg-tier-dot svg { width: 11px; height: 11px; flex-shrink: 0; }
+    .pg-tier-dot.is-open {
+      background: var(--fam);
+      border-color: transparent;
+      color: var(--ig-on-grad);
+    }
+
+    @keyframes igAchPop {
+      0% { transform: scale(0.4) rotate(-22deg); }
+      55% { transform: scale(1.18) rotate(8deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    @keyframes igAchShine {
+      to { transform: translateX(280%) skewX(-20deg); }
+    }
+
     @keyframes igDiceSpin {
       0% { transform: rotate(0deg) scale(1); }
       50% { transform: rotate(190deg) scale(1.12); }
@@ -1154,7 +1554,9 @@
     @media (prefers-reduced-motion: reduce) {
       .ig-dice-btn.is-spinning svg,
       .ig-roulette-wheel.is-rolling,
-      .ig-heart-burst.is-pop {
+      .ig-heart-burst.is-pop,
+      .ig-ach-banner.is-show .ig-ach-badge,
+      .ig-ach-banner.is-show::after {
         animation: none !important;
       }
       .ig-pull-zone,
@@ -1164,6 +1566,7 @@
       .ig-car-dot,
       .ig-poll-bar,
       .ig-combo-banner,
+      .ig-ach-banner,
       .ig-topbar,
       .ig-stories,
       .ig-post-head,
@@ -1185,10 +1588,11 @@
           <span class="ig-brand__word ig-wordmark-font">Papiragram</span>
         </div>
         <div class="ig-top-right">
-          <span id="ig-session-pill" class="ig-streak-pill" title="Placar livre desta sessão (não salva estatísticas)">
-            <span><span class="ig-streak-pill__ok" id="ig-session-hits">0</span>/<span id="ig-session-total">0</span></span>
-            <span class="ig-streak-pill__fire" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.7 3.2-.5 5.4-2.1 7.2-.9 1-1.4 2.2-1.2 3.5.1.8.6 1.5 1.3 1.9-.3-1.4.2-2.7 1.3-3.7 1.5-1.3 2.7-2.9 2.9-5 2.7 2 4.8 5.2 4.8 8.6a7 7 0 1 1-14 0c0-3.2 1.8-6.4 4.8-9.2.6-.6 1.4-1.7 2.2-3.3Z"/></svg><span id="ig-session-streak">0</span></span>
-          </span>
+          <button id="btn-pg-profile" type="button" class="ig-streak-pill" aria-label="Abrir ofensiva e conquistas do Papiragram" title="Ofensiva (10 ações/dia) e conquistas do Papiragram">
+            <span id="pg-fire-wrap" class="ig-streak-pill__fire"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.7 3.2-.5 5.4-2.1 7.2-.9 1-1.4 2.2-1.2 3.5.1.8.6 1.5 1.3 1.9-.3-1.4.2-2.7 1.3-3.7 1.5-1.3 2.7-2.9 2.9-5 2.7 2 4.8 5.2 4.8 8.6a7 7 0 1 1-14 0c0-3.2 1.8-6.4 4.8-9.2.6-.6 1.4-1.7 2.2-3.3Z"/></svg><span id="pg-streak-num">0</span></span>
+            <span id="pg-daily-num" class="ig-streak-pill__daily">0/10</span>
+            <span class="ig-streak-pill__trophy"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span id="pg-ach-count">0</span></span>
+          </button>
           <button id="btn-shuffle-dice" type="button" class="ig-icon-btn ig-dice-btn" aria-label="Embaralhar questões na roleta" title="Girar roleta e embaralhar">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg>
           </button>
@@ -1200,6 +1604,7 @@
 
       <main id="ig-stage" class="ig-stage" aria-label="Feed vertical do Papiragram">
         <div id="ig-combo-banner" class="ig-combo-banner" aria-live="polite"></div>
+        <button id="ig-ach-banner" type="button" class="ig-ach-banner" aria-live="polite" hidden></button>
 
         <div id="ig-pull-zone" class="ig-pull-zone" aria-hidden="true">
           <div id="ig-roulette-wheel" class="ig-roulette-wheel">
@@ -1212,6 +1617,17 @@
 
         <div id="ig-deck" class="ig-deck"></div>
       </main>
+      <div id="pg-sheet-backdrop" class="pg-sheet-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pg-sheet-title">
+        <div class="pg-sheet">
+          <div class="pg-sheet-head">
+            <h2 id="pg-sheet-title" class="pg-sheet-title">Ofensiva & Conquistas · Papiragram</h2>
+            <button id="btn-pg-sheet-close" type="button" class="ig-icon-btn" aria-label="Fechar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+          <div id="pg-sheet-body" class="pg-sheet-body"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1220,6 +1636,8 @@
       "use strict";
 
       var SAVED_STORAGE_KEY = "mh-papiragram-saved";
+      var PG_META_KEY = "mh-papiragram-meta";
+      var PG_DAILY_GOAL = 10;
       var SAVED_FILTER_KEY = "__SAVED__";
 
       var elFrame = document.getElementById("ig-frame");
@@ -1229,14 +1647,19 @@
       var elStage = document.getElementById("ig-stage");
       var elDeck = document.getElementById("ig-deck");
       var elComboBanner = document.getElementById("ig-combo-banner");
+      var elAchBanner = document.getElementById("ig-ach-banner");
       var elPullZone = document.getElementById("ig-pull-zone");
       var elRouletteWheel = document.getElementById("ig-roulette-wheel");
       var elPullLabel = document.getElementById("ig-pull-label");
       var elDiceBtn = document.getElementById("btn-shuffle-dice");
-      var elSessionPill = document.getElementById("ig-session-pill");
-      var elHits = document.getElementById("ig-session-hits");
-      var elTotal = document.getElementById("ig-session-total");
-      var elStreak = document.getElementById("ig-session-streak");
+      var elSessionPill = document.getElementById("btn-pg-profile");
+      var elFireWrap = document.getElementById("pg-fire-wrap");
+      var elStreakNum = document.getElementById("pg-streak-num");
+      var elDailyNum = document.getElementById("pg-daily-num");
+      var elAchCount = document.getElementById("pg-ach-count");
+      var elSheetBackdrop = document.getElementById("pg-sheet-backdrop");
+      var elSheetBody = document.getElementById("pg-sheet-body");
+      var elSheetClose = document.getElementById("btn-pg-sheet-close");
 
       var ICO_SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
       var ICO_MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
@@ -1250,6 +1673,53 @@
       var ICO_MINI_HEART = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
       var ICO_MINI_REPLY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
       var ICO_X_BRAND = '<svg class="ig-tweet-x" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16"/><path d="M20 4L4 20"/></svg>';
+      var ICO_TROPHY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
+      var ICO_FLAME = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.7 3.2-.5 5.4-2.1 7.2-.9 1-1.4 2.2-1.2 3.5.1.8.6 1.5 1.3 1.9-.3-1.4.2-2.7 1.3-3.7 1.5-1.3 2.7-2.9 2.9-5 2.7 2 4.8 5.2 4.8 8.6a7 7 0 1 1-14 0c0-3.2 1.8-6.4 4.8-9.2.6-.6 1.4-1.7 2.2-3.3Z"/></svg>';
+      var ICO_SHIELD = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>';
+
+      function achSvg(paths) {
+        return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + "</svg>";
+      }
+      var ACH_ICONS = {
+        flame: ICO_FLAME,
+        sprout: achSvg('<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>'),
+        calendar: achSvg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/>'),
+        zap: achSvg('<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>'),
+        award: achSvg('<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>'),
+        crown: achSvg('<path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7z"/><path d="M5 20h14"/>'),
+        gem: achSvg('<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M11 3 8 9l4 12 4-12-3-6"/><path d="M2 9h20"/>'),
+        rocket: achSvg('<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>'),
+        mountain: achSvg('<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>'),
+        star: achSvg('<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>'),
+        trend: achSvg('<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>'),
+        pencil: achSvg('<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>'),
+        book: achSvg('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>'),
+        bulb: achSvg('<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>'),
+        list: achSvg('<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>'),
+        pie: achSvg('<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>'),
+        refresh: achSvg('<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/>'),
+        sparkles: achSvg('<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/>'),
+        folder: achSvg('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>'),
+        archive: achSvg('<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>'),
+        lock: achSvg('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'),
+        thumb: achSvg('<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>'),
+        eye: achSvg('<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'),
+        target: achSvg('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'),
+        swipe: achSvg('<path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/>'),
+        check: achSvg('<circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/>'),
+        poll: achSvg('<path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/>'),
+        crosshair: achSvg('<circle cx="12" cy="12" r="9"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/>'),
+        dice: achSvg('<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/>'),
+        bookmark: achSvg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>'),
+        heart: achSvg('<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'),
+        layers: achSvg('<path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>'),
+        moon: achSvg('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'),
+        sun: achSvg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>'),
+        utensils: achSvg('<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>')
+      };
+      function achIcon(name) {
+        return ACH_ICONS[name] || ICO_TROPHY;
+      }
 
       var PHOTO_POSTS = [
         {
@@ -1546,9 +2016,10 @@
         writeSavedList(savedList);
         renderStories();
         haptic(10);
+        if (nowSaved) pgRecordAction("saves", 1);
         if (window.mhEstudosShowToast) {
           window.mhEstudosShowToast(
-            nowSaved ? "Salvo na coleção do Papiragram" : "Removido dos Salvos",
+            nowSaved ? "Guardado nos Salvos pra não vacilar de novo" : "Tirou dos Salvos",
             null,
             1800
           );
@@ -1556,14 +2027,424 @@
         return nowSaved;
       }
 
+      function isoDay(d) {
+        var dt = d || new Date();
+        return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+      }
+
+      function loadPgMeta() {
+        try {
+          var raw = JSON.parse(localStorage.getItem(PG_META_KEY) || "null");
+          if (raw && typeof raw === "object") {
+            raw.days = raw.days || {};
+            raw.shieldedDays = raw.shieldedDays || {};
+            raw.stats = raw.stats || {};
+            raw.unlocked = raw.unlocked || {};
+            raw.shields = typeof raw.shields === "number" ? raw.shields : 0;
+            raw.rewardedWeeks = typeof raw.rewardedWeeks === "number" ? raw.rewardedWeeks : 0;
+            return raw;
+          }
+        } catch (e) {}
+        return {
+          days: {},
+          shields: 0,
+          rewardedWeeks: 0,
+          shieldedDays: {},
+          stats: { swipes: 0, questions: 0, polls: 0, carousels: 0, roulettes: 0, likes: 0, saves: 0, bestCombo: 0, dawn: 0, morning: 0, lunch: 0 },
+          unlocked: {}
+        };
+      }
+
+      var pgMeta = loadPgMeta();
+
+      function savePgMeta() {
+        try { localStorage.setItem(PG_META_KEY, JSON.stringify(pgMeta)); } catch (e) {}
+      }
+
+      function isDayComplete(k) {
+        return (Number(pgMeta.days[k]) || 0) >= PG_DAILY_GOAL || Boolean(pgMeta.shieldedDays[k]);
+      }
+
+      function computePgStreak() {
+        var today = isoDay();
+        var yestDate = new Date();
+        yestDate.setDate(yestDate.getDate() - 1);
+        var yestKey = isoDay(yestDate);
+
+        if (!isDayComplete(yestKey) && pgMeta.shields > 0) {
+          var twoBack = new Date(yestDate);
+          twoBack.setDate(twoBack.getDate() - 1);
+          if (isDayComplete(isoDay(twoBack))) {
+            pgMeta.shieldedDays[yestKey] = true;
+            pgMeta.shields = Math.max(0, pgMeta.shields - 1);
+            savePgMeta();
+          }
+        }
+
+        var streak = 0;
+        var cursor = new Date();
+        if (!isDayComplete(today)) {
+          cursor.setDate(cursor.getDate() - 1);
+        }
+        for (var i = 0; i < 365; i++) {
+          var k = isoDay(cursor);
+          if (isDayComplete(k)) {
+            streak += 1;
+            cursor.setDate(cursor.getDate() - 1);
+          } else {
+            break;
+          }
+        }
+        return streak;
+      }
+
+      var PG_FAMILIES = [
+        { id: "streak", name: "Tá Pago", desc: "Dias seguidos sem deixar a chama apagar (10 ações/dia)", stat: "streak", unit: "dias", icon: "flame",
+          tiers: [
+            { target: 1, label: "1 dia", tier: "bronze" },
+            { target: 3, label: "3 dias", tier: "bronze" },
+            { target: 7, label: "7 dias", tier: "silver" },
+            { target: 14, label: "14 dias", tier: "silver" },
+            { target: 21, label: "21 dias", tier: "gold" },
+            { target: 30, label: "30 dias", tier: "gold" },
+            { target: 60, label: "60 dias", tier: "diamond" }
+          ]
+        },
+        { id: "swipes", name: "Polegar de Aço", desc: "Cards deslizados enquanto o concorrente via dancinha", stat: "swipes", unit: "cards", icon: "swipe",
+          tiers: [
+            { target: 10, label: "10", tier: "bronze" },
+            { target: 25, label: "25", tier: "bronze" },
+            { target: 50, label: "50", tier: "silver" },
+            { target: 100, label: "100", tier: "silver" },
+            { target: 250, label: "250", tier: "gold" },
+            { target: 500, label: "500", tier: "gold" },
+            { target: 1000, label: "1.000", tier: "diamond" }
+          ]
+        },
+        { id: "questions", name: "Mão na Massa", desc: "Questões matadas na fila sem nem parecer estudo", stat: "questions", unit: "Q", icon: "check",
+          tiers: [
+            { target: 5, label: "5Q", tier: "bronze" },
+            { target: 15, label: "15Q", tier: "bronze" },
+            { target: 30, label: "30Q", tier: "silver" },
+            { target: 60, label: "60Q", tier: "silver" },
+            { target: 120, label: "120Q", tier: "gold" },
+            { target: 250, label: "250Q", tier: "gold" },
+            { target: 500, label: "500Q", tier: "diamond" }
+          ]
+        },
+        { id: "polls", name: "Pitaco Certeiro", desc: "Enquetes respondidas em 2 segundos", stat: "polls", unit: "enquetes", icon: "poll",
+          tiers: [
+            { target: 1, label: "1", tier: "bronze" },
+            { target: 5, label: "5", tier: "bronze" },
+            { target: 12, label: "12", tier: "silver" },
+            { target: 25, label: "25", tier: "gold" },
+            { target: 50, label: "50", tier: "diamond" }
+          ]
+        },
+        { id: "combo", name: "Sem Piedade", desc: "Sequência de acertos no seco, sem errar nenhuma", stat: "bestCombo", unit: "seguidas", icon: "crosshair",
+          tiers: [
+            { target: 3, label: "3x", tier: "bronze" },
+            { target: 5, label: "5x", tier: "silver" },
+            { target: 8, label: "8x", tier: "silver" },
+            { target: 12, label: "12x", tier: "gold" },
+            { target: 20, label: "20x", tier: "diamond" }
+          ]
+        },
+        { id: "roulettes", name: "Viciado na Roleta", desc: "Giros de roleta caçando assunto novo", stat: "roulettes", unit: "giros", icon: "dice",
+          tiers: [
+            { target: 1, label: "1", tier: "bronze" },
+            { target: 5, label: "5", tier: "bronze" },
+            { target: 15, label: "15", tier: "silver" },
+            { target: 35, label: "35", tier: "gold" },
+            { target: 75, label: "75", tier: "diamond" }
+          ]
+        },
+        { id: "saves", name: "Pasta Secreta", desc: "Posts guardados nos Salvos pra não dar mole depois", stat: "saves", unit: "salvos", icon: "bookmark",
+          tiers: [
+            { target: 1, label: "1", tier: "bronze" },
+            { target: 5, label: "5", tier: "bronze" },
+            { target: 12, label: "12", tier: "silver" },
+            { target: 25, label: "25", tier: "gold" },
+            { target: 50, label: "50", tier: "diamond" }
+          ]
+        },
+        { id: "likes", name: "Só no Coraçãozão", desc: "Curtidas e duplos toques distribuídos no feed", stat: "likes", unit: "curtidas", icon: "heart",
+          tiers: [
+            { target: 5, label: "5", tier: "bronze" },
+            { target: 15, label: "15", tier: "silver" },
+            { target: 40, label: "40", tier: "silver" },
+            { target: 100, label: "100", tier: "gold" },
+            { target: 250, label: "250", tier: "diamond" }
+          ]
+        },
+        { id: "carousels", name: "Lê Até o Fim", desc: "Carrosséis passados até o último card sem preguiça", stat: "carousels", unit: "carrosséis", icon: "layers",
+          tiers: [
+            { target: 1, label: "1", tier: "bronze" },
+            { target: 5, label: "5", tier: "silver" },
+            { target: 15, label: "15", tier: "gold" },
+            { target: 35, label: "35", tier: "diamond" }
+          ]
+        },
+        { id: "hours", name: "Fora de Hora", desc: "Concorrente roncando e você aqui papirando no feed", stat: "hours", unit: "turnos", icon: "moon",
+          tiers: [
+            { target: 1, statKey: "dawn", customTitle: "Coruja da Madrugada (00h–05h)", label: "Madrugada", tier: "gold", icon: "moon", fam: "dawn" },
+            { target: 1, statKey: "morning", customTitle: "Antes do Café (05h–07h30)", label: "Alvorada", tier: "silver", icon: "sun", fam: "morning" },
+            { target: 1, statKey: "lunch", customTitle: "Papiro do Almoço (11h30–14h)", label: "Almoço", tier: "bronze", icon: "utensils", fam: "lunch" }
+          ]
+        }
+      ];
+
+      var PG_TIER_ICONS = {
+        streak: ["sprout", "flame", "calendar", "zap", "award", "crown", "gem"],
+        swipes: ["swipe", "rocket", "trend", "mountain", "star", "award", "gem"],
+        questions: ["check", "pencil", "book", "bulb", "target", "trophy", "crown"],
+        polls: ["poll", "list", "pie", "trend", "trophy"],
+        combo: ["crosshair", "zap", "flame", "crown", "gem"],
+        roulettes: ["dice", "refresh", "sparkles", "star", "trophy"],
+        saves: ["bookmark", "folder", "archive", "lock", "gem"],
+        likes: ["heart", "thumb", "sparkles", "flame", "crown"],
+        carousels: ["layers", "eye", "book", "trophy"]
+      };
+      PG_FAMILIES.forEach(function (fam, fi) {
+        fam.tiers.forEach(function (t, ti) {
+          if (!t.icon) {
+            var list = PG_TIER_ICONS[fam.id] || [];
+            t.icon = list[ti] || fam.icon;
+          }
+          t.fam = "c" + (((fi * 7 + ti * 5) % 12) + 1);
+        });
+      });
+
+      var TIER_NAMES = { bronze: "Bronze", silver: "Prata", gold: "Ouro", diamond: "Diamante" };
+      var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
+
+      var achQueue = [];
+      var achBusy = false;
+      function showNextAchBanner() {
+        if (achBusy || !achQueue.length || !elAchBanner) return;
+        achBusy = true;
+        var genericToast = document.getElementById("mh-estudos-toast");
+        if (genericToast) genericToast.hidden = true;
+        var item = achQueue.shift();
+        elAchBanner.setAttribute("data-tier", item.tier);
+        elAchBanner.setAttribute("data-fam", item.fam || "c1");
+        elAchBanner.innerHTML =
+          '<span class="ig-ach-badge" aria-hidden="true">' + achIcon(item.icon) + "</span>" +
+          '<span class="ig-ach-meta">' +
+            '<span class="ig-ach-title">' + item.title + "</span>" +
+            '<span class="ig-ach-sub">' + item.sub + "</span>" +
+          "</span>" +
+          '<span class="ig-ach-pill">' + (TIER_NAMES[item.tier] || "Medalha") + "</span>";
+        elAchBanner.hidden = false;
+        void elAchBanner.offsetWidth;
+        elAchBanner.classList.add("is-show");
+        haptic([16, 26, 20]);
+
+        setTimeout(function () {
+          elAchBanner.classList.remove("is-show");
+          setTimeout(function () {
+            elAchBanner.hidden = true;
+            achBusy = false;
+            showNextAchBanner();
+          }, 260);
+        }, 3200);
+      }
+
+      function enqueueAch(item) {
+        achQueue.push(item);
+        showNextAchBanner();
+      }
+
+      function evaluateAchievements(silent) {
+        var streak = computePgStreak();
+        var newlyUnlocked = [];
+        PG_FAMILIES.forEach(function (fam) {
+          fam.tiers.forEach(function (t, ti) {
+            var achId = fam.id + "_" + (t.statKey || t.target);
+            if (pgMeta.unlocked[achId]) return;
+            var val = t.statKey
+              ? (Number(pgMeta.stats[t.statKey]) || 0)
+              : (fam.stat === "streak" ? streak : (Number(pgMeta.stats[fam.stat]) || 0));
+            if (val >= t.target) {
+              pgMeta.unlocked[achId] = Date.now();
+              if (!silent) {
+                newlyUnlocked.push({
+                  id: achId,
+                  tier: t.tier,
+                  icon: t.icon || fam.icon,
+                  fam: t.fam || fam.id,
+                  title: t.customTitle || (fam.name + " " + (ROMAN[ti] || (ti + 1))),
+                  sub: fam.desc + " (" + t.label + ")"
+                });
+              }
+            }
+          });
+        });
+        if (newlyUnlocked.length) {
+          savePgMeta();
+          newlyUnlocked.forEach(enqueueAch);
+        }
+      }
+
+      function checkTimeOfDayTag() {
+        var now = new Date();
+        var mins = now.getHours() * 60 + now.getMinutes();
+        var changed = false;
+        if (mins < 300 && !pgMeta.stats.dawn) { pgMeta.stats.dawn = 1; changed = true; }
+        if (mins >= 300 && mins <= 450 && !pgMeta.stats.morning) { pgMeta.stats.morning = 1; changed = true; }
+        if (mins >= 690 && mins <= 840 && !pgMeta.stats.lunch) { pgMeta.stats.lunch = 1; changed = true; }
+        if (changed) {
+          savePgMeta();
+          evaluateAchievements(false);
+        }
+      }
+
+      function pgRecordAction(statKey, amount) {
+        var inc = typeof amount === "number" ? amount : 1;
+        var today = isoDay();
+        var prevToday = Number(pgMeta.days[today]) || 0;
+        var nextToday = prevToday + inc;
+        pgMeta.days[today] = nextToday;
+
+        if (statKey === "bestCombo") {
+          if (inc > (Number(pgMeta.stats.bestCombo) || 0)) pgMeta.stats.bestCombo = inc;
+        } else if (statKey) {
+          pgMeta.stats[statKey] = (Number(pgMeta.stats[statKey]) || 0) + inc;
+        }
+
+        if (prevToday < PG_DAILY_GOAL && nextToday >= PG_DAILY_GOAL) {
+          var newStreak = computePgStreak();
+          var weeksEarned = Math.floor(newStreak / 7);
+          if (weeksEarned > (pgMeta.rewardedWeeks || 0)) {
+            pgMeta.rewardedWeeks = weeksEarned;
+            pgMeta.shields = Math.min(2, (pgMeta.shields || 0) + 1);
+          }
+          enqueueAch({
+            tier: "gold",
+            icon: "flame",
+            fam: "c1",
+            title: "Ofensiva salva! (" + newStreak + (newStreak === 1 ? " dia)" : " dias)"),
+            sub: "10 hoje. Dava pra estar no Instagram, mas você papirou."
+          });
+        }
+
+        savePgMeta();
+        evaluateAchievements(false);
+        updateSessionHud();
+      }
+
+      function renderProfileSheet() {
+        var today = isoDay();
+        var todayCount = Number(pgMeta.days[today]) || 0;
+        var pct = Math.min(100, Math.round((todayCount / PG_DAILY_GOAL) * 100));
+        var streak = computePgStreak();
+        var unlockedTotal = Object.keys(pgMeta.unlocked || {}).length;
+        var totalTiers = PG_FAMILIES.reduce(function (acc, f) { return acc + f.tiers.length; }, 0);
+
+        // Semana atual (Seg .. Dom)
+        var now = new Date();
+        var dow = (now.getDay() + 6) % 7; // 0=Seg .. 6=Dom
+        var labels = ["S", "T", "Q", "Q", "S", "S", "D"];
+        var weekHtml = labels.map(function (lbl, idx) {
+          var d = new Date(now);
+          d.setDate(now.getDate() - dow + idx);
+          var k = isoDay(d);
+          var done = (Number(pgMeta.days[k]) || 0) >= PG_DAILY_GOAL;
+          var shielded = !done && Boolean(pgMeta.shieldedDays[k]);
+          var isToday = k === today;
+          var cls = "pg-week-dot" + (done ? " is-done" : (shielded ? " is-shield" : "")) + (isToday ? " is-today" : "");
+          var inner = done ? ICO_FLAME : (shielded ? ICO_SHIELD : "");
+          return '<div class="pg-week-day"><span class="' + cls + '">' + inner + "</span><span>" + lbl + "</span></div>";
+        }).join("");
+
+        var famHtml = PG_FAMILIES.map(function (fam) {
+          var curVal = fam.stat === "streak" ? streak : (fam.stat === "hours"
+            ? ((pgMeta.stats.dawn ? 1 : 0) + (pgMeta.stats.morning ? 1 : 0) + (pgMeta.stats.lunch ? 1 : 0))
+            : (Number(pgMeta.stats[fam.stat]) || 0));
+
+          var unlockedTiers = 0;
+          var highestTier = "";
+          var highestIcon = fam.icon;
+          var famColorKey = "";
+          var nextTarget = null;
+          fam.tiers.forEach(function (t) {
+            var achId = fam.id + "_" + (t.statKey || t.target);
+            if (pgMeta.unlocked[achId]) {
+              unlockedTiers += 1;
+              highestTier = t.tier;
+              highestIcon = t.icon || fam.icon;
+              famColorKey = t.fam || "";
+            } else if (nextTarget === null) {
+              nextTarget = t.target;
+            }
+          });
+
+          var barPct = nextTarget === null ? 100 : Math.min(100, Math.round((curVal / nextTarget) * 100));
+          var medalCls = "ig-ach-medal" + (highestTier ? "" : " is-locked");
+          var tierAttr = highestTier ? (' data-tier="' + highestTier + '" data-fam="' + (famColorKey || "c1") + '"') : "";
+          var pills = fam.tiers.map(function (t) {
+            var achId = fam.id + "_" + (t.statKey || t.target);
+            var open = Boolean(pgMeta.unlocked[achId]);
+            return '<span class="pg-tier-dot' + (open ? " is-open" : "") + '" data-fam="' + t.fam + '">' + achIcon(t.icon) + "<span>" + t.label + "</span></span>";
+          }).join("");
+
+          return (
+            '<div class="pg-fam-card">' +
+              '<span class="' + medalCls + '"' + tierAttr + ">" + achIcon(highestTier ? highestIcon : fam.icon) + "</span>" +
+              '<div class="pg-fam-main">' +
+                '<div class="pg-fam-top"><span>' + fam.name + '</span><span class="pg-fam-count">' + curVal + (nextTarget ? " / " + nextTarget : " (Max)") + "</span></div>" +
+                '<div class="pg-fam-desc">' + fam.desc + "</div>" +
+                '<div class="pg-fam-bar"><span style="width:' + barPct + '%"></span></div>' +
+                '<div class="pg-fam-tiers">' + pills + "</div>" +
+              "</div>" +
+            "</div>"
+          );
+        }).join("");
+
+        elSheetBody.innerHTML =
+          '<div class="pg-streak-card">' +
+            '<div class="pg-streak-top">' +
+              '<div class="pg-streak-big">' +
+                '<span class="pg-flame-badge' + (todayCount >= PG_DAILY_GOAL ? " is-lit" : "") + '">' + ICO_FLAME + "</span>" +
+                "<div>" +
+                  '<div class="pg-streak-num">' + streak + (streak === 1 ? " dia de ofensiva" : " dias de ofensiva") + "</div>" +
+                  '<div class="pg-streak-sub">Hoje: ' + todayCount + "/" + PG_DAILY_GOAL + " interações · Nesta fila: " + sessionHits + "/" + sessionAnswered + "</div>" +
+                "</div>" +
+              "</div>" +
+              '<span class="pg-shield-pill" title="Ganha 1 escudo a cada 7 dias seguidos (máx. 2)">' + ICO_SHIELD + "<span>" + (pgMeta.shields || 0) + "</span></span>" +
+            "</div>" +
+            '<div class="pg-progress-track"><div class="pg-progress-fill" style="width:' + pct + '%"></div></div>' +
+            '<div class="pg-week-grid">' + weekHtml + "</div>" +
+          "</div>" +
+          '<div class="pg-fam-head"><span>Conquistas do Papiragram</span><span>' + unlockedTotal + " / " + totalTiers + "</span></div>" +
+          '<div class="pg-fam-list">' + famHtml + "</div>";
+      }
+
+      function openProfileSheet() {
+        renderProfileSheet();
+        elSheetBackdrop.hidden = false;
+      }
+      function closeProfileSheet() {
+        elSheetBackdrop.hidden = true;
+      }
+
+      if (elSessionPill) elSessionPill.addEventListener("click", openProfileSheet);
+      if (elAchBanner) elAchBanner.addEventListener("click", openProfileSheet);
+      if (elSheetClose) elSheetClose.addEventListener("click", closeProfileSheet);
+      if (elSheetBackdrop) {
+        elSheetBackdrop.addEventListener("click", function (e) {
+          if (e.target === elSheetBackdrop) closeProfileSheet();
+        });
+      }
+
       var comboTimer = null;
       function triggerComboBanner(streak) {
         if (!elComboBanner) return;
         var msg = "";
-        if (streak === 3) msg = "Combo 3x · Pegando ritmo!";
-        else if (streak === 5) msg = "Combo 5x · Sequência braba!";
-        else if (streak === 10) msg = "Combo 10x · Modo máquina!";
-        else if (streak > 10 && streak % 5 === 0) msg = "Combo " + streak + "x · Imparável!";
+        if (streak === 3) msg = "Combo 3x · Tá fácil hoje, hein?";
+        else if (streak === 5) msg = "Combo 5x · A banca já tá suando frio";
+        else if (streak === 10) msg = "Combo 10x · Tá impossível, só falta a posse";
+        else if (streak > 10 && streak % 5 === 0) msg = "Combo " + streak + "x · Já pode pedir o distintivo";
         if (!msg) return;
 
         elComboBanner.textContent = msg;
@@ -1827,10 +2708,20 @@
       var isRolling = false;
       var cardStates = {}; // idx -> { chosen, liked, commentOpen, carIndex }
 
+      var countedSlideIndices = { 0: true };
+
       function updateSessionHud() {
-        elHits.textContent = String(sessionHits);
-        elTotal.textContent = String(sessionAnswered);
-        elStreak.textContent = String(sessionStreak);
+        var todayCount = Number(pgMeta.days[isoDay()]) || 0;
+        var streak = computePgStreak();
+        var unlockedCount = Object.keys(pgMeta.unlocked || {}).length;
+        var doneToday = todayCount >= PG_DAILY_GOAL;
+
+        if (elStreakNum) elStreakNum.textContent = String(streak);
+        if (elDailyNum) elDailyNum.textContent = doneToday ? "✓" : (todayCount + "/" + PG_DAILY_GOAL);
+        if (elAchCount) elAchCount.textContent = String(unlockedCount);
+        if (elFireWrap) elFireWrap.classList.toggle("is-lit", doneToday || streak > 0);
+        if (elDailyNum) elDailyNum.classList.toggle("is-done", doneToday);
+        if (elSessionPill) elSessionPill.classList.toggle("is-done", doneToday);
       }
 
       function getFilteredPools() {
@@ -1912,6 +2803,7 @@
       function rebuildDeck(keepEmpty) {
         deck = buildRandomFeedDeck();
         currentIndex = 0;
+        countedSlideIndices = { 0: true };
         cardStates = {};
         if (!keepEmpty) renderDeckSlides();
       }
@@ -2042,6 +2934,7 @@
             void heartBurst.offsetWidth;
             heartBurst.classList.add("is-pop");
             haptic(12);
+            pgRecordAction("likes", 1);
           } else {
             lastTapAt = now;
           }
@@ -2064,8 +2957,11 @@
           st.liked = !st.liked;
           likeBtn.classList.toggle("is-liked", st.liked);
           haptic(10);
-          if (st.liked && window.mhMotion && window.mhMotion.pop) {
-            window.mhMotion.pop(likeBtn, "success");
+          if (st.liked) {
+            pgRecordAction("likes", 1);
+            if (window.mhMotion && window.mhMotion.pop) {
+              window.mhMotion.pop(likeBtn, "success");
+            }
           }
         });
         leftActs.appendChild(likeBtn);
@@ -2097,18 +2993,21 @@
         return { foot: foot, likeBtn: likeBtn };
       }
 
-      function recordAnswerResult(hit) {
+      function recordAnswerResult(hit, actionStatKey) {
         sessionAnswered += 1;
         if (hit) {
           sessionHits += 1;
           sessionStreak += 1;
           haptic(12);
           triggerComboBanner(sessionStreak);
+          if (sessionStreak > (Number(pgMeta.stats.bestCombo) || 0)) {
+            pgMeta.stats.bestCombo = sessionStreak;
+          }
         } else {
           sessionStreak = 0;
           haptic(28);
         }
-        updateSessionHud();
+        pgRecordAction(actionStatKey || "questions", 1);
       }
 
       function buildQuestionCard(q, idx, st) {
@@ -2166,10 +3065,10 @@
           if (st.chosen !== null) {
             if (st.chosen === q.correct) {
               verdictCls = "ig-comment__verdict--ok";
-              verdictTxt = "Mandou bem! Resposta certa (" + (isBin ? q.options[q.correct] : LETTERS[q.correct]) + ")";
+              verdictTxt = "Na mosca! (" + (isBin ? q.options[q.correct] : LETTERS[q.correct]) + ") A banca chorou nessa.";
             } else {
               verdictCls = "ig-comment__verdict--err";
-              verdictTxt = "Passou perto! Gabarito: " + (isBin ? q.options[q.correct] : LETTERS[q.correct]);
+              verdictTxt = "Caiu na casca de banana. Era " + (isBin ? q.options[q.correct] : LETTERS[q.correct]) + ".";
             }
           }
           commentEl.innerHTML =
@@ -2376,7 +3275,7 @@
             if (st.chosen !== null) return;
             st.chosen = oi;
             var hit = oi === post.correct;
-            recordAnswerResult(hit);
+            recordAnswerResult(hit, "polls");
             renderPollOptions();
           });
           optsEl.appendChild(b);
@@ -2530,6 +3429,10 @@
             st.carIndex = pos;
             counter.textContent = (pos + 1) + "/" + total;
             dotEls.forEach(function (d, di) { d.classList.toggle("is-active", di === pos); });
+            if (pos === total - 1 && !st.carFinished) {
+              st.carFinished = true;
+              pgRecordAction("carousels", 1);
+            }
           }
         }, { passive: true });
 
@@ -2584,11 +3487,11 @@
             empty.innerHTML =
               '<div class="ig-empty-card">' +
                 '<div class="ig-empty-ring"><div class="ig-empty-ring-in">' + ICO_BOOKMARK + "</div></div>" +
-                '<h2 style="margin:0;font-size:18px;font-weight:800">Sua coleção de Salvos está vazia</h2>' +
+                '<h2 style="margin:0;font-size:18px;font-weight:800">Nada nos Salvos ainda</h2>' +
                 '<p style="margin:0;font-size:13px;color:var(--ig-text-muted);line-height:1.5">' +
-                  "Toque no marcador no rodapé de qualquer questão, tweet, enquete ou carrossel para guardar aqui no Papiragram (sem afetar seu Caderno de Erros oficial)." +
+                  "Quando cair numa casca de banana ou achar um bizu bom, toca no marcador lá embaixo pra guardar aqui sem sujar seu Caderno de Erros." +
                 "</p>" +
-                '<button id="btn-back-mix" type="button" class="ig-demo-btn">Explorar feed Mistura</button>' +
+                '<button id="btn-back-mix" type="button" class="ig-demo-btn">Voltar pra Mistura</button>' +
               "</div>";
             elDeck.appendChild(empty);
             var backBtn = document.getElementById("btn-back-mix");
@@ -2605,11 +3508,11 @@
           empty.innerHTML =
             '<div class="ig-empty-card">' +
               '<div class="ig-empty-ring"><div class="ig-empty-ring-in">' + ICO_DICE + "</div></div>" +
-              '<h2 style="margin:0;font-size:18px;font-weight:800">Seu Papiragram está pronto</h2>' +
+              '<h2 style="margin:0;font-size:18px;font-weight:800">Acervo ainda tá zerado</h2>' +
               '<p style="margin:0;font-size:13px;color:var(--ig-text-muted);line-height:1.5">' +
-                "Nenhuma bateria salva no acervo ainda. Carregue suas questões no Acervo ou brinque agora com o pack rápido de demonstração (sem mexer nas estatísticas)." +
+                "Você ainda não colou nenhuma bateria no Acervo, mas dá pra brincar agora com o pack rápido sem sujar métrica nenhuma." +
               "</p>" +
-              '<button id="btn-start-demo-reels" type="button" class="ig-demo-btn">Brincar com pack de exemplo (8Q)</button>' +
+              '<button id="btn-start-demo-reels" type="button" class="ig-demo-btn">Testar no pack rápido (8Q)</button>' +
               '<a href="index.html" style="font-size:13px;font-weight:700;color:var(--ig-verified);text-decoration:none">Voltar para o Acervo</a>' +
             "</div>";
           elDeck.appendChild(empty);
@@ -2666,6 +3569,10 @@
 
         isAnimating = true;
         currentIndex = targetIdx;
+        if (!countedSlideIndices[currentIndex]) {
+          countedSlideIndices[currentIndex] = true;
+          pgRecordAction("swipes", 1);
+        }
         nextSlide.style.transform = "translate3d(0, " + (dir > 0 ? h : -h) + "px, 0)";
         elDeck.appendChild(nextSlide);
         void nextSlide.offsetHeight;
@@ -2707,7 +3614,9 @@
         setTimeout(function () {
           deck = buildRandomFeedDeck();
           currentIndex = 0;
+          countedSlideIndices = { 0: true };
           cardStates = {};
+          pgRecordAction("roulettes", 1);
 
           elDeck.style.transition = "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)";
           elDeck.style.transform = "translate3d(0, 0, 0)";
@@ -2867,6 +3776,10 @@
             }
             isAnimating = true;
             currentIndex = currentIndex + 1 >= deck.length ? 0 : currentIndex + 1;
+            if (!countedSlideIndices[currentIndex]) {
+              countedSlideIndices[currentIndex] = true;
+              pgRecordAction("swipes", 1);
+            }
             if (st.curSlide) {
               animateTransform(st.curSlide, dy, -st.stageH, 240, function () {
                 if (st.curSlide.parentNode) st.curSlide.parentNode.removeChild(st.curSlide);
@@ -2991,6 +3904,8 @@
       });
 
       syncThemeUi();
+      checkTimeOfDayTag();
+      evaluateAchievements(true);
       updateSessionHud();
       renderStories();
       rebuildDeck();
