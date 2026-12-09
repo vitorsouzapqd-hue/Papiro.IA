@@ -736,7 +736,7 @@ textarea.mh-input { height: auto; min-height: 96px; padding: 10px 12px; line-hei
   .mh-pro { --mh-control-sm: var(--control-md); }
   .mh-pro .mh-btn--sm, .mh-pro .mh-btn--icon, .mh-pro .mh-tab, .mh-pro .mh-toast__close, .mh-pro .mh-drawer__close { min-height: 44px; min-width: 44px; }
   .mh-pro .mh-stepper__btn { width: 36px; height: 44px; }
-  .mh-pro .mh-chip { height: 44px; }
+  .mh-pro .mh-chip { height: 32px; min-height: 32px; padding: 0 11px; font-size: 12px; }
   .mh-pro .mh-stepper .mh-input { height: 44px; }
 }
 
@@ -757,8 +757,8 @@ textarea.mh-input { height: auto; min-height: 96px; padding: 10px 12px; line-hei
   .mh-topbar__in { flex-wrap: nowrap; min-height: 54px; padding: 0 14px; gap: 8px; }
   .mh-crumbs { display: none; }
   .mh-main { padding: 16px 14px calc(var(--nav-aluno) + env(safe-area-inset-bottom, 0px) + 28px); gap: 16px; }
-  .mh-pro .mh-btn--sm { min-height: 40px; }
-  .mh-pro .mh-chip { min-height: 38px; padding: 0 13px; }
+  .mh-pro .mh-btn--sm { min-height: 38px; }
+  .mh-pro .mh-chip { height: 32px; min-height: 32px; padding: 0 11px; font-size: 12px; gap: 4px; }
   .mh-pro .mh-pagehead { gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {

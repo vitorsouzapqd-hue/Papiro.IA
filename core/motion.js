@@ -209,7 +209,7 @@
   function bindGlobalInteractions() {
     if (!canAnimate()) return;
 
-    var pressSelector = ".mh-btn, .mh-chip, .mh-card--link, .estudos-icon-act, .estudos-row, .node-btn, #options-container button, #drill-options button";
+    var pressSelector = ".mh-btn, .mh-chip, .mh-card--link, .estudos-icon-act, .node-btn, #options-container button, #drill-options button";
     var pressedEl = null;
 
     document.addEventListener("pointerdown", function (e) {
@@ -233,7 +233,7 @@
     document.addEventListener("pointerup", releasePress, { passive: true });
     document.addEventListener("pointercancel", releasePress, { passive: true });
 
-    var hoverSelector = ".mh-card--link, .estudos-icon-act, .estudos-row, .pn-kpi, .ce-card, .gu-pillar";
+    var hoverSelector = ".mh-card--link, .estudos-icon-act, .pn-kpi, .ce-card, .gu-pillar";
     var activeHover = null;
     document.addEventListener("pointerover", function (e) {
       if (e.pointerType && e.pointerType !== "mouse") return;
