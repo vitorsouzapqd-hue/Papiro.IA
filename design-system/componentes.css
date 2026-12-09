@@ -749,6 +749,18 @@ textarea.mh-input { height: auto; min-height: 96px; padding: 10px 12px; line-hei
 .mh-progress__bar, .mh-bars__bar {
   transition: width 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+.mh-mobile-only-nav { display: none; }
+.mh-bottomnav__pill { position: relative; }
+.mh-bottomnav__badge { position: absolute; top: -4px; right: 2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: var(--radius-pill); background: var(--text-danger); color: var(--text-on-strong); font-size: 10px; font-weight: 700; line-height: 17px; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--surface-card); }
+@media (max-width: 760px) {
+  .mh-mobile-only-nav { display: grid; max-width: none; background: var(--surface-bar); backdrop-filter: blur(12px); box-shadow: var(--shadow-lg); }
+  .mh-topbar__in { flex-wrap: nowrap; min-height: 54px; padding: 0 14px; gap: 8px; }
+  .mh-crumbs { display: none; }
+  .mh-main { padding: 16px 14px calc(var(--nav-aluno) + env(safe-area-inset-bottom, 0px) + 28px); gap: 16px; }
+  .mh-pro .mh-btn--sm { min-height: 40px; }
+  .mh-pro .mh-chip { min-height: 38px; padding: 0 13px; }
+  .mh-pro .mh-pagehead { gap: 10px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .mh-btn, .mh-chip, .mh-card--link, .mh-tab, .mh-progress__bar, .mh-bars__bar {
     transition: none !important;

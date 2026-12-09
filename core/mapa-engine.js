@@ -81,7 +81,7 @@
             '</div>' +
             '<div class="h-12 flex items-center justify-between gap-3">' +
               '<div class="flex items-center gap-2.5 shrink-0">' +
-                '<a href="' + homeHref + '" aria-label="Voltar ao Papiro IA" data-tip="Voltar ao Acervo" class="inline-flex items-center justify-center p-1.5 -ml-1.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors no-underline">' +
+                '<a href="' + homeHref + '" aria-label="Voltar ao Papiro IA" data-tip="Voltar ao Acervo" class="inline-flex items-center justify-center w-9 h-9 sm:w-8 sm:h-8 -ml-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors no-underline">' +
                   '<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 8H3.5M7 4.5L3.5 8L7 11.5"/></svg>' +
                 '</a>' +
                 '<div role="tablist" aria-label="Alternar visualização" class="inline-flex items-center bg-[var(--background)] rounded-xl p-0.5 border border-[var(--border)]">' +
@@ -100,10 +100,10 @@
                 '<input id="search-input" type="search" placeholder="Filtrar regras ou exemplos..." class="hidden sm:block w-44 md:w-56 px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder-[var(--placeholder)]" />' +
               '</div>' +
               '<div class="flex items-center gap-1.5 shrink-0">' +
-                '<button id="btn-map-theme" type="button" aria-label="Alternar tema" data-tip="Alternar tema claro/escuro" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">' +
+                '<button id="btn-map-theme" type="button" aria-label="Alternar tema" data-tip="Alternar tema claro/escuro" class="inline-flex items-center justify-center w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">' +
                   svgIcon("moon", 14) +
                 '</button>' +
-                '<button id="btn-map-zen" type="button" aria-pressed="false" aria-label="Modo Zen (Z)" data-tip="Modo Zen · ocultar barra (Z)" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">' +
+                '<button id="btn-map-zen" type="button" aria-pressed="false" aria-label="Modo Zen (Z)" data-tip="Modo Zen · ocultar barra (Z)" class="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">' +
                   svgIcon("eye-off", 14) +
                 '</button>' +
               '</div>' +

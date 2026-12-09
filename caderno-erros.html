@@ -26,10 +26,20 @@
   <script src="core/sync.js"></script>
   <script src="design-system/motion/motion.min.js"></script>
   <script src="core/motion.js"></script>
+  <script src="core/mobile-nav.js"></script>
   <style>
     .ce-theme-ctrl { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 13px; font-weight: 600; color: var(--text-secondary); }
     .ce-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
-    @media (max-width: 639px) { .ce-kpis { grid-template-columns: 1fr; } }
+    @media (max-width: 639px) {
+      .ce-kpis { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .ce-kpi { flex-direction: column; align-items: flex-start; padding: 10px 12px; gap: 2px; }
+      .ce-kpi__lbl { font-size: 11px; }
+      .ce-kpi__val { font-size: 18px; }
+      .ce-kbd-hint { display: none; }
+      .ce-scroll-top { right: 14px; bottom: calc(var(--nav-aluno) + env(safe-area-inset-bottom, 0px) + 14px); }
+      .mh-pagehead .mh-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .mh-pagehead .mh-actions > * { justify-content: center; }
+    }
     .ce-kpi { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-card); border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); font-variant-numeric: tabular-nums; }
     .ce-kpi__lbl { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
     .ce-kpi__val { font-size: 22px; font-weight: 800; color: var(--text-primary); line-height: 1.1; }
@@ -172,7 +182,7 @@
             <svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
             </svg>
-            <input class="mh-input" id="search-input" type="search" placeholder="Ex.: art. 155, crase, motivo... (pressione /)" />
+            <input class="mh-input" id="search-input" type="search" placeholder="Buscar questão, assunto ou tema..." />
           </div>
         </div>
 

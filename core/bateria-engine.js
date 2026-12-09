@@ -22,6 +22,7 @@
     if (name === "note") return "<svg " + common + '><path d="M3 3.5h10v7l-2.5 2.5H3z"/><path d="M10.5 13v-2.5H13"/><path d="M5.5 6.5h5M5.5 9h3.5"/></svg>';
     if (name === "moon") return "<svg " + common + '><path d="M13 9.6A5.2 5.2 0 0 1 6.4 3 5.5 5.5 0 1 0 13 9.6Z"/></svg>';
     if (name === "sun") return "<svg " + common + '><circle cx="8" cy="8" r="2.8"/><path d="M8 2.2v1.3M8 12.5v1.3M3.9 3.9l.9.9M11.2 11.2l.9.9M2.2 8h1.3M12.5 8h1.3M3.9 12.1l.9-.9M11.2 4.8l.9-.9"/></svg>';
+    if (name === "more") return "<svg " + common + '><circle cx="3.5" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="12.5" cy="8" r="1.2" fill="currentColor" stroke="none"/></svg>';
     return "";
   }
 
@@ -84,9 +85,9 @@
             '<div class="py-1.5 border-b border-[var(--border)] flex items-center justify-center">' +
               '<h1 class="text-xs font-medium text-[var(--muted-foreground)] truncate text-center">' + titleText + '</h1>' +
             '</div>' +
-            '<div class="h-12 flex items-center justify-between gap-3">' +
-              '<div class="flex items-center gap-2.5">' +
-                '<a href="' + homeHref + '" aria-label="Voltar ao Papiro IA" data-tip="Voltar ao Acervo" class="inline-flex items-center justify-center p-1.5 -ml-1.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors no-underline">' +
+            '<div class="h-12 flex items-center justify-between gap-1.5 sm:gap-3">' +
+              '<div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">' +
+                '<a href="' + homeHref + '" aria-label="Voltar ao Papiro IA" data-tip="Voltar ao Acervo" class="inline-flex items-center justify-center w-8 h-8 -ml-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors no-underline">' +
                   '<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 8H3.5M7 4.5L3.5 8L7 11.5"/></svg>' +
                 '</a>' +
                 '<div role="group" aria-label="Modo da bateria" class="inline-flex items-center bg-[var(--background)] border border-[var(--border)] rounded-xl p-0.5">' +
@@ -94,8 +95,8 @@
                   '<button id="btn-mode-exam" type="button" aria-label="Modo Prova" data-tip="Modo Prova · resultado só no final" class="inline-flex items-center justify-center w-8 h-7 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors">' + svgIcon("clipboard", 15) + '</button>' +
                 '</div>' +
               '</div>' +
-              '<div class="flex items-center gap-4 text-xs font-semibold tabular-nums">' +
-                '<span id="timer-pill" class="inline-flex items-center gap-1.5 text-[var(--foreground)]" data-tip="Tempo decorrido">' +
+              '<div class="flex items-center gap-2 sm:gap-4 text-xs font-semibold tabular-nums shrink-0">' +
+                '<span id="timer-pill" class="inline-flex items-center gap-1 sm:gap-1.5 text-[var(--foreground)]" data-tip="Tempo decorrido">' +
                   '<span id="icon-clock" class="text-[var(--primary)]"></span>' +
                   '<span id="timer-display">00:00</span>' +
                 '</span>' +
@@ -104,34 +105,43 @@
                   '<span id="header-score">0 acertos</span>' +
                 '</span>' +
               '</div>' +
-              '<div class="flex items-center gap-1.5">' +
+              '<div class="relative flex items-center gap-1 sm:gap-1.5 shrink-0">' +
                 '<button id="btn-qnav" type="button" aria-expanded="false" aria-label="Mapa de questões (G)" data-tip="Mapa de questões (G)" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">' +
                   svgIcon("grid", 14) +
                 '</button>' +
                 '<button id="btn-pause" type="button" aria-label="Pausar (P)" data-tip="Pausar / Retomar (P)" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">' +
                   '<span id="icon-pause">' + svgIcon("pause", 14) + '</span>' +
                 '</button>' +
-                '<button id="btn-zen" type="button" aria-pressed="false" aria-label="Modo Zen (Z)" data-tip="Modo Zen · ocultar tempo e placar (Z)" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">' +
+                '<button id="btn-zen" type="button" aria-pressed="false" aria-label="Modo Zen (Z)" data-tip="Modo Zen · ocultar tempo e placar (Z)" class="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">' +
                   svgIcon("eye-off", 14) +
                 '</button>' +
-                '<button id="btn-practice" type="button" aria-pressed="false" aria-label="Revisão sem salvar" data-tip="Sem salvar · não altera o histórico" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">' +
+                '<button id="btn-practice" type="button" aria-pressed="false" aria-label="Revisão sem salvar" data-tip="Sem salvar · não altera o histórico" class="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">' +
                   svgIcon("shield-off", 14) +
                 '</button>' +
-                '<button id="btn-shuffle" type="button" aria-label="Embaralhar questões" data-tip="Embaralhar questões" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">' +
+                '<button id="btn-shuffle" type="button" aria-label="Embaralhar questões" data-tip="Embaralhar questões" class="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">' +
                   svgIcon("shuffle", 14) +
                 '</button>' +
                 '<button id="btn-bateria-theme" type="button" aria-label="Alternar tema claro/escuro" data-tip="Alternar tema" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">' +
                   svgIcon("moon", 14) +
                 '</button>' +
+                '<button id="btn-bateria-more" type="button" aria-expanded="false" aria-label="Mais opções" class="inline-flex sm:hidden items-center justify-center w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">' +
+                  svgIcon("more", 14) +
+                '</button>' +
+                '<div id="bateria-more-menu" class="hidden sm:hidden absolute right-0 top-10 z-40 w-44 p-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-lg space-y-1">' +
+                  '<button id="more-zen" type="button" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[var(--foreground)] hover:bg-[var(--background)]">Modo Zen</button>' +
+                  '<button id="more-practice" type="button" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[var(--foreground)] hover:bg-[var(--background)]">Sem salvar progresso</button>' +
+                  '<button id="more-shuffle" type="button" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[var(--foreground)] hover:bg-[var(--background)]">Embaralhar questões</button>' +
+                '</div>' +
               '</div>' +
             '</div>' +
           '</div>' +
         '</header>' +
-        '<main class="flex-1 flex flex-col justify-center px-4 sm:px-6 lg:px-8 py-6">' +
-          '<div class="w-full max-w-2xl mx-auto space-y-4">' +
+        '<main class="flex-1 flex flex-col justify-start sm:justify-center px-3.5 sm:px-6 lg:px-8 pt-3.5 pb-6 sm:py-6">' +
+          '<div class="w-full max-w-2xl mx-auto space-y-3.5 sm:space-y-4">' +
             '<div id="progress-section" class="space-y-1.5">' +
-              '<div class="flex items-center justify-between text-xs tabular-nums text-[var(--muted-foreground)]">' +
+              '<div class="flex items-center justify-between gap-2 text-xs tabular-nums text-[var(--muted-foreground)]">' +
                 '<span id="progress-label" class="font-medium">Questão 1 de ' + BANK.length + '</span>' +
+                '<span id="streak-pill" class="hidden px-2 py-0.5 rounded-full font-bold text-[var(--success)] border border-[var(--border)] bg-[var(--card)]"></span>' +
                 '<span id="progress-pct" class="font-bold text-[var(--primary)]">0%</span>' +
               '</div>' +
               '<div class="w-full h-2 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">' +
@@ -174,9 +184,9 @@
               '<div id="options-container" class="space-y-2.5"></div>' +
               '<div class="flex flex-wrap items-center justify-between gap-2 pt-1">' +
                 '<div class="flex flex-wrap items-center gap-2">' +
-                  '<button id="btn-prev-q" type="button" class="hidden px-3 py-1.5 rounded-lg border text-xs font-medium bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors duration-200">← Anterior</button>' +
-                  '<button id="btn-doubt" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)] transition-colors duration-200">' +
-                    '<span id="btn-doubt-label">Estou na dúvida / chutei (0)</span>' +
+                  '<button id="btn-prev-q" type="button" class="hidden px-2.5 sm:px-3 py-1.5 rounded-lg border text-xs font-medium bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors duration-200">← Anterior</button>' +
+                  '<button id="btn-doubt" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border text-xs font-medium bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)] transition-colors duration-200">' +
+                    '<span id="btn-doubt-label">Chutei</span><span class="hidden sm:inline"> (0)</span>' +
                   '</button>' +
                   '<button id="btn-qnote" type="button" aria-expanded="false" data-tip="Anotação pessoal na questão (N)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)] transition-colors duration-200">' +
                     svgIcon("note", 13) +
@@ -207,7 +217,7 @@
                   '</div>' +
                 '</div>' +
                 '<div class="flex justify-end">' +
-                  '<button id="btn-next" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition-opacity duration-200 hover:opacity-90">' +
+                  '<button id="btn-next" type="button" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-3 sm:py-2.5 rounded-xl text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition-opacity duration-200 hover:opacity-90">' +
                     '<span id="btn-next-label">Próxima</span>' +
                     '<span id="icon-next"></span>' +
                   '</button>' +
@@ -287,6 +297,7 @@
     var elProgressSection = document.getElementById("progress-section");
     var elProgressLabel = document.getElementById("progress-label");
     var elProgressPct = document.getElementById("progress-pct");
+    var elStreakPill = document.getElementById("streak-pill");
     var elProgressFill = document.getElementById("progress-fill");
     var elHeader = document.getElementById("bateria-header");
     var elZenHoverZone = document.getElementById("zen-hover-zone");
@@ -593,12 +604,12 @@
         elBtnDoubt.style.borderColor = "var(--warning)";
         elBtnDoubt.style.backgroundColor = "color-mix(in srgb, var(--warning) 12%, var(--card))";
         elBtnDoubt.style.color = "var(--warning)";
-        elBtnDoubtLabel.textContent = "Na dúvida / chute (0)";
+        elBtnDoubtLabel.textContent = "Marcado: chute";
       } else {
         elBtnDoubt.style.borderColor = "var(--border)";
         elBtnDoubt.style.backgroundColor = "var(--background)";
         elBtnDoubt.style.color = "var(--muted-foreground)";
-        elBtnDoubtLabel.textContent = "Estou na dúvida / chutei (0)";
+        elBtnDoubtLabel.textContent = "Chutei / dúvida";
       }
     }
 
@@ -875,8 +886,17 @@
       }
 
       resultsLog.push({ cat: item.cat, isRight: isRight, isDoubt: isDoubt, sec: qSec });
+      if (window.mhEstudosRecordDailyHit) window.mhEstudosRecordDailyHit(1);
       saveDraftProgress(currentIndex + 1);
       elHeaderScore.textContent = score + " " + (score === 1 ? "acerto" : "acertos");
+      if (elStreakPill) {
+        if (currentStreak >= 2) {
+          elStreakPill.textContent = currentStreak + " seguidas";
+          elStreakPill.classList.remove("hidden");
+        } else {
+          elStreakPill.classList.add("hidden");
+        }
+      }
       if (isQnavOpen) renderQnav();
 
       paintFeedbackBanner(item, isRight, isDoubt);
@@ -884,8 +904,9 @@
         if (buttons[chosenIdx]) window.mhMotion.pop(buttons[chosenIdx], "option");
         if (isRight) {
           window.mhMotion.pop(elHeaderScore, "streak");
+          if (elStreakPill && currentStreak >= 2) window.mhMotion.pop(elStreakPill, "streak");
           if (!isDoubt) window.mhMotion.pop(elFeedbackBox, "success");
-          if (currentStreak > 0 && currentStreak % 5 === 0) window.mhMotion.celebrate(elHeaderScore, false);
+          if (currentStreak > 0 && currentStreak % 5 === 0) window.mhMotion.celebrate(elStreakPill && !elStreakPill.classList.contains("hidden") ? elStreakPill : elHeaderScore, false);
         } else {
           window.mhMotion.pop(elFeedbackBox, "shake");
         }
@@ -903,6 +924,7 @@
         var it = deck[i];
         var st = questionStates[i];
         if (st && st.answered) {
+          if (window.mhEstudosRecordDailyHit) window.mhEstudosRecordDailyHit(1);
           if (st.isRight) {
             score += 1;
             currentStreak += 1;
@@ -1355,6 +1377,27 @@
         localStorage.setItem("mh-estudos-theme", next);
         syncBateriaThemeIcon();
       });
+    }
+    var elBtnMore = document.getElementById("btn-bateria-more");
+    var elMoreMenu = document.getElementById("bateria-more-menu");
+    if (elBtnMore && elMoreMenu) {
+      elBtnMore.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        var open = elMoreMenu.classList.toggle("hidden");
+        elBtnMore.setAttribute("aria-expanded", open ? "false" : "true");
+      });
+      document.addEventListener("click", function (ev) {
+        if (!elMoreMenu.classList.contains("hidden") && !elMoreMenu.contains(ev.target) && ev.target !== elBtnMore) {
+          elMoreMenu.classList.add("hidden");
+          elBtnMore.setAttribute("aria-expanded", "false");
+        }
+      });
+      var mZen = document.getElementById("more-zen");
+      var mPrac = document.getElementById("more-practice");
+      var mShuf = document.getElementById("more-shuffle");
+      if (mZen) mZen.addEventListener("click", function () { elMoreMenu.classList.add("hidden"); toggleZen(); mZen.textContent = isZen ? "Sair do Modo Zen" : "Modo Zen"; });
+      if (mPrac) mPrac.addEventListener("click", function () { elMoreMenu.classList.add("hidden"); togglePractice(); mPrac.textContent = isPracticeOnly ? "Salvar progresso (ativo: off)" : "Sem salvar progresso"; });
+      if (mShuf) mShuf.addEventListener("click", function () { elMoreMenu.classList.add("hidden"); startQuiz(BANK, true, true); });
     }
     elBtnResume.addEventListener("click", function () { setPaused(false); });
     elBtnRestartAll.addEventListener("click", function () { startQuiz(BANK, shouldShuffleInit, true); });

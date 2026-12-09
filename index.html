@@ -25,6 +25,7 @@
   <script src="design-system/motion/motion.min.js"></script>
   <script src="core/motion.js"></script>
   <script src="core/catalog.js"></script>
+  <script src="core/mobile-nav.js"></script>
   <style>
     .estudos-eyebrow-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
     .estudos-topgrid { display: grid; grid-template-columns: minmax(240px, 290px) 1fr; gap: var(--space-4); align-items: stretch; }
@@ -141,6 +142,21 @@
     .estudos-mistakes { display: flex; flex-direction: column; gap: var(--space-2); max-height: 36vh; overflow-y: auto; padding-right: 4px; }
     .estudos-mistake { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-page); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 6px; }
     .estudos-mistake__q { margin: 0; font-size: 14px; font-weight: 600; color: var(--text-primary); }
+    @media (max-width: 760px) {
+      .estudos-hide-mobile { display: none !important; }
+      .estudos-scroll-top { right: 14px; bottom: calc(var(--nav-aluno) + env(safe-area-inset-bottom, 0px) + 14px); }
+      .estudos-filters-collapse[data-collapsed="true"] { display: none; }
+      .estudos-new-btn { width: auto !important; padding: 0 12px !important; gap: 6px; font-size: 13px; font-weight: 600; }
+      .estudos-quick-btn { width: 100%; justify-content: center; }
+    }
+    @media (min-width: 761px) {
+      .estudos-filter-toggle { display: none !important; }
+    }
+    .estudos-daily-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: var(--space-3); border-top: 1px solid var(--on-strong-track); margin-top: var(--space-2); }
+    .estudos-daily-meta { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--text-on-strong-muted); font-variant-numeric: tabular-nums; }
+    .estudos-daily-meta strong { color: var(--text-on-strong); font-size: 13px; }
+    .estudos-quick-btn { background: var(--surface-page); color: var(--text-primary); border: 0; font-weight: 700; text-decoration: none; }
+    .estudos-quick-btn:hover { opacity: 0.92; }
     .estudos-mistake__why { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
   </style>
 </head>
@@ -169,17 +185,18 @@
           <h1 class="mh-h1">Mapas mentais e baterias</h1>
         </div>
         <div class="mh-actions">
-          <button id="btn-open-import" type="button" class="mh-btn mh-btn--secondary estudos-icon-act" aria-label="Novo conteúdo" data-tip="Criar ou importar conteúdo">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <button id="btn-open-import" type="button" class="mh-btn mh-btn--primary estudos-icon-act estudos-new-btn" aria-label="Novo conteúdo" data-tip="Criar ou importar conteúdo">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            <span class="estudos-filter-toggle">Novo</span>
           </button>
-          <a id="link-caderno-erros" href="caderno-erros.html" class="mh-btn mh-btn--primary estudos-icon-act" aria-label="Caderno de erros e chutes" data-tip="Caderno de erros e chutes (0)">
+          <a id="link-caderno-erros" href="caderno-erros.html" class="mh-btn mh-btn--primary estudos-icon-act estudos-hide-mobile" aria-label="Caderno de erros e chutes" data-tip="Caderno de erros e chutes (0)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="m10 10 4 4"/><path d="m14 10-4 4"/></svg>
             <span id="caderno-badge" class="estudos-icon-act__badge" hidden>0</span>
           </a>
-          <a href="simulado.html" class="mh-btn mh-btn--secondary estudos-icon-act" aria-label="Simulado misto" data-tip="Simulado misto">
+          <a href="simulado.html" class="mh-btn mh-btn--secondary estudos-icon-act estudos-hide-mobile" aria-label="Simulado misto" data-tip="Simulado misto">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>
           </a>
-          <a href="painel.html" class="mh-btn mh-btn--secondary estudos-icon-act" aria-label="Painel de evolução" data-tip="Painel de evolução">
+          <a href="painel.html" class="mh-btn mh-btn--secondary estudos-icon-act estudos-hide-mobile" aria-label="Painel de evolução" data-tip="Painel de evolução">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
           </a>
           <details id="data-menu" class="estudos-menu">
@@ -225,23 +242,33 @@
               <span class="estudos-stat-mini__lbl">Pendências</span>
             </div>
           </div>
+          <div class="estudos-daily-strip">
+            <div class="estudos-daily-meta">
+              <span>Hoje: <strong id="stat-daily-today">0/20 Q</strong> · Ofensiva: <strong id="stat-daily-streak">0 dias</strong></span>
+            </div>
+            <a id="btn-quick-action" href="simulado.html" class="mh-btn mh-btn--sm estudos-quick-btn" hidden>Continuar treino</a>
+          </div>
         </div>
 
         <div class="mh-card mh-stack">
           <div class="mh-field">
             <label class="mh-label" for="search-input">Buscar assunto, mapa ou bateria</label>
-            <div class="mh-search">
-              <svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-              </svg>
-              <input class="mh-input" id="search-input" type="search" placeholder="Ex.: crase, nota 9, atos... (pressione /)" />
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="mh-search" style="flex:1;min-width:0">
+                <svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input class="mh-input" id="search-input" type="search" placeholder="Buscar assunto, tema ou regra..." />
+              </div>
+              <button id="btn-toggle-filters" type="button" class="mh-btn mh-btn--secondary mh-btn--sm estudos-filter-toggle" aria-expanded="false">Filtros</button>
             </div>
           </div>
-          <div class="mh-field">
-            <span class="mh-label">Filtrar por matéria</span>
-            <div id="subject-filters" class="mh-chips" role="radiogroup" aria-label="Matéria"></div>
-          </div>
-          <div class="estudos-filter-row">
+          <div id="mobile-filters-panel" class="mh-stack estudos-filters-collapse" data-collapsed="true">
+            <div class="mh-field">
+              <span class="mh-label">Filtrar por matéria</span>
+              <div id="subject-filters" class="mh-chips" role="radiogroup" aria-label="Matéria"></div>
+            </div>
+            <div class="estudos-filter-row">
             <div class="mh-field">
               <label class="mh-label" for="type-select">Tipo</label>
               <div class="mh-select">
@@ -280,6 +307,7 @@
                 <svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
               </div>
             </div>
+          </div>
           </div>
         </div>
       </section>
@@ -463,6 +491,14 @@
       }
     }
 
+    function loadProgress() {
+      try {
+        return JSON.parse(localStorage.getItem("mh-estudos-progress") || "{}");
+      } catch (e) {
+        return {};
+      }
+    }
+
     let clearArmedTimer = null;
     elBtnClearHistory.addEventListener("click", () => {
       if (elBtnClearHistory.dataset.armed !== "true") {
@@ -517,7 +553,18 @@
       const next = isDark ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
       localStorage.setItem("mh-estudos-theme", next);
-      syncThemeUi();
+      const elToggleFilters = document.getElementById("btn-toggle-filters");
+    const elMobileFiltersPanel = document.getElementById("mobile-filters-panel");
+    if (elToggleFilters && elMobileFiltersPanel) {
+      elToggleFilters.addEventListener("click", () => {
+        const collapsed = elMobileFiltersPanel.getAttribute("data-collapsed") === "true";
+        elMobileFiltersPanel.setAttribute("data-collapsed", collapsed ? "false" : "true");
+        elToggleFilters.setAttribute("aria-expanded", collapsed ? "true" : "false");
+        elToggleFilters.textContent = collapsed ? "Ocultar" : "Filtros";
+      });
+    }
+
+    syncThemeUi();
     });
 
     function updateStats() {
@@ -559,6 +606,44 @@
       elStatAvgReal.textContent = avgRealPct !== null ? `${avgRealPct}%` : "—";
       elStatReady.textContent = String(readyTopics);
       elStatIssues.textContent = String(issuesCount);
+
+      const daily = window.mhEstudosGetDailyStats ? window.mhEstudosGetDailyStats() : { todayCount: 0, goal: 20, streak: 0 };
+      const elDailyToday = document.getElementById("stat-daily-today");
+      const elDailyStreak = document.getElementById("stat-daily-streak");
+      const elQuickBtn = document.getElementById("btn-quick-action");
+      if (elDailyToday) elDailyToday.textContent = `${daily.todayCount}/${daily.goal} Q`;
+      if (elDailyStreak) elDailyStreak.textContent = `${daily.streak} ${daily.streak === 1 ? "dia" : "dias"}`;
+      if (elQuickBtn) {
+        const progMap = loadProgress();
+        let draftItem = null;
+        let nextNewItem = null;
+        CATALOG.forEach((s) => s.topics.forEach((t) => t.items.forEach((it) => {
+          if (it.kind !== "bateria") return;
+          const k = itemKey(it);
+          const d = progMap[k];
+          if (!draftItem && d && d.currentIndex > 0 && d.currentIndex < d.total) draftItem = it;
+          if (!nextNewItem && !historyMap[k]) nextNewItem = it;
+        })));
+        if (draftItem) {
+          elQuickBtn.href = draftItem.href;
+          elQuickBtn.textContent = `Continuar: ${draftItem.title}`;
+          elQuickBtn.hidden = false;
+        } else if (issuesCount > 0) {
+          elQuickBtn.href = "caderno-erros.html";
+          elQuickBtn.textContent = `Atacar erros (${issuesCount})`;
+          elQuickBtn.hidden = false;
+        } else if (nextNewItem) {
+          elQuickBtn.href = nextNewItem.href;
+          elQuickBtn.textContent = `Treinar: ${nextNewItem.title}`;
+          elQuickBtn.hidden = false;
+        } else if (drills > 0) {
+          elQuickBtn.href = "simulado.html";
+          elQuickBtn.textContent = "Sessão relâmpago (10Q)";
+          elQuickBtn.hidden = false;
+        } else {
+          elQuickBtn.hidden = true;
+        }
+      }
     }
 
     function renderFilters() {
@@ -2136,6 +2221,17 @@
           elBtnExportLib.textContent = "Exportar acervo (.json)";
           if (elDataMenu) elDataMenu.open = false;
         }, 1600);
+      });
+    }
+
+    const elToggleFilters = document.getElementById("btn-toggle-filters");
+    const elMobileFiltersPanel = document.getElementById("mobile-filters-panel");
+    if (elToggleFilters && elMobileFiltersPanel) {
+      elToggleFilters.addEventListener("click", () => {
+        const collapsed = elMobileFiltersPanel.getAttribute("data-collapsed") === "true";
+        elMobileFiltersPanel.setAttribute("data-collapsed", collapsed ? "false" : "true");
+        elToggleFilters.setAttribute("aria-expanded", collapsed ? "true" : "false");
+        elToggleFilters.textContent = collapsed ? "Ocultar" : "Filtros";
       });
     }
 

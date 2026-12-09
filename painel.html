@@ -25,6 +25,7 @@
   <script src="design-system/motion/motion.min.js"></script>
   <script src="core/motion.js"></script>
   <script src="core/catalog.js"></script>
+  <script src="core/mobile-nav.js"></script>
   <style>
     .pn-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
     @media (max-width: 720px) { .pn-kpis { grid-template-columns: repeat(2, 1fr); } }
@@ -41,6 +42,10 @@
     .pn-row__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: 12px; color: var(--text-secondary); }
     .pn-bars-wrap { min-height: 150px; padding-top: var(--space-3); }
     .pn-empty { padding: var(--space-5); text-align: center; color: var(--text-secondary); font-size: 13px; }
+    @media (max-width: 639px) {
+      .mh-pagehead .mh-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .mh-pagehead .mh-actions > * { justify-content: center; text-align: center; }
+    }
     .mh-pro :is(a, button):focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
   </style>
 </head>

@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="design-system/componentes.css?v=4" />
   <script src="design-system/motion/motion.min.js"></script>
   <script src="core/motion.js"></script>
+  <script src="core/mobile-nav.js"></script>
   <style>
     .gu-hero { display: flex; flex-direction: column; gap: var(--space-4); }
     .gu-hero__pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--on-strong-track); }
@@ -62,8 +63,12 @@
     .gu-ex-bad { color: var(--text-danger); font-weight: 700; flex-shrink: 0; }
     .gu-car-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .gu-car-dots { display: inline-flex; align-items: center; gap: 6px; }
-    .gu-car-dot { width: 7px; height: 7px; border-radius: 99px; border: 0; padding: 0; background: var(--border-subtle); cursor: pointer; transition: width 0.16s ease, background 0.16s ease; }
-    .gu-car-dot[aria-current="true"] { width: 18px; background: var(--action); }
+    .gu-car-dot { width: 10px; height: 10px; border-radius: 99px; border: 0; padding: 0; background: var(--border-subtle); cursor: pointer; transition: width 0.16s ease, background 0.16s ease; }
+    .gu-car-dot[aria-current="true"] { width: 22px; background: var(--action); }
+    @media (max-width: 639px) {
+      .gu-car-dot { width: 12px; height: 12px; }
+      .gu-car-dot[aria-current="true"] { width: 26px; }
+    }
     .gu-list-bullets { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.65; color: var(--text-secondary); display: flex; flex-direction: column; gap: 8px; }
     .mh-pro :is(a, button):focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
   </style>

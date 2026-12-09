@@ -28,6 +28,7 @@
   <script src="core/motion.js"></script>
   <script src="core/catalog.js"></script>
   <script src="core/bateria-engine.js"></script>
+  <script src="core/mobile-nav.js"></script>
   <style>
     :root {
       --background: var(--surface-page);
@@ -55,6 +56,9 @@
     .sim-topics__title { font-weight: 700; color: var(--text-primary); }
     .sim-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); }
     .sim-foot__hint { font-size: 13px; color: var(--text-secondary); }
+    @media (max-width: 639px) {
+      #btn-start-sim { width: 100%; min-height: 48px; font-size: 15px; }
+    }
     .mh-pro :is(a, button, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   </style>
 </head>

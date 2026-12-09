@@ -23,7 +23,8 @@
     "mh-estudos-notes",
     "mh-estudos-qnotes",
     "mh-estudos-qstatus",
-    "mh-estudos-resolved-count"
+    "mh-estudos-resolved-count",
+    "mh-estudos-daily"
   ];
   var SESSION_KEY = "mh-sync-session";
   var META_KEY = "mh-sync-meta";
@@ -261,6 +262,15 @@
   function mergeValues(key, local, remote) {
     if (key === "mh-estudos-resolved-count") {
       return Math.max(Number(local) || 0, Number(remote) || 0);
+    }
+    if (key === "mh-estudos-daily" && isPlainObject(local) && isPlainObject(remote)) {
+      var dOut = { days: {}, goal: Math.max(Number(local.goal) || 20, Number(remote.goal) || 20) };
+      var lDays = isPlainObject(local.days) ? local.days : {};
+      var rDays = isPlainObject(remote.days) ? remote.days : {};
+      Object.keys(lDays).concat(Object.keys(rDays)).forEach(function (d) {
+        dOut.days[d] = Math.max(Number(lDays[d]) || 0, Number(rDays[d]) || 0);
+      });
+      return dOut;
     }
     if (Array.isArray(local) && Array.isArray(remote)) {
       var seen = {};

@@ -508,4 +508,55 @@
       }, ms);
     } catch (e) {}
   };
+
+  function localIsoDate(d) {
+    var dt = d || new Date();
+    var y = dt.getFullYear();
+    var m = String(dt.getMonth() + 1).padStart(2, "0");
+    var day = String(dt.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + day;
+  }
+
+  window.mhEstudosRecordDailyHit = function (n) {
+    try {
+      var inc = typeof n === "number" && n > 0 ? n : 1;
+      var raw = JSON.parse(localStorage.getItem("mh-estudos-daily") || "{}") || {};
+      if (!raw.days || typeof raw.days !== "object") raw.days = {};
+      if (!raw.goal) raw.goal = 20;
+      var today = localIsoDate();
+      raw.days[today] = (Number(raw.days[today]) || 0) + inc;
+      localStorage.setItem("mh-estudos-daily", JSON.stringify(raw));
+      return raw.days[today];
+    } catch (e) {
+      return 0;
+    }
+  };
+
+  window.mhEstudosGetDailyStats = function () {
+    try {
+      var raw = JSON.parse(localStorage.getItem("mh-estudos-daily") || "{}") || {};
+      var days = raw.days && typeof raw.days === "object" ? raw.days : {};
+      var goal = Number(raw.goal) > 0 ? Number(raw.goal) : 20;
+      var today = localIsoDate();
+      var todayCount = Number(days[today]) || 0;
+
+      var streak = 0;
+      var cursor = new Date();
+      if (todayCount === 0) {
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      for (var i = 0; i < 365; i++) {
+        var k = localIsoDate(cursor);
+        if ((Number(days[k]) || 0) > 0) {
+          streak += 1;
+          cursor.setDate(cursor.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      return { todayCount: todayCount, goal: goal, streak: streak, pct: Math.min(100, Math.round((todayCount / goal) * 100)) };
+    } catch (e) {
+      return { todayCount: 0, goal: 20, streak: 0, pct: 0 };
+    }
+  };
 })();
