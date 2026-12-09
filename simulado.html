@@ -20,6 +20,7 @@
   </script>
   <link rel="stylesheet" href="design-system/tokens.css?v=4" />
   <link rel="stylesheet" href="design-system/componentes.css?v=4" />
+  <script src="core/library.js"></script>
   <script src="core/estudos-runtime.js"></script>
   <script src="core/sync-config.js"></script>
   <script src="core/sync.js"></script>
@@ -196,6 +197,14 @@
         });
 
         elSubjects.innerHTML = "";
+        if (catalog.length === 0) {
+          elSubjects.innerHTML = '<span style="font-size:13px;color:var(--text-secondary)">Seu acervo ainda está vazio. Adicione matérias na página inicial para montar simulados.</span>';
+          elTopics.innerHTML = "";
+          elTopicsSummary.textContent = "Nenhuma matéria disponível";
+          elBtnStart.disabled = true;
+          return;
+        }
+        elBtnStart.disabled = false;
         catalog.forEach(function (c) {
           elSubjects.appendChild(makeChip(c.subject, selectedSubjects.has(c.subject), null, function () {
             if (selectedSubjects.has(c.subject)) {
@@ -319,9 +328,9 @@
             if (!selectedTopics.has(s.subject + "::" + t.topic)) return;
             t.items.forEach(function (it) {
               if (it.kind !== "bateria") return;
-              allowedHrefs.add(it.href);
+              allowedHrefs.add(it.id || it.href);
               if (selectedType !== "Tudo" && it.category !== selectedType && it.category !== "Revisão completa") return;
-              targets.push({ href: it.href, topicLabel: t.topic });
+              targets.push({ id: it.id, href: it.href, topicLabel: t.topic });
             });
           });
         });
@@ -342,6 +351,12 @@
             }
           } else {
             var loaded = await Promise.all(targets.map(async function (tgt) {
+              var libItem = (window.mhLibraryGetItem && tgt.id) ? window.mhLibraryGetItem(tgt.id) : null;
+              if (libItem && libItem.config && Array.isArray(libItem.config.bank)) {
+                return libItem.config.bank.map(function (it) {
+                  return Object.assign({}, it, { cat: tgt.topicLabel + " · " + (it.cat || "Geral") });
+                });
+              }
               var res = await fetch(tgt.href);
               if (!res.ok) return [];
               var txt = await res.text();

@@ -18,6 +18,7 @@
   </script>
   <link rel="stylesheet" href="design-system/tokens.css?v=4" />
   <link rel="stylesheet" href="design-system/componentes.css?v=4" />
+  <script src="core/library.js"></script>
   <script src="core/estudos-runtime.js"></script>
   <script src="core/sync-config.js"></script>
   <script src="core/sync.js"></script>
@@ -166,6 +167,9 @@
           <h1 class="mh-h1">Mapas mentais e baterias</h1>
         </div>
         <div class="mh-actions">
+          <button id="btn-open-import" type="button" class="mh-btn mh-btn--secondary estudos-icon-act" aria-label="Novo conteúdo" data-tip="Criar ou importar conteúdo">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          </button>
           <a id="link-caderno-erros" href="caderno-erros.html" class="mh-btn mh-btn--primary estudos-icon-act" aria-label="Caderno de erros e chutes" data-tip="Caderno de erros e chutes (0)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="m10 10 4 4"/><path d="m14 10-4 4"/></svg>
             <span id="caderno-badge" class="estudos-icon-act__badge" hidden>0</span>
@@ -182,12 +186,15 @@
             </summary>
             <div class="estudos-menu__panel">
               <button id="btn-copy-xray" type="button" class="mh-btn mh-btn--quiet mh-btn--sm estudos-menu__item">Copiar raio-X geral</button>
-              <button id="btn-export-backup" type="button" class="mh-btn mh-btn--quiet mh-btn--sm estudos-menu__item">Exportar backup (.json)</button>
-              <button id="btn-import-backup" type="button" class="mh-btn mh-btn--quiet mh-btn--sm estudos-menu__item">Importar backup</button>
+              <button id="btn-export-library" type="button" class="mh-btn mh-btn--quiet mh-btn--sm estudos-menu__item">Exportar acervo (.json)</button>
+              <button id="btn-import-library" type="button" class="mh-btn mh-btn--quiet mh-btn--sm estudos-menu__item">Importar acervo (.json)</button>
+              <button id="btn-export-backup" type="button" class="mh-btn mh-btn--quiet mh-btn--sm estudos-menu__item">Exportar progresso (.json)</button>
+              <button id="btn-import-backup" type="button" class="mh-btn mh-btn--quiet mh-btn--sm estudos-menu__item">Restaurar progresso</button>
               <button id="btn-clear-history" type="button" class="mh-btn mh-btn--quiet mh-btn--sm estudos-menu__item" hidden>Limpar histórico</button>
             </div>
           </details>
           <input id="backup-file-input" type="file" accept="application/json,.json" hidden />
+          <input id="lib-file-input" type="file" accept="application/json,.json" hidden />
         </div>
       </div>
 
@@ -283,8 +290,11 @@
       <div id="catalog-container" class="estudos-catalog"></div>
 
       <div id="empty-state" class="mh-card estudos-empty" hidden>
-        <span>Nenhum material encontrado para essa busca ou filtro.</span>
-        <button id="btn-reset-filters" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Limpar filtros</button>
+        <span id="empty-state-msg">Nenhum material encontrado para essa busca ou filtro.</span>
+        <div class="mh-actions" style="justify-content:center">
+          <button id="btn-empty-import" type="button" class="mh-btn mh-btn--primary mh-btn--sm" hidden>Criar ou importar conteúdo</button>
+          <button id="btn-reset-filters" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Limpar filtros</button>
+        </div>
       </div>
     </main>
 
@@ -314,8 +324,40 @@
       </div>
     </div>
 
+    <div id="import-modal-backdrop" class="estudos-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+      <div class="mh-card estudos-modal">
+        <div class="estudos-panel-head">
+          <div class="mh-pagehead__titles">
+            <span class="mh-eyebrow">Acervo privado</span>
+            <h2 id="import-modal-title" class="mh-h2">Criar ou importar conteúdo</h2>
+          </div>
+          <div class="mh-actions">
+            <button id="btn-copy-ai-prompt" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Copiar prompt para IA</button>
+            <button id="btn-pick-lib-file" type="button" class="mh-btn mh-btn--secondary mh-btn--sm">Escolher arquivo .json</button>
+            <button id="btn-import-close" type="button" class="mh-btn mh-btn--quiet mh-btn--sm">Fechar</button>
+          </div>
+        </div>
+        <div class="mh-stack" style="gap:12px">
+          <p style="margin:0;font-size:13px;color:var(--text-secondary)">
+            Cole abaixo o JSON de uma bateria ou mapa mental gerado por IA, ou importe um arquivo <code>.json</code> completo de acervo. Tudo fica salvo apenas na sua conta.
+          </p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
+            <input id="import-subject" type="text" class="mh-input" placeholder="Matéria (opcional se já vier no JSON)" />
+            <input id="import-topic" type="text" class="mh-input" placeholder="Assunto (opcional)" />
+            <input id="import-title" type="text" class="mh-input" placeholder="Título (opcional)" />
+          </div>
+          <textarea id="import-json-input" class="mh-input" rows="8" placeholder='Cole aqui o JSON ({ "kind": "bateria", "subject": "...", "topic": "...", "title": "...", "config": { "bank": [...] } })'></textarea>
+          <div id="import-status" style="font-size:13px;color:var(--text-danger)" hidden></div>
+          <div class="mh-actions" style="justify-content:flex-end">
+            <button id="btn-save-import" type="button" class="mh-btn mh-btn--primary mh-btn--sm">Adicionar ao meu acervo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
   <script>
-    const CATALOG = window.ESTUDOS_CATALOG || [];
+    let CATALOG = window.ESTUDOS_CATALOG || [];
+    function itemKey(it) { return it.id || it.href; }
 
     const ICO_MAP = '<svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M16 13h2"/><path d="M16 9h2"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/><path d="M6 13h2"/><path d="M6 9h2"/></svg>';
     const ICO_BOLT = '<svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>';
@@ -427,7 +469,169 @@
       const next = isDark ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
       localStorage.setItem("mh-estudos-theme", next);
-      syncThemeUi();
+      function reloadCatalogUi() {
+      CATALOG = window.mhLibraryBuildCatalog ? window.mhLibraryBuildCatalog() : (window.ESTUDOS_CATALOG || []);
+      activeSubject = "Todas";
+      activeType = "Todos";
+      activeStatus = "Todos";
+      activeBank = "Todas";
+      updateCadernoButton();
+      updateStats();
+      renderFilters();
+      renderCatalog();
+    }
+
+    const elImportBackdrop = document.getElementById("import-modal-backdrop");
+    const elBtnOpenImport = document.getElementById("btn-open-import");
+    const elBtnEmptyImport = document.getElementById("btn-empty-import");
+    const elBtnImportClose = document.getElementById("btn-import-close");
+    const elBtnCopyAiPrompt = document.getElementById("btn-copy-ai-prompt");
+    const elBtnPickLibFile = document.getElementById("btn-pick-lib-file");
+    const elBtnSaveImport = document.getElementById("btn-save-import");
+    const elImportSubject = document.getElementById("import-subject");
+    const elImportTopic = document.getElementById("import-topic");
+    const elImportTitle = document.getElementById("import-title");
+    const elImportJson = document.getElementById("import-json-input");
+    const elImportStatus = document.getElementById("import-status");
+    const elBtnExportLib = document.getElementById("btn-export-library");
+    const elBtnImportLib = document.getElementById("btn-import-library");
+    const elLibFileInput = document.getElementById("lib-file-input");
+
+    function openImportModal() {
+      if (elImportStatus) elImportStatus.hidden = true;
+      elImportBackdrop.hidden = false;
+      elImportJson.focus();
+    }
+    function closeImportModal() {
+      elImportBackdrop.hidden = true;
+    }
+
+    if (elBtnOpenImport) elBtnOpenImport.addEventListener("click", openImportModal);
+    if (elBtnEmptyImport) elBtnEmptyImport.addEventListener("click", openImportModal);
+    if (elBtnImportClose) elBtnImportClose.addEventListener("click", closeImportModal);
+    if (elImportBackdrop) {
+      elImportBackdrop.addEventListener("click", (e) => {
+        if (e.target === elImportBackdrop) closeImportModal();
+      });
+    }
+
+    if (elBtnCopyAiPrompt) {
+      elBtnCopyAiPrompt.addEventListener("click", async () => {
+        const prompt = [
+          "Gere APENAS um JSON válido (sem markdown em volta) para eu importar no Papiro IA:",
+          "{",
+          '  "kind": "bateria",',
+          '  "subject": "NOME DA MATÉRIA",',
+          '  "topic": "NOME DO ASSUNTO",',
+          '  "category": "Treino rápido",',
+          '  "title": "Treino rápido (20)",',
+          '  "config": {',
+          '    "bank": [',
+          "      {",
+          '        "cat": "Subtópico",',
+          '        "q": "Afirmação estilo Cebraspe (Certo ou Errado)...",',
+          '        "answer": true,',
+          '        "why": "Explicação objetiva do gabarito.",',
+          '        "tip": "Macete curto."',
+          "      }",
+          "    ]",
+          "  }",
+          "}",
+          "Regras: varie a proporção de true/false entre 40% e 60%, não copie texto-fonte e foque em pegadinhas reais de banca."
+        ].join("\n");
+        try {
+          await navigator.clipboard.writeText(prompt);
+          elBtnCopyAiPrompt.textContent = "Prompt copiado!";
+        } catch (err) {
+          elBtnCopyAiPrompt.textContent = "Copie manualmente";
+        }
+        setTimeout(() => { elBtnCopyAiPrompt.textContent = "Copiar prompt para IA"; }, 1800);
+      });
+    }
+
+    function applyImportedText(rawText) {
+      if (!window.mhLibraryImportPayload) return;
+      let parsed;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (err) {
+        throw new Error("JSON inválido. Verifique se copiou todo o conteúdo sem texto extra antes/depois.");
+      }
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && !parsed.items) {
+        if (elImportSubject.value.trim()) parsed.subject = elImportSubject.value.trim();
+        if (elImportTopic.value.trim()) parsed.topic = elImportTopic.value.trim();
+        if (elImportTitle.value.trim()) parsed.title = elImportTitle.value.trim();
+      }
+      const res = window.mhLibraryImportPayload(parsed);
+      reloadCatalogUi();
+      closeImportModal();
+      elImportJson.value = "";
+      elImportSubject.value = "";
+      elImportTopic.value = "";
+      elImportTitle.value = "";
+      if (window.mhEstudosShowToast) {
+        window.mhEstudosShowToast(`${res.imported} ${res.imported === 1 ? "item adicionado" : "itens adicionados"} ao seu acervo.`);
+      }
+    }
+
+    if (elBtnSaveImport) {
+      elBtnSaveImport.addEventListener("click", () => {
+        elImportStatus.hidden = true;
+        try {
+          applyImportedText(elImportJson.value.trim());
+        } catch (err) {
+          elImportStatus.textContent = err && err.message ? err.message : "Erro ao importar JSON.";
+          elImportStatus.hidden = false;
+        }
+      });
+    }
+
+    if (elBtnPickLibFile) elBtnPickLibFile.addEventListener("click", () => elLibFileInput.click());
+    if (elBtnImportLib) elBtnImportLib.addEventListener("click", () => {
+      if (elDataMenu) elDataMenu.open = false;
+      elLibFileInput.click();
+    });
+    if (elLibFileInput) {
+      elLibFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            applyImportedText(String(reader.result || ""));
+          } catch (err) {
+            openImportModal();
+            elImportStatus.textContent = err && err.message ? err.message : "Arquivo JSON inválido.";
+            elImportStatus.hidden = false;
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+    }
+
+    if (elBtnExportLib) {
+      elBtnExportLib.addEventListener("click", () => {
+        if (!window.mhLibraryExportPackage) return;
+        const pkg = window.mhLibraryExportPackage();
+        const blob = new Blob([JSON.stringify(pkg, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `papiro-acervo-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        elBtnExportLib.textContent = "Acervo exportado";
+        setTimeout(() => {
+          elBtnExportLib.textContent = "Exportar acervo (.json)";
+          if (elDataMenu) elDataMenu.open = false;
+        }, 1600);
+      });
+    }
+
+    syncThemeUi();
     });
 
     function updateStats() {
@@ -442,7 +646,7 @@
           maps += 1;
         } else {
           drills += 1;
-          const r = historyMap[it.href];
+          const r = historyMap[itemKey(it)];
           if (r && r.lastScore) {
             doneDrills += 1;
             const parts = String(r.lastScore).split("/");
@@ -693,7 +897,7 @@
       let lastTs = 0;
       topicObj.items.forEach((origIt) => {
         if (origIt.kind !== "bateria") return;
-        const r = historyMap[origIt.href];
+        const r = historyMap[itemKey(origIt)];
         if (!r || !r.lastScore) return;
         const ts = parseRecTimestamp(r);
         if (ts > lastTs) lastTs = ts;
@@ -892,8 +1096,8 @@
 
           t.items.forEach((it) => {
             visibleCount += 1;
-            const rec = historyMap[it.href];
-            const draft = progressMap[it.href];
+            const rec = historyMap[itemKey(it)];
+            const draft = progressMap[itemKey(it)];
             const isMap = it.kind === "mapa";
             const tagClass = it.category === "Mapa mental"
               ? "mh-tag--info"
@@ -972,6 +1176,35 @@
               row.appendChild(btnRep);
             }
 
+            if (it.id && window.mhLibraryRemoveItem) {
+              const btnDel = document.createElement("button");
+              btnDel.type = "button";
+              btnDel.className = "mh-btn mh-btn--quiet mh-btn--sm";
+              btnDel.style.color = "var(--text-secondary)";
+              btnDel.textContent = "Excluir";
+              let delTimer = null;
+              btnDel.addEventListener("click", (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (btnDel.dataset.armed !== "true") {
+                  btnDel.dataset.armed = "true";
+                  btnDel.textContent = "Confirmar?";
+                  btnDel.style.color = "var(--text-danger)";
+                  clearTimeout(delTimer);
+                  delTimer = setTimeout(() => {
+                    btnDel.dataset.armed = "false";
+                    btnDel.textContent = "Excluir";
+                    btnDel.style.color = "var(--text-secondary)";
+                  }, 2500);
+                  return;
+                }
+                clearTimeout(delTimer);
+                window.mhLibraryRemoveItem(it.id);
+                reloadCatalogUi();
+              });
+              row.appendChild(btnDel);
+            }
+
             const aChev = document.createElement("a");
             aChev.className = "estudos-row-chev";
             aChev.href = it.href;
@@ -1019,6 +1252,18 @@
       if (!elActiveBar.hidden) {
         elActiveText.textContent = `Mostrando ${visibleCount} de ${totalItemsCount} ${totalItemsCount === 1 ? "item" : "itens"}`;
       }
+      const elEmptyMsg = document.getElementById("empty-state-msg");
+      const elEmptyImport = document.getElementById("btn-empty-import");
+      const elResetFiltersBtn = document.getElementById("btn-reset-filters");
+      if (CATALOG.length === 0) {
+        if (elEmptyMsg) elEmptyMsg.textContent = "Seu acervo está vazio. Crie ou importe uma bateria ou mapa mental para começar.";
+        if (elEmptyImport) elEmptyImport.hidden = false;
+        if (elResetFiltersBtn) elResetFiltersBtn.hidden = true;
+      } else {
+        if (elEmptyMsg) elEmptyMsg.textContent = "Nenhum material encontrado para essa busca ou filtro.";
+        if (elEmptyImport) elEmptyImport.hidden = true;
+        if (elResetFiltersBtn) elResetFiltersBtn.hidden = false;
+      }
       elEmpty.hidden = visibleCount > 0;
     }
 
@@ -1034,6 +1279,7 @@
     const elBtnModalClose = document.getElementById("btn-modal-close");
     let currentModalReport = "";
     let currentModalHref = "";
+    let currentModalKey = "";
     let modalResetTimer = null;
 
     function resetModalResetBtn() {
@@ -1112,7 +1358,21 @@
     }
 
     async function hydrateCategoriesFromBattery(it, s, onReady) {
-      if (!s._isEstimatedFallback || !window.location.protocol.startsWith("http")) return;
+      if (!s._isEstimatedFallback) return;
+      const libItem = (it.id && window.mhLibraryGetItem) ? window.mhLibraryGetItem(it.id) : null;
+      if (libItem && libItem.config && Array.isArray(libItem.config.bank)) {
+        const cats = {};
+        libItem.config.bank.forEach((q) => {
+          const cat = q.cat || "Geral";
+          if (!cats[cat]) cats[cat] = { correct: 0, realCorrect: 0, total: 0, sumSec: 0 };
+          cats[cat].total += 1;
+        });
+        s.categories = cats;
+        s._categoriesEstimated = true;
+        if (onReady) onReady();
+        return;
+      }
+      if (!window.location.protocol.startsWith("http")) return;
       try {
         const res = await fetch(it.href);
         if (!res.ok) return;
@@ -1166,18 +1426,21 @@
         resetModalResetBtn();
         if (opts.openHref) {
           currentModalHref = opts.openHref;
+          currentModalKey = opts.storageKey || opts.openHref;
           elBtnModalReset.hidden = false;
           elBtnModalOpen.hidden = false;
           elBtnModalOpen.href = opts.openHref;
-          const qStatus = window.mhEstudosGetBatteryQuestionStatus ? window.mhEstudosGetBatteryQuestionStatus(opts.openHref) : {};
+          const sep = opts.openHref.indexOf("?") !== -1 ? "&" : "?";
+          const qStatus = window.mhEstudosGetBatteryQuestionStatus ? window.mhEstudosGetBatteryQuestionStatus(currentModalKey) : {};
           const hasRecordedStatus = Object.keys(qStatus).length > 0;
           const errCount = (s.mistakes && s.mistakes.length) || Object.values(qStatus).filter((v) => v === "erro" || v === "chute").length;
           elBtnModalRetryErrors.hidden = errCount === 0;
-          elBtnModalRetryErrors.href = `${opts.openHref}?filter=errors`;
+          elBtnModalRetryErrors.href = `${opts.openHref}${sep}filter=errors`;
           elBtnModalRetryUnseen.hidden = !hasRecordedStatus;
-          elBtnModalRetryUnseen.href = `${opts.openHref}?filter=unseen`;
+          elBtnModalRetryUnseen.href = `${opts.openHref}${sep}filter=unseen`;
         } else {
           currentModalHref = "";
+          currentModalKey = "";
           elBtnModalReset.hidden = true;
           elBtnModalRetryErrors.hidden = true;
           elBtnModalRetryUnseen.hidden = true;
@@ -1349,6 +1612,7 @@
       const s = rec.lastSummary ? { ...rec.lastSummary } : buildFallbackSummary(it, rec);
       const redraw = renderModalSummary(it.title, s, {
         openHref: it.href,
+        storageKey: itemKey(it),
         rawReport: rec.lastReport,
         historyList: rec.history
       });
@@ -1370,11 +1634,11 @@
     }
 
     async function openTopicReportModal(subjectName, topicObj, historyMap) {
-      const doneItems = topicObj.items.filter((it) => it.kind === "bateria" && historyMap[it.href] && historyMap[it.href].lastScore);
+      const doneItems = topicObj.items.filter((it) => it.kind === "bateria" && historyMap[itemKey(it)] && historyMap[itemKey(it)].lastScore);
       if (doneItems.length === 0) return;
 
       const summaries = await Promise.all(doneItems.map(async (it) => {
-        const rec = historyMap[it.href];
+        const rec = historyMap[itemKey(it)];
         const s = rec.lastSummary ? { ...rec.lastSummary } : buildFallbackSummary(it, rec);
         if (s._isEstimatedFallback) {
           await hydrateCategoriesFromBattery(it, s, () => {});
@@ -1460,7 +1724,7 @@
     }
 
     elBtnModalReset.addEventListener("click", () => {
-      if (!currentModalHref) return;
+      if (!currentModalKey) return;
       if (elBtnModalReset.dataset.armed !== "true") {
         elBtnModalReset.dataset.armed = "true";
         elBtnModalReset.textContent = "Confirmar?";
@@ -1469,7 +1733,7 @@
         return;
       }
       resetModalResetBtn();
-      const targetHref = currentModalHref;
+      const targetHref = currentModalKey;
       let prevHistEntry = null;
       let prevProgEntry = null;
       let prevQstatEntry = null;
@@ -1656,6 +1920,168 @@
       reader.readAsText(file);
       e.target.value = "";
     });
+
+    function reloadCatalogUi() {
+      CATALOG = window.mhLibraryBuildCatalog ? window.mhLibraryBuildCatalog() : (window.ESTUDOS_CATALOG || []);
+      activeSubject = "Todas";
+      activeType = "Todos";
+      activeStatus = "Todos";
+      activeBank = "Todas";
+      updateCadernoButton();
+      updateStats();
+      renderFilters();
+      renderCatalog();
+    }
+
+    const elImportBackdrop = document.getElementById("import-modal-backdrop");
+    const elBtnOpenImport = document.getElementById("btn-open-import");
+    const elBtnEmptyImport = document.getElementById("btn-empty-import");
+    const elBtnImportClose = document.getElementById("btn-import-close");
+    const elBtnCopyAiPrompt = document.getElementById("btn-copy-ai-prompt");
+    const elBtnPickLibFile = document.getElementById("btn-pick-lib-file");
+    const elBtnSaveImport = document.getElementById("btn-save-import");
+    const elImportSubject = document.getElementById("import-subject");
+    const elImportTopic = document.getElementById("import-topic");
+    const elImportTitle = document.getElementById("import-title");
+    const elImportJson = document.getElementById("import-json-input");
+    const elImportStatus = document.getElementById("import-status");
+    const elBtnExportLib = document.getElementById("btn-export-library");
+    const elBtnImportLib = document.getElementById("btn-import-library");
+    const elLibFileInput = document.getElementById("lib-file-input");
+
+    function openImportModal() {
+      if (elImportStatus) elImportStatus.hidden = true;
+      elImportBackdrop.hidden = false;
+      elImportJson.focus();
+    }
+    function closeImportModal() {
+      elImportBackdrop.hidden = true;
+    }
+
+    if (elBtnOpenImport) elBtnOpenImport.addEventListener("click", openImportModal);
+    if (elBtnEmptyImport) elBtnEmptyImport.addEventListener("click", openImportModal);
+    if (elBtnImportClose) elBtnImportClose.addEventListener("click", closeImportModal);
+    if (elImportBackdrop) {
+      elImportBackdrop.addEventListener("click", (e) => {
+        if (e.target === elImportBackdrop) closeImportModal();
+      });
+    }
+
+    if (elBtnCopyAiPrompt) {
+      elBtnCopyAiPrompt.addEventListener("click", async () => {
+        const prompt = [
+          "Gere APENAS um JSON válido (sem markdown em volta) para eu importar no Papiro IA:",
+          "{",
+          '  "kind": "bateria",',
+          '  "subject": "NOME DA MATÉRIA",',
+          '  "topic": "NOME DO ASSUNTO",',
+          '  "category": "Treino rápido",',
+          '  "title": "Treino rápido (20)",',
+          '  "config": {',
+          '    "bank": [',
+          "      {",
+          '        "cat": "Subtópico",',
+          '        "q": "Afirmação estilo Cebraspe (Certo ou Errado)...",',
+          '        "answer": true,',
+          '        "why": "Explicação objetiva do gabarito.",',
+          '        "tip": "Macete curto."',
+          "      }",
+          "    ]",
+          "  }",
+          "}",
+          "Regras: varie a proporção de true/false entre 40% e 60%, não copie texto-fonte e foque em pegadinhas reais de banca."
+        ].join("\n");
+        try {
+          await navigator.clipboard.writeText(prompt);
+          elBtnCopyAiPrompt.textContent = "Prompt copiado!";
+        } catch (err) {
+          elBtnCopyAiPrompt.textContent = "Copie manualmente";
+        }
+        setTimeout(() => { elBtnCopyAiPrompt.textContent = "Copiar prompt para IA"; }, 1800);
+      });
+    }
+
+    function applyImportedText(rawText) {
+      if (!window.mhLibraryImportPayload) return;
+      let parsed;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (err) {
+        throw new Error("JSON inválido. Verifique se copiou todo o conteúdo sem texto extra antes/depois.");
+      }
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && !parsed.items) {
+        if (elImportSubject.value.trim()) parsed.subject = elImportSubject.value.trim();
+        if (elImportTopic.value.trim()) parsed.topic = elImportTopic.value.trim();
+        if (elImportTitle.value.trim()) parsed.title = elImportTitle.value.trim();
+      }
+      const res = window.mhLibraryImportPayload(parsed);
+      reloadCatalogUi();
+      closeImportModal();
+      elImportJson.value = "";
+      elImportSubject.value = "";
+      elImportTopic.value = "";
+      elImportTitle.value = "";
+      if (window.mhEstudosShowToast) {
+        window.mhEstudosShowToast(`${res.imported} ${res.imported === 1 ? "item adicionado" : "itens adicionados"} ao seu acervo.`);
+      }
+    }
+
+    if (elBtnSaveImport) {
+      elBtnSaveImport.addEventListener("click", () => {
+        elImportStatus.hidden = true;
+        try {
+          applyImportedText(elImportJson.value.trim());
+        } catch (err) {
+          elImportStatus.textContent = err && err.message ? err.message : "Erro ao importar JSON.";
+          elImportStatus.hidden = false;
+        }
+      });
+    }
+
+    if (elBtnPickLibFile) elBtnPickLibFile.addEventListener("click", () => elLibFileInput.click());
+    if (elBtnImportLib) elBtnImportLib.addEventListener("click", () => {
+      if (elDataMenu) elDataMenu.open = false;
+      elLibFileInput.click();
+    });
+    if (elLibFileInput) {
+      elLibFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            applyImportedText(String(reader.result || ""));
+          } catch (err) {
+            openImportModal();
+            elImportStatus.textContent = err && err.message ? err.message : "Arquivo JSON inválido.";
+            elImportStatus.hidden = false;
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+    }
+
+    if (elBtnExportLib) {
+      elBtnExportLib.addEventListener("click", () => {
+        if (!window.mhLibraryExportPackage) return;
+        const pkg = window.mhLibraryExportPackage();
+        const blob = new Blob([JSON.stringify(pkg, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `papiro-acervo-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        elBtnExportLib.textContent = "Acervo exportado";
+        setTimeout(() => {
+          elBtnExportLib.textContent = "Exportar acervo (.json)";
+          if (elDataMenu) elDataMenu.open = false;
+        }, 1600);
+      });
+    }
 
     syncThemeUi();
     updateCadernoButton();

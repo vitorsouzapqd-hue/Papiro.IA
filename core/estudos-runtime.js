@@ -60,6 +60,7 @@
   })();
 
   function getBatteryKey() {
+    if (window.ESTUDOS_CURRENT_KEY) return String(window.ESTUDOS_CURRENT_KEY);
     var path = decodeURIComponent(window.location.pathname || "").replace(/\\/g, "/");
     var idx = path.lastIndexOf("/Estudos/");
     if (idx !== -1) {
@@ -69,6 +70,11 @@
   }
 
   function inferSubjectFromKey(key) {
+    if (window.ESTUDOS_CURRENT_SUBJECT) return String(window.ESTUDOS_CURRENT_SUBJECT);
+    if (window.mhLibraryGetItem) {
+      var libItem = window.mhLibraryGetItem(key);
+      if (libItem && libItem.subject) return libItem.subject;
+    }
     var clean = String(key || "").replace(/^materias\//, "");
     var parts = clean.split("/");
     if (parts.length < 2) return "Geral";

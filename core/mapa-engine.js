@@ -27,6 +27,7 @@
 
   window.mhInitMapa = function (cfg) {
     var rootEl = document.getElementById("app") || document.body;
+    var homeHref = cfg.homeHref || (window.location.pathname.indexOf("/materias/") !== -1 ? "../../../index.html" : "index.html");
     var ROOT_LESSON = cfg.rootLesson;
     var BRANCHES = cfg.branches || [];
     var QUIZ_QUESTIONS = cfg.quiz || [];
@@ -80,7 +81,7 @@
             '</div>' +
             '<div class="h-12 flex items-center justify-between gap-3">' +
               '<div class="flex items-center gap-2.5 shrink-0">' +
-                '<a href="../../../index.html" aria-label="Voltar ao Papiro IA" data-tip="Voltar ao Acervo" class="inline-flex items-center justify-center p-1.5 -ml-1.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors no-underline">' +
+                '<a href="' + homeHref + '" aria-label="Voltar ao Papiro IA" data-tip="Voltar ao Acervo" class="inline-flex items-center justify-center p-1.5 -ml-1.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors no-underline">' +
                   '<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 8H3.5M7 4.5L3.5 8L7 11.5"/></svg>' +
                 '</a>' +
                 '<div role="tablist" aria-label="Alternar visualização" class="inline-flex items-center bg-[var(--background)] rounded-xl p-0.5 border border-[var(--border)]">' +

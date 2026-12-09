@@ -11,7 +11,7 @@ Plataforma estática offline-first (HTML, CSS e JS puros) para estudo ativo de c
 - **[simulado.html](simulado.html)** — Montador de simulado misto por fonte (`Banco completo` ou `Só erros & chutes`), matérias, assuntos, formato (`Tudo`, `Treino rápido`, `Nível banca`) e quantidade (`10Q` a `100Q`).
 - **[painel.html](painel.html)** — Painel consolidado de evolução: 4 KPIs gerais, comparativo por matéria, ranking de pontos fracos, gráfico de evolução recente e últimas baterias realizadas.
 - **[guia.html](guia.html)** — Guia visual da metodologia, fluxo em 5 passos, atalhos das baterias, uso de PDFs e prompts prontos para copiar.
-- **`materias/<Materia>/<Assunto>/`** — Mapas mentais (`mapa-mental-*.html`) e baterias (`bateria-XX-*.html`).
+- **`bateria.html` e `mapa.html`** — Leitores dinâmicos que carregam baterias e mapas mentais da biblioteca privada do usuário (`mh-estudos-library`), com sincronização por conta no Supabase.
 
 ## Recursos das baterias e mapas
 
@@ -38,7 +38,8 @@ Estudos/
 │   ├── estudos-runtime.js     # Persistência localStorage (mh-estudos-*), toast e backup
 │   ├── sync.js                # Sincronização opcional na nuvem (Supabase, sem SDK)
 │   ├── sync-config.js         # URL e chave anon do Supabase (vazio = só local)
-│   └── catalog.js             # Catálogo único (window.ESTUDOS_CATALOG)
+│   ├── catalog.js             # Catálogo dinâmico montado a partir de mh-estudos-library
+│   └── library.js             # Biblioteca privada do usuário (criar, importar e exportar JSON)
 ├── design-system/
 │   ├── tokens.css / tokens.json
 │   ├── componentes.css

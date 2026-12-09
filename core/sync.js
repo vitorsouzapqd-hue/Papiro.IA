@@ -16,6 +16,7 @@
   var BASE = enabled ? String(cfg.url).replace(/\/+$/, "") : "";
 
   var SYNC_KEYS = [
+    "mh-estudos-library",
     "mh-estudos-history",
     "mh-estudos-progress",
     "mh-estudos-mistakes",
@@ -222,7 +223,9 @@
         var b = remote[k];
         if (a === undefined) merged[k] = b;
         else if (b === undefined) merged[k] = a;
-        else if (isPlainObject(a) && isPlainObject(b) && typeof a.lastTimestamp === "number" && typeof b.lastTimestamp === "number") {
+        else if (isPlainObject(a) && isPlainObject(b) && typeof a.updatedAt === "number" && typeof b.updatedAt === "number") {
+          merged[k] = a.updatedAt >= b.updatedAt ? a : b;
+        } else if (isPlainObject(a) && isPlainObject(b) && typeof a.lastTimestamp === "number" && typeof b.lastTimestamp === "number") {
           merged[k] = a.lastTimestamp > b.lastTimestamp ? a : b;
         } else if (isPlainObject(a) && isPlainObject(b)) {
           merged[k] = mergeValues(key, a, b);

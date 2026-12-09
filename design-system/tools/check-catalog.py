@@ -19,6 +19,20 @@ def main() -> int:
         text = f.read()
 
     hrefs = re.findall(r'href\s*:\s*["\']([^"\']+)["\']', text)
+    if "mhLibraryBuildCatalog" in text and not hrefs:
+        for req in ("core/library.js", "bateria.html", "mapa.html"):
+            if not os.path.isfile(os.path.join(root, req.replace("/", os.sep))):
+                print(f"ERRO: arquivo obrigatorio do catalogo dinamico ausente: {req}")
+                return 1
+        if os.path.isdir(materias_dir):
+            for dirpath, _, filenames in os.walk(materias_dir):
+                for fn in filenames:
+                    if fn.lower().endswith(".html"):
+                        print("ERRO: materias/ ainda contem HTML estatico com catalogo dinamico ativo.")
+                        return 1
+        print("OK: catalogo dinamico privado (core/library.js + bateria.html + mapa.html) integro.")
+        return 0
+
     if not hrefs:
         print("ERRO: nenhum href encontrado em core/catalog.js")
         return 1
