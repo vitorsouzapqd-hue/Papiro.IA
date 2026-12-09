@@ -3,13 +3,13 @@
 Existem **2 níveis de bateria**. Se o usuário não especificar quantidade ou nível, perguntar rapidamente antes de gerar.
 
 ## Nível A — Treino rápido (Certo / Errado para reflexo)
-- Molde: `metodologia/bateria-papum-template.html`.
+- Molde: `metodologia/bateria-treino-rapido-template.html`.
 - Questões **Certo / Errado** curtas e diretas (1 afirmação por tela) para automatizar regras e regências.
 - **Regra anti-frase rasa:** proibido criar afirmação óbvia de dicionário que qualquer leigo acerta sem estudar. Tanto nas questões **Certas** quanto nas **Erradas**, testar o detalhe real que cai na prova (condição, exceção, prazo, competência, regência ou troca traiçoeira de palavra).
 - Cada questão traz explicação curta + **Macete** logo após a resposta.
 
 ## Nível B — Nível banca (FGV / Cebraspe / FCC)
-- Molde: `metodologia/bateria-nota9-template.html` + consultar `metodologia/perfil-bancas.md` para calibração de pegadinhas e distratores.
+- Molde: `metodologia/bateria-nivel-banca-template.html` + consultar `metodologia/perfil-bancas.md` para calibração de pegadinhas e distratores.
 - Mistura **Múltipla Escolha (A–E)** com casos práticos ("historinhas") / lacunas múltiplas e afirmativas estilo **Cebraspe**.
 - **Distratores plausíveis:** proibido colocar alternativa absurda que se elimina sem saber a matéria; toda opção errada precisa parecer verossímil para quem estudou pela metade.
 - Cada resposta traz **explicação passo a passo** (`whySteps`, justificando cada alternativa ou etapa) + **Macete da banca** (`tip`).

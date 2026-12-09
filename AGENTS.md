@@ -24,7 +24,7 @@ Interprete a intenção natural do usuário sem exigir comandos técnicos (ele n
 1. **Explicar assunto do zero, analisar erros colados ou usar PDFs de `fontes/` (ou anexados no chat):**
    - Leia `metodologia/pedagogia-grillme.md`.
 2. **Gerar Bateria (`Treino rápido`, `Nível banca` ou `Revisão completa`):**
-   - Leia `metodologia/padrao-baterias.md`, `metodologia/perfil-bancas.md` e o template (`metodologia/bateria-papum-template.html` ou `metodologia/bateria-nota9-template.html`).
+   - Leia `metodologia/padrao-baterias.md`, `metodologia/perfil-bancas.md` e o template (`metodologia/bateria-treino-rapido-template.html` ou `metodologia/bateria-nivel-banca-template.html`).
 3. **Gerar Mapa Mental interativo (`HTML`):**
    - Leia `metodologia/padrao-mapas.md`, `metodologia/perfil-bancas.md` e `metodologia/mapa-mental-template.html`.
 

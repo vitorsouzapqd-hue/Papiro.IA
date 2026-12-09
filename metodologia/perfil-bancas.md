@@ -115,7 +115,7 @@ Guia de referência da skill `estudos-concursos` para calibrar **enunciados**, *
 
 ## 7. Checklist ao Criar Questões "Nível Banca"
 
-Ao gerar uma bateria no molde `Nível banca` (`references/bateria-nota9-template.html`):
+Ao gerar uma bateria no molde `Nível banca` (`metodologia/bateria-nivel-banca-template.html`):
 1. Misture **casos práticos FGV** (cenário com personagem + pegadinha conceitual), **itens precisos Cebraspe** (troca de palavra absoluta, regra vs. exceção ou `e`/`ou`) e **literalidade cirúrgica FCC/Vunesp** (prazos, competências, `poderá`/`deverá`).
 2. Crie distratores **verossímeis** usando as armadilhas acima — nunca alternativas absurdas ou óbvias demais.
 3. Em `whySteps`, explique **por que a certa está certa** e **qual foi a pegadinha exata de cada alternativa errada**.
