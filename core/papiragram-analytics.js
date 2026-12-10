@@ -253,6 +253,12 @@
     publish();
   }
 
+  function flashcardCorrectness(optionId) {
+    if (optionId === "lembrei") return true;
+    if (optionId === "esqueci") return false;
+    return null;
+  }
+
   function recordLocalAttempt(attempt) {
     if (typeof attempt?.is_correct !== "boolean") return () => {};
     if (!account) {
@@ -715,7 +721,7 @@
     PROFICIENCY_CONFIG, getProficiencyGuide, formatStageCriteria,
     heatmapIntensity, buildDailyActivityHeatmap,
     levels, classify, getNextLevelHint, getNextLevelProgress, getFilteredSeries, getTopicStats, getPromotions,
-    load, loadTopicProgress, setContext, recordLocalAttempt, refresh, applyErrorNotebook, observeQuestion, finishResponse, recordCarousel,
+    load, loadTopicProgress, setContext, flashcardCorrectness, recordLocalAttempt, refresh, applyErrorNotebook, observeQuestion, finishResponse, recordCarousel,
     afterCarousel, markCardDisputed, levelFromXp, buildGamificationData, getSnapshot: () => view
   });
   if (typeof module === "object" && module.exports) module.exports = api;

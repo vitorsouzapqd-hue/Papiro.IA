@@ -174,12 +174,16 @@
     const node = optionalId(nodeId, "nodeId");
     if (discipline) query.discipline_id = "eq." + discipline;
     if (node) query.primary_node_id = "eq." + node;
-    if (cardType != null) {
-      if (!contracts.isCardType(cardType)) throw new TypeError("Tipo de card inválido.");
-      query.card_type = "eq." + cardType;
-    } else if (cardTypes?.length) {
-      if (!cardTypes.every(contracts.isCardType)) throw new TypeError("Tipo de card inválido.");
-      query.card_type = "in.(" + cardTypes.join(",") + ")";
+    const types = cardType != null ? [cardType] : cardTypes;
+    if (types?.length) {
+      if (!types.every(contracts.isCardType)) throw new TypeError("Tipo de card inválido.");
+      const storedTypes = [...new Set(types.map(type => type === "flashcard" ? "question" : type))];
+      query.card_type = storedTypes.length === 1 ? "eq." + storedTypes[0] : "in.(" + storedTypes.join(",") + ")";
+      if (types.includes("flashcard") && !types.includes("question")) {
+        query.or = "(card_type.neq.question,content_payload->>formato.eq.flashcard)";
+      } else if (types.includes("question") && !types.includes("flashcard")) {
+        query.or = "(content_payload->>formato.is.null,content_payload->>formato.neq.flashcard)";
+      }
     }
     if (conceptKey) query.concept_key = "eq." + conceptKey;
     if (difficultyTier != null) {
@@ -274,7 +278,7 @@
   }
 
   async function completeConceptKeys(cards, signal) {
-    const missing = cards.filter(card => card && !card.concept_key && ["question", "carousel"].includes(card.card_type));
+    const missing = cards.filter(card => card && !card.concept_key && ["question", "carousel", "flashcard"].includes(card.card_type));
     if (!missing.length) return;
     const ids = [...new Set(missing.map(card => requiredId(card.id, "card.id")))];
     const records = await rows("feed_cards", { select: "id,concept_key", status: "eq.aprovado", id: "in.(" + ids.join(",") + ")" }, signal).catch(() => []);
@@ -446,11 +450,15 @@
     };
   }
 
-  function getForYouQueue({ limit = 10, excludeIds = [], signal } = {}) {
-    return rpc("get_for_you_queue", {
+  async function getForYouQueue({ limit = 10, excludeIds = [], signal } = {}) {
+    const result = await rpc("get_for_you_queue", {
       p_limit: limit,
       p_exclude_ids: Array.isArray(excludeIds) ? excludeIds : []
     }, signal);
+    if (result.success && Array.isArray(result.cards)) {
+      result.cards = result.cards.map(card => contracts.isFlashcard(card) ? contracts.normalizeApprovedCard(card) : card);
+    }
+    return result;
   }
 
   async function getSandwichPair({ cardId, excludeIds = [], signal } = {}) {
@@ -593,6 +601,7 @@
       });
     };
     const collect = async query => {
+      query.or = "(content_payload->>formato.is.null,content_payload->>formato.neq.flashcard)";
       if (excludeId && UUID.test(String(excludeId))) query.id = "neq." + excludeId;
       const rowsData = await publicRequest("feed_cards", { query });
       if (!Array.isArray(rowsData) || !rowsData.length) return;
@@ -640,6 +649,7 @@
     const query = {
       select: CARD_COLUMNS,
       card_type: "eq.question",
+      or: "(content_payload->>formato.is.null,content_payload->>formato.neq.flashcard)",
       status: "eq.aprovado",
       limit: "10"
     };

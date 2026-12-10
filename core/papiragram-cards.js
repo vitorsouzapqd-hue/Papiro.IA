@@ -151,10 +151,12 @@
       let lastTapAt = 0;
       let downPos = null;
       targetEl.addEventListener("pointerdown", event => {
+        if (item.card.card_type === "flashcard" && !item.flashcardRevealed && !item.resolved) return;
         downPos = { x: event.clientX, y: event.clientY };
       }, { passive: true });
       targetEl.addEventListener("pointerup", event => {
-        const movedPx = downPos ? Math.hypot(event.clientX - downPos.x, event.clientY - downPos.y) : 0;
+        if (!downPos) return;
+        const movedPx = Math.hypot(event.clientX - downPos.x, event.clientY - downPos.y);
         downPos = null;
         const horizontalLock = Date.now() < (root.Papiragram?.__carouselAxisLockUntil || 0);
         const blocked = Boolean(event.target.closest(ignoreSelector));
@@ -243,7 +245,7 @@
         syncSave(false);
         if (!item.visitorChallenge && userId) {
           ctx.api.listSavedCards({ cardId: item.card.id, limit: 1 })
-            .then(rows => { if (ctx.getCurrent() === item && saveRevision === 0) syncSave(rows.length > 0); })
+            .then(rows => { if (saveRevision === 0) syncSave(rows.length > 0); })
             .catch(() => {});
         }
       }
@@ -302,7 +304,7 @@
                   prepareOnly
                 });
               }
-              const shareText = item.card.content_payload?.enunciado || item.card.content_payload?.titulo || item.card.content_payload?.texto || "Papiragram · Papiro IA";
+              const shareText = item.card.content_payload?.front || item.card.content_payload?.enunciado || item.card.content_payload?.titulo || item.card.content_payload?.texto || "Papiragram · Papiro IA";
               if (root.navigator?.share) await root.navigator.share({ title: "Papiragram · Papiro IA", text: shareText });
               else if (root.navigator?.clipboard?.writeText) await root.navigator.clipboard.writeText(shareText);
               ctx.showStatus("Card pronto para compartilhar!");
@@ -311,7 +313,7 @@
               ctx.showStatus("Não deu pra gerar a imagem agora. Tenta de novo.");
             }
           };
-          if (root.Papiragram?.share?.openShareSheet) {
+          if (item.card.card_type !== "flashcard" && root.Papiragram?.share?.openShareSheet) {
             root.Papiragram.share.openShareSheet({
               card: item.card,
               item,
@@ -335,6 +337,8 @@
         if (item.resolved) {
           if (item.visitorChallenge || item.challenge) rightSlot.replaceChildren();
           else rightSlot.replaceChildren(makeScrollTip(item));
+        } else if (item.card.card_type === "flashcard") {
+          rightSlot.replaceChildren();
         } else {
           const hint = item.card.card_type === "carousel" ? "Deslize os slides"
             : item.card.card_type === "question" ? "Toque na resposta"
@@ -772,59 +776,11 @@
     }
 
     function renderFlashcard(cardEl, body, item) {
-      const payload = item.card.content_payload || {};
-      const frontText = payload.front || payload.question || payload.headline || payload.text || "";
-      const backText = payload.back || payload.answer || payload.explanation || "";
-      const tagRow = element("div", null, "ig-prompt-row");
-      const pill = element("span", "Flashcard · Memorização", "ig-prompt-tag");
-      const timerBadge = element("span", "10s", "ig-topic-pill");
-      tagRow.append(pill, timerBadge);
-
-      const prompt = element("div", null, "ig-question-text");
-      appendRichText(prompt, frontText);
-
-      const answerBox = element("div", null, "ig-comment");
-      answerBox.hidden = true;
-      appendRichText(answerBox, backText);
-
-      const revealBtn = button("Revelar resposta", () => {
-        answerBox.hidden = false;
-        revealBtn.hidden = true;
-        timerCtrl?.complete();
-        timerBadge.textContent = "Concluído";
-        ctx.onComplete(null, null, item);
-      }, true);
-
-      body.append(tagRow, prompt, answerBox, revealBtn);
+      const syncFlashcard = root.Papiragram.flashcard.render(cardEl, body, item, ctx);
       const footer = makePostFooter(item, null, null);
       cardEl.append(footer.foot);
-
-      const timerCtrl = root.Papiragram?.feedEngine?.createVisibilityTimerController?.({
-        threshold: 0.6,
-        durationSeconds: 10,
-        onTick: sec => { timerBadge.textContent = sec > 0 ? sec + "s" : "Tempo esgotado"; },
-        onExpire: () => {
-          answerBox.hidden = false;
-          revealBtn.hidden = true;
-          timerBadge.textContent = "Tempo esgotado";
-          ctx.onComplete(null, null, item);
-        }
-      }) || null;
-
-      if (timerCtrl && !item.resolved) {
-        ctx.observeFlashcardTimer?.(cardEl, timerCtrl);
-      } else if (item.resolved) {
-        answerBox.hidden = false;
-        revealBtn.hidden = true;
-        timerBadge.textContent = "Concluído";
-      }
-
       item.syncUI = () => {
-        if (item.resolved) {
-          answerBox.hidden = false;
-          revealBtn.hidden = true;
-          timerCtrl?.complete();
-        }
+        syncFlashcard();
         footer.syncFooter();
       };
 

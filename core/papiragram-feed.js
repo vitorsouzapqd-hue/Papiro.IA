@@ -17,6 +17,7 @@
     let inFlightSubmit = false;
     let nextExplorePage = null;
     let feedRevision = 0;
+    const flashcardRhythm = { lastWasFlashcard: false, objectiveRun: 0 };
     let focusCountsCache = null;
     const expandedFocusDiscs = new Set();
     let searchWired = false;
@@ -367,9 +368,9 @@
       const cleanQuery = String(query || "").trim();
       if (!cleanNodeId && !cleanQuery) return;
       const { nodeMap } = await ensureTaxonomyCatalog();
-      state.focus = {
       const node = cleanNodeId ? nodeMap.get(cleanNodeId) : null;
       const finalLabel = String(label || node?.title || node?.name || cleanQuery || "Assunto").trim();
+      state.focus = {
         type: cleanNodeId ? "node" : "query",
         nodeId: cleanNodeId,
         query: cleanQuery,
@@ -385,30 +386,30 @@
         label: finalLabel,
         topicMap: nodeMap
       });
-      closeSearchDrawer();
     }
 
     async function enterFocusMode(options) {
       await configureFocus(options);
+      closeSearchDrawer();
       await switchFeed("for_you");
     }
 
     async function clearFocusMode() {
       if (!state.focus) return;
-      state.focus = null;
       const url = new URL(root.location.href);
       if (url.searchParams.get("foco") === "1") {
         url.searchParams.delete("node");
         url.searchParams.delete("foco");
         root.history.replaceState(root.history.state, "", url.pathname + url.search + url.hash);
       }
+      state.focus = null;
       adaptive.setFocusFilter?.(null);
       await switchFeed("for_you");
     }
 
     function cardSnippet(card) {
       const p = card?.content_payload || {};
-      const raw = p.enunciado || p.titulo || p.title || p.texto || p.pergunta || p.legenda || p.ponto_chave || "";
+      const raw = p.front || p.enunciado || p.titulo || p.title || p.texto || p.pergunta || p.legenda || p.ponto_chave || "";
       const clean = String(raw).replace(/\s+/g, " ").trim();
       return clean.length > 118 ? clean.slice(0, 115) + "…" : clean;
     }
@@ -1020,8 +1021,8 @@
 
     async function loadFeed(source, { pendingChallenge = null, focusNodeId = null } = {}) {
       feedRevision++;
-      adaptive.setContext(ctx.getProfile());
       if (focusNodeId) await configureFocus({ nodeId: focusNodeId });
+      adaptive.setContext(ctx.getProfile());
       adaptive.setActiveDisciplines?.(activeCycleIds());
       adaptive.resetCadence();
       sessionHistory.clear();
@@ -1242,22 +1243,19 @@
           if (pinned) selection = pinned;
         }
         if (!selection) {
-          selection = adaptive.pick(state.pending);
+          selection = adaptive.pick(state.pending, flashcardRhythm);
           if (selection && !selection.reinforces && await adaptive.addBreather(state.pending, selection.card)) {
-            selection = adaptive.pick(state.pending);
+            selection = adaptive.pick(state.pending, flashcardRhythm);
           }
         }
       }
 
       if (!state.pending.length) return { empty: true };
 
-      let picked = null;
-      if (selection) {
-        state.pending = state.pending.filter(entry => entry.card.id !== selection.card.id);
-        picked = selection;
-      } else {
-        picked = state.pending.shift();
-      }
+      const picked = selection || engine.flashcardCadence(state.pending, entry => entry.card, flashcardRhythm)[0];
+      state.pending.splice(state.pending.indexOf(picked), 1);
+      flashcardRhythm.lastWasFlashcard = picked.card.card_type === "flashcard";
+      flashcardRhythm.objectiveRun = picked.card.card_type === "question" ? flashcardRhythm.objectiveRun + 1 : 0;
       picked.adaptivePosition = adaptive.shown(picked.card, adaptiveMode);
       return { item: picked };
     }
@@ -1296,6 +1294,8 @@
       );
 
       if (useContinuous && !animate) {
+        flashcardRhythm.lastWasFlashcard = false;
+        flashcardRhythm.objectiveRun = 0;
         const revision = feedRevision;
         const batch = [];
         const targetCount = 6;
@@ -1378,7 +1378,9 @@
     }
 
     async function afterQuestion(item, correct, elapsedMs) {
-      if (!state.onboarding) item.studyPromise = study.recordQuestion(item.card, correct, elapsedMs).then(() => true, () => false);
+      if (!state.onboarding && item.card.card_type !== "flashcard") {
+        item.studyPromise = study.recordQuestion(item.card, correct, elapsedMs).then(() => true, () => false);
+      }
       if (state.feedSource !== "for_you") return;
 
       if (item.step) {
@@ -1402,7 +1404,7 @@
         }
       }
       if (ctx.isContinuousMode?.()) {
-        const idx = state.pending.findIndex(entry => entry.reinforces === item.card.id);
+        const idx = state.pending.findIndex(entry => entry.reinforces?.id === item.card.id);
         if (idx >= 0) {
           const [reinforcementItem] = state.pending.splice(idx, 1);
           reinforcementItem.adaptivePosition = adaptive.shown(reinforcementItem.card, true);
@@ -1420,20 +1422,23 @@
     function complete(optionId = null, btn = null, targetItem = null) {
       const item = targetItem || state.current;
       if (!item || item.resolved || item.submitting || inFlightSubmit || ctx.isBusy()) return;
+      const card = item.card;
+      const flashcard = card.card_type === "flashcard";
+      const question = card.card_type === "question" || flashcard;
+      const isCorrect = flashcard ? analytics.flashcardCorrectness(optionId)
+        : question ? optionId === card.content_payload.gabarito : null;
+      if (flashcard && (!item.flashcardRevealed || isCorrect === null)) return;
       state.current = item;
       item.submitting = true;
 
-      const card = item.card;
-      const question = card.card_type === "question";
-      const elapsedMs = question ? analytics?.finishResponse(item) ?? null : null;
-      const isCorrect = question ? optionId === card.content_payload.gabarito : null;
+      const elapsedMs = flashcard ? item.flashcardElapsedMs : question ? analytics?.finishResponse(item) ?? null : null;
       const afterCarousel = question && analytics?.afterCarousel(card.concept_key);
       const clientEventId = root.Papiragram?.generateClientEventId?.() || null;
       const profile = ctx.getProfile();
       const recoverySession = state.recovery;
       const manual = state.feedSource === "explore" || Boolean(recoverySession);
       const mult = (profile?.double_xp_until && Date.parse(profile.double_xp_until) > Date.now()) ? 2 : 1;
-      const optimisticXp = item.visitorChallenge ? 0 : question
+      const optimisticXp = item.visitorChallenge || flashcard ? 0 : question
         ? (isCorrect ? (manual ? 2 : 10) * mult : 0)
         : (card.card_type === "poll" ? 2 : 3) * mult;
 
@@ -1473,7 +1478,7 @@
       }
       if (optimisticXp > 0) spawnXpPop(ctx.dom.stage, optimisticXp);
 
-      if (profile && question && state.feedSource === "for_you") {
+      if (profile && question && !flashcard && state.feedSource === "for_you") {
         const nextCombo = isCorrect ? (Number(profile.current_combo || 0) + 1) : 0;
         if (!isCorrect && Number(profile.current_combo || 0) >= 5) {
           ctx.showCombo("Quebrou combo de " + number(profile.current_combo) + "x");
@@ -1487,7 +1492,7 @@
       root.requestAnimationFrame?.(() => ctx.updateHUD());
 
       // 2. Protocolo Sanduíche, feedback sensorial e FSRS em paralelo (não bloqueia a leitura da explicação)
-      if (question) {
+      if (question && !flashcard) {
         const celebs = root.Papiragram?.celebrations;
         if (celebs) {
           if (isCorrect && engine.getQuestionComplexity?.(card) === 1) {
@@ -1502,7 +1507,7 @@
       } else if (card.card_type === "short_post") {
         root.Papiragram?.celebrations?.recordDailyGoalProgress(1);
         reinforcementRead(item);
-      } else {
+      } else if (!flashcard) {
         root.Papiragram?.celebrations?.recordDailyGoalProgress(1);
       }
 
@@ -1516,9 +1521,15 @@
         clientEventId,
         afterCarousel: question && !root.PAPIRAGRAM_LOCAL_ONBOARDING ? Boolean(afterCarousel) : undefined
       };
+      const submittedRevision = feedRevision;
       const settled = (result, error) => {
         item.submitting = false;
         if (typeof reconcile === "function") reconcile(Boolean(result?.success));
+        if (flashcard && (error || (!result?.success && result?.code !== "DUPLICATE_SUBMISSION"))) {
+          item.resolved = false;
+          item.chosen = item.correct = item.result = null;
+          item.syncUI?.();
+        }
         if (error) {
           ctx.showStatus(error.status ? ctx.network : error.message);
           return;
@@ -1545,6 +1556,14 @@
         if (question && item.studyPromise) item.studyPromise.then(saved => {
           if (!saved && profile?.user_id === ctx.getProfile()?.user_id) study.recordQuestion(card, isCorrect, elapsedMs).catch(() => {});
         });
+        if (flashcard && !result.idempotent_replay && profile?.user_id === ctx.getProfile()?.user_id) {
+          study.recordQuestion(card, isCorrect, elapsedMs).catch(() => {});
+          if (submittedRevision === feedRevision) {
+            root.Papiragram?.celebrations?.recordDailyGoalProgress(1);
+            item.sandwichPromise = afterQuestion(item, isCorrect, elapsedMs).catch(() => {});
+          }
+          if (result.xp_awarded > 0 && submittedRevision === feedRevision) spawnXpPop(ctx.dom.stage, result.xp_awarded);
+        }
         root.Papiragram?.state?.invalidate?.();
 
         if (result.error_notebook) analytics?.applyErrorNotebook(result.error_notebook);
@@ -1570,7 +1589,7 @@
         if (isCorrect) state.batch.correct += 1;
         state.batch.maxCombo = Math.max(state.batch.maxCombo, result.combo || 0);
 
-        if (state.current === item) item.syncUI?.();
+        if (state.current === item || flashcard) item.syncUI?.();
         ctx.updateHUD();
       };
 

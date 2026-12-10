@@ -589,13 +589,19 @@
   let loadingContinuousBatch = false;
   let continuousSentinelObserver = null;
   let flashcardVisibilityObserver = null;
-  const flashcardTimers = new WeakMap();
+  const flashcardTimers = new Map();
+
+  function cleanupFlashcardObservers() {
+    flashcardVisibilityObserver?.disconnect();
+    flashcardVisibilityObserver = null;
+    for (const { setVisible } of flashcardTimers.values()) setVisible(false);
+    flashcardTimers.clear();
+  }
 
   function cleanupContinuousObservers() {
     continuousSentinelObserver?.disconnect();
     continuousSentinelObserver = null;
-    flashcardVisibilityObserver?.disconnect();
-    flashcardVisibilityObserver = null;
+    cleanupFlashcardObservers();
     continuousTracker.reset();
   }
 
@@ -609,19 +615,30 @@
     }
   }
 
-  function observeFlashcardTimer(cardEl, timerCtrl) {
-    if (!cardEl || !timerCtrl) return;
-    flashcardTimers.set(cardEl, timerCtrl);
-    if (!flashcardVisibilityObserver && typeof IntersectionObserver === "function") {
+  function observeFlashcardTimer(cardEl, setVisible) {
+    if (typeof IntersectionObserver !== "function") return;
+    const threshold = 0.65;
+    if (!flashcardVisibilityObserver) {
       flashcardVisibilityObserver = new IntersectionObserver(entries => {
         for (const entry of entries) {
-          const ctrl = flashcardTimers.get(entry.target);
-          if (ctrl) ctrl.setVisibilityRatio(entry.intersectionRatio);
+          const timer = flashcardTimers.get(entry.target);
+          if (!timer) continue;
+          timer.inView = entry.isIntersecting && entry.intersectionRatio >= threshold;
+          timer.setVisible(timer.inView && !document.hidden);
         }
-      }, { root: stage, threshold: [0.2, 0.6] });
+      }, { root: stage, threshold });
     }
-    flashcardVisibilityObserver?.observe(cardEl);
+    flashcardTimers.set(cardEl, { setVisible, inView: false });
+    flashcardVisibilityObserver.observe(cardEl);
+    return () => {
+      flashcardTimers.delete(cardEl);
+      flashcardVisibilityObserver?.unobserve(cardEl);
+    };
   }
+
+  document.addEventListener("visibilitychange", () => {
+    for (const timer of flashcardTimers.values()) timer.setVisible(timer.inView && !document.hidden);
+  });
 
   async function appendMoreContinuous() {
     if (loadingContinuousBatch || continuousExhausted || !continuousModeActive) return;
@@ -643,7 +660,7 @@
     app.classList.remove("is-setting-up", "is-auth");
     setContinuousMode(true);
     if (reset) {
-      continuousTracker.reset();
+      cleanupContinuousObservers();
       deck.replaceChildren();
       stage.scrollTop = 0;
       continuousExhausted = Boolean(exhausted);
@@ -1044,7 +1061,7 @@
     if (e.button && e.button !== 0) return;
     if (hasOpenOverlay()) return;
     if ((state.current?.visitorChallenge || state.current?.challenge) && !isGuestMiniSwipeUnlocked()) return;
-    if (e.target.closest("button, a, input, select, textarea, .ig-car-track") || !state.current || animating || busy || slotSpinning) return;
+    if (e.target.closest("button, a, input, select, textarea, .ig-car-track, .ig-card--flashcard") || !state.current || animating || busy || slotSpinning) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dy: 0, locked: false, mode: null, crossed: false };
   });
   stage.addEventListener("pointermove", e => {

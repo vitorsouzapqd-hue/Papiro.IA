@@ -70,8 +70,39 @@ O motor de ranqueamento do feed **Para Você** (`core/papiragram-feed-engine.js`
 * **Tópicos `dominado` ou `perito`:** libera integralmente **Nível 2** e **Nível 3**, mantendo **Nível 1** para revisão rápida.
 * **Trava de ritmo (Anti-Exaustão):**
   1. Nunca agendar duas questões **Nível 3** consecutivas no feed principal.
-  2. Em cada janela de **5 cards** no feed, garantir pelo menos **3 cards de baixo atrito** (questão Nível 1, `carousel`, `short_post` ou `poll`).
+  2. Em cada janela de **5 cards** no feed, garantir pelo menos **3 cards de baixo atrito** (questão Nível 1, `carousel`, `short_post`, `poll` ou `flashcard`).
 * **Selo de Ritmo no Card:** questões classificadas como **Nível 1 (Fixação Rápida)** exibem a tag discreta **`Fixação rápida`** no cabeçalho do card.
+
+### Flashcard de recuperação ativa (`flashcard`)
+
+Use o formato para recuperar de memória um **conceito, prazo, mnemônico ou fórmula**. Priorize fundamentos de Direito e de Raciocínio Lógico-Matemático que o aluno consiga enunciar em até **10 segundos**.
+
+| Campo | Regra editorial |
+| --- | --- |
+| `front` (ou `enunciado`) | Um estímulo direto, com até **80 caracteres** e **duas linhas** no card. Escreva uma única pergunta ou peça uma fórmula específica. |
+| `back` (ou `ponto_chave` / `comentario`) | Resposta direta de até **140 caracteres**. Destaque o núcleo com **negrito**, como o prazo, a condição decisiva ou a própria fórmula. |
+| `explanation` (ou `explicacao`) | Opcional, com até **160 caracteres**. Use para uma ressalva, a leitura das variáveis ou um exemplo curto. |
+| `timer_seconds` | Fixo em **10**. O valor padrão é aplicado quando o campo está ausente. |
+
+Em `feed_cards`, grave `card_type: 'question'` com `content_payload.formato: 'flashcard'`. O app normaliza a peça para o tipo de exibição `flashcard` e reutiliza a RPC de tentativa das questões, incluindo XP, Ofensiva, proficiência, revisão espaçada e Caderno de Erros.
+
+O payload dispensa alternativas e gabarito de múltipla escolha. Use `enunciado` quando a frente precisar aparecer na busca textual do Modo Foco e preencha `concept_key` para vincular o card ao tema em estudo.
+
+```json
+{
+  "formato": "flashcard",
+  "enunciado": "Qual é a negação de P → Q?",
+  "back": "**P ∧ ¬Q**",
+  "explanation": "A implicação é falsa quando P é verdadeira e Q é falsa.",
+  "timer_seconds": 10
+}
+```
+
+No **Protocolo Sanduíche**, use o flashcard como recuperação rápida entre questões objetivas. Quando houver candidatos na fila, a cadência intercala um flashcard após duas questões objetivas seguidas e intercala outra peça após cada flashcard.
+
+A sequência de correção e validação do Sanduíche tem prioridade. Em recortes formados só por flashcards, a fila continua com os cards disponíveis.
+
+A tentativa é registrada na autoavaliação. **Lembrei** conta como acerto e **Esqueci** conta como erro.
 
 ---
 

@@ -73,3 +73,11 @@ Fica proibido em qualquer tela secundária ou subtela do Papiragram:
 - Botões de filtro em `ALL CAPS` com sombras pesadas;
 - Cartões empilhados com bordas grossas (`1.5px+`) ou `border-radius` em volta de listas de configurações/insights;
 - Topbars legadas com `← FEED` ou alternador de tema solto no cabeçalho.
+
+## 5. Flashcard no feed contínuo
+
+- A peça tem proporção **4:5**, uma superfície contínua e o mesmo cabeçalho e rodapé de ações dos demais cards. Use os tokens do feed nos temas claro e escuro e mantenha o núcleo da resposta em destaque, sem emojis decorativos.
+- A trilha interna de **3 px** tem pontas arredondadas e um contador em segundos com numerais tabulares. A contagem começa com **65%** do card visível, pausa ao sair da área ativa ou ao minimizar o app e volta do ponto em que parou.
+- Toques de menos de **180 ms** revelam a resposta. A pressão pausa na hora e, se durar pelo menos **180 ms**, a contagem retoma ao soltar. Um deslocamento de mais de **10 px** cancela o gesto para preservar a rolagem.
+- Ao tocar ou chegar a zero, o verso aparece com uma transição curta de opacidade e posição. A indicação de gestos dá lugar aos botões simétricos **Esqueci** e **Lembrei**, com coral ou esmeralda na opção selecionada.
+- O controle de revelar também responde ao teclado. A preferência de movimento reduzido desativa a transição de revelação, e a barra de ações mantém o salvamento e os contadores durante toda a tentativa.

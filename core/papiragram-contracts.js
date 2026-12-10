@@ -2,7 +2,8 @@
   "use strict";
 
   const CARD_STATUSES = Object.freeze(["gerado_ia", "aprovado", "desatualizado"]);
-  const CARD_TYPES = Object.freeze(["question", "carousel", "short_post", "poll", "photo_post"]);
+  const CARD_TYPES = Object.freeze(["question", "carousel", "short_post", "poll", "photo_post", "flashcard"]);
+  const FLASHCARD_LIMITS = Object.freeze({ front: 80, back: 140, explanation: 160 });
   const DIFFICULTY_TIERS = Object.freeze(["letra_lei", "lei_seca_modificada", "cebraspe", "fgv", "fcc_outras"]);
   const COGNITIVE_TIERS = Object.freeze(["memorizacao", "atencao", "caso_concreto"]);
   const COGNITIVE_STEM_BOUNDS = Object.freeze({ level1RecommendedMin: 70, level1Max: 200, level2Max: 400 });
@@ -54,6 +55,10 @@
 
   function isCardStatus(value) { return CARD_STATUSES.includes(value); }
   function isCardType(value) { return CARD_TYPES.includes(value); }
+  function isFlashcard(card) {
+    return card?.card_type === "flashcard" ||
+      (card?.card_type === "question" && card.content_payload?.formato === "flashcard");
+  }
   function isDifficultyTier(value) { return DIFFICULTY_TIERS.includes(value); }
   function isCognitiveTier(value) { return COGNITIVE_TIERS.includes(value); }
   function classifyQuestionComplexity(card) {
@@ -145,6 +150,28 @@
       gabarito,
       comentario: text(payload.comentario, "comentario"),
       ponto_chave: text(payload.ponto_chave ?? "", "ponto_chave")
+    };
+  }
+
+  function normalizeFlashcard(payload) {
+    function field(value, name, required = true) {
+      const clean = text(value, name).trim();
+      if ((required && !clean) || Array.from(clean).length > FLASHCARD_LIMITS[name]) throw invalid(name);
+      return clean;
+    }
+    const front = field(payload.front ?? payload.enunciado ?? payload.q ?? payload.question ?? payload.headline ?? payload.text, "front");
+    const back = payload.back ?? payload.ponto_chave ?? payload.comentario ?? payload.why ?? payload.answer;
+    if (front.split(/\r?\n/).length > 2) throw invalid("front");
+    const timerSeconds = payload.timer_seconds === undefined ? 10 : payload.timer_seconds;
+    if (timerSeconds !== 10) throw invalid("timer_seconds");
+    if ([payload.alternativas, payload.options, payload.opcoes].some(value =>
+      value != null && (!Array.isArray(value) || value.length))) throw invalid("alternativas");
+    return {
+      formato: "flashcard",
+      front,
+      back: field(back ?? payload.explanation, "back"),
+      explanation: field(payload.explicacao ?? (back == null ? "" : payload.explanation ?? ""), "explanation", false),
+      timer_seconds: timerSeconds
     };
   }
 
@@ -265,13 +292,15 @@
     carousel: normalizeCarousel,
     short_post: normalizeShortPost,
     poll: normalizePoll,
-    photo_post: normalizePhotoPost
+    photo_post: normalizePhotoPost,
+    flashcard: normalizeFlashcard
   };
 
   // Os textos permanecem texto puro. Renderize com textContent ou nós de texto.
   function normalizePayload(cardType, payload) {
     if (!isCardType(cardType)) throw invalid("card_type");
-    return NORMALIZE_PAYLOAD[cardType](object(payload, "content_payload"));
+    const type = isFlashcard({ card_type: cardType, content_payload: payload }) ? "flashcard" : cardType;
+    return NORMALIZE_PAYLOAD[type](object(payload, "content_payload"));
   }
 
   function normalizeCard(value, fromApprovedRpc) {
@@ -282,7 +311,7 @@
     if (card.difficulty_tier != null && !isDifficultyTier(card.difficulty_tier)) throw invalid("difficulty_tier");
     return {
       id: uuid(card.id, "id"),
-      card_type: card.card_type,
+      card_type: isFlashcard(card) ? "flashcard" : card.card_type,
       status,
       discipline_id: card.discipline_id == null ? null : uuid(card.discipline_id, "discipline_id"),
       primary_node_id: card.primary_node_id == null ? null : uuid(card.primary_node_id, "primary_node_id"),
@@ -387,6 +416,7 @@
     EDITORIAL_TIERS,
     isCardStatus,
     isCardType,
+    isFlashcard,
     isDifficultyTier,
     isCognitiveTier,
     isEditorialTier,

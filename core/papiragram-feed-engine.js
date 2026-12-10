@@ -5,7 +5,7 @@
   const cooldown = 12 * 60 * 60 * 1000;
   const pause = 3 * 60 * 1000;
   const reinforcementTypes = ["carousel", "short_post"];
-  const lightTypes = [...reinforcementTypes, "poll"];
+  const lightTypes = [...reinforcementTypes, "poll", "flashcard"];
   const priorities = { P1: 3, P2: 2, P3: 1 };
   const progression = { novo: 3, descoberta: 13, consolidacao: 16, dominado: 0, perito: -17 };
   const FEED_CADENCE = contracts.FEED_CADENCE || {
@@ -32,6 +32,18 @@
 
   function isLightCard(card) {
     return Boolean(card && (lightTypes.includes(card.card_type) || getQuestionComplexity(card) === 1));
+  }
+
+  function flashcardCadence(entries, cardOf, { lastWasFlashcard, objectiveRun }) {
+    if (lastWasFlashcard) {
+      const others = entries.filter(entry => !contracts.isFlashcard(cardOf(entry)));
+      if (others.length) return others;
+    }
+    if (objectiveRun >= 2) {
+      const flashcards = entries.filter(entry => contracts.isFlashcard(cardOf(entry)));
+      if (flashcards.length) return flashcards;
+    }
+    return entries;
   }
 
   function isDense(card) {
@@ -112,6 +124,7 @@
     if (!card) return "";
     const payload = card.content_payload || {};
     const parts = [
+      payload.front,
       payload.enunciado,
       payload.stem,
       payload.prompt,
@@ -385,7 +398,7 @@
     }
 
     function validationMatches(card, rule) {
-      return card.card_type === "question" && card.id !== rule.origin.id &&
+      return card.card_type === "question" && !contracts.isFlashcard(card) && card.id !== rule.origin.id &&
         (rule.origin.concept_key ? card.concept_key === rule.origin.concept_key
           : Boolean(rule.origin.primary_node_id && card.primary_node_id === rule.origin.primary_node_id));
     }
@@ -397,7 +410,7 @@
       return null;
     }
 
-    function pick(pending) {
+    function pick(pending, flashcardRhythm) {
       if (Date.now() - lastShownAt >= pause) resetCadence();
       const queued = new Set(pending.map(entry => entry.card.id));
       for (const card of catalog.values()) {
@@ -416,7 +429,9 @@
         focusNodeId: focusFilter?.nodeId || null,
         focusQuery: focusFilter?.query || "",
         topicMap: focusFilter?.topicMap || null });
-      const chosen = selectNextWithCadence(ranked, { lastComplexity, recentLights, forceLight: needsBreak() });
+      const candidates = flashcardRhythm && !ranked.some(row => row.reason === "validation")
+        ? flashcardCadence(ranked, row => row.entry.card, flashcardRhythm) : ranked;
+      const chosen = selectNextWithCadence(candidates, { lastComplexity, recentLights, forceLight: needsBreak() });
       if (!chosen?.selected) return null;
       chosen.selected.entry.adaptiveReason = chosen.adaptiveReason;
       return chosen.selected.entry;
@@ -640,97 +655,71 @@
   }
 
   function createVisibilityTimerController({
-    threshold = 0.6,
     durationSeconds = 10,
-    onTick = null,
-    onExpire = null,
-    onStateChange = null,
-    autoTick = true
+    remainingMs = durationSeconds * 1000,
+    now = () => root.performance.now(),
+    requestFrame = callback => root.requestAnimationFrame(callback),
+    cancelFrame = id => root.cancelAnimationFrame(id),
+    onTick,
+    onExpire
   } = {}) {
-    let remaining = Math.max(1, Number(durationSeconds) || 10);
-    let ratio = 0;
-    let running = false;
-    let completed = false;
-    let timerId = null;
+    let remaining = remainingMs;
+    let startedAt = null;
+    let frame = null;
+    let finished = false;
 
-    const notifyState = () => {
-      onStateChange?.({ remaining, running, completed, ratio });
-    };
+    function read(at) {
+      return startedAt === null ? remaining : Math.max(0, remaining - Math.max(0, at - startedAt));
+    }
 
-    const stopInterval = () => {
-      if (timerId !== null) {
-        clearInterval(timerId);
-        timerId = null;
-      }
-    };
+    function finish() {
+      remaining = read(now());
+      startedAt = null;
+      finished = true;
+      if (frame !== null) cancelFrame(frame);
+      frame = null;
+      return remaining;
+    }
 
-    const step = (seconds = 1) => {
-      if (!running || completed) return false;
-      remaining = Math.max(0, remaining - Math.max(0, Number(seconds) || 0));
-      onTick?.(remaining);
-      if (remaining <= 0) {
-        running = false;
-        completed = true;
-        stopInterval();
+    function paint() {
+      const left = read(now());
+      if (left === 0) {
+        finish();
+        onTick?.(0);
         onExpire?.();
+      } else {
+        onTick?.(left);
       }
-      notifyState();
-      return true;
-    };
+    }
 
-    const start = () => {
-      if (running || completed) return;
-      running = true;
-      if (autoTick && timerId === null) {
-        timerId = setInterval(() => step(1), 1000);
+    function tick() {
+      frame = null;
+      paint();
+      if (startedAt !== null) frame = requestFrame(tick);
+    }
+
+    function setActive(active) {
+      if (finished || active === (startedAt !== null)) return;
+      if (active) {
+        startedAt = now();
+        tick();
+      } else {
+        remaining = read(now());
+        startedAt = null;
+        if (frame !== null) cancelFrame(frame);
+        frame = null;
+        paint();
       }
-      notifyState();
-    };
+    }
 
-    const pause = () => {
-      if (!running) return;
-      running = false;
-      stopInterval();
-      notifyState();
-    };
-
-    const setVisibilityRatio = nextRatio => {
-      ratio = Number(nextRatio) || 0;
-      if (completed) { pause(); return false; }
-      if (ratio >= threshold) {
-        start();
-        return true;
-      }
-      pause();
-      return false;
-    };
-
-    const complete = () => {
-      completed = true;
-      pause();
-    };
-
-    const destroy = () => {
-      stopInterval();
-      running = false;
-    };
-
-    return {
-      setVisibilityRatio,
-      step,
-      start,
-      pause,
-      complete,
-      destroy,
-      getState: () => ({ remaining, running, completed, ratio })
-    };
+    return { setActive, finish, getRemainingMs: () => read(now()) };
   }
 
   const engine = Object.freeze({
     getQuestionComplexity, isLightCard, complexityBonus, selectNextWithCadence,
     normalizeSearchText, compactSearchToken, extractCardSearchText, cardMatchesNode, matchesSearchTerm, filterCardsByFocus,
     createSessionHistory, canActivatePullToRefresh, shouldIgnoreDoubleTap, DOUBLE_TAP_IGNORE_SELECTOR,
-    shouldUseContinuousFeed, createContinuousBatchTracker, createVisibilityTimerController,
+    shouldUseContinuousFeed, createContinuousBatchTracker, createVisibilityTimerController, flashcardCadence,
     scoreCard, rankCards, findReinforcement, injectReinforcement, createAdaptiveQueue, createExplorePager
   });
   if (typeof module === "object" && module.exports) module.exports = engine;

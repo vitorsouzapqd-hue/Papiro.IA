@@ -6,6 +6,7 @@ Verifica:
 2. Proporção equilibrada em questões Certo/Errado (35%–65%);
 3. Distribuição uniforme entre alternativas A–E (nenhuma letra > 32% nem 0% quando >= 10 itens);
 4. Ausência de rótulos de nível/formato dentro de `cat` (ex.: "Nota 9", "Pá-Pum").
+5. Frente, verso, explicação opcional e tempo dos itens do formato flashcard.
 """
 
 from __future__ import annotations
@@ -16,6 +17,9 @@ import sys
 
 LETTERS = ["A", "B", "C", "D", "E"]
 FORBIDDEN_CAT_TERMS = ("nota 9", "pá-pum", "pa-pum", "bateria", "múltipla escolha")
+FLASHCARD_LIMITS = {"front": 80, "back": 140, "explanation": 160}
+JS_STRING = r"""(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)"""
+JS_TOKEN = re.compile(r"//[^\n]*|/\*[\s\S]*?\*/|" + JS_STRING + r"|[A-Za-z_$]\w*|-?\d+(?:\.\d+)?|[^\s]", re.DOTALL)
 
 
 def extract_bank_block(html: str) -> str:
@@ -57,6 +61,71 @@ def split_objects(bank_body: str) -> list[str]:
     return objs
 
 
+def js_fields(obj: str) -> dict[str, str]:
+    tokens = [match for match in JS_TOKEN.finditer(obj) if not match[0].startswith(("//", "/*"))]
+    fields = {}
+    depth = 0
+    start = None
+    for index, match in enumerate(tokens):
+        token = match[0]
+        if depth == 1 and token in (",", "}") and start is not None:
+            name, offset = start
+            fields[name] = obj[offset:match.start()].strip()
+            start = None
+        if depth == 1 and index + 1 < len(tokens) and tokens[index + 1][0] == ":":
+            start = (token.strip("\"'"), tokens[index + 1].end())
+        if token in ("{", "[", "("):
+            depth += 1
+        elif token in ("}", "]", ")"):
+            depth -= 1
+    return fields
+
+
+def js_text(literal: str) -> str | None:
+    if not re.fullmatch(JS_STRING, literal, re.DOTALL):
+        return None
+    escapes = {"n": "\n", "r": "\r", "t": "\t", "\n": "", "\r\n": ""}
+
+    def unescape(match: re.Match[str]) -> str:
+        value = match[1]
+        if len(value) > 1 and value[0] in "ux":
+            return chr(int(value[1:].strip("{}"), 16))
+        return escapes.get(value, value)
+
+    try:
+        return re.sub(r"\\(u\{[0-9A-Fa-f]{1,6}\}|u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2}|\r\n|.)",
+                      unescape, literal[1:-1], flags=re.DOTALL).strip()
+    except ValueError:
+        return None
+
+
+def check_flashcard(fields: dict[str, str], index: int) -> list[str]:
+    def pick(*names: str, default: str = "") -> str:
+        return next((fields[name] for name in names if fields.get(name) not in (None, "null", "undefined")), default)
+
+    body = pick("back", "ponto_chave", "comentario", "why", "answer")
+    values = {
+        "front": pick("front", "enunciado", "q", "question", "headline", "text"),
+        "back": body or pick("explanation"),
+        "explanation": pick("explicacao", default=pick("explanation", default='""') if body else '""'),
+    }
+    errors = []
+    for name, literal in values.items():
+        value = js_text(literal)
+        limit = FLASHCARD_LIMITS[name]
+        if value is None or (name != "explanation" and not value) or len(value) > limit:
+            required = "texto não vazio de até" if name != "explanation" else "texto de até"
+            errors.append(f"Q{index}: flashcard: {name} deve ser {required} {limit} caracteres")
+        elif name == "front" and len(re.split(r"\r?\n", value)) > 2:
+            errors.append(f"Q{index}: flashcard: front deve ter até 2 linhas")
+    if "timer_seconds" in fields and not re.fullmatch(r"10(?:\.0+)?", fields["timer_seconds"]):
+        errors.append(f"Q{index}: flashcard: timer_seconds deve ser 10")
+    for name in ("alternativas", "options", "opcoes"):
+        if not re.fullmatch(r"\[\s*\]|null|undefined", fields.get(name, "null")):
+            errors.append(f"Q{index}: flashcard: {name} deve estar ausente ou vazio")
+    return errors
+
+
 def check_file(path: pathlib.Path) -> list[str]:
     errors: list[str] = []
     text = path.read_text(encoding="utf-8")
@@ -85,6 +154,14 @@ def check_file(path: pathlib.Path) -> list[str]:
     seen_q: dict[str, int] = {}
 
     for idx, obj in enumerate(objs, 1):
+        if "flashcard" in obj:
+            fields = js_fields(obj)
+            payload = js_fields(fields["content_payload"]) if "content_payload" in fields else {}
+            if any(js_text(data.get(label, "")) == "flashcard"
+                   for data in (fields, payload) for label in ("formato", "format", "card_type", "type")):
+                errors.extend(check_flashcard({**fields, **payload}, idx))
+                continue
+
         q_m = re.search(r'\bq\s*:\s*(["\'])(.*?)\1', obj, re.DOTALL)
         if q_m:
             q_norm = re.sub(r"\s+", " ", q_m.group(2)).strip().lower()

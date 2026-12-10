@@ -571,6 +571,128 @@ html, body {
       color: var(--ig-text);
     }
 
+    #papiragram-official .pg-official-stage .ig-card.ig-card--flashcard {
+      aspect-ratio: 4 / 5;
+      min-height: 0;
+      touch-action: pan-y;
+    }
+
+    #papiragram-official .pg-official-stage .ig-post-body.ig-flashcard__body {
+      flex: 1 1 auto;
+      justify-content: flex-start;
+      overflow-y: auto;
+      padding: 8px 16px;
+    }
+
+    .ig-flashcard__clock {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px 0;
+      color: var(--ig-text-muted);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ig-flashcard__track {
+      flex: 1;
+      height: 3px;
+      overflow: hidden;
+      border-radius: var(--radius-pill);
+      background: var(--ig-border);
+    }
+
+    .ig-flashcard__fill {
+      height: 100%;
+      border-radius: inherit;
+      background: var(--ig-text);
+      transform: scaleX(var(--ig-flashcard-remaining, 1));
+      transform-origin: left center;
+      transition: opacity var(--duration-fast) var(--easing-standard);
+    }
+
+    .ig-flashcard__clock.is-paused .ig-flashcard__fill {
+      opacity: 0.45;
+    }
+
+    .ig-flashcard__seconds {
+      min-inline-size: 3ch;
+      text-align: end;
+    }
+
+    .ig-flashcard__content {
+      margin-block: auto;
+      overflow-wrap: anywhere;
+    }
+
+    .ig-flashcard__front {
+      font-size: 17px;
+      line-height: 1.35;
+    }
+
+    .ig-flashcard__content .ig-rich-p:last-child,
+    .ig-flashcard__content .ig-rich-list:last-child {
+      margin-bottom: 0;
+    }
+
+    .ig-flashcard__answer {
+      visibility: hidden;
+      opacity: 0;
+      transform: translateY(4px);
+    }
+
+    .ig-card--flashcard.is-flashcard-revealed .ig-flashcard__answer {
+      visibility: visible;
+      opacity: 1;
+      transform: none;
+      transition: opacity var(--duration-base) var(--easing-enter),
+        transform var(--duration-base) var(--easing-enter);
+    }
+
+    .ig-flashcard__back {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--ig-border);
+      color: var(--ig-text);
+      font-size: 16px;
+      font-weight: 650;
+      line-height: 1.4;
+    }
+
+    .ig-flashcard__explanation {
+      margin-top: 6px;
+      color: var(--ig-text-muted);
+      font-size: 13px;
+      font-weight: 400;
+    }
+
+    .ig-flashcard__actions {
+      flex-shrink: 0;
+      padding: 0 16px 10px;
+    }
+
+    .ig-flashcard__reveal {
+      width: 100%;
+      min-height: 48px;
+      border: 0;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--ig-text-muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ig-flashcard__actions [hidden] { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ig-flashcard__fill,
+      .ig-card--flashcard.is-flashcard-revealed .ig-flashcard__answer {
+        transition: none;
+      }
+    }
+
     .ig-options {
       display: flex;
       flex-direction: column;

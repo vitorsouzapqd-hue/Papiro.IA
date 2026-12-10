@@ -122,6 +122,17 @@
       try { payload = root.mhPapiragramContracts.normalizePayload(type, payload); } catch (_) { payload = {}; }
     }
 
+    if (type === "flashcard") {
+      return {
+        type,
+        badgeLabel: "Flashcard",
+        body: firstText(payload.front),
+        bullets: [],
+        options: [],
+        ctaText: "O que você lembra?"
+      };
+    }
+
     if (type === "question") {
       const rawBanca = firstText(payload.banca).replace(/^(?:Estilo|Padrão)\s+/i, "").trim();
       const badgeLabel = (payload.ano && payload.orgao)

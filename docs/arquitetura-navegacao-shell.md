@@ -70,9 +70,9 @@ No modo de feed normal (usuário autenticado / navegação livre), `#pg-official
   - Carga inicial de `6` a `8` cards sem duplicação de `card.id` no DOM (`mountedIds`).
   - Sentinela ao fim do deck (`rootMargin: '400px 0px'`) anexa automaticamente os próximos `6` cards antes do fim da rolagem.
   - Troca de matéria nos Stories, alternância `Para você` / `Feed Personalizado`, entrada/saída do `Modo Foco` ou *Pull-to-Refresh* no topo (`scrollTop <= 0`) limpam o container, resetam os ponteiros de lote e retornam ao topo.
-- **Proteção do Timer de `10s` em Flashcards (`card_type = 'flashcard'`):**
-  - `IntersectionObserver` dedicado (`threshold: [0.2, 0.6]`) acompanha cada flashcard visível.
-  - O timer regressivo de `10s` só inicia ou retoma quando o card atinge `>= 60%` de visibilidade na viewport, pausando automaticamente se o usuário rolar para fora antes de revelar a resposta.
+- **Temporizador de flashcards**
+  - A interface rende o tipo `flashcard` a partir de `feed_cards.content_payload.formato`. O observador usa a área rolável do feed com limiar de **65%**.
+  - O tempo restante usa um relógio monotônico e é preservado quando o card sai da área ativa, durante a pressão e enquanto a aba está oculta. A troca do lote desconecta os observadores e pausa os temporizadores dos cards removidos.
 - **Blindagem do Modo Convidado (`body.is-guest-challenge`):**
   - O funil de convidado (`1 + 3 + Assinatura`) permanece travado etapa a etapa, sem acesso à rolagem livre do feed contínuo aberto antes de responder cada questão.
 
