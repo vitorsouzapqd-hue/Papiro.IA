@@ -16,6 +16,7 @@ const HTML_FILES = [
 
 const CSS_FILES = [
   "styles/papiragram.css",
+  "styles/papiragram-analytics.css",
   "styles/papiragram-studio.css",
   "design-system/papiragram-onboarding.css",
   "design-system/papiragram-community.css"

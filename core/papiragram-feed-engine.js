@@ -1,0 +1,420 @@
+(function (root) {
+  "use strict";
+
+  const contracts = (typeof require === "function" ? require("./papiragram-contracts.js") : root.mhPapiragramContracts) || {};
+  const cooldown = 12 * 60 * 60 * 1000;
+  const pause = 3 * 60 * 1000;
+  const reinforcementTypes = ["carousel", "short_post"];
+  const lightTypes = [...reinforcementTypes, "poll"];
+  const priorities = { P1: 3, P2: 2, P3: 1 };
+  const progression = { novo: 3, descoberta: 13, consolidacao: 16, dominado: 0, perito: -17 };
+  const FEED_CADENCE = contracts.FEED_CADENCE || {
+    windowSize: 5,
+    minLightPerWindow: 3,
+    maxConsecutiveLevel3: 1,
+    consolidationTargets: { 1: 0.5, 2: 0.35, 3: 0.15 }
+  };
+  const CONSOLIDATION_TARGETS = FEED_CADENCE.consolidationTargets;
+  const MAX_HEAVY_IN_WINDOW = Math.max(0, FEED_CADENCE.windowSize - FEED_CADENCE.minLightPerWindow);
+  const CADENCE_HISTORY_LIMIT = Math.max(1, FEED_CADENCE.windowSize - 1);
+
+  function getQuestionComplexity(card) {
+    if (typeof contracts.classifyQuestionComplexity === "function") {
+      return contracts.classifyQuestionComplexity(card);
+    }
+    if (!card || card.card_type !== "question") return 0;
+    const diff = String(card.difficulty_tier || card.difficulty || "").trim().toLowerCase();
+    const len = String(card.content_payload?.enunciado ?? card.content_payload?.stem ?? card.content_payload?.prompt ?? "").trim().length;
+    if (["fgv", "dificil", "hard", "caso_concreto"].includes(diff) || len > 400) return 3;
+    if (["letra_lei", "facil", "easy", "memorizacao"].includes(diff) || (len > 0 && len <= 200)) return 1;
+    return 2;
+  }
+
+  function isLightCard(card) {
+    return Boolean(card && (lightTypes.includes(card.card_type) || getQuestionComplexity(card) === 1));
+  }
+
+  function isDense(card) {
+    return card.card_type === "question" && (getQuestionComplexity(card) === 3 || card.content_payload?.is_trap === true ||
+      ["dificil", "cebraspe", "fgv", "fcc_outras"].includes(card.difficulty_tier));
+  }
+
+  function complexityBonus(card, proficiencyLevel, consolidationCounts) {
+    const level = getQuestionComplexity(card);
+    if (!level) return 0;
+    const prof = proficiencyLevel || "novo";
+    if (prof === "novo" || prof === "descoberta") {
+      if (level === 1) return 34;
+      if (level === 2) return 4;
+      return -65;
+    }
+    if (prof === "consolidacao") {
+      let base = level === 1 ? 18 : level === 2 ? 12 : -4;
+      if (consolidationCounts && consolidationCounts.total >= 1) {
+        const ratio = (consolidationCounts.counts[level] || 0) / consolidationCounts.total;
+        base += Math.round((CONSOLIDATION_TARGETS[level] - ratio) * 40);
+      }
+      return base;
+    }
+    if (prof === "dominado" || prof === "perito") {
+      return level === 1 ? 6 : 14;
+    }
+    return 0;
+  }
+
+  function scoreCard(card, { topic, blindRank, nextLevelProgress = 0, unseen = false, recent = false,
+    sameDiscipline = false, validation = false, deferred = false, consolidationCounts = null } = {}) {
+    const tier = priorities[topic?.priority_tier] || 1;
+    let score = tier - 1;
+    let reason = null;
+    if (topic?.is_at_risk) {
+      score += 42 + 12 * tier;
+      reason = topic.priority_tier === "P1" ? "risk-p1" : "risk";
+    }
+    if (topic?.needs_review) {
+      score += 38 + 10 * tier;
+      reason ||= "review";
+    }
+    if (Number.isInteger(blindRank)) {
+      score += Math.max(0, 14 - 2 * blindRank);
+      reason ||= topic?.priority_tier === "P1" ? "risk-p1" : "risk";
+    }
+    if (!topic?.needs_review || topic?.proficiency_level !== "perito") {
+      score += progression[topic?.proficiency_level] || 0;
+    }
+    score += complexityBonus(card, topic?.proficiency_level, consolidationCounts);
+    if (["descoberta", "consolidacao"].includes(topic?.proficiency_level)) {
+      score += Math.min(100, Math.max(0, nextLevelProgress)) * 0.16;
+      if (nextLevelProgress >= 75) reason ||= "progress";
+    }
+    if (unseen && card.card_type === "question") score += 6 + 3 * tier;
+    if (sameDiscipline) score -= 16;
+    if (validation) { score += 180; reason = "validation"; }
+    if (recent) score -= 400;
+    if (deferred) score -= 300;
+    return { score, reason };
+  }
+
+  function rankCards(entries, { snapshot, nextLevelProgress = () => 0, seen = new Set(),
+    recentViews = new Map(), now = 0, lastDisciplines = [], validationFor = () => null,
+    consolidationStats = null } = {}) {
+    const topics = new Map((snapshot?.disciplines || []).flatMap(discipline => discipline.topics)
+      .map(topic => [topic.node_id, topic]));
+    const blind = new Map((snapshot?.blind_spots || []).map((topic, index) => [topic.node_id, index]));
+    const repeat = lastDisciplines.length >= 2 && lastDisciplines.at(-1) === lastDisciplines.at(-2)
+      ? lastDisciplines.at(-1) : null;
+    const queued = new Set();
+    return entries.flatMap((entry, index) => {
+      const { card } = entry;
+      if (!card?.id || seen.has(card.id) || queued.has(card.id)) return [];
+      queued.add(card.id);
+      const nodeId = card.primary_node_id;
+      const topic = topics.get(nodeId);
+      const history = snapshot?.client_context?.topics?.[nodeId]?.seen_ids;
+      const last = Math.max(recentViews.get(card.id) || 0, Date.parse(card.last_answered_at) || 0);
+      const validation = validationFor(card);
+      const result = scoreCard(card, {
+        topic, blindRank: blind.get(nodeId), nextLevelProgress: topic ? nextLevelProgress(topic) : 0,
+        unseen: !last && Boolean(history && !history.includes(card.id)),
+        recent: last > 0 && last <= now && now - last < cooldown,
+        sameDiscipline: Boolean(repeat && card.discipline_id === repeat),
+        validation: validation?.ready, deferred: Boolean(validation && !validation.ready),
+        consolidationCounts: consolidationStats?.get(nodeId) || null
+      });
+      return [{ entry, index, ...result }];
+    }).sort((a, b) => b.score - a.score || a.index - b.index);
+  }
+
+  function needsLightForBlock(recentLights) {
+    return Array.isArray(recentLights) &&
+      recentLights.slice(-CADENCE_HISTORY_LIMIT).filter(light => !light).length >= MAX_HEAVY_IN_WINDOW;
+  }
+
+  function selectNextWithCadence(ranked, { lastComplexity = 0, recentLights = [], forceLight = false } = {}) {
+    if (!ranked.length) return null;
+    const mustBeLight = forceLight || needsLightForBlock(recentLights);
+    if (mustBeLight) {
+      const light = ranked.find(({ entry }) => isLightCard(entry.card));
+      if (light) return { selected: light, adaptiveReason: forceLight ? "breather" : light.reason };
+    }
+    if (lastComplexity === 3) {
+      const nonHeavy = ranked.find(({ entry }) => getQuestionComplexity(entry.card) !== 3);
+      if (nonHeavy) return { selected: nonHeavy, adaptiveReason: nonHeavy.reason };
+    }
+    return { selected: ranked[0], adaptiveReason: ranked[0].reason };
+  }
+
+  function findReinforcement(origin, cards, seen) {
+    const available = cards.filter(card => card && reinforcementTypes.includes(card.card_type) &&
+      card.id !== origin.id && !seen.has(card.id));
+    const exact = origin.concept_key && available.find(card => card.concept_key === origin.concept_key);
+    return exact || available.find(card => origin.primary_node_id && card.primary_node_id === origin.primary_node_id);
+  }
+
+  function injectReinforcement(pending, origin, candidate, seen) {
+    if (!candidate || !findReinforcement(origin, [candidate], seen)) return false;
+    const first = pending.findIndex(entry => entry.card.id === candidate.id);
+    if (first !== -1 && pending[first].reinforces) return false;
+    for (let index = pending.length - 1; index >= 0; index--) {
+      if (pending[index].card.id === candidate.id) pending.splice(index, 1);
+    }
+    const exact = Boolean(origin.concept_key && origin.concept_key === candidate.concept_key);
+    const position = pending[0]?.reinforces ? 1 : 0;
+    pending.splice(position, 0, { card: candidate, sandwich: true, reinforces: origin,
+      adaptiveReason: exact ? "reinforcement" : "reinforcement-topic" });
+    return true;
+  }
+
+  function createAdaptiveQueue(api, analytics) {
+    let context = null;
+    let storageKey = null;
+    const seen = new Set();
+    const checked = new Set();
+    const recentViews = new Map();
+    const catalog = new Map();
+    const validations = new Map();
+    const breatherTopics = new Set();
+    const lastDisciplines = [];
+    const recentLights = [];
+    const consolidationStats = new Map();
+    let position = 0;
+    let errors = 0;
+    let dense = 0;
+    let lastComplexity = 0;
+    let lastShownAt = 0;
+
+    function resetCadence() {
+      errors = 0;
+      dense = 0;
+      lastComplexity = 0;
+      recentLights.length = 0;
+      lastDisciplines.length = 0;
+    }
+
+    function setContext(profile) {
+      const key = profile?.user_id ? profile.user_id + "|" + (profile.active_exam_template_id || "") : null;
+      if (key === context) return;
+      if (profile?.user_id && storageKey !== "mh-estudos-papiragram-feed-views-v1-" + profile.user_id) seen.clear();
+      if (!profile?.user_id) seen.clear();
+      context = key;
+      storageKey = profile?.user_id ? "mh-estudos-papiragram-feed-views-v1-" + profile.user_id : null;
+      checked.clear();
+      recentViews.clear();
+      catalog.clear();
+      validations.clear();
+      breatherTopics.clear();
+      consolidationStats.clear();
+      resetCadence();
+      position = 0;
+      lastShownAt = 0;
+      if (storageKey) {
+        try {
+          const now = Date.now();
+          const stored = JSON.parse(root.localStorage?.getItem(storageKey) || "[]");
+          for (const [id, at] of stored) if (at <= now && now - at < cooldown) recentViews.set(id, at);
+        } catch (_) {}
+      }
+    }
+
+    function remember(cards) {
+      for (const card of cards) if (card?.id) catalog.set(card.id, card);
+    }
+
+    async function prepare(entries) {
+      const cards = entries.map(entry => entry.card);
+      remember(cards);
+      const ids = [...new Set(cards.map(card => card.id))].filter(id => !checked.has(id));
+      if (!ids.length || !api.listCardInteractions) return;
+      const key = context;
+      try {
+        const rows = await api.listCardInteractions({ cardIds: ids, limit: 100,
+          answeredSince: new Date(Date.now() - cooldown).toISOString() });
+        if (key !== context) return;
+        ids.forEach(id => checked.add(id));
+        for (const row of rows) {
+          const at = Date.parse(row.answered_at);
+          if (at > (recentViews.get(row.card_id) || 0)) recentViews.set(row.card_id, at);
+        }
+      } catch (_) {}
+    }
+
+    function shown(card, adaptive) {
+      const now = Date.now();
+      seen.add(card.id);
+      if (storageKey) {
+        recentViews.set(card.id, now);
+        try {
+          const recent = JSON.parse(root.localStorage?.getItem(storageKey) || "[]");
+          const active = new Map(recent.filter(([, at]) => now - at < cooldown && at <= now));
+          active.delete(card.id);
+          active.set(card.id, now);
+          root.localStorage?.setItem(storageKey, JSON.stringify([...active].slice(-300)));
+        } catch (_) {}
+      }
+      if (!adaptive) return;
+      if (now - lastShownAt >= pause) resetCadence();
+      lastShownAt = now;
+      position++;
+      if (lightTypes.includes(card.card_type)) {
+        errors = 0;
+        dense = 0;
+      } else {
+        dense = isDense(card) ? dense + 1 : 0;
+      }
+      lastComplexity = getQuestionComplexity(card);
+      recentLights.push(isLightCard(card));
+      if (recentLights.length > CADENCE_HISTORY_LIMIT) recentLights.shift();
+      if (card.card_type === "question" && card.primary_node_id && lastComplexity) {
+        const stat = consolidationStats.get(card.primary_node_id) || { total: 0, counts: { 1: 0, 2: 0, 3: 0 } };
+        stat.total++;
+        stat.counts[lastComplexity] = (stat.counts[lastComplexity] || 0) + 1;
+        consolidationStats.set(card.primary_node_id, stat);
+      }
+      lastDisciplines.push(card.discipline_id);
+      if (lastDisciplines.length > 2) lastDisciplines.shift();
+      for (const [key, rule] of validations) {
+        if (position > rule.at + 8 || (position > rule.at && validationMatches(card, rule))) validations.delete(key);
+      }
+      return position;
+    }
+
+    function answer(correct) {
+      errors = correct ? 0 : errors + 1;
+    }
+
+    function validationMatches(card, rule) {
+      return card.card_type === "question" && card.id !== rule.origin.id &&
+        (rule.origin.concept_key ? card.concept_key === rule.origin.concept_key
+          : Boolean(rule.origin.primary_node_id && card.primary_node_id === rule.origin.primary_node_id));
+    }
+
+    function validationFor(card) {
+      for (const rule of validations.values()) {
+        if (validationMatches(card, rule)) return { ready: position >= rule.at };
+      }
+      return null;
+    }
+
+    function pick(pending) {
+      if (Date.now() - lastShownAt >= pause) resetCadence();
+      const queued = new Set(pending.map(entry => entry.card.id));
+      for (const card of catalog.values()) {
+        if (validationFor(card)?.ready && !seen.has(card.id) && !queued.has(card.id)) {
+          pending.push({ card });
+          queued.add(card.id);
+        }
+      }
+      const pinned = pending.find(entry => entry.reinforces && !seen.has(entry.card.id));
+      if (pinned) return pinned;
+      const ranked = rankCards(pending, { snapshot: analytics?.getSnapshot(),
+        nextLevelProgress: analytics?.getNextLevelProgress, seen, recentViews,
+        lastDisciplines, now: Date.now(), validationFor, consolidationStats });
+      const chosen = selectNextWithCadence(ranked, { lastComplexity, recentLights, forceLight: needsBreak() });
+      if (!chosen?.selected) return null;
+      chosen.selected.entry.adaptiveReason = chosen.adaptiveReason;
+      return chosen.selected.entry;
+    }
+
+    function needsBreak() { return errors >= 2 || dense >= 5; }
+
+    async function addBreather(pending, current) {
+      const needsCadenceLight = needsBreak() || getQuestionComplexity(current) === 3 || needsLightForBlock(recentLights);
+      if (!needsCadenceLight || !current.primary_node_id ||
+        pending.some(entry => !seen.has(entry.card.id) && isLightCard(entry.card))) return false;
+      const isAvailable = card => lightTypes.includes(card.card_type) && !seen.has(card.id);
+      const key = context;
+      let entry = [...catalog.values()].find(card => card.primary_node_id === current.primary_node_id && isAvailable(card));
+      if (!entry && !breatherTopics.has(current.primary_node_id)) {
+        const cards = await api.listApprovedCards({ nodeId: current.primary_node_id, cardTypes: lightTypes }).catch(() => null);
+        if (key !== context) return false;
+        if (cards) {
+          breatherTopics.add(current.primary_node_id);
+          remember(cards);
+          entry = cards.find(isAvailable);
+        }
+      }
+      if (!entry) return false;
+      if (!pending.some(item => item.card.id === entry.id)) pending.push({ card: entry });
+      return true;
+    }
+
+    function reinforceFromMemory(pending, origin) {
+      const unavailable = new Set([...seen, ...pending.filter(entry => entry.reinforces).map(entry => entry.card.id)]);
+      return injectReinforcement(pending, origin, findReinforcement(origin,
+        [...pending.map(entry => entry.card), ...catalog.values()], unavailable), seen);
+    }
+
+    async function fetchReinforcement(origin) {
+      const key = context;
+      const pair = await api.getSandwichPair?.({ cardId: origin.id, excludeIds: [...seen] }).catch(() => null);
+      if (key !== context) return null;
+      if (pair?.success) remember([pair.reinforcement, pair.validation]);
+      const match = findReinforcement(origin, [pair?.reinforcement], seen);
+      if (match) return match;
+      if (!origin.primary_node_id) return null;
+      const options = { nodeId: origin.primary_node_id, cardTypes: reinforcementTypes };
+      const exact = origin.concept_key
+        ? await api.listApprovedCards({ ...options, conceptKey: origin.concept_key }).catch(() => []) : [];
+      const candidates = findReinforcement(origin, exact, seen)
+        ? exact : await api.listApprovedCards(options).catch(() => []);
+      if (key !== context) return null;
+      remember(candidates);
+      return findReinforcement(origin, candidates, seen);
+    }
+
+    function readReinforcement(entry) {
+      if (!entry.reinforces || entry.validationScheduled) return;
+      entry.validationScheduled = true;
+      const origin = entry.reinforces;
+      const key = origin.concept_key || origin.primary_node_id;
+      if (!key) return;
+      const rule = { origin, at: position + 2 };
+      validations.set(key, rule);
+      if ([...catalog.values()].some(card => !seen.has(card.id) && validationMatches(card, rule))) return;
+      api.listApprovedCards({ nodeId: origin.primary_node_id, cardType: "question", conceptKey: origin.concept_key })
+        .then(cards => { if (validations.get(key) === rule) remember(cards); }).catch(() => {});
+    }
+
+    return { setContext, seen, shown, answer, resetCadence, prepare, pick, addBreather,
+      withinReinforcementWindow: shownAt => position - shownAt <= 1,
+      reinforceFromMemory, fetchReinforcement, readReinforcement,
+      inject: (pending, origin, candidate) => injectReinforcement(pending, origin, candidate, seen) };
+  }
+
+  function createExplorePager(page, getPage) {
+    const nodeIds = [...new Set(page.nodeIds || [])];
+    const multiple = !page.nodeId && !page.disciplineId && nodeIds.length > 1;
+    let sources = (multiple ? nodeIds : [page.nodeId || (!page.disciplineId ? nodeIds[0] : null)])
+      .map(nodeId => ({ nodeId, offset: 0 }));
+    const emitted = new Set();
+    const limit = multiple ? Math.min(5, page.limit) : page.limit;
+
+    return async function nextPage() {
+      const cards = [];
+      while (sources.length && !cards.length) {
+        const batch = sources.slice(0, 4);
+        const results = await Promise.all(batch.map(({ nodeId, offset }) => getPage({ ...page, nodeId, offset, limit })));
+        const failure = results.find(result => !result.success);
+        if (failure) return failure;
+        sources = sources.slice(batch.length);
+        results.forEach((result, index) => {
+          const source = batch[index];
+          if (result.pagination.has_more) sources.push({ ...source, offset: source.offset + limit });
+          for (const card of result.cards) {
+            if (emitted.has(card.id)) continue;
+            emitted.add(card.id);
+            cards.push(card);
+          }
+        });
+      }
+      return { success: true, cards, pagination: { has_more: sources.length > 0 } };
+    };
+  }
+
+  const engine = Object.freeze({
+    getQuestionComplexity, isLightCard, complexityBonus, selectNextWithCadence,
+    scoreCard, rankCards, findReinforcement, injectReinforcement, createAdaptiveQueue, createExplorePager
+  });
+  if (typeof module === "object" && module.exports) module.exports = engine;
+  else root.Papiragram = Object.assign(root.Papiragram || {}, { feedEngine: engine });
+})(typeof window !== "undefined" ? window : globalThis);

@@ -4,10 +4,32 @@
   const uiKit = (typeof require === "function" ? require("./papiragram-ui-kit.js") : root.Papiragram?.uiKit) || {};
   const carouselMod = (typeof require === "function" ? require("./papiragram-carousel.js") : root.Papiragram?.carousel) || {};
 
-  const { element, ICONS, richInto, number, applyAvatarStyle, engagementFor } = uiKit;
+  const { element, ICONS, richInto, number, applyDisciplineAvatar, disciplineAvatar, disciplineInitials, engagementFor } = uiKit;
   const LETTERS = ["A", "B", "C", "D", "E"];
+  const adaptiveLabels = Object.freeze({
+    "risk-p1": "Ponto de atenção P1",
+    risk: "Ponto de atenção",
+    review: "Revisão espaçada",
+    progress: "Perto do próximo nível",
+    reinforcement: "Reforço do conceito",
+    "reinforcement-topic": "Reforço do tópico",
+    validation: "Teste o que revisou",
+    breather: "Pausa leve"
+  });
 
   function createCardRenderer(ctx) {
+    function updateMastery(slot) {
+      const pg = root.Papiragram;
+      const stats = pg?.analytics?.getTopicStats(slot.dataset.nodeId);
+      const pill = stats && pg.charts?.renderTopicMasteryPill(stats);
+      slot.hidden = !pill;
+      slot.replaceChildren(...(pill ? [pill] : []));
+    }
+
+    root.addEventListener?.("papiragram:analytics-updated", () => {
+      document.querySelectorAll(".pg-topic-mastery-slot").forEach(updateMastery);
+    });
+
     function disciplineHandle(name) {
       const clean = String(name || "")
         .normalize("NFD")
@@ -29,7 +51,7 @@
       let initials = "PI";
       let handle = payload.handle || "@papiragram";
       if (disciplineName) {
-        initials = disciplineName.split(/\s+/).filter(w => w.length > 2).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "PI";
+        initials = disciplineInitials(disciplineName);
         if (!payload.handle || /^@papiro\./i.test(payload.handle)) handle = disciplineHandle(disciplineName);
       } else if (card.card_type === "carousel") {
         initials = "RF";
@@ -37,6 +59,7 @@
         initials = "CE";
       }
 
+      if (!disciplineName && disciplineAvatar(handle)) initials = disciplineInitials(handle);
       let caption = nodeName || disciplineName || "";
       let pill = feedSource === "explore" ? "Treino livre · +2 XP" : "Para Você · +10 XP";
 
@@ -60,7 +83,7 @@
         pill = "Post";
       }
 
-      return { initials, handle, caption, pill, toneKey: disciplineName || handle };
+      return { initials, handle, caption, pill: adaptiveLabels[item.adaptiveReason] || pill, toneKey: disciplineName || handle };
     }
 
     function makeCardHeader(item) {
@@ -69,7 +92,7 @@
       const ring = element("span", null, "ig-avatar-ring");
       ring.setAttribute("aria-hidden", "true");
       const avatarInner = element("span", meta.initials, "ig-avatar-inner");
-      applyAvatarStyle(avatarInner, meta.toneKey);
+      applyDisciplineAvatar(avatarInner, meta.toneKey, meta.handle);
       ring.append(avatarInner);
 
       const author = element("div", null, "ig-author-meta");
@@ -77,7 +100,28 @@
       handleRow.append(element("span", meta.handle, "ig-handle"), ICONS.verified());
       author.append(handleRow, element("span", meta.caption, "ig-sub-caption"));
 
-      head.append(ring, author, element("span", meta.pill, "ig-free-pill"));
+      const status = element("div", null, "pg-card-status");
+      status.append(element("span", meta.pill, "ig-free-pill"));
+      const complexity = item.card.card_type === "question" && !item.step
+        ? (typeof require === "function" ? require("./papiragram-feed-engine.js") : root.Papiragram?.feedEngine)?.getQuestionComplexity?.(item.card)
+        : 0;
+      if (complexity === 1) {
+        status.append(element("span", "Fixação rápida", "pg-rhythm-tag"));
+      }
+      if (item.card.primary_node_id && ["question", "carousel"].includes(item.card.card_type)) {
+        const mastery = element("div", null, "pg-topic-mastery-slot");
+        mastery.dataset.nodeId = item.card.primary_node_id;
+        updateMastery(mastery);
+        status.append(mastery);
+      }
+      if (item.errorEntry) {
+        const progress = element("span", null, "pg-notebook-progress");
+        progress.setAttribute("role", "status");
+        item.syncNotebook = () => { progress.textContent = root.Papiragram.notebook.progressLabel(item.errorEntry); };
+        item.syncNotebook();
+        status.append(progress);
+      }
+      head.append(ring, author, status);
       return head;
     }
 
@@ -151,29 +195,45 @@
         saveBtn.setAttribute("aria-label", saved ? "Remover dos Salvos" : "Salvar no Papiragram");
         saveCountEl.textContent = number(baseCounts.saves + (saved ? 1 : 0));
       }
-      if (item.saved !== undefined) syncSave(item.saved);
+      const outbox = root.Papiragram?.offlineQueue;
+      const userId = ctx.getProfile?.()?.user_id;
+      const queuedSaved = outbox?.savedValue(userId, item.card.id);
+      let saveRevision = 0;
+      if (queuedSaved !== undefined) syncSave(queuedSaved);
+      else if (item.saved !== undefined) syncSave(item.saved);
       else if (item.card.is_saved != null) syncSave(item.card.is_saved);
       else {
-        saveBtn.disabled = true;
+        // A failed lookup must not prevent an idempotent Save while offline.
+        syncSave(false);
         ctx.api.listSavedCards({ cardId: item.card.id, limit: 1 })
-          .then(rows => { if (ctx.getCurrent() === item) syncSave(rows.length > 0); })
-          .catch(() => { if (ctx.getCurrent() === item) saveBtn.disabled = false; });
+          .then(rows => { if (ctx.getCurrent() === item && saveRevision === 0) syncSave(rows.length > 0); })
+          .catch(() => {});
       }
-      saveBtn.addEventListener("click", async () => {
-        if (ctx.isBusy() || item.saved === undefined) return;
-        ctx.setBusy(true);
-        try {
-          const nextSaved = !item.saved;
-          await ctx.api.setCardSaved(item.card.id, nextSaved);
-          syncSave(nextSaved);
+      saveBtn.addEventListener("click", () => {
+        if (ctx.isBusy()) return;
+        const revision = ++saveRevision;
+        const nextSaved = !item.saved;
+        syncSave(nextSaved);
+        const settled = (_result, error) => {
+          if (revision !== saveRevision) return;
+          if (error) {
+            syncSave(!nextSaved);
+            ctx.showStatus(ctx.network);
+            return;
+          }
           if (nextSaved) {
             ctx.achEngine?.recordAction("saves", 1);
             if (root.mhMotion?.pop) root.mhMotion.pop(saveBtn, "success");
           }
           if (item.onSavedChange) item.onSavedChange(nextSaved);
-        } catch (_) {
-          ctx.showStatus(ctx.network);
-        } finally { ctx.setBusy(false); }
+        };
+        if (outbox && userId) {
+          try { outbox.submit(userId, "saved", { cardId: item.card.id, saved: nextSaved }, settled); return; }
+          catch (error) { if (root.navigator?.onLine === false) { settled(null, error); return; } }
+        }
+        saveBtn.disabled = true;
+        ctx.api.setCardSaved(item.card.id, nextSaved).then(settled, error => settled(null, error))
+          .finally(() => { saveBtn.disabled = false; });
       });
       leftActs.append(saveBtn);
 
@@ -207,6 +267,7 @@
       leftActs.append(sendBtn);
 
       const rightSlot = element("div");
+      let scrolledToComment = false;
       function syncFooter() {
         if (item.resolved) {
           rightSlot.replaceChildren(makeScrollTip(item));
@@ -217,8 +278,10 @@
             : "Leia e conclua";
           rightSlot.replaceChildren(element("span", hint, "pg-foot-hint"));
         }
-        if (commentScrollTarget && item.resolved) {
+        if (commentScrollTarget && item.resolved && !scrolledToComment) {
+          scrolledToComment = true;
           requestAnimationFrame(() => {
+            if (!commentScrollTarget.isConnected) return;
             commentScrollTarget.scrollIntoView({ behavior: "smooth", block: "nearest" });
           });
         }
@@ -516,6 +579,7 @@
             ICONS, number, makePostFooter,
             onComplete: () => ctx.onComplete(),
             onAdvance: () => ctx.onAdvance(),
+            onReinforcementRead: () => ctx.onReinforcementRead?.(item),
             getCurrent: ctx.getCurrent,
             hasPending: ctx.hasPending
           });
@@ -526,6 +590,7 @@
 
       attachDoubleTap(body, item, likeBtn, heartBurst);
       slide.append(cardEl);
+      if (item.card.card_type === "question") root.Papiragram?.analytics?.observeQuestion(cardEl, item);
       return slide;
     }
 

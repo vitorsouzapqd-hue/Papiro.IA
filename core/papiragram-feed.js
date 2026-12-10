@@ -3,10 +3,16 @@
 
   function createOfficialFeed(ctx) {
     const uiKit = root.Papiragram?.uiKit || {};
-    const { element, ICONS, number, applyAvatarStyle, haptic, playFeedbackSound, spawnXpPop } = uiKit;
+    const { element, ICONS, number, applyAvatarStyle, applyDisciplineAvatar, disciplineInitials, haptic, playFeedbackSound, spawnXpPop } = uiKit;
     const { api, study, state, onbMod } = ctx;
-    const modes = { browse: "Todos", saved: "Seus Salvos", errors: "Caderno de Erros", light_review: "Revisão Leve" };
+    const analytics = root.Papiragram?.analytics;
+    const outbox = root.Papiragram?.offlineQueue;
+    const engine = root.Papiragram?.feedEngine;
+    const adaptive = engine.createAdaptiveQueue(api, analytics);
+    const modes = { browse: "Todos", saved: "Seus Salvos", light_review: "Revisão Leve" };
     let inFlightSubmit = false;
+    let nextExplorePage = null;
+    let feedRevision = 0;
 
     function hasCustomFilters() {
       return Boolean(
@@ -19,12 +25,6 @@
           (state.page.nodeIds && state.page.nodeIds.length)
         )
       );
-    }
-
-    function storyInitials(name) {
-      const words = String(name || "").split(/\s+/).filter(w => w.length > 2);
-      if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
-      return String(name || "PI").slice(0, 2).toUpperCase();
     }
 
     function storyShortLabel(name) {
@@ -55,7 +55,7 @@
         if (isSavedChip) av.append(ICONS.bookmark());
         else {
           av.textContent = abbr;
-          if (avatarKey) applyAvatarStyle(av, avatarKey);
+          if (avatarKey) applyDisciplineAvatar(av, avatarKey);
         }
         ring.append(av);
         btn.append(ring, element("span", label, "pg-story-lbl"));
@@ -78,7 +78,7 @@
         const dName = study.node(dId)?.name || "Matéria";
         const active = state.feedSource === "explore" && state.page.mode === "browse" &&
           (state.page.disciplineId === dId || (state.page.disciplineIds?.length === 1 && state.page.disciplineIds[0] === dId));
-        addChip(storyShortLabel(dName), storyInitials(dName), active, () => {
+        addChip(storyShortLabel(dName), disciplineInitials(dName), active, () => {
           if (!profile?.is_pro) return ctx.block("PRO_REQUIRED");
           state.page = { mode: "browse", disciplineId: dId, nodeId: null, disciplineIds: [dId], nodeIds: [], difficultyTier: null, limit: 20, offset: 0 };
           switchFeed("explore");
@@ -160,7 +160,6 @@
       const modeHelp = {
         browse: "Mistura questões inéditas, resumos visuais e bizus das matérias escolhidas.",
         saved: "Mostra apenas os cards que você salvou para revisar depois.",
-        errors: "Ataca só as questões que você já errou antes para zerar pontos fracos.",
         light_review: "Prioriza resumos rápidos e fixação leve para dias mais corridos."
       };
       const tierHelp = {
@@ -173,6 +172,10 @@
       };
       const norm = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
       const discIds = [...new Set(allCatalog.map(t => t.discipline_id))];
+      const topicsByDiscipline = new Map(discIds.map(id => [id, []]));
+      for (const topic of allCatalog) topicsByDiscipline.get(topic.discipline_id).push(topic);
+      const rendered = new Map();
+      let searchFrame = null;
       const modeBtns = new Map();
       const tierBtns = new Map();
       filterBody.replaceChildren();
@@ -261,15 +264,15 @@
           : "Aplicar ao feed";
       };
 
-      const renderDiscList = () => {
-        discList.replaceChildren();
+      const renderDiscList = (onlyDiscipline = null) => {
+        if (!onlyDiscipline) { discList.replaceChildren(); rendered.clear(); }
         const q = norm(searchQuery);
         searchClear.hidden = !q;
         let renderedGroups = 0;
 
-        for (const dId of discIds) {
+        for (const dId of onlyDiscipline ? [onlyDiscipline] : discIds) {
           const dName = study.node(dId)?.name || "Disciplina";
-          const dTopics = allCatalog.filter(t => t.discipline_id === dId);
+          const dTopics = topicsByDiscipline.get(dId);
           const discMatches = q ? norm(dName).includes(q) : false;
           const matching = q ? dTopics.filter(r => norm(study.node(r.node_id)?.name).includes(q)) : dTopics;
           const visible = q ? (matching.length ? matching : (discMatches ? dTopics : [])) : dTopics;
@@ -299,7 +302,7 @@
             if (q) return;
             if (expandedDiscs.has(dId)) expandedDiscs.delete(dId);
             else expandedDiscs.add(dId);
-            renderDiscList();
+            renderDiscList(dId);
           });
 
           const allBtn = element("button", allPicked ? "Tudo (" + number(dTopics.length) + ")" : (pickedCount ? number(pickedCount) + "/" + number(dTopics.length) : "Toda a matéria"), "pg-filter-disc-all");
@@ -308,7 +311,7 @@
           allBtn.addEventListener("click", () => {
             if (allPicked) dTopics.forEach(t => selectedNodes.delete(t.node_id));
             else { dTopics.forEach(t => selectedNodes.add(t.node_id)); expandedDiscs.add(dId); }
-            renderDiscList();
+            renderDiscList(dId);
             syncActions();
           });
           head.append(toggleBtn, allBtn);
@@ -329,14 +332,17 @@
               chip.addEventListener("click", () => {
                 if (selectedNodes.has(row.node_id)) selectedNodes.delete(row.node_id);
                 else selectedNodes.add(row.node_id);
-                renderDiscList();
+                renderDiscList(dId);
                 syncActions();
               });
               topicGrid.append(chip);
             }
             card.append(topicGrid);
           }
-          discList.append(card);
+          const previous = rendered.get(dId);
+          if (previous) previous.replaceWith(card);
+          else discList.append(card);
+          rendered.set(dId, card);
         }
 
         if (!renderedGroups) {
@@ -346,7 +352,11 @@
         }
       };
 
-      searchInput.addEventListener("input", () => { searchQuery = searchInput.value; renderDiscList(); });
+      searchInput.addEventListener("input", () => {
+        searchQuery = searchInput.value;
+        if (searchFrame !== null) root.cancelAnimationFrame(searchFrame);
+        searchFrame = root.requestAnimationFrame(() => { searchFrame = null; renderDiscList(); });
+      });
       searchClear.addEventListener("click", () => { searchQuery = ""; searchInput.value = ""; renderDiscList(); searchInput.focus(); });
       toggleAll.addEventListener("click", () => {
         if (selectedNodes.size) selectedNodes.clear();
@@ -384,13 +394,31 @@
     }
 
     async function loadFeed(source) {
+      feedRevision++;
+      adaptive.setContext(ctx.getProfile());
+      adaptive.resetCadence();
+      ctx.closeNotebook?.();
+      ctx.closeExam?.();
       state.feedSource = source;
       state.pending = [];
+      state.recovery = null;
       state.exhausted = false;
-      state.exploreSandwich = false;
       ctx.dom.controls.replaceChildren();
       renderStories();
 
+      if (source === "simulado") {
+        state.onboarding = false;
+        state.current = null;
+        ctx.openExam();
+        return;
+      }
+      if (source === "errors") {
+        state.onboarding = false;
+        state.current = null;
+        if (!ctx.getProfile()?.is_pro) return ctx.block("PRO_REQUIRED", {});
+        ctx.openNotebook();
+        return;
+      }
       if (source === "for_you") {
         const profile = ctx.getProfile();
         const doneOnboarding = profile && Number(profile.lifetime_questions_count || 0) >= Number(profile.trial_questions_limit || 10);
@@ -423,7 +451,8 @@
           );
           return;
         }
-        const result = await api.getExploreFeed(state.page);
+        nextExplorePage = engine.createExplorePager(state.page, api.getExploreFeed);
+        const result = await nextExplorePage();
         if (!result.success) {
           if (result.code === "PRO_REQUIRED") return ctx.block("PRO_REQUIRED", result);
           throw ctx.failure(result);
@@ -432,6 +461,22 @@
         state.exhausted = !result.pagination.has_more;
       }
       await advance({ reshuffle: false, animate: false });
+    }
+
+    async function startRecovery(filters, size) {
+      if (ctx.isBusy() || state.feedSource !== "errors") return;
+      ctx.setBusy(true);
+      try {
+        state.recovery = root.Papiragram.notebook.createSession(api, filters, size);
+        state.pending = [];
+        state.exhausted = false;
+        ctx.closeNotebook();
+        await advance({ animate: false });
+      } catch (error) {
+        state.recovery = null;
+        if (error.code === "PRO_REQUIRED") ctx.block(error.code, {});
+        else ctx.panel("A sessão não abriu", ctx.network, uiKit.button("Voltar ao Caderno", () => switchFeed("errors"), true));
+      } finally { ctx.setBusy(false); }
     }
 
     async function switchFeed(source) {
@@ -466,39 +511,61 @@
     }
 
     async function advance({ reshuffle = false, animate = true } = {}) {
-      if (!state.pending.length && state.feedSource === "for_you" && !state.onboarding) {
+      if (state.recovery && !state.pending.length && !state.exhausted) {
+        state.pending = await state.recovery.nextPage();
+        state.exhausted = !state.pending.length;
+      }
+      const adaptiveMode = state.feedSource === "for_you" && !state.onboarding;
+      let selection = null;
+      if (adaptiveMode) {
+        state.pending = state.pending.filter(entry => !adaptive.seen.has(entry.card.id));
+      }
+      if (!state.pending.length && adaptiveMode) {
         let queued = false;
+        const excludeIds = new Set([...adaptive.seen, ...state.skippedIds]);
         if (typeof api.getForYouQueue === "function" && !reshuffle) {
           try {
-            const excludeIds = [...state.skippedIds];
-            if (state.current?.card?.id) excludeIds.push(state.current.card.id);
-            const qRes = await api.getForYouQueue({ limit: 10, excludeIds });
+            const qRes = await api.getForYouQueue({ limit: 20, excludeIds: [...excludeIds] });
             if (qRes?.success && Array.isArray(qRes.cards) && qRes.cards.length) {
-              state.pending.push(...qRes.cards.map(card => ({ card })));
-              queued = true;
+              state.pending.push(...qRes.cards.filter(card => !excludeIds.has(card.id)).map(card => ({ card })));
+              queued = state.pending.length > 0;
             }
           } catch (_) {}
         }
         if (!queued) {
-          const card = await study.nextQuestion({
-            reshuffle,
-            excludeIds: state.skippedIds.size ? state.skippedIds : null
-          });
+          await state.current?.studyPromise;
+          const card = await study.nextQuestion({ reshuffle, excludeIds });
           if (card) state.pending.push({ card });
         }
       }
 
       if (!state.pending.length && state.feedSource === "explore" && !state.exhausted) {
-        state.page.offset += state.page.limit;
-        const result = await api.getExploreFeed(state.page);
+        const result = await nextExplorePage();
         if (result.success) {
           state.pending.push(...result.cards.map(card => ({ card })));
           state.exhausted = !result.pagination.has_more;
         } else if (result.code === "PRO_REQUIRED") return ctx.block("PRO_REQUIRED", result);
       }
 
+      if (adaptiveMode) {
+        await adaptive.prepare(state.pending);
+        selection = adaptive.pick(state.pending);
+        if (selection && !selection.reinforces && await adaptive.addBreather(state.pending, selection.card)) {
+          selection = adaptive.pick(state.pending);
+        }
+      }
+
       if (!state.pending.length) {
         state.current = null;
+        if (state.recovery) {
+          const { answered, recovered } = state.recovery;
+          state.recovery = null;
+          ctx.dom.controls.replaceChildren();
+          ctx.panel(answered ? "Sessão concluída" : "Nenhuma resposta nesta sessão",
+            answered ? number(answered) + " respondidas · " + number(recovered) + " superadas" : "Confira os erros pendentes para começar outra rodada.",
+            uiKit.button("Voltar ao Caderno", () => switchFeed("errors"), true));
+          return;
+        }
         if (state.feedSource === "explore" && state.page.mode !== "browse") {
           ctx.panel("Nada por aqui", "Nenhum card disponível nesse filtro agora.", uiKit.button("Ver todos os cards", () => {
             state.page = { ...state.page, mode: "browse", offset: 0 };
@@ -514,14 +581,21 @@
         return;
       }
 
-      state.current = state.pending.shift();
-      state.current.shownAt = Date.now();
+      if (selection) {
+        state.pending = state.pending.filter(entry => entry.card.id !== selection.card.id);
+        state.current = selection;
+      } else state.current = state.pending.shift();
+      state.current.adaptivePosition = adaptive.shown(state.current.card, adaptiveMode);
+      if (state.recovery) {
+        state.recovery.shown++;
+        ctx.renderRecovery(state.recovery);
+      }
       ctx.showCurrentCard({ animate });
     }
 
     async function afterQuestion(item, correct, elapsedMs) {
-      if (!state.onboarding) await study.recordQuestion(item.card, correct, elapsedMs);
-      if (state.feedSource !== "for_you" && !state.exploreSandwich) return;
+      if (!state.onboarding) item.studyPromise = study.recordQuestion(item.card, correct, elapsedMs).then(() => true, () => false);
+      if (state.feedSource !== "for_you") return;
 
       if (item.step) {
         state.outcomes.set(item.step.step_order, correct);
@@ -534,33 +608,38 @@
         return;
       }
 
-      if (!correct && !item.sandwich) {
-        let pairCards = [];
-        if (typeof api.getSandwichPair === "function") {
-          try {
-            const pair = await api.getSandwichPair({ cardId: item.card.id, excludeIds: [...state.skippedIds] });
-            if (pair?.success) pairCards = [pair.reinforcement, pair.validation].filter(Boolean);
-          } catch (_) {}
+      if (state.onboarding) return;
+      adaptive.answer(correct);
+      if (!correct && !adaptive.reinforceFromMemory(state.pending, item.card)) {
+        const revision = feedRevision;
+        const candidate = await adaptive.fetchReinforcement(item.card);
+        if (revision === feedRevision && adaptive.withinReinforcementWindow(item.adaptivePosition)) {
+          adaptive.inject(state.pending, item.card, candidate);
         }
-        if (!pairCards.length) pairCards = await study.sandwich(item.card, state.feedSource);
-        state.pending.unshift(...pairCards.map(c => ({ card: c, sandwich: true })));
       }
     }
 
-    function complete(optionId = null, sourceButton = null) {
+    function reinforcementRead(item) {
+      if (state.current === item && state.feedSource === "for_you" && !state.onboarding) adaptive.readReinforcement(item);
+    }
+
+    function complete(optionId = null) {
       const item = state.current;
-      if (!item || item.resolved || item.submitting || inFlightSubmit) return;
+      if (!item || item.resolved || item.submitting || inFlightSubmit || ctx.isBusy()) return;
       item.submitting = true;
 
       const card = item.card;
       const question = card.card_type === "question";
-      const elapsedMs = question ? Math.max(0, Math.round(Date.now() - item.shownAt)) : null;
+      const elapsedMs = question ? analytics?.finishResponse(item) ?? null : null;
       const isCorrect = question ? optionId === card.content_payload.gabarito : null;
+      const afterCarousel = question && analytics?.afterCarousel(card.concept_key);
       const clientEventId = root.Papiragram?.generateClientEventId?.() || null;
       const profile = ctx.getProfile();
+      const recoverySession = state.recovery;
+      const manual = state.feedSource === "explore" || Boolean(recoverySession);
       const mult = (profile?.double_xp_until && Date.parse(profile.double_xp_until) > Date.now()) ? 2 : 1;
       const optimisticXp = question
-        ? (isCorrect ? (state.feedSource === "explore" ? 2 : 10) * mult : 0)
+        ? (isCorrect ? (manual ? 2 : 10) * mult : 0)
         : (card.card_type === "poll" ? 2 : 3) * mult;
 
       // 1. Optimistic UI (< 50ms): trava o card e pinta feedback no mesmo frame
@@ -568,12 +647,17 @@
       item.chosen = optionId;
       item.correct = isCorrect;
       item.result = { xp_awarded: optimisticXp };
+      item.syncUI?.();
+      const reconcile = question && analytics?.recordLocalAttempt({
+        card_id: card.id, node_id: card.primary_node_id, concept_key: card.concept_key,
+        is_correct: isCorrect, response_time_ms: elapsedMs, after_carousel: afterCarousel
+      });
 
       if (question) {
         haptic(isCorrect ? [18] : [28, 38, 28]);
         playFeedbackSound(isCorrect);
       }
-      if (optimisticXp > 0) spawnXpPop(ctx.dom.stage, sourceButton, optimisticXp);
+      if (optimisticXp > 0) spawnXpPop(ctx.dom.stage, optimisticXp);
 
       if (profile && question && state.feedSource === "for_you") {
         const nextCombo = isCorrect ? (Number(profile.current_combo || 0) + 1) : 0;
@@ -586,27 +670,35 @@
         if (optimisticXp > 0) profile.total_xp = Number(profile.total_xp || 0) + optimisticXp;
       }
 
-      item.syncUI?.();
-      ctx.updateHUD();
+      root.requestAnimationFrame?.(() => ctx.updateHUD());
 
       // 2. Protocolo Sanduíche e FSRS em paralelo (não bloqueia a leitura da explicação)
       if (question) {
         item.sandwichPromise = afterQuestion(item, isCorrect, elapsedMs).catch(() => {});
-      }
+      } else if (card.card_type === "short_post") reinforcementRead(item);
 
       // 3. Reconciliação silenciosa em segundo plano com o servidor (Zero Trust)
-      inFlightSubmit = true;
-      api.submitCardAnswer({
+      const answer = {
         cardId: card.id,
-        feedSource: state.feedSource,
+        feedSource: recoverySession ? "explore" : state.feedSource,
         optionId,
         isCorrect,
         elapsedMs,
-        clientEventId
-      }).then(result => {
+        clientEventId,
+        afterCarousel: question && !root.PAPIRAGRAM_LOCAL_ONBOARDING ? Boolean(afterCarousel) : undefined
+      };
+      const settled = (result, error) => {
+        item.submitting = false;
+        if (typeof reconcile === "function") reconcile(Boolean(result?.success));
+        if (error) {
+          ctx.showStatus(error.status ? ctx.network : error.message);
+          return;
+        }
+        if (!question && result.success) analytics?.refresh();
         if (!result.success) {
           if (["TRIAL_LIMIT_REACHED", "OUT_OF_LIVES", "PRO_REQUIRED"].includes(result.code)) {
-            ctx.block(result.code, result);
+            if (state.current === item) ctx.block(result.code, result);
+            else ctx.showStatus(result.error || "Uma resposta ficou fora do limite do seu plano.");
             return;
           }
           if (result.code !== "DUPLICATE_SUBMISSION") {
@@ -621,11 +713,25 @@
           }
           if (result.combo !== undefined) profile.current_combo = result.combo;
         }
+        if (question && item.studyPromise) item.studyPromise.then(saved => {
+          if (!saved && profile?.user_id === ctx.getProfile()?.user_id) study.recordQuestion(card, isCorrect, elapsedMs).catch(() => {});
+        });
         root.Papiragram?.state?.invalidate?.();
+
+        if (result.error_notebook) analytics?.applyErrorNotebook(result.error_notebook);
+        if (result.error_entry) {
+          item.errorEntry = result.error_entry;
+          item.syncNotebook?.();
+        }
+        if (recoverySession && !result.idempotent_replay) {
+          recoverySession.answered++;
+          if (result.error_recovered) recoverySession.recovered++;
+        }
+        if (result.error_recovered) ctx.showStatus("Erro superado. Foi para o seu histórico!");
 
         item.result = result;
         item.trialCompleted = Boolean(result.trial_completed);
-        if (result.combo >= 3) {
+        if (state.current === item && result.combo >= 3) {
           ctx.showCombo("Combo " + number(result.combo) + "x");
         }
 
@@ -637,12 +743,26 @@
 
         if (state.current === item) item.syncUI?.();
         ctx.updateHUD();
-      }).catch(error => {
-        ctx.showStatus(error.status ? ctx.network : error.message);
-      }).finally(() => {
-        inFlightSubmit = false;
-        item.submitting = false;
-      });
+      };
+
+      if (outbox && profile?.user_id && clientEventId) {
+        try {
+          item.persisted = outbox.submit(profile.user_id, "answer", answer, settled);
+          return;
+        } catch (_) {
+          if (root.navigator?.onLine === false) {
+            item.resolved = false;
+            item.chosen = item.correct = item.result = null;
+            item.syncUI?.();
+            settled(null, new Error("Não deu para guardar a resposta neste aparelho. Tente de novo com sinal."));
+            return;
+          }
+        }
+      }
+
+      inFlightSubmit = true;
+      item.persisted = api.submitCardAnswer(answer).then(settled, error => settled(null, error))
+        .finally(() => { inFlightSubmit = false; });
     }
 
     async function next() {
@@ -650,12 +770,17 @@
       if (!item || ctx.isBusy() || ctx.isAnimating()) return;
       ctx.setBusy(true);
       try {
-        if (item.sandwichPromise) await item.sandwichPromise;
+        if (state.recovery) await item.persisted;
+        if (state.onboarding && item.sandwichPromise) await item.sandwichPromise;
         if (!item.resolved && item.card?.id) state.skippedIds.add(item.card.id);
         if (item.trialCompleted && !state.pending.some(entry => entry.sandwich)) {
           return ctx.block("TRIAL_LIMIT_REACHED", {});
         }
         await advance({ reshuffle: false, animate: true });
+      } catch (error) {
+        if (!state.recovery) throw error;
+        if (error.code === "PRO_REQUIRED") ctx.block(error.code, {});
+        else ctx.showStatus(ctx.network);
       } finally { ctx.setBusy(false); }
     }
 
@@ -666,9 +791,11 @@
       openFilterModal,
       closeFilterModal,
       loadFeed,
+      startRecovery,
       switchFeed,
       advance,
       complete,
+      reinforcementRead,
       next
     };
   }

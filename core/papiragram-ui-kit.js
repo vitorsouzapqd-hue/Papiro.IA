@@ -180,6 +180,48 @@
     node.dataset.avatarPattern = String((h >>> 3) % 4);
   }
 
+  const disciplineAvatars = new Map([
+    ["lingua-portuguesa", "LP", ["portugues"]],
+    ["direito-constitucional", "DC", ["constitucional"]],
+    ["direito-administrativo", "DA", ["administrativo"]],
+    ["direito-penal", "DP", ["penal"]],
+    ["processo-penal", "PP", ["direitoprocessualpenal", "direitoprocessopenal", "processualpenal"]],
+    ["raciocinio-logico", "RL", ["raciociniologicomatematica", "raciociniologicomatematico", "matematica", "rlm"]],
+    ["informatica", "IN", ["nocoesdeinformatica", "tecnologiadainformacao", "ti"]],
+    ["direito-tributario", "DT", ["tributario"]],
+    ["contabilidade-geral", "CG", ["contabilidade"]],
+    ["direito-civil", "DC", ["civil"]],
+    ["processo-civil", "PC", ["direitoprocessualcivil", "processualcivil"]],
+    ["direito-do-trabalho", "DT", ["direitotrabalho", "trabalho"]],
+    ["processo-do-trabalho", "PT", ["processotrabalho", "direitoprocessualdotrabalho"]]
+  ].flatMap(([slug, initials, aliases]) => {
+    const profile = { initials, path: "assets/avatars/" + slug + ".png" };
+    return [slug.replace(/-/g, ""), ...aliases].map(alias => [alias, profile]);
+  }));
+
+  function disciplineAvatar(key) {
+    const alias = String(key || "").normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "");
+    return disciplineAvatars.get(alias);
+  }
+
+  function disciplineInitials(key) {
+    const name = String(key || "").trim();
+    const words = name.split(/\s+/).filter(word => word.length > 2);
+    return disciplineAvatar(key)?.initials ||
+      (words.length >= 2 ? words[0][0] + words[1][0] : name.slice(0, 2) || "PI").toUpperCase();
+  }
+
+  function applyDisciplineAvatar(node, key, secondaryKey) {
+    applyAvatarStyle(node, key);
+    const profile = disciplineAvatar(key) || disciplineAvatar(secondaryKey);
+    if (!profile) return;
+    const img = node.ownerDocument.createElement("img");
+    img.alt = "";
+    img.decoding = "async";
+    img.addEventListener("load", () => node.replaceChildren(img), { once: true });
+    img.src = profile.path;
+  }
+
   function engagementFor(card) {
     const h = hashText(card?.id || card?.content_payload?.enunciado || card?.content_payload?.titulo);
     return {
@@ -225,20 +267,12 @@
     } catch (_) {}
   }
 
-  function spawnXpPop(stage, anchorEl, xpAmount) {
+  function spawnXpPop(stage, xpAmount) {
     if (!stage || !xpAmount || xpAmount <= 0) return;
     const pop = element("span", "+" + number(xpAmount) + " XP", "pg-xp-pop");
     pop.setAttribute("aria-hidden", "true");
-    const stageRect = stage.getBoundingClientRect();
-    let left = stageRect.width / 2;
-    let top = stageRect.height * 0.45;
-    if (anchorEl && typeof anchorEl.getBoundingClientRect === "function") {
-      const btnRect = anchorEl.getBoundingClientRect();
-      left = btnRect.left - stageRect.left + btnRect.width / 2;
-      top = btnRect.top - stageRect.top - 6;
-    }
-    pop.style.left = Math.round(left) + "px";
-    pop.style.top = Math.round(top) + "px";
+    pop.style.left = "50%";
+    pop.style.top = "45%";
     stage.append(pop);
     setTimeout(() => pop.remove(), 820);
   }
@@ -254,6 +288,9 @@
     number,
     hashText,
     applyAvatarStyle,
+    applyDisciplineAvatar,
+    disciplineAvatar,
+    disciplineInitials,
     engagementFor,
     haptic,
     playFeedbackSound,

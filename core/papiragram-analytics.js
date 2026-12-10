@@ -1,60 +1,380 @@
-(function () {
+(function (root) {
   "use strict";
-  if (window.PAPIRAGRAM_LOCAL_ONBOARDING) return;
 
-  const maxAge = 5 * 60 * 1000;
-  const entries = new Map();
-  let channel;
-  try {
-    if (typeof BroadcastChannel === "function") channel = new BroadcastChannel("papiragram-analytics");
-  } catch (error) { /* O cache desta página continua funcionando. */ }
+  const pg = root.Papiragram || {};
+  const doc = root.document;
+  const maxAge = 60_000;
+  const dayMs = 86_400_000;
+  const carouselKey = "papiragram_seen_carousels_v1";
+  const levels = Object.freeze([
+    { id: "novo", label: "Novo" },
+    { id: "descoberta", label: "Descoberta", attempts: 1 },
+    { id: "consolidacao", label: "Consolidação", attempts: 8, days: 2 },
+    { id: "dominado", label: "Dominado", attempts: 15, days: 3, coverage: 75, accuracy: 80 },
+    { id: "perito", label: "Perito", attempts: 25, days: 5, span: 14, coverage: 80, accuracy: 85 }
+  ].map(Object.freeze));
+  const count = value => Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0;
+  const rate = (hits, attempts) => attempts > 0 ? 100 * hits / attempts : 0;
+  const format = value => count(value).toLocaleString("pt-BR");
+  const asDay = time => new Date(time).toISOString().slice(0, 10);
+  const span = (first, last) => Math.max(0, Math.round((Date.parse(last) - Date.parse(first)) / dayMs));
+  const isValidTime = ms => Number.isFinite(ms) && ms >= 500 && ms <= 180000;
+  let account = null;
+  let template = null;
+  let baseline = null;
+  let view = null;
+  let received = 0;
+  let request = null;
+  let revision = 0;
+  let clock = null;
+  let observer = null;
+  let channel = null;
+  const pending = new Map();
+  const seenInMemory = new Map();
 
-  function invalidate() {
-    entries.clear();
-    document.dispatchEvent(new CustomEvent("papiragram:analytics-invalidated"));
+  function requirements(topic) {
+    const current = levels.findIndex(level => level.id === topic?.proficiency_level);
+    const next = levels[Math.max(0, current) + 1];
+    if (!next) return null;
+    return {
+      next,
+      attempts: Math.max(0, next.attempts - count(topic?.total_attempts)),
+      days: Math.max(0, (next.days || 0) - count(topic?.distinct_days)),
+      span: Math.max(0, (next.span || 0) - count(topic?.span_days)),
+      coverage: count(topic?.unique_coverage_pct),
+      accuracy: count(topic?.recent_accuracy_pct)
+    };
   }
 
-  function studyChanged() {
-    invalidate();
-    channel?.postMessage("study-changed");
+  function classify(topic) {
+    return levels.slice(1).reverse().find(level =>
+      count(topic.total_attempts) >= level.attempts &&
+      count(topic.distinct_days) >= (level.days || 0) &&
+      count(topic.span_days) >= (level.span || 0) &&
+      count(topic.unique_coverage_pct) >= (level.coverage || 0) &&
+      count(topic.recent_accuracy_pct) >= (level.accuracy || 0)
+    )?.id || "novo";
   }
 
-  async function load(days) {
-    const session = await window.mhSync.getAccessSession();
+  function getNextLevelHint(topic) {
+    const r = requirements(topic);
+    if (!r) return "Você chegou a Perito.";
+    const steps = [];
+    if (r.attempts) steps.push(format(r.attempts) + (r.attempts === 1 ? " tentativa" : " tentativas"));
+    if (r.days) steps.push(format(r.days) + (r.days === 1 ? " novo dia de prática" : " novos dias de prática"));
+    if (r.span) steps.push(format(r.span) + (r.span === 1 ? " dia de intervalo" : " dias de intervalo"));
+    if (r.coverage < (r.next.coverage || 0)) steps.push("cobertura de " + r.next.coverage + "%");
+    if (r.accuracy < (r.next.accuracy || 0)) steps.push(r.next.accuracy + "% de acerto recente");
+    return steps.length ? "Para chegar a " + r.next.label + ", complete " + new Intl.ListFormat("pt-BR").format(steps) + "." : "Avance para " + r.next.label + ".";
+  }
+
+  function getNextLevelProgress(topic) {
+    const r = requirements(topic);
+    if (!r) return 100;
+    const n = r.next;
+    const fractions = [(n.attempts - r.attempts) / n.attempts];
+    if (n.days) fractions.push((n.days - r.days) / n.days);
+    if (n.span) fractions.push((n.span - r.span) / n.span);
+    if (n.coverage) fractions.push(r.coverage / n.coverage);
+    if (n.accuracy) fractions.push(r.accuracy / n.accuracy);
+    return 100 * Math.min(1, ...fractions);
+  }
+
+  function filterSeries(series, days) {
+    return (Array.isArray(series) ? series : []).slice(-Math.max(1, Math.floor(count(days) || 84)));
+  }
+
+  function getFilteredSeries(days, snapshot = view) {
+    return filterSeries(snapshot?.daily_series, days);
+  }
+
+  function getTopicStats(nodeId, snapshot = view) {
+    for (const discipline of snapshot?.disciplines || []) {
+      const topic = discipline.topics.find(row => row.node_id === nodeId);
+      if (topic) return topic;
+    }
+    return null;
+  }
+
+  function getPromotions(before, after) {
+    if (!before || before.edital_overview?.template_id !== after?.edital_overview?.template_id) return [];
+    const previous = new Map((before.disciplines || []).flatMap(d => d.topics.map(t => [t.node_id, t.proficiency_level])));
+    const rank = level => levels.findIndex(item => item.id === level);
+    return (after.disciplines || []).flatMap(d => d.topics.filter(t => {
+      const prior = previous.get(t.node_id);
+      return prior && ["dominado", "perito"].includes(t.proficiency_level) && rank(prior) < rank(t.proficiency_level);
+    }).map(topic => ({ topic, discipline: d.name, summary: after.summary })));
+  }
+
+  function publish() {
+    view = baseline;
+    if (baseline && pending.size) {
+      view = structuredClone(baseline);
+      for (const entry of pending.values()) applyAttempt(view, entry.attempt);
+    }
+    if (root.dispatchEvent) root.dispatchEvent(new CustomEvent("papiragram:analytics-updated", { detail: view }));
+  }
+
+  function setContext(userId, templateId = null) {
+    if (userId === account && templateId === template) return;
+    if (userId !== account) {
+      seenInMemory.clear();
+      observer?.disconnect();
+      clock = null;
+    }
+    account = userId;
+    template = templateId;
+    baseline = null;
+    request = null;
+    received = 0;
+    pending.clear();
+    revision++;
+    publish();
+  }
+
+  async function load({ templateId = template, force = false } = {}) {
+    const initialAccount = account;
+    const initialTemplate = template;
+    const session = await root.mhSync.getAccessSession();
+    if (initialAccount !== account || initialTemplate !== template) return view;
     if (!session?.userId) {
-      const error = new Error("Entre na conta para acompanhar seu progresso.");
+      setContext(null);
+      const error = new Error("Entre na sua conta para abrir o Painel.");
       error.code = "AUTH_REQUIRED";
       throw error;
     }
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const key = [session.userId, timeZone, days].join("|");
-    const cached = entries.get(key);
-    if (cached && (cached.pending || Date.now() - cached.received < maxAge)) return cached.promise;
+    setContext(session.userId, templateId);
+    const stale = view;
+    if (stale && !force && Date.now() - received < maxAge) return stale;
+    if ([...pending.values()].some(entry => !entry.committed)) return stale;
+    if (request) return stale || request;
 
-    const entry = { pending: true, received: 0 };
-    entry.promise = (async () => {
-      try {
-        const response = await window.mhPapiragramApi.getUserAnalyticsDashboard({ days });
-        const active = await window.mhSync.getAccessSession();
-        if (active?.userId !== session.userId) throw new Error("A conta mudou. Abra o Progresso novamente.");
-        if (response.success === false || !response.summary) throw new Error(response.error || "Resumo indisponível.");
-        entry.pending = false;
-        entry.received = Date.now();
-        return response;
-      } catch (error) {
-        if (entries.get(key) === entry) entries.delete(key);
-        throw error;
-      }
+    const requestedRevision = revision;
+    const current = (async () => {
+      const snapshot = await root.mhPapiragramApi.getUserAnalyticsSnapshot({ templateId });
+      if (requestedRevision !== revision) return view;
+      if (!snapshot?.summary) throw new Error("Seu Painel ainda não carregou.");
+      const promotions = getPromotions(baseline, snapshot);
+      baseline = snapshot;
+      received = Date.now();
+      pending.clear();
+      publish();
+      for (const promotion of promotions) root.dispatchEvent?.(new CustomEvent("papiragram:proficiency-promoted", { detail: promotion }));
+      return view;
     })();
-    entries.set(key, entry);
-    return entry.promise;
+    request = current;
+    try {
+      if (stale) {
+        current.catch(() => {}).finally(() => { if (request === current) request = null; });
+        return stale;
+      }
+      return await current;
+    } finally {
+      if (!stale && request === current) request = null;
+    }
   }
 
-  channel?.addEventListener("message", event => {
-    if (event.data === "study-changed") invalidate();
+  function refresh() {
+    received = 0;
+    if (account) load({ force: true }).catch(() => {});
+  }
+
+  function applyErrorNotebook(summary) {
+    if (!summary || !baseline) return;
+    baseline = { ...baseline, retention: { ...baseline.retention, error_notebook: summary } };
+    publish();
+  }
+
+  function recordLocalAttempt(attempt) {
+    if (!account || typeof attempt?.is_correct !== "boolean") return () => {};
+    const entry = { attempt: { ...attempt, now: Date.now() }, committed: false };
+    pending.set(entry, entry);
+    revision++;
+    request = null;
+    publish();
+    return (success, afterCarousel) => {
+      if (!pending.has(entry)) return;
+      if (success) {
+        entry.committed = true;
+        entry.attempt.after_carousel = Boolean(afterCarousel ?? entry.attempt.after_carousel);
+      } else {
+        pending.delete(entry);
+        publish();
+      }
+      revision++;
+      request = null;
+      refresh();
+      if (success) channel?.postMessage(account);
+    };
+  }
+
+  function applyAttempt(snapshot, attempt) {
+    const s = snapshot.summary;
+    const ctx = snapshot.client_context;
+    const today = snapshot.daily_series.at(-1);
+    const hit = Number(attempt.is_correct);
+    s.total_answered++;
+    s.total_correct += hit;
+    s.accuracy_pct = rate(s.total_correct, s.total_answered);
+    s.cards_today++;
+    today.total_cards++;
+    today.questions_answered++;
+    today.questions_correct += hit;
+    today.accuracy_pct = rate(today.questions_correct, today.questions_answered);
+    today.intensity = Math.min(4, Math.floor(today.total_cards / 10) + 1);
+    const week = filterSeries(snapshot.daily_series, 7);
+    s.accuracy_last_7d = rate(week.reduce((sum, d) => sum + d.questions_correct, 0), week.reduce((sum, d) => sum + d.questions_answered, 0));
+    s.accuracy_delta_pp = s.accuracy_last_7d - s.accuracy_prev_7d;
+
+    const { speed_profile: speed, sandwich_protocol: sandwich } = snapshot.retention;
+    const ms = attempt.response_time_ms;
+    if (isValidTime(ms)) {
+      const bucket = speed[ms < 6000 ? "fast" : ms <= 50000 ? "ideal" : "slow"];
+      bucket.count++;
+      bucket.correct += hit;
+      bucket.accuracy_pct = rate(bucket.correct, bucket.count);
+      ctx.time_sum += ms;
+      ctx.time_count++;
+      ctx.today_time_sum += ms;
+      ctx.today_time_count++;
+      s.avg_response_ms = Math.round(ctx.time_sum / ctx.time_count);
+      today.avg_time_ms = Math.round(ctx.today_time_sum / ctx.today_time_count);
+    }
+    if (attempt.after_carousel) {
+      sandwich.after_carousel_count++;
+      ctx.after_correct += hit;
+    } else {
+      sandwich.without_carousel_count++;
+    }
+    sandwich.after_carousel_accuracy_pct = rate(ctx.after_correct, sandwich.after_carousel_count);
+    sandwich.without_carousel_accuracy_pct = rate(s.total_correct - ctx.after_correct, sandwich.without_carousel_count);
+    sandwich.lift_pp = sandwich.after_carousel_accuracy_pct - sandwich.without_carousel_accuracy_pct;
+
+    const topic = getTopicStats(attempt.node_id, snapshot);
+    if (topic) updateTopic(snapshot, topic, ctx.topics[topic.node_id], attempt, hit);
+  }
+
+  function updateTopic(snapshot, topic, detail, attempt, hit) {
+    const last = topic.last_seen_at && asDay(topic.last_seen_at);
+    const today = asDay(attempt.now);
+    topic.total_attempts++;
+    if (today !== last) topic.distinct_days++;
+    if (last && today > last) topic.span_days += span(last, today);
+    topic.last_seen_at = new Date(attempt.now).toISOString();
+    if (attempt.card_id && !detail.seen_ids.includes(attempt.card_id)) detail.seen_ids.push(attempt.card_id);
+    topic.seen_cards = Math.min(topic.catalog_total, detail.seen_ids.length);
+    topic.unique_coverage_pct = rate(topic.seen_cards, topic.catalog_total);
+    detail.correct += hit;
+    detail.recent.unshift({ correct: attempt.is_correct });
+    detail.recent.length = Math.min(10, detail.recent.length);
+    topic.accuracy_pct = rate(detail.correct, topic.total_attempts);
+    topic.recent_accuracy_pct = rate(detail.recent.filter(r => r.correct).length, detail.recent.length);
+    topic.proficiency_level = classify(topic);
+    topic.is_at_risk = topic.total_attempts >= 5 && topic.recent_accuracy_pct < 65;
+    topic.needs_review = false;
+
+    const all = [];
+    function summarize(target, topics, accuracyKey) {
+      target.started_topics = topics.filter(t => t.total_attempts > 0).length;
+      target.coverage_pct = rate(target.started_topics, topics.length);
+      target[accuracyKey] = rate(
+        topics.reduce((sum, t) => sum + snapshot.client_context.topics[t.node_id].correct, 0),
+        topics.reduce((sum, t) => sum + t.total_attempts, 0)
+      );
+    }
+    for (const discipline of snapshot.disciplines) {
+      all.push(...discipline.topics);
+      summarize(discipline, discipline.topics, "accuracy_pct");
+    }
+    summarize(snapshot.edital_overview, all, "overall_accuracy_pct");
+    const counts = snapshot.edital_overview.proficiency_counts;
+    for (const level of levels) counts[level.id] = all.filter(t => t.proficiency_level === level.id).length;
+    const severity = t => {
+      if (t.priority_tier === "P1" && (t.is_at_risk || t.needs_review)) return 1;
+      if (t.priority_tier === "P1" && ["novo", "descoberta"].includes(t.proficiency_level)) return 2;
+      return t.priority_tier === "P2" && (t.is_at_risk || t.needs_review) ? 3 : 4;
+    };
+    snapshot.blind_spots = all.filter(t => severity(t) < 4)
+      .sort((a, b) => severity(a) - severity(b) || a.recent_accuracy_pct - b.recent_accuracy_pct).slice(0, 5);
+  }
+
+  function tick(now) {
+    if (!clock) return;
+    if (clock.since != null) clock.elapsed += Math.max(0, now - clock.since);
+    clock.since = clock.visible && !doc.hidden ? now : null;
+  }
+
+  function observeQuestion(target, item) {
+    if (!doc || !root.IntersectionObserver || item.resolved) return;
+    observer?.disconnect();
+    clock = { target, item, visible: false, since: null, elapsed: 0, observed: false };
+    observer = new root.IntersectionObserver(entries => {
+      const entry = entries.findLast(row => row.target === clock?.target);
+      if (!entry) return;
+      clock.visible = entry.isIntersecting && entry.intersectionRatio >= 0.6;
+      clock.observed ||= clock.visible && !doc.hidden;
+      tick(root.performance.now());
+    }, { threshold: 0.6 });
+    observer.observe(target);
+  }
+
+  function finishResponse(item) {
+    if (clock?.item !== item) return null;
+    tick(root.performance.now());
+    const elapsed = clock.observed ? Math.min(180000, Math.max(300, Math.round(clock.elapsed))) : null;
+    observer?.disconnect();
+    clock = null;
+    return elapsed;
+  }
+
+  function readCarousels(now) {
+    let saved;
+    try { saved = JSON.parse(root.localStorage?.getItem(carouselKey) || "{}"); } catch (_) {}
+    const records = new Map(Object.entries(saved && typeof saved === "object" ? saved : {}));
+    for (const [key, time] of seenInMemory) {
+      if (time > (records.get(key) || 0)) records.set(key, time);
+    }
+    for (const [key, time] of records) {
+      if (!Number.isFinite(time) || time + dayMs <= now || time > now) records.delete(key);
+    }
+    return records;
+  }
+
+  function recordCarousel(conceptKey, now = Date.now()) {
+    if (!account || !conceptKey) return;
+    const current = Date.now();
+    const records = readCarousels(current);
+    const key = account + "|" + conceptKey;
+    records.set(key, Math.max(now, records.get(key) || 0));
+    seenInMemory.clear();
+    for (const [id, time] of records) seenInMemory.set(id, time);
+    try { root.localStorage?.setItem(carouselKey, JSON.stringify(Object.fromEntries(records))); } catch (_) {}
+  }
+
+  function afterCarousel(conceptKey, now = Date.now()) {
+    return Boolean(account && conceptKey && readCarousels(now).has(account + "|" + conceptKey));
+  }
+
+  if (doc) {
+    doc.addEventListener("visibilitychange", () => {
+      if (clock) clock.observed ||= clock.visible && !doc.hidden;
+      tick(root.performance.now());
+      if (!doc.hidden && Date.now() - received >= maxAge) refresh();
+    });
+  }
+  if (doc && !root.PAPIRAGRAM_LOCAL_ONBOARDING) {
+    doc.addEventListener("mh-auth-changed", () => setContext(null));
+    try {
+      channel = new root.BroadcastChannel("papiragram-analytics");
+      channel.addEventListener("message", event => { if (event.data === account) refresh(); });
+    } catch (_) {}
+  }
+
+  const api = Object.freeze({
+    levels, classify, getNextLevelHint, getNextLevelProgress, getFilteredSeries, getTopicStats, getPromotions,
+    load, setContext, recordLocalAttempt, refresh, applyErrorNotebook, observeQuestion, finishResponse, recordCarousel,
+    afterCarousel, getSnapshot: () => view
   });
-  document.addEventListener("papiragram:question-recorded", studyChanged);
-  document.addEventListener("papiragram:batch-completed", studyChanged);
-  document.addEventListener("papiragram:weekend-completed", studyChanged);
-  window.mhPapiragramAnalytics = Object.freeze({ load });
-})();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.Papiragram = Object.assign(pg, { analytics: api });
+})(typeof window !== "undefined" ? window : globalThis);

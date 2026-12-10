@@ -17,7 +17,7 @@
   function cardRating(correct, elapsedMs, reps) {
     if (!correct) return 1;
     if (elapsedMs > 75_000) return 2;
-    return elapsedMs < 15_000 && reps > 0 ? 4 : 3;
+    return Number.isFinite(elapsedMs) && elapsedMs < 15_000 && reps > 0 ? 4 : 3;
   }
 
   function updateMemory(previous, correct, elapsedMs, now = Date.now()) {

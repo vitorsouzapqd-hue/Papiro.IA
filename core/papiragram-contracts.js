@@ -4,6 +4,32 @@
   const CARD_STATUSES = Object.freeze(["gerado_ia", "aprovado", "desatualizado"]);
   const CARD_TYPES = Object.freeze(["question", "carousel", "short_post", "poll", "photo_post"]);
   const DIFFICULTY_TIERS = Object.freeze(["letra_lei", "lei_seca_modificada", "cebraspe", "fgv", "fcc_outras"]);
+  const COGNITIVE_TIERS = Object.freeze(["memorizacao", "atencao", "caso_concreto"]);
+  const COGNITIVE_STEM_BOUNDS = Object.freeze({ level1RecommendedMin: 70, level1Max: 200, level2Max: 400 });
+  const COGNITIVE_LEVELS = Object.freeze({
+    1: Object.freeze({ id: "memorizacao", label: "Fixação Rápida", stemMin: 70, stemMax: 200 }),
+    2: Object.freeze({ id: "atencao", label: "Atenção e Pegadinha", stemMin: 201, stemMax: 400 }),
+    3: Object.freeze({ id: "caso_concreto", label: "Caso Concreto e Alta Complexidade", stemMin: 401, stemMax: null })
+  });
+  const DIFFICULTY_TO_COGNITIVE_LEVEL = Object.freeze({
+    letra_lei: 1, facil: 1, easy: 1, memorizacao: 1,
+    cebraspe: 2, lei_seca_modificada: 2, media: 2, fcc_outras: 2, atencao: 2,
+    fgv: 3, dificil: 3, hard: 3, caso_concreto: 3
+  });
+  const PROFICIENCY_LEVELS = Object.freeze(["novo", "descoberta", "consolidacao", "dominado", "perito"]);
+  const CATALOG_FLOOR = Object.freeze({
+    total: 9,
+    questions: 6,
+    carousels: 2,
+    short_posts: 1,
+    questionMix: Object.freeze({ level1: 4, level2: 1, level3: 1 })
+  });
+  const FEED_CADENCE = Object.freeze({
+    windowSize: 5,
+    minLightPerWindow: 3,
+    maxConsecutiveLevel3: 1,
+    consolidationTargets: Object.freeze({ 1: 0.5, 2: 0.35, 3: 0.15 })
+  });
   const EDITORIAL_TIERS = Object.freeze(["P1", "P2", "P3"]);
   const FEED_SOURCES = Object.freeze(["for_you", "explore", "weekend_challenge"]);
   const CAROUSEL_ARCHETYPES = Object.freeze([
@@ -16,6 +42,24 @@
   function isCardStatus(value) { return CARD_STATUSES.includes(value); }
   function isCardType(value) { return CARD_TYPES.includes(value); }
   function isDifficultyTier(value) { return DIFFICULTY_TIERS.includes(value); }
+  function isCognitiveTier(value) { return COGNITIVE_TIERS.includes(value); }
+  function classifyQuestionComplexity(card) {
+    if (!card || card.card_type !== "question") return 0;
+    const explicit = String(card.cognitive_tier || card.content_payload?.cognitive_tier || "").trim().toLowerCase();
+    if (DIFFICULTY_TO_COGNITIVE_LEVEL[explicit]) return DIFFICULTY_TO_COGNITIVE_LEVEL[explicit];
+    const diff = String(card.difficulty_tier || card.difficulty || "").trim().toLowerCase();
+    const mapped = DIFFICULTY_TO_COGNITIVE_LEVEL[diff] || 2;
+    const stem = String(
+      card.content_payload?.enunciado ??
+      card.content_payload?.stem ??
+      card.content_payload?.prompt ??
+      ""
+    ).trim();
+    const len = stem.length;
+    if (mapped === 3 || len > COGNITIVE_STEM_BOUNDS.level2Max) return 3;
+    if (mapped === 1 || (len > 0 && len <= COGNITIVE_STEM_BOUNDS.level1Max)) return 1;
+    return 2;
+  }
   function isEditorialTier(value) { return EDITORIAL_TIERS.includes(value); }
   function isFeedSource(value) { return FEED_SOURCES.includes(value); }
 
@@ -253,6 +297,9 @@
       if (value.editorial_tier != null && isEditorialTier(value.editorial_tier)) {
         normalized.editorial_tier = value.editorial_tier;
       }
+      if (value.cognitive_tier != null && isCognitiveTier(value.cognitive_tier)) {
+        normalized.cognitive_tier = value.cognitive_tier;
+      }
     }
     return normalized;
   }
@@ -311,19 +358,31 @@
     };
   }
 
-  window.mhPapiragramContracts = Object.freeze({
+  const exportedContracts = Object.freeze({
     CAROUSEL_ARCHETYPES,
     CAROUSEL_LAYOUTS,
+    DIFFICULTY_TIERS,
+    COGNITIVE_TIERS,
+    COGNITIVE_STEM_BOUNDS,
+    COGNITIVE_LEVELS,
+    DIFFICULTY_TO_COGNITIVE_LEVEL,
+    PROFICIENCY_LEVELS,
+    CATALOG_FLOOR,
+    FEED_CADENCE,
     EDITORIAL_TIERS,
     isCardStatus,
     isCardType,
     isDifficultyTier,
+    isCognitiveTier,
     isEditorialTier,
     isFeedSource,
+    classifyQuestionComplexity,
     normalizePayload,
     normalizeApprovedCard,
     normalizeOnboarding,
     normalizeExplore,
     normalizeCardAnswer
   });
+  if (typeof window !== "undefined") window.mhPapiragramContracts = exportedContracts;
+  if (typeof module === "object" && module.exports) module.exports = exportedContracts;
 })();

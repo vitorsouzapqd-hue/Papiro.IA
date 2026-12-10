@@ -4,7 +4,7 @@
   const contracts = window.mhPapiragramContracts;
   const EXPLORE_MODES = ["browse", "saved", "errors", "light_review"];
   const ANALYTICS_PERIODS = [7, 30, 90, 365];
-  const CARD_COLUMNS = "id,card_type,status,discipline_id,primary_node_id,secondary_node_ids,difficulty_tier,content_payload,created_at";
+  const CARD_COLUMNS = "id,card_type,status,discipline_id,primary_node_id,secondary_node_ids,difficulty_tier,content_payload,created_at,concept_key";
   const LEADERBOARD_COLUMNS = "league_id,user_id,display_name,avatar_url,weekly_xp,tier_level,is_private,equipped_frame,equipped_title,equipped_badge";
   const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -15,11 +15,13 @@
     return error;
   }
 
-  async function request(path, { query, body, signal, userScoped = false, ownInsert = false, method, prefer } = {}) {
+  async function request(path, { query, body, signal, userScoped = false, ownInsert = false, method, prefer, expectedUserId } = {}) {
     const config = window.ESTUDOS_SYNC_CONFIG || {};
     if (!config.url || !config.anonKey) throw apiError("Supabase não configurado.", "SUPABASE_UNCONFIGURED");
     const session = await window.mhSync.getAccessSession();
     if (!session?.userId || !session.accessToken) throw apiError("Entre na sua conta para continuar.", "AUTH_REQUIRED", 401);
+    if (expectedUserId && session.userId !== expectedUserId) throw apiError("Sua conta mudou.", "AUTH_REQUIRED", 401);
+    if (signal?.aborted) throw new DOMException("Requisição interrompida.", "AbortError");
 
     const url = new URL("/rest/v1/" + path, config.url);
     const params = new URLSearchParams(query);
@@ -35,8 +37,19 @@
       headers["Content-Type"] = "application/json";
     }
 
-    const response = await fetch(url, options);
-    if (response.ok) return response.status === 204 || prefer?.includes("return=minimal") ? null : response.json();
+    let response;
+    try { response = await fetch(url, options); }
+    catch (error) {
+      if (error?.name === "AbortError") throw error;
+      throw apiError("A conexão falhou. Tente de novo quando o sinal voltar.", "PAPIRAGRAM_NETWORK");
+    }
+    if (response.ok) {
+      if (response.status === 204 || prefer?.includes("return=minimal")) return null;
+      return response.json().catch(error => {
+        if (error?.name === "AbortError") throw error;
+        throw apiError("A resposta da rede chegou incompleta.", "PAPIRAGRAM_NETWORK");
+      });
+    }
     const error = await response.json().catch(function () { return null; });
     throw apiError(error?.message || "O Supabase respondeu com HTTP " + response.status + ".", error?.code, response.status);
   }
@@ -49,8 +62,8 @@
     return request(table, { query, signal, userScoped: true });
   }
 
-  function rpc(name, body, signal) {
-    return request("rpc/" + name, { body, signal });
+  function rpc(name, body, signal, expectedUserId) {
+    return request("rpc/" + name, { body, signal, expectedUserId });
   }
 
   function optionalId(value, field) {
@@ -138,7 +151,7 @@
   }
 
   // Para seleção pedagógica por nó. Os modos do Explorar usam getExploreFeed.
-  async function listApprovedCards({ disciplineId, nodeId, cardType, difficultyTier, limit = 20, offset = 0, signal } = {}) {
+  async function listApprovedCards({ disciplineId, nodeId, cardType, cardTypes, conceptKey, difficultyTier, limit = 20, offset = 0, signal } = {}) {
     const query = { select: CARD_COLUMNS, status: "eq.aprovado", order: "created_at.desc,id.desc", ...page(limit, offset) };
     const discipline = optionalId(disciplineId, "disciplineId");
     const node = optionalId(nodeId, "nodeId");
@@ -147,7 +160,11 @@
     if (cardType != null) {
       if (!contracts.isCardType(cardType)) throw new TypeError("Tipo de card inválido.");
       query.card_type = "eq." + cardType;
+    } else if (cardTypes?.length) {
+      if (!cardTypes.every(contracts.isCardType)) throw new TypeError("Tipo de card inválido.");
+      query.card_type = "in.(" + cardTypes.join(",") + ")";
     }
+    if (conceptKey) query.concept_key = "eq." + conceptKey;
     if (difficultyTier != null) {
       if (!contracts.isDifficultyTier(difficultyTier)) throw new TypeError("Nível de dificuldade inválido.");
       query.difficulty_tier = "eq." + difficultyTier;
@@ -155,13 +172,17 @@
     return (await rows("feed_cards", query, signal)).map(contracts.normalizeApprovedCard);
   }
 
-  function listCardInteractions({ cardId, cardIds, nodeId, feedSource, limit = 50, offset = 0, signal } = {}) {
-    const query = { order: "answered_at.desc,id.desc", ...page(limit, offset) };
+  function listCardInteractions({ cardId, cardIds, nodeId, feedSource, answeredSince, limit = 50, offset = 0, signal } = {}) {
+    const query = {
+      select: "id,user_id,card_id,node_id,is_correct,xp_earned,is_liked,answered_at,synced_at,feed_source,response_time_ms,selected_option,client_event_id,after_carousel",
+      order: "answered_at.desc,id.desc", ...page(limit, offset)
+    };
     const card = optionalId(cardId, "cardId");
     const node = optionalId(nodeId, "nodeId");
     if (card) query.card_id = "eq." + card;
     if (cardIds?.length) query.card_id = "in.(" + cardIds.map(id => requiredId(id, "cardIds")).join(",") + ")";
     if (node) query.node_id = "eq." + node;
+    if (answeredSince) query.answered_at = "gte." + new Date(answeredSince).toISOString();
     if (feedSource != null) {
       if (!contracts.isFeedSource(feedSource)) throw new TypeError("Origem do feed inválida.");
       query.feed_source = "eq." + feedSource;
@@ -228,7 +249,20 @@
 
   async function getOnboardingSequence({ examTemplateId, signal } = {}) {
     const result = await rpc("get_onboarding_sequence", { p_exam_template_id: optionalId(examTemplateId, "examTemplateId") }, signal);
-    return contracts.normalizeOnboarding(result);
+    const normalized = contracts.normalizeOnboarding(result);
+    if (normalized.success) {
+      await completeConceptKeys(normalized.steps.flatMap(step => [step.card, step.reinforcement_card, step.bonus_card]), signal);
+    }
+    return normalized;
+  }
+
+  async function completeConceptKeys(cards, signal) {
+    const missing = cards.filter(card => card && !card.concept_key && ["question", "carousel"].includes(card.card_type));
+    if (!missing.length) return;
+    const ids = [...new Set(missing.map(card => requiredId(card.id, "card.id")))];
+    const records = await rows("feed_cards", { select: "id,concept_key", status: "eq.aprovado", id: "in.(" + ids.join(",") + ")" }, signal).catch(() => []);
+    const concepts = new Map(records.map(card => [card.id, card.concept_key]));
+    for (const card of missing) if (concepts.has(card.id)) card.concept_key = concepts.get(card.id);
   }
 
   async function getExploreFeed({ mode = "browse", disciplineId, nodeId, difficultyTier = null, limit = 20, offset = 0, signal } = {}) {
@@ -243,7 +277,11 @@
       p_limit: limit,
       p_offset: offset
     }, signal);
-    return contracts.normalizeExplore(result);
+    const normalized = contracts.normalizeExplore(result);
+    if (!normalized.success) return normalized;
+    await completeConceptKeys(normalized.items, signal);
+    return { ...normalized, cards: normalized.items,
+      pagination: result.pagination || { has_more: normalized.items.length === limit } };
   }
 
   function getUserAnalyticsDashboard({ days = 30, signal } = {}) {
@@ -252,6 +290,37 @@
       p_days: days,
       p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone
     }, signal);
+  }
+
+  function getUserAnalyticsSnapshot({ templateId, signal } = {}) {
+    return rpc("get_user_analytics_snapshot", { p_template_id: optionalId(templateId, "templateId"), p_days: 84 }, signal);
+  }
+
+  async function getErrorNotebook({ disciplineId, priority, nodeId, resolved = false, limit = 20, before, includeCards = false } = {}) {
+    const result = await rpc("get_error_notebook", {
+      p_discipline_id: optionalId(disciplineId, "disciplineId"), p_priority: priority || null,
+      p_node_id: optionalId(nodeId, "nodeId"), p_resolved: resolved, p_limit: limit,
+      p_before_at: before?.at || null, p_before_id: optionalId(before?.id, "cursor"), p_include_cards: includeCards
+    });
+    if (!result.success || !includeCards) return result;
+    return { ...result, items: result.items.map(item => ({ ...item, card: contracts.normalizeApprovedCard(item.card) })) };
+  }
+
+  function startMockExam({ mode, quantity, criterion, disciplines }) {
+    return rpc("start_papiragram_mock_exam", {
+      p_mode: mode, p_quantity: quantity, p_criterion: criterion,
+      p_discipline_ids: disciplines?.map(id => requiredId(id, "disciplina")) || null
+    });
+  }
+
+  function finishMockExam(id, { elapsedMs, responses }) {
+    return rpc("finish_papiragram_mock_exam", {
+      p_exam_id: requiredId(id, "simulado"), p_elapsed_ms: elapsedMs, p_responses: responses
+    });
+  }
+
+  function getMockExamHistory(id) {
+    return rpc("get_papiragram_mock_exams", { p_exam_id: optionalId(id, "simulado") });
   }
 
   function purchaseStoreItem(itemCode, { signal } = {}) {
@@ -306,13 +375,13 @@
     }, signal);
   }
 
-  function submitCardAnswer({ cardId, feedSource, optionId = null, isCorrect = null, elapsedMs = null, clientEventId = null, signal }) {
+  function submitCardAnswer({ cardId, feedSource, optionId = null, isCorrect = null, elapsedMs = null, clientEventId = null, afterCarousel, signal, expectedUserId }) {
     if (!contracts.isFeedSource(feedSource)) throw new TypeError("Origem do feed inválida.");
     const timedOut = feedSource === "weekend_challenge" && isCorrect === false && optionId === null &&
       Number.isInteger(elapsedMs) && elapsedMs >= 90000 && elapsedMs <= 2147483647;
     if (!timedOut && (isCorrect !== null || optionId !== null)) {
       if (typeof isCorrect !== "boolean") throw new TypeError("Resultado da alternativa inválido.");
-      optionId = contracts.normalizeCardAnswer({ cardId, feedSource, optionId, elapsedMs }).optionId;
+      optionId = contracts.normalizeCardAnswer({ cardId, feedSource, optionId, elapsedMs: elapsedMs ?? 0 }).optionId;
     }
     const eventId = clientEventId || window.Papiragram?.generateClientEventId?.() || null;
     return rpc("submit_card_answer", {
@@ -322,8 +391,9 @@
       p_response_time_ms: elapsedMs,
       p_selected_option: optionId,
       p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      p_client_event_id: eventId
-    }, signal);
+      p_client_event_id: eventId,
+      ...(typeof afterCarousel === "boolean" ? { p_after_carousel: afterCarousel } : {})
+    }, signal, expectedUserId);
   }
 
   function getForYouQueue({ limit = 10, excludeIds = [], signal } = {}) {
@@ -333,11 +403,13 @@
     }, signal);
   }
 
-  function getSandwichPair({ cardId, excludeIds = [], signal } = {}) {
-    return rpc("get_sandwich_pair", {
+  async function getSandwichPair({ cardId, excludeIds = [], signal } = {}) {
+    const result = await rpc("get_sandwich_pair", {
       p_card_id: requiredId(cardId, "cardId"),
       p_exclude_ids: Array.isArray(excludeIds) ? excludeIds : []
     }, signal);
+    if (result.success) await completeConceptKeys([result.reinforcement, result.validation], signal);
+    return result;
   }
 
   function setCareerGroup(careerGroup) {
@@ -347,9 +419,9 @@
     });
   }
 
-  function upsertOwnRows(table, keys, body, resolution) {
+  function upsertOwnRows(table, keys, body, resolution, { signal, expectedUserId } = {}) {
     return request(table, {
-      query: { on_conflict: keys }, ownInsert: true, body,
+      query: { on_conflict: keys }, ownInsert: true, body, signal, expectedUserId,
       prefer: "resolution=" + resolution + ",return=minimal"
     });
   }
@@ -372,11 +444,11 @@
     return upsertOwnRows("user_node_fsrs", "user_id,node_id", [payload], initialize ? "ignore-duplicates" : "merge-duplicates");
   }
 
-  function setCardSaved(cardId, saved) {
+  function setCardSaved(cardId, saved, options = {}) {
     const id = requiredId(cardId, "cardId");
-    if (saved) return upsertOwnRows("user_saved_cards", "user_id,card_id", [{ card_id: id }], "ignore-duplicates");
+    if (saved) return upsertOwnRows("user_saved_cards", "user_id,card_id", [{ card_id: id }], "ignore-duplicates", options);
     return request("user_saved_cards", {
-      method: "DELETE", userScoped: true, query: { card_id: "eq." + id }, prefer: "return=minimal"
+      method: "DELETE", userScoped: true, query: { card_id: "eq." + id }, prefer: "return=minimal", ...options
     });
   }
 
@@ -405,6 +477,11 @@
     getForYouQueue,
     getSandwichPair,
     getUserAnalyticsDashboard,
+    getUserAnalyticsSnapshot,
+    getErrorNotebook,
+    startMockExam,
+    finishMockExam,
+    getMockExamHistory,
     purchaseStoreItem,
     openPapiroVault,
     equipCosmetic,

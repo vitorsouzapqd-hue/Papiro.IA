@@ -387,6 +387,7 @@ html, body {
       place-items: center;
     }
     .ig-avatar-inner {
+      position: relative;
       width: 100%;
       height: 100%;
       border-radius: var(--radius-pill);
@@ -468,6 +469,19 @@ html, body {
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       color: var(--ig-text-muted);
+    }
+
+    .pg-rhythm-tag {
+      flex-shrink: 0;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-surface);
+      border: 1px solid var(--ig-border);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--ig-text-muted);
+      white-space: nowrap;
     }
 
     /* Corpo do post */
@@ -2032,6 +2046,8 @@ html, body {
   border-color: var(--ig-verified);
 }
 .pg-story-av {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   height: 100%;
   border-radius: var(--radius-pill);
@@ -2041,6 +2057,13 @@ html, body {
   font-weight: 800;
   color: var(--ig-on-grad);
   background: var(--pg-avatar-grad-0);
+}
+.ig-avatar-inner > img, .pg-story-av > img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
 }
 .pg-story-av[data-avatar-tone="0"] { background: var(--pg-avatar-grad-0); }
 .pg-story-av[data-avatar-tone="1"] { background: var(--pg-avatar-grad-1); }

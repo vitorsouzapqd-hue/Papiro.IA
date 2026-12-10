@@ -39,7 +39,7 @@
   }
 
   function renderCarousel(cardEl, body, item, ctx) {
-    const { ICONS, number, makePostFooter, onComplete, onAdvance, getCurrent, hasPending } = ctx;
+    const { ICONS, number, makePostFooter, onComplete, onAdvance, onReinforcementRead, getCurrent, hasPending } = ctx;
     body.classList.add("ig-post-body--media");
     const payload = item.card.content_payload || {};
     const rawSlides = Array.isArray(payload.slides) ? payload.slides : [];
@@ -189,9 +189,10 @@
       return dot;
     });
 
+    let trackWidth = 0;
     function moveSlide(delta) {
       const target = Math.max(0, Math.min(last, (item.slide ?? 0) + delta));
-      track.scrollTo({ left: target * track.clientWidth, behavior: "smooth" });
+      track.scrollTo({ left: target * (trackWidth || track.clientWidth), behavior: "smooth" });
       updateSlide(target);
     }
 
@@ -206,6 +207,10 @@
       dotEls.forEach((dot, idx) => dot.classList.toggle("is-active", idx === at));
       prevBtn.disabled = at === 0;
       nextBtn.disabled = at === last;
+      if (at >= 2 && at !== prev && getCurrent() === item && !item.analyticsCarouselSeen) {
+        item.analyticsCarouselSeen = true;
+        root.Papiragram?.analytics?.recordCarousel(item.card.concept_key);
+      }
       if (at === last && at !== prev && !item.resolved && getCurrent() === item) onComplete();
     }
 
@@ -230,10 +235,17 @@
 
     prevBtn.addEventListener("click", () => moveSlide(-1));
     nextBtn.addEventListener("click", () => moveSlide(1));
+    let scrollFrame = null;
     track.addEventListener("scroll", () => {
-      if (!track.clientWidth) return;
-      const pos = Math.min(last, Math.max(0, Math.round(track.scrollLeft / track.clientWidth)));
-      if (pos !== item.slide) updateSlide(pos);
+      if (scrollFrame !== null) return;
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = null;
+        const width = trackWidth || track.clientWidth;
+        if (!width) return;
+        const pos = Math.min(last, Math.max(0, Math.round(track.scrollLeft / width)));
+        if (pos !== item.slide) updateSlide(pos);
+        if (pos >= 2 && item.reinforces && !item.validationScheduled && getCurrent() === item) onReinforcementRead?.();
+      });
     }, { passive: true });
 
     wrap.append(stories, counter, prevBtn, nextBtn, track, dotsRow);
@@ -243,8 +255,11 @@
     cardEl.append(footer.foot);
     item.syncUI = () => footer.syncFooter();
     updateSlide(item.slide);
-    if (item.slide > 0) requestAnimationFrame(() => {
-      if (track.isConnected) track.scrollLeft = item.slide * track.clientWidth;
+    requestAnimationFrame(() => {
+      if (!track.isConnected) return;
+      trackWidth = track.clientWidth;
+      if (item.slide > 0) track.scrollLeft = item.slide * trackWidth;
+      track.addEventListener("pointerdown", () => { trackWidth = track.clientWidth; }, { passive: true });
     });
     return footer.likeBtn;
   }

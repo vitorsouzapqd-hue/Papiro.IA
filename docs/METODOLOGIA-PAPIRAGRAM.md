@@ -117,3 +117,21 @@ Mede o **ritmo atual** no ciclo vigente e alimenta a view **`league_leaderboard`
   * **P1 (Tronco / Alta Incidência):** `12 questões (4F / 5M / 3D) + 4 carrosséis + 2 tweets`.
 * **Publicação em ondas:** libera o tópico no Piso P3 e aprofunda para P2/P1 em ondas posteriores.
 * **Papel funcional por formato:** `question` (aferição ativa), `carousel` (recheio visual / síntese de pegadinhas), `short_post` (alerta rápido de lei seca/jurisprudência) e `poll` (engajamento sem impacto no combo), sempre pareados por `concept_key` e com afinidade suave de dificuldade.
+
+---
+
+## 9. Cadência Leve, Complexidade e Redução de Fadiga Cognitiva (`core/papiragram-feed-engine.js`)
+
+Para manter o feed **Para Você** fluido e evitar exaustão precoce nas sessões de estudo (detalhes canônicos em [metodologia-pedagogica.md](metodologia-pedagogica.md)):
+
+* **Classificação automática de complexidade das questões (`getQuestionComplexity`):**
+  * **Nível 1 (Fixação Rápida / `memorizacao`):** `difficulty_tier` em `letra_lei` / `facil` / `memorizacao` ou enunciado curto (`<= 200` caracteres, faixa recomendada `70` a `200`). Exibe a tag discreta **`Fixação rápida`** no cabeçalho do card.
+  * **Nível 2 (Atenção e Pegadinha / `atencao`):** `difficulty_tier` em `cebraspe` / `lei_seca_modificada` / `media` / `atencao` / `fcc_outras` com enunciado intermediário (`201` a `400` caracteres).
+  * **Nível 3 (Caso Concreto e Alta Complexidade / `caso_concreto`):** `difficulty_tier` em `fgv` / `dificil` / `caso_concreto` ou enunciado longo (`> 400` caracteres).
+* **Peso por nível de proficiência do tópico (`proficiency_level`):**
+  * `novo` ou `descoberta`: bônus alto para questões Nível 1 (`+34`) e penalidade forte em Nível 3 (`-65`), priorizando memorização antes de casos longos.
+  * `consolidacao`: balanceamento progressivo mirando **50% Nível 1 / 35% Nível 2 / 15% Nível 3**.
+  * `dominado` ou `perito`: liberação livre de Nível 2 e Nível 3, mantendo Nível 1 para revisão rápida.
+* **Trava de Cadência Leve (Anti-Exaustão):**
+  * Nunca agenda duas questões **Nível 3** em sequência no feed principal.
+  * Garante em cada bloco de **5 cards** no mínimo **3 cards leves** (questões Nível 1, carrosséis, `short_post` ou `poll`).

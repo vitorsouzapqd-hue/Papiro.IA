@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Progresso · Papiragram</title>
+  <title>Painel · Papiragram</title>
   <link rel="icon" href="favicon.ico">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="design-system/tokens.css?v=8">
   <link rel="stylesheet" href="design-system/componentes.css?v=7">
   <link rel="stylesheet" href="design-system/papiragram-community.css?v=3">
   <link rel="stylesheet" href="styles/papiragram.css">
+  <link rel="stylesheet" href="styles/papiragram-analytics.css">
   <script>
     const theme = localStorage.getItem("mh-estudos-theme");
     if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
@@ -27,6 +28,7 @@
   <script src="core/papiragram-contracts.js" defer></script>
   <script src="core/papiragram-core.js" defer></script>
   <script src="core/papiragram-api.js" defer></script>
+  <script src="core/papiragram-offline-queue.js" defer></script>
   <script src="core/papiragram-ui.js?v=2" defer></script>
   <script src="core/papiragram-test-bank.js" defer></script>
   <script src="core/papiragram-onboarding-test.js" defer></script>
@@ -34,7 +36,11 @@
   <script src="core/papiragram-checkout.js" defer></script>
   <script src="core/papiragram-paywall.js" defer></script>
   <script src="core/papiragram-analytics.js" defer></script>
-  <script src="core/papiragram-progress.js?v=3" defer></script>
+  <script src="core/papiragram-charts.js" defer></script>
+  <script src="core/papiragram-ui-kit.js" defer></script>
+  <script src="core/papiragram-share.js" defer></script>
+  <script src="core/papiragram-story-templates.js" defer></script>
+  <script src="core/papiragram-progress.js" defer></script>
   <script src="design-system/motion/motion.min.js" defer></script>
   <script src="core/motion.js" defer></script>
   <script src="core/pwa.js" defer></script>
@@ -55,20 +61,21 @@
       </header>
       <div class="pg-subpage-tabs-wrap">
         <nav class="pg-subpage-tabs pg-community-nav" aria-label="Seções do Papiragram">
-          <a class="pg-subpage-tab" href="progresso.html" aria-current="page">Progresso</a>
+          <a class="pg-subpage-tab" href="progresso.html" aria-current="page">Painel</a>
           <a class="pg-subpage-tab" href="loja.html">Loja</a>
           <a class="pg-subpage-tab" href="ligas.html">Ligas</a>
         </nav>
       </div>
       <main class="pg-subpage-scroll pg-progress" id="pg-progress">
-        <header class="pg-subpage-intro">
+        <header class="pg-subpage-intro pg-analytics-title">
           <div class="pg-subpage-intro-copy">
-            <h1>Raio-X de Estudos</h1>
-            <p class="pg-subpage-sub">Sua constância nos últimos 60 dias, evolução e pontos do edital que pedem revisão.</p>
+            <h1 id="pg-analytics-exam">Painel de performance</h1>
+            <div id="pg-analytics-periods" class="pg-pill-group pg-analytics-periods" role="group" aria-label="Período das estatísticas" hidden></div>
           </div>
-          <button type="button" class="pg-pill-btn pg-btn-3d-sm" id="pg-share-progress" hidden>Compartilhar</button>
+          <button type="button" class="pg-pill-btn pg-btn-3d-sm" id="pg-share-progress" hidden>Compartilhar evolução</button>
         </header>
         <p id="pg-progress-status" class="pg-subpage-status" role="status">Buscando suas estatísticas…</p>
+        <p class="pg-offline-notice" data-pg-offline-status role="status" hidden></p>
         <div id="pg-progress-content"></div>
       </main>
     </div>

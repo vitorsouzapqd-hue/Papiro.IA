@@ -43,9 +43,11 @@
   <script src="core/papiragram-contracts.js" defer></script>
   <script src="core/papiragram-core.js" defer></script>
   <script src="core/papiragram-api.js" defer></script>
+  <script src="core/papiragram-offline-queue.js" defer></script>
   <script src="core/papiragram-analytics.js" defer></script>
   <script src="core/papiragram-study.js" defer></script>
   <script src="core/papiragram-ui.js?v=2" defer></script>
+  <script src="core/papiragram-charts.js" defer></script>
   <script src="core/papiragram-test-bank.js" defer></script>
   <script src="core/papiragram-onboarding-test.js" defer></script>
   <script src="core/papiragram-checkout-config.js" defer></script>
@@ -57,11 +59,17 @@
   <script src="core/papiragram-carousel.js" defer></script>
   <script src="core/papiragram-onboarding.js" defer></script>
   <script src="core/papiragram-share.js" defer></script>
+  <script src="core/papiragram-story-templates.js" defer></script>
+  <script src="core/papiragram-feed-engine.js" defer></script>
   <script src="core/papiragram-cards.js" defer></script>
+  <script src="core/papiragram-notebook.js" defer></script>
+  <script src="core/papiragram-exam-engine.js" defer></script>
+  <script src="core/papiragram-exam.js" defer></script>
   <script src="core/papiragram-feed.js" defer></script>
   <script src="core/papiragram-acervo.js" defer></script>
   <script src="core/papiragram-official.js" defer></script>
   <link rel="stylesheet" href="styles/papiragram.css">
+  <link rel="stylesheet" href="styles/papiragram-analytics.css">
 </head>
 <body class="mh-pro">
   <div class="ig-app" id="papiragram-official" hidden>
@@ -76,9 +84,11 @@
         <div id="pg-official-hud" class="ig-top-right"></div>
       </header>
       <div class="pg-official-subbar">
-        <div class="pg-official-tabs" role="tablist" aria-label="Modos do feed">
+        <div class="pg-official-tabs" role="group" aria-label="Seções do Papiragram">
           <button type="button" class="pg-feed-tab" data-feed="for_you" aria-pressed="true" disabled>Para Você</button>
           <button type="button" class="pg-feed-tab" data-feed="explore" aria-pressed="false" disabled>Feed Personalizado</button>
+          <button type="button" class="pg-feed-tab" data-feed="errors" aria-pressed="false" disabled>Erros</button>
+          <button type="button" class="pg-feed-tab" data-feed="simulado" aria-pressed="false" disabled>Simulado</button>
         </div>
       </div>
       <div id="pg-official-stories" class="ig-stories" aria-label="Matérias e Salvos" hidden></div>
@@ -87,7 +97,11 @@
         <div class="pg-onboarding-progress__track"><span class="pg-onboarding-progress__fill"></span></div>
       </div>
       <div id="pg-official-controls" class="pg-official-controls"></div>
+      <p class="pg-offline-notice" data-pg-offline-status role="status" hidden></p>
+      <div id="pg-proficiency-promotion" class="pg-promotion-notice" aria-live="polite" hidden></div>
       <main id="pg-official-stage" class="ig-stage pg-official-stage" aria-label="Feed do Papiragram" tabindex="0">
+        <section id="pg-error-notebook" class="pg-notebook" aria-label="Caderno de Erros e revisões programadas" tabindex="-1" hidden></section>
+        <section id="pg-mock-exam" class="pg-exam" aria-label="Simulados do Papiragram" tabindex="-1" hidden></section>
         <div id="pg-official-combo" class="ig-combo-banner" aria-live="polite"></div>
         <button id="pg-official-ach-banner" type="button" class="ig-ach-banner" aria-live="polite" hidden></button>
         <div id="pg-official-deck" class="ig-deck">
@@ -182,8 +196,8 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
             </span>
             <span class="pg-hub-copy">
-              <strong>Progresso</strong>
-              <span>Raio-X do edital, frequência de 60 dias e gargalos</span>
+              <strong>Painel</strong>
+              <span>Precisão, ritmo e Raio-X do seu edital</span>
             </span>
             <svg class="pg-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
           </a>

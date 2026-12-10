@@ -942,6 +942,7 @@
     enabled: enabled,
     syncNow: syncNow,
     openPanel: openPanel,
+    getSessionUserId: function () { return getSession()?.user_id || null; },
     getAccessSession: async function () {
       if (window.PAPIRAGRAM_LOCAL_ONBOARDING) return null;
       var session = await token();

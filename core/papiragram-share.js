@@ -2,6 +2,7 @@
   "use strict";
 
   let sharingInFlight = false;
+  const BRAND_SIZE = 64;
 
   const ARCHETYPE_NAMES = {
     versus: "Comparativo",
@@ -281,7 +282,7 @@
     return runs;
   }
 
-  function layoutRichLines(ctx, text, maxWidth, baseFont, quoteFont, boldFont, maxLines) {
+  function layoutRichLines(ctx, text, maxWidth, baseFont, quoteFont, boldFont, maxLines = Infinity) {
     const paragraphs = String(text || "").split(/\r?\n/);
     const lines = [];
 
@@ -331,7 +332,7 @@
     return lines.slice(0, maxLines);
   }
 
-  function layoutPlainLines(ctx, text, maxWidth, font, maxLines) {
+  function layoutPlainLines(ctx, text, maxWidth, font, maxLines = Infinity) {
     ctx.font = font;
     const paragraphs = stripRichMarkers(text).split(/\r?\n/);
     const lines = [];
@@ -388,14 +389,35 @@
     });
   }
 
-  function renderCardCanvas(item, meta, { mode = null, profile = null, loadedImage = null } = {}) {
+  async function loadDisciplineAvatar(meta) {
+    const lookup = root.Papiragram?.uiKit?.disciplineAvatar;
+    const path = (lookup?.(meta?.toneKey) || lookup?.(meta?.handle))?.path;
+    if (!path) return null;
+    try {
+      const url = new URL(path, root.document.baseURI);
+      const image = await loadImageSafe(url.href);
+      if (!image?.naturalWidth || !image.naturalHeight) return null;
+      if (url.protocol === "file:") {
+        // Local file URLs may be opaque origins. Probe before touching the export canvas.
+        const probe = root.document.createElement("canvas");
+        const ctx = probe.getContext("2d");
+        ctx.drawImage(image, 0, 0, 1, 1);
+        ctx.getImageData(0, 0, 1, 1);
+      }
+      return image;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function renderCardCanvas(item, meta, { mode = null, profile = null, loadedImage = null, content = null, loadedIcon = null, loadedAvatar = null } = {}) {
     const doc = root.document;
     const canvas = doc.createElement("canvas");
     canvas.width = 1080;
     canvas.height = 1920;
     const ctx = canvas.getContext("2d");
     const pal = getPalette(mode, meta?.toneKey || meta?.handle);
-    const data = extractShareContent(item);
+    const data = content || extractShareContent(item);
 
     // 1. Fundo externo 1080x1920 conforme tema ativo + glow radial sutil da disciplina
     ctx.fillStyle = pal.outerBg;
@@ -425,6 +447,7 @@
     const lineH = 44;
 
     let measuredBodyH = 0;
+    if (data.hero) measuredBodyH += 226 + Math.ceil(data.metrics.length / 2) * 134;
     let titleLines = [];
     let bodyLines = [];
     let bulletLayouts = [];
@@ -435,8 +458,8 @@
     if (photoBoxH) measuredBodyH += photoBoxH + 26;
 
     if (data.title) {
-      titleLines = layoutPlainLines(ctx, data.title, bodyW, "800 36px Inter, system-ui, sans-serif", 3);
-      measuredBodyH += titleLines.length * 48 + (data.body || data.options.length || data.bullets.length ? 18 : 0);
+      titleLines = layoutPlainLines(ctx, data.title, bodyW, "800 36px Inter, system-ui, sans-serif");
+      measuredBodyH += titleLines.length * 48 + (data.body || data.options.length || data.bullets.length ? 14 : 0);
     }
 
     if (data.body) {
@@ -444,34 +467,33 @@
       const qFont = data.type === "short_post" ? "italic 600 35px Inter, system-ui, sans-serif" : quoteFont;
       const bdFont = data.type === "short_post" ? "700 35px Inter, system-ui, sans-serif" : boldFont;
       const bStep = data.type === "short_post" ? 50 : lineH;
-      bodyLines = layoutRichLines(ctx, data.body, bodyW, bFont, qFont, bdFont, 11);
-      measuredBodyH += bodyLines.reduce((acc, l) => acc + (l.length ? bStep : 22), 0);
+      bodyLines = layoutRichLines(ctx, data.body, bodyW, bFont, qFont, bdFont);
+      measuredBodyH += bodyLines.reduce((acc, l) => acc + (l.length ? bStep : Math.round(bStep * 0.5)), 0);
     }
 
     if (data.bullets.length) {
-      if (data.body || data.title) measuredBodyH += 16;
+      if (data.body || data.title) measuredBodyH += 12;
       for (const b of data.bullets) {
-        const bl = layoutRichLines(ctx, b, bodyW - 12, "500 26px Inter, system-ui, sans-serif", "italic 600 26px Inter, system-ui, sans-serif", "700 26px Inter, system-ui, sans-serif", 3);
+        const bl = layoutRichLines(ctx, b, bodyW - 12, "500 26px Inter, system-ui, sans-serif", "italic 600 26px Inter, system-ui, sans-serif", "700 26px Inter, system-ui, sans-serif");
         bulletLayouts.push(bl);
-        measuredBodyH += bl.reduce((acc, l) => acc + (l.length ? 36 : 16), 0) + 10;
+        measuredBodyH += bl.reduce((acc, l) => acc + (l.length ? 36 : 18), 0) + 8;
       }
     }
 
     if (data.callout) {
-      calloutLines = layoutPlainLines(ctx, data.callout, bodyW - 44, "600 25px Inter, system-ui, sans-serif", 3);
-      measuredBodyH += calloutLines.length * 34 + 50;
+      calloutLines = layoutPlainLines(ctx, data.callout, bodyW - 44, "600 25px Inter, system-ui, sans-serif");
+      measuredBodyH += calloutLines.length * 34 + 60;
     }
 
     if (data.options.length) {
-      if (data.body || data.title) measuredBodyH += 30;
+      measuredBodyH += 26;
       if (data.isBinary) {
-        measuredBodyH += 100;
+        measuredBodyH += 92;
       } else {
-        const letters = ["A", "B", "C", "D", "E"];
-        for (let i = 0; i < Math.min(data.options.length, 4); i++) {
-          const oLines = layoutPlainLines(ctx, data.options[i]?.texto || "", bodyW - 110, "500 25px Inter, system-ui, sans-serif", 3);
+        for (const [i, option] of data.options.entries()) {
+          const oLines = layoutPlainLines(ctx, option.texto, bodyW - 110, "500 25px Inter, system-ui, sans-serif");
           const boxH = Math.max(82, oLines.length * 34 + 36);
-          optLayouts.push({ letter: letters[i] || String(i + 1), lines: oLines, boxH });
+          optLayouts.push({ letter: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i] || String(i + 1), lines: oLines, boxH });
           measuredBodyH += boxH + 18;
         }
         if (optLayouts.length) measuredBodyH -= 18;
@@ -480,9 +502,12 @@
 
     const headerH = 162;
     const badgeSectionH = 84;
-    const footerH = 142;
-    const bottomPad = 42;
-    const cardH = Math.min(1440, headerH + badgeSectionH + Math.max(120, measuredBodyH) + footerH + bottomPad);
+    const bodyOffset = headerH - 6 + 42 + badgeSectionH;
+    const footerH = 154;
+    const bottomPad = 72;
+    const bodyBudget = 1560 - bodyOffset - footerH - bottomPad;
+    const bodyScale = measuredBodyH > bodyBudget ? bodyBudget / measuredBodyH : 1;
+    const cardH = bodyOffset + Math.max(120, measuredBodyH * bodyScale) + bottomPad + footerH;
     const cardY = Math.max(220, Math.round((canvas.height - cardH) / 2) - 20);
 
     // 3. Pílula discreta de prova social acima do card
@@ -540,13 +565,20 @@
     avGrad.addColorStop(1, pal.accentB);
     ctx.beginPath();
     ctx.arc(headX + avR, headY + avR, avR, 0, Math.PI * 2);
-    ctx.fillStyle = avGrad;
-    ctx.fill();
-    ctx.fillStyle = pal.cardBg;
-    ctx.font = "800 27px Inter, system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(meta?.initials || "PI", headX + avR, headY + avR + 1);
+    if (loadedAvatar) {
+      ctx.clip();
+      const side = Math.min(loadedAvatar.naturalWidth, loadedAvatar.naturalHeight);
+      ctx.drawImage(loadedAvatar, (loadedAvatar.naturalWidth - side) / 2, (loadedAvatar.naturalHeight - side) / 2,
+        side, side, headX, headY, avR * 2, avR * 2);
+    } else {
+      ctx.fillStyle = avGrad;
+      ctx.fill();
+      ctx.fillStyle = pal.cardBg;
+      ctx.font = "800 27px Inter, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(meta?.initials || "PI", headX + avR, headY + avR + 1);
+    }
     ctx.restore();
 
     const handleText = meta?.handle || "@papiragram";
@@ -591,6 +623,12 @@
     cursorY += badgeSectionH;
 
     // 7. Render do corpo por tipo
+    ctx.save();
+    if (bodyScale < 1) {
+      ctx.translate(headX + bodyW * (1 - bodyScale) / 2, cursorY);
+      ctx.scale(bodyScale, bodyScale);
+      ctx.translate(-headX, -cursorY);
+    }
     const drawRichBlock = (linesBlock, stepH, bFont, qFont, bdFont) => {
       for (const lineRuns of linesBlock) {
         if (!lineRuns.length) {
@@ -598,11 +636,13 @@
           continue;
         }
         let lx = headX;
+        const width = lineRuns.reduce((sum, seg) => sum + seg.width, 0);
+        const fit = width > bodyW ? bodyW / width : 1;
         for (const seg of lineRuns) {
           ctx.font = seg.kind === "quote" ? qFont : (seg.kind === "bold" ? bdFont : bFont);
           ctx.fillStyle = seg.kind === "quote" ? pal.accentA : pal.text;
-          ctx.fillText(seg.text, lx, cursorY);
-          lx += seg.width;
+          ctx.fillText(seg.text, lx, cursorY, Math.max(1, seg.width * fit));
+          lx += seg.width * fit;
         }
         cursorY += stepH;
       }
@@ -624,10 +664,10 @@
       ctx.font = "800 36px Inter, system-ui, sans-serif";
       ctx.fillStyle = pal.text;
       for (const l of titleLines) {
-        if (l) ctx.fillText(l, headX, cursorY);
+        if (l) ctx.fillText(l, headX, cursorY, bodyW);
         cursorY += 48;
       }
-      if (bodyLines.length || bulletLayouts.length || optLayouts.length) cursorY += 14;
+      if (bodyLines.length || bulletLayouts.length || data.options.length) cursorY += 14;
     }
 
     if (bodyLines.length) {
@@ -636,6 +676,38 @@
       const bdFont = data.type === "short_post" ? "700 35px Inter, system-ui, sans-serif" : boldFont;
       const bStep = data.type === "short_post" ? 50 : lineH;
       drawRichBlock(bodyLines, bStep, bFont, qFont, bdFont);
+    }
+
+    if (data.hero) {
+      const heroY = cursorY + 14;
+      drawRoundedRect(ctx, headX, heroY, bodyW, 192, 24);
+      ctx.fillStyle = pal.surface;
+      ctx.fill();
+      ctx.strokeStyle = pal.border;
+      ctx.stroke();
+      const textWidth = bodyW - (loadedIcon ? 218 : 64);
+      ctx.font = "800 94px Inter, system-ui, sans-serif";
+      ctx.fillStyle = pal.text;
+      ctx.fillText(data.hero, headX + 32, heroY + 104, textWidth);
+      ctx.font = "600 28px Inter, system-ui, sans-serif";
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(data.heroLabel, headX + 32, heroY + 154, textWidth);
+      if (loadedIcon) ctx.drawImage(loadedIcon, headX + bodyW - 184, heroY + 17, 158, 158);
+      const tileWidth = (bodyW - 18) / 2;
+      data.metrics.forEach(({ label, value }, index) => {
+        const x = headX + (index % 2) * (tileWidth + 18);
+        const y = heroY + 210 + Math.floor(index / 2) * 134;
+        drawRoundedRect(ctx, x, y, tileWidth, 116, 20);
+        ctx.fillStyle = pal.surface;
+        ctx.fill();
+        ctx.font = "600 24px Inter, system-ui, sans-serif";
+        ctx.fillStyle = pal.muted;
+        ctx.fillText(label, x + 24, y + 36, tileWidth - 48);
+        ctx.font = "750 43px Inter, system-ui, sans-serif";
+        ctx.fillStyle = pal.text;
+        ctx.fillText(value, x + 24, y + 88, tileWidth - 48);
+      });
+      cursorY += 226 + Math.ceil(data.metrics.length / 2) * 134;
     }
 
     if (bulletLayouts.length) {
@@ -657,7 +729,7 @@
       ctx.stroke();
       ctx.font = "600 25px Inter, system-ui, sans-serif";
       ctx.fillStyle = pal.text;
-      calloutLines.forEach((l, idx) => ctx.fillText(l, headX + 22, cursorY + 38 + idx * 34));
+      calloutLines.forEach((l, idx) => ctx.fillText(l, headX + 22, cursorY + 38 + idx * 34, bodyW - 44));
       cursorY += callH + 16;
     }
 
@@ -719,11 +791,12 @@
           ctx.font = "500 25px Inter, system-ui, sans-serif";
           ctx.fillStyle = pal.text;
           const textStartY = cursorY + (opt.boxH - (opt.lines.length - 1) * 34) / 2 + 8;
-          opt.lines.forEach((l, li) => ctx.fillText(l, headX + 82, textStartY + li * 34));
+          opt.lines.forEach((l, li) => ctx.fillText(l, headX + 82, textStartY + li * 34, bodyW - 110));
           cursorY += opt.boxH + 18;
         }
       }
     }
+    ctx.restore();
 
     // 8. Rodapé do Card: Logo estilizada "Papiragram" + Microcopy de Aquisição + CTA
     const footY = cardY + cardH - footerH;
@@ -734,18 +807,22 @@
     ctx.lineTo(padX + cardW - innerPadX, footY);
     ctx.stroke();
 
-    ctx.font = "400 48px " + pal.brandFont;
+    ctx.font = "700 21px Inter, system-ui, sans-serif";
+    const ctaW = Math.min(bodyW * 0.42, ctx.measureText(data.ctaText).width + 36);
+    const ctaX = headX + bodyW - ctaW;
+    const ctaY = footY + 34;
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.font = "400 " + BRAND_SIZE + "px " + pal.brandFont;
     ctx.fillStyle = pal.text;
-    ctx.fillText("Papiragram", headX, footY + 56);
+    ctx.fillText("Papiragram", headX, footY + 75, ctaX - headX - 20);
 
     ctx.font = "500 21px Inter, system-ui, sans-serif";
     ctx.fillStyle = pal.muted;
-    ctx.fillText("Troque seu tempo de tela pela sua aprovação.", headX, footY + 92);
+    ctx.fillText("Troque seu tempo de tela pela sua aprovação.", headX, footY + 112, bodyW);
 
     ctx.font = "700 21px Inter, system-ui, sans-serif";
-    const ctaW = ctx.measureText(data.ctaText).width + 36;
-    const ctaX = padX + cardW - innerPadX - ctaW;
-    const ctaY = footY + 26;
     drawRoundedRect(ctx, ctaX, ctaY, ctaW, 42, 21);
     ctx.fillStyle = pal.surface;
     ctx.fill();
@@ -755,7 +832,7 @@
     ctx.fillStyle = pal.accentA;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(data.ctaText, ctaX + ctaW / 2, ctaY + 22);
+    ctx.fillText(data.ctaText, ctaX + ctaW / 2, ctaY + 22, ctaW - 24);
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
 
@@ -785,21 +862,21 @@
   async function ensureBrandFontLoaded() {
     try {
       if (root.document?.fonts?.load) {
-        await root.document.fonts.load('48px "Grand Hotel"');
+        await Promise.all([root.document.fonts.load(BRAND_SIZE + 'px "Grand Hotel"'), root.document.fonts.load("700 32px Inter")]);
       }
     } catch (_) {}
   }
 
-  async function shareCardAsPng(item, meta, { showStatus, mode = null, profile = null } = {}) {
+  async function shareCardAsPng(item, meta, { showStatus, mode = null, profile = null, content = null, iconUrl = "" } = {}) {
     if (sharingInFlight) return { shared: false, mode: "busy" };
     sharingInFlight = true;
     try {
-      const data = extractShareContent(item);
-      const [, loadedImage] = await Promise.all([
+      const data = content || extractShareContent(item);
+      const [, loadedImage, loadedIcon, loadedAvatar] = await Promise.all([
         ensureBrandFontLoaded(),
-        data.imageUrl ? loadImageSafe(data.imageUrl) : Promise.resolve(null)
+        loadImageSafe(data.imageUrl), loadImageSafe(iconUrl), loadDisciplineAvatar(meta)
       ]);
-      const canvas = renderCardCanvas(item, meta, { mode, profile, loadedImage });
+      const canvas = renderCardCanvas(item, meta, { mode, profile, loadedImage, content: data, loadedIcon, loadedAvatar });
       const blob = await canvasToBlob(canvas);
       const file = typeof File === "function"
         ? new File([blob], "papiragram-stories.png", { type: "image/png" })
@@ -810,7 +887,7 @@
           await root.navigator.share({
             files: [file],
             title: "Papiragram",
-            text: "Desafio no Papiragram!"
+            text: content ? content.badgeLabel + " no Papiragram" : "Desafio no Papiragram!"
           });
           if (showStatus) showStatus("Imagem compartilhada!");
           return { shared: true, mode: "native" };

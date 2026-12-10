@@ -1,0 +1,72 @@
+# Metodologia Pedagógica Canônica · Papiragram
+
+Este documento formaliza as **5 diretrizes pedagógicas oficiais** que governam a expansão do catálogo, a carga cognitiva das questões, a escala de proficiência e o motor de ranqueamento adaptativo do **Papiragram**. Ele é a fonte única da verdade para criação de lotes, contratos (`core/papiragram-contracts.js`), motor de fila (`core/papiragram-feed-engine.js`) e validadores.
+
+---
+
+## 1. Expansão Guiada por Matérias (`taxonomy_nodes`), Nunca por Editais (`exam_templates`)
+
+* A árvore completa de disciplinas (`level = 1`) e assuntos folha (`level = 2` ou folhas terminais) em `public.taxonomy_nodes` é a **única referência oficial** para planejamento, produção e cobertura de catálogo.
+* `exam_templates` e `exam_template_nodes` são apenas recortes e filtros de visualização para o aluno e **nunca** devem limitar, bloquear ou ditar a prioridade de criação de conteúdo.
+* **Piso padrão por assunto folha:** **9 cards aprovados**, compostos por:
+  * `6 question` (seguindo a proporção obrigatória da Seção 3);
+  * `2 carousel` de 5 a 7 telas (seguindo os arquétipos de `docs/METODOLOGIA-CARROSSEIS.md`);
+  * `1 short_post` com até `280` caracteres e `0` travessões (`—`).
+
+---
+
+## 2. Taxonomia de Complexidade das Questões em 3 Níveis (Controle de Carga Cognitiva)
+
+Toda questão do catálogo segue uma classificação explícita de carga cognitiva (`cognitive_tier` / `difficulty_tier`):
+
+| Nível | Nome Oficial | Metadados Aceitos | Faixa do Enunciado | Características Pedagógicas |
+| :--- | :--- | :--- | :--- | :--- |
+| **Nível 1** | **Fixação Rápida** (`memorizacao`) | `letra_lei`, `facil`, `memorizacao` | `70` a `200` caracteres (classificação automática `<= 200`) | Direto ao ponto (prazos, competências, exceções literais, regras gramaticais diretas, sem histórias ou personagens fictícios). Alternativas curtas (`1` a `6` palavras quando A–D), projetado para leitura e resposta em **10 a 15 segundos** no celular. |
+| **Nível 2** | **Atenção e Pegadinha** (`atencao`) | `cebraspe`, `lei_seca_modificada`, `media`, `atencao`, `fcc_outras` | `201` a `400` caracteres | Cobra distinções normativas, exceções clássicas e inversões sutis típicas de banca. |
+| **Nível 3** | **Caso Concreto e Alta Complexidade** (`caso_concreto`) | `fgv`, `dificil`, `caso_concreto` | `> 400` caracteres | Situação hipotética aplicada, jurisprudência e interpretação integrada. |
+
+> **Precedência na classificação automática:** questões marcadas com `fgv`, `dificil`, `caso_concreto` ou enunciado `> 400` caracteres são classificadas como **Nível 3**; caso contrário, `letra_lei`, `facil`, `memorizacao` ou enunciado `<= 200` caracteres são **Nível 1**; os demais casos intermediários são **Nível 2**.
+
+---
+
+## 3. Proporção Obrigatória de Produção nos Lotes
+
+Para manter o estudo leve no celular e favorecer a memorização ativa, cada bloco de **6 questões** de um assunto folha deve obedecer à seguinte distribuição:
+
+* **4 questões Nível 1 (Fixação Rápida):** ~67% do bloco.
+* **1 questão Nível 2 (Atenção e Pegadinha):** ~17% do bloco.
+* **1 questão Nível 3 (Caso Concreto e Alta Complexidade):** ~16% do bloco.
+
+Lotes maiores (ex.: 9 ou 12 questões em assuntos extensos) devem manter essa mesma razão de **4 : 1 : 1** sempre que possível.
+
+---
+
+## 4. Escala Oficial de Proficiência em 5 Níveis
+
+O domínio de cada tópico folha (`node_id`) pelo aluno é medido em **5 estágios progressivos**:
+
+| Estágio | Critério Matemático | Significado Pedagógico |
+| :--- | :--- | :--- |
+| **`novo`** | `0` tentativas | Assunto ainda não iniciado pelo aluno. |
+| **`descoberta`** | `>= 1` tentativa | Contato inicial com o tópico, ainda sem repetição espaçada consolidada. |
+| **`consolidacao`** | `>= 8` tentativas em `>= 2` dias distintos | Fase de fixação ativa e redução de erros recorrentes. |
+| **`dominado`** | `>= 15` tentativas em `>= 3` dias distintos, `>= 75%` de cobertura única do tópico e `>= 80%` de acerto nas últimas 10 tentativas | Domínio consistente com boa amplitude de questões inéditas. |
+| **`perito`** | `>= 25` tentativas em `>= 5` dias distintos, janela mínima de `>= 14` dias entre primeira e última prática, `>= 80%` de cobertura única e `>= 85%` de acerto nas últimas 10 tentativas | Retenção de longo prazo comprovada em múltiplas sessões espaçadas. |
+
+### Alertas Transversais
+* **`is_at_risk`:** `>= 5` tentativas no tópico e taxa de acerto recente `< 65%`.
+* **`needs_review`:** tópico em estágio `dominado` ou `perito` sem prática há `14 dias` (P1), `21 dias` (P2) ou `30 dias` (P3).
+
+---
+
+## 5. Progressão Adaptativa do Feed e Cadência Anti-Fadiga
+
+O motor de ranqueamento do feed **Para Você** (`core/papiragram-feed-engine.js`) consome as constantes canônicas de `core/papiragram-contracts.js` para adaptar o ritmo à proficiência do aluno:
+
+* **Tópicos `novo` ou `descoberta`:** prioriza **Nível 1 (Fixação Rápida)** e carrosséis, aplicando penalidade forte nas questões **Nível 3** para deixá-las para depois.
+* **Tópicos `consolidacao`:** aplica mix equilibrado de **50% Nível 1**, **35% Nível 2** e **15% Nível 3**.
+* **Tópicos `dominado` ou `perito`:** libera integralmente **Nível 2** e **Nível 3**, mantendo **Nível 1** para revisão rápida.
+* **Trava de ritmo (Anti-Exaustão):**
+  1. Nunca agendar duas questões **Nível 3** consecutivas no feed principal.
+  2. Em cada janela de **5 cards** no feed, garantir pelo menos **3 cards de baixo atrito** (questão Nível 1, `carousel`, `short_post` ou `poll`).
+* **Selo de Ritmo no Card:** questões classificadas como **Nível 1 (Fixação Rápida)** exibem a tag discreta **`Fixação rápida`** no cabeçalho do card.

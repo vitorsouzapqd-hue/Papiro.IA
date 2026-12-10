@@ -77,7 +77,8 @@ Todos os scripts do Papiragram devem respeitar esta precedência em HTMLs que os
    * `core/papiragram-ui-kit.js` (`Papiragram.uiKit`): ícones, cores de avatar, som/háptica, wrapper para `Papiragram.appendRichText`.
    * `core/papiragram-carousel.js` (`Papiragram.carousel`): carrosséis 5 a 7 telas nos 5 layouts.
    * `core/papiragram-onboarding.js` (`Papiragram.onboarding`): wizard de 4 etapas + sequência inicial.
-   * `core/papiragram-cards.js` (`Papiragram.cards`): renderizador de `question`, `poll`, `carousel`, `short_post`, `photo_post`.
+   * `core/papiragram-feed-engine.js` (`Papiragram.feedEngine`): motor de ranqueamento adaptativo por `proficiency_level` (escala de 5 níveis documentada em `docs/metodologia-pedagogica.md`), lendo as constantes canônicas de `core/papiragram-contracts.js` (níveis cognitivos 1/2/3, faixas `<= 200` / `201..400` / `> 400` e trava de cadência leve: sem 2 Nível 3 seguidas e mínimo de 3 cards de baixo atrito a cada janela de 5).
+   * `core/papiragram-cards.js` (`Papiragram.cards`): renderizador de `question`, `poll`, `carousel`, `short_post`, `photo_post` (incluindo selo `Fixação rápida` para questões Nível 1).
    * `core/papiragram-feed.js` (`Papiragram.feed`): fila oficial *Para Você*/*Explorar*, clique otimista e Sanduíche paralelo.
    * `core/papiragram-acervo.js`: modo legado/offline `?acervo=1` (contém `mhCreatePapiragramFeed`, deve preceder `papiragram-official.js`).
    * `core/papiragram-official.js`: orquestrador fino da sessão em `reels.html`.

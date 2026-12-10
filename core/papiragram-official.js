@@ -12,10 +12,13 @@
 
   const stage = app.querySelector("#pg-official-stage");
   const deck = app.querySelector("#pg-official-deck");
+  const notebookHost = app.querySelector("#pg-error-notebook");
+  const examHost = app.querySelector("#pg-mock-exam");
   const comboBanner = app.querySelector("#pg-official-combo");
   const controls = app.querySelector("#pg-official-controls");
   const hud = app.querySelector("#pg-official-hud");
   const status = app.querySelector("#pg-official-status");
+  const promotionNotice = app.querySelector("#pg-proficiency-promotion");
   const header = app.querySelector(".pg-official-header");
   const subbar = app.querySelector(".pg-official-subbar");
   const storiesBar = app.querySelector("#pg-official-stories");
@@ -42,6 +45,10 @@
   let animating = false;
   let comboTimer = null;
   let statusTimer = null;
+  const feedParams = new URLSearchParams(location.search);
+  const requestedNode = feedParams.get("topico");
+  const hasRequestedNode = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(requestedNode || "");
+  const requestedErrors = feedParams.get("modo") === "erros";
 
   const state = {
     feedSource: "for_you",
@@ -51,7 +58,6 @@
     current: null,
     page: { mode: "browse", disciplineId: null, nodeId: null, disciplineIds: [], nodeIds: [], difficultyTier: null, limit: 20, offset: 0 },
     exhausted: false,
-    exploreSandwich: false,
     explorePromptShown: false,
     skippedIds: new Set(),
     outcomes: new Map(),
@@ -60,6 +66,13 @@
     summaries: [],
     batch: { cards: 0, correct: 0, questions: 0, xp: 0, maxCombo: 0 }
   };
+  if (feedParams.get("modo") === "simulado") state.feedSource = "simulado";
+  else if (requestedErrors) state.feedSource = "errors";
+  else if (hasRequestedNode) {
+    state.feedSource = "explore";
+    state.page.nodeId = requestedNode;
+    state.page.nodeIds = [requestedNode];
+  }
 
   const failure = result => new Error(result.error || "O Papiragram não conseguiu salvar essa ação.");
 
@@ -273,8 +286,8 @@
       tab.disabled = !state.planLoaded || studyCycle;
       const active = tab.dataset.feed === state.feedSource;
       tab.setAttribute("aria-pressed", String(active));
-      if (tab.dataset.feed === "explore") {
-        tab.replaceChildren(document.createTextNode("Feed Personalizado"));
+      if (["explore", "errors"].includes(tab.dataset.feed)) {
+        tab.replaceChildren(document.createTextNode(tab.dataset.feed === "errors" ? "Erros" : "Feed Personalizado"));
         if (!profile.is_pro) tab.append(ICONS.lock());
       }
     });
@@ -325,7 +338,7 @@
       TRIAL_LIMIT_REACHED: "Em menos de 4 minutos você resolveu 10 questões de prova. Agora o algoritmo já sabe exatamente onde você perde pontos e o que revisar amanhã."
     };
     const ctaLabel = code === "TRIAL_LIMIT_REACHED" ? "Ver meu plano de aprovação" : "Desbloquear Feed Personalizado";
-    if (state.feedSource === "explore") {
+    if (["explore", "errors"].includes(state.feedSource)) {
       const backBtn = button("Continuar no Para Você", () => feedCtrl.switchFeed("for_you"));
       backBtn.className = "pg-empty-link";
       extra.push(backBtn);
@@ -357,23 +370,19 @@
   function animateTransition(nextSlide) {
     const prevSlide = deck.querySelector(".ig-slide");
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (!prevSlide || reduced) { deck.replaceChildren(nextSlide); return; }
-    const h = stage.clientHeight || 600;
+    if (!prevSlide?.animate || reduced) { deck.replaceChildren(nextSlide); return; }
     animating = true;
-    nextSlide.style.transform = "translate3d(0, " + h + "px, 0)";
     deck.append(nextSlide);
-    void nextSlide.offsetWidth;
-    const easing = "transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)";
-    prevSlide.style.transition = easing;
-    nextSlide.style.transition = easing;
-    prevSlide.style.transform = "translate3d(0, " + (-h) + "px, 0)";
-    nextSlide.style.transform = "translate3d(0, 0, 0)";
-    setTimeout(() => {
+    const timing = { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" };
+    const leaving = prevSlide.animate([{ transform: prevSlide.style.transform || "translateY(0)" }, { transform: "translateY(-100%)" }], timing);
+    const entering = nextSlide.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], timing);
+    const clean = () => {
+      leaving.cancel();
+      entering.cancel();
       prevSlide.remove();
-      nextSlide.style.transition = "";
-      nextSlide.style.transform = "";
       animating = false;
-    }, 320);
+    };
+    entering.finished.then(clean, clean);
   }
 
   async function triggerRouletteShuffle(toastMsg = "Roleta girada! Feed atualizado") {
@@ -412,7 +421,8 @@
     setBusy: v => { busy = v; },
     showStatus,
     onComplete: (optId, btn) => feedCtrl.complete(optId, btn),
-    onAdvance: () => feedCtrl.advance()
+    onAdvance: () => feedCtrl.next(),
+    onReinforcementRead: item => feedCtrl.reinforcementRead(item)
   });
 
   const feedCtrl = pg.feed.createOfficialFeed({
@@ -428,6 +438,18 @@
     panel,
     block,
     triggerRouletteShuffle,
+    openNotebook,
+    closeNotebook,
+    openExam,
+    closeExam,
+    renderRecovery: session => {
+      const text = element("strong", "Recuperação · " + number(session.shown) + "/" + number(session.total));
+      const back = button("Voltar ao Caderno", () => feedCtrl.switchFeed("errors"));
+      back.className = "pg-pill-btn";
+      const strip = element("div", null, "pg-notebook-session");
+      strip.append(text, back);
+      controls.replaceChildren(strip);
+    },
     showCurrentCard: ({ animate = true } = {}) => {
       app.classList.remove("is-setting-up", "is-auth");
       if (!state.current) return;
@@ -437,13 +459,63 @@
       updateHUD();
     }
   });
+  const notebook = pg.notebook.create({
+    host: notebookHost, api, analytics: pg.analytics, charts: pg.charts, ui: pg.uiKit,
+    initialNodeId: requestedErrors && hasRequestedNode ? requestedNode : null,
+    startSession: feedCtrl.startRecovery
+  });
+  const exam = pg.exam.create({
+    host: examHost, api, analytics: pg.analytics, charts: pg.charts, ui: pg.uiKit,
+    getProfile: () => profile,
+    dialog: window.mhPapiragramUi.dialog, richText: pg.appendRichText,
+    getDisciplines: () => pg.analytics.getSnapshot()?.disciplines || [...new Set(study.topics().map(topic => topic.discipline_id))]
+      .filter(Boolean).map(id => ({ id, name: study.node(id)?.name || "Disciplina" }))
+  });
+
+  function openExam() {
+    app.classList.remove("is-auth", "is-setting-up");
+    stage.classList.add("is-notebook");
+    deck.hidden = true;
+    exam.open(profile.user_id);
+    updateHUD();
+    examHost.focus({ preventScroll: true });
+  }
+
+  function closeExam() {
+    exam.close();
+    stage.classList.remove("is-notebook");
+    deck.hidden = false;
+  }
+
+  function openNotebook() {
+    app.classList.remove("is-auth", "is-setting-up");
+    stage.classList.add("is-notebook");
+    deck.hidden = true;
+    notebook.open(profile.user_id);
+    updateHUD();
+    notebookHost.focus({ preventScroll: true });
+  }
+
+  function closeNotebook() {
+    notebook.close();
+    stage.classList.remove("is-notebook");
+    deck.hidden = false;
+  }
 
   filterCloseBtn?.addEventListener("click", feedCtrl.closeFilterModal);
   filterBackdrop?.addEventListener("click", e => { if (e.target === filterBackdrop) feedCtrl.closeFilterModal(); });
   filterBackdrop?.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); feedCtrl.closeFilterModal(); } });
-  tabs.forEach(tab => tab.addEventListener("click", () => { if (tab.dataset.feed !== state.feedSource) feedCtrl.switchFeed(tab.dataset.feed); }));
+  tabs.forEach(tab => tab.addEventListener("click", () => {
+    if (tab.dataset.feed !== state.feedSource || (tab.dataset.feed === "errors" && notebookHost.hidden)) {
+      feedCtrl.switchFeed(tab.dataset.feed);
+    }
+  }));
 
   async function openFeed() {
+    if (!window.PAPIRAGRAM_LOCAL_ONBOARDING) {
+      pg.analytics?.setContext(profile.user_id, profile.active_exam_template_id);
+      pg.analytics?.load().catch(() => {});
+    }
     if (!profile.active_exam_template_id) {
       state.planLoaded = false;
       return onbMod.setup();
@@ -455,7 +527,7 @@
       if (shouldPreloadQueue) {
         const [, qRes] = await Promise.all([
           study.load(profile.active_exam_template_id),
-          api.getForYouQueue({ limit: 10 }).catch(() => null)
+          api.getForYouQueue({ limit: 20 }).catch(() => null)
         ]);
         if (qRes?.success && Array.isArray(qRes.cards) && qRes.cards.length) {
           state.preloadedQueue = qRes.cards;
@@ -506,9 +578,10 @@
   window.addEventListener("keydown", event => {
     if (["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)) return;
     if (document.querySelector("dialog[open]")) return;
+    if (!state.current) return;
     if (event.key === "ArrowDown" || event.key === "j") {
       event.preventDefault();
-      if (state.current) feedCtrl.next();
+      feedCtrl.next();
     }
   });
 
@@ -531,6 +604,8 @@
       await openFeed();
     } catch (error) {
       if (error.code === "AUTH_REQUIRED" || error.code === "SUPABASE_UNCONFIGURED") {
+        closeNotebook();
+        closeExam();
         app.classList.add("is-auth");
         app.classList.remove("is-setting-up");
         const test = window.mhPapiragramOnboardingTest;
@@ -558,6 +633,37 @@
   }
 
   document.addEventListener("mh-auth-changed", start);
+  document.addEventListener("mh-auth-changed", () => { promotionNotice.hidden = true; });
+  window.addEventListener("papiragram:proficiency-promoted", event => {
+    const { topic, discipline, summary } = event.detail;
+    const stories = pg.storyTemplates;
+    const card = stories.extractTopic(topic, discipline, summary);
+    const share = button("Compartilhar conquista", () => stories.share(card, showStatus));
+    share.className = "pg-pill-btn";
+    const close = button("×", () => { promotionNotice.hidden = true; });
+    close.className = "ig-icon-btn";
+    close.setAttribute("aria-label", "Fechar aviso de conquista");
+    promotionNotice.replaceChildren(element("strong", card.hero + " em " + topic.title), share, close);
+    promotionNotice.hidden = false;
+  });
+  window.addEventListener("online", () => { if (!profile) start(); });
+  window.addEventListener("papiragram:offline-settled", event => {
+    const { entry, result, error, handled } = event.detail;
+    if (handled || entry.userId !== profile?.user_id) return;
+    if (error || result?.success === false) {
+      showStatus("Uma ação pendente não pôde ser sincronizada.");
+      return;
+    }
+    if (entry.type === "answer" && result?.success) {
+      for (const key of ["coins", "total_xp", "weekly_xp", "streak_count", "lives_count", "lifetime_questions_count", "trial_questions_limit"]) {
+        if (result[key] !== undefined) profile[key] = result[key];
+      }
+      if (result.combo !== undefined) profile.current_combo = result.combo;
+      pg.analytics?.applyErrorNotebook(result.error_notebook);
+      pg.analytics?.refresh();
+      updateHUD();
+    }
+  });
   document.addEventListener("papiragram:economy-updated", event => {
     if (profile?.user_id === event.detail.user_id) {
       Object.assign(profile, event.detail);

@@ -6,6 +6,35 @@ import re
 import sys
 
 
+def audit_papiragram_methodology(root: str) -> None:
+    """Emite alertas informativos (nao destrutivos) sobre a proporcao de Fixacao Rapida e piso por materia."""
+    seeds_dir = os.path.join(root, "supabase", "seeds")
+    if not os.path.isdir(seeds_dir):
+        return
+    q_l1 = q_l2 = q_l3 = total_q = 0
+    for fn in sorted(os.listdir(seeds_dir)):
+        if not fn.endswith(".sql") or "taxonomia" in fn or "onboarding" in fn:
+            continue
+        path = os.path.join(seeds_dir, fn)
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            sql = f.read()
+        l1 = len(re.findall(r"'(?:letra_lei|facil|memorizacao)'", sql))
+        l2 = len(re.findall(r"'(?:cebraspe|lei_seca_modificada|media|fcc_outras|atencao)'", sql))
+        l3 = len(re.findall(r"'(?:fgv|dificil|caso_concreto)'", sql))
+        q_l1 += l1
+        q_l2 += l2
+        q_l3 += l3
+        total_q += l1 + l2 + l3
+    if total_q:
+        pct_l1 = (q_l1 / total_q) * 100
+        status = "OK" if pct_l1 >= 60 else "AVISO (legado)"
+        print(
+            f"{status}: seeds Papiragram ({total_q}Q classificadas) -> "
+            f"Nivel 1 (Fixacao Rapida): {q_l1} ({pct_l1:.1f}% | meta novos lotes: ~67% = 4/6Q), "
+            f"Nivel 2: {q_l2}, Nivel 3: {q_l3}."
+        )
+
+
 def main() -> int:
     root = sys.argv[1] if len(sys.argv) > 1 else os.getcwd()
     catalog_path = os.path.join(root, "core", "catalog.js")
@@ -31,6 +60,7 @@ def main() -> int:
                         print("ERRO: materias/ ainda contem HTML estatico com catalogo dinamico ativo.")
                         return 1
         print("OK: catalogo dinamico privado (core/library.js + bateria.html + mapa.html) integro.")
+        audit_papiragram_methodology(root)
         return 0
 
     if not hrefs:
@@ -67,6 +97,7 @@ def main() -> int:
         return 1
 
     print(f"OK: {len(hrefs)} item(ns) no catalogo conferido(s), sem arquivo orfao nem link quebrado.")
+    audit_papiragram_methodology(root)
     return 0
 
 
