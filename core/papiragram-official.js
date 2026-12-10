@@ -963,6 +963,16 @@
         copy: "Cada entrada começa do zero com as 3 etapas e as 10 questões da trilha inicial.",
         bodyBuilder: card => test.renderLogin(card)
       });
+    } else if (pg.auth?.renderAuthCard) {
+      state.current = null;
+      const wrap = element("div", null, "ig-empty-wrap pg-auth-stage-wrap");
+      const slot = element("div", null, "pg-auth-stage-slot");
+      pg.auth.renderAuthCard(slot, { initialTab: "login", closable: false });
+      const backLink = element("a", "Voltar para o Acervo", "pg-empty-link");
+      backLink.href = "index.html";
+      wrap.append(slot, backLink);
+      deck.replaceChildren(wrap);
+      updateHUD();
     } else {
       const backLink = element("a", "Voltar para o Acervo", "pg-empty-link");
       backLink.href = "index.html";
@@ -1138,6 +1148,7 @@
 
     const loginBtn = button("Já tenho conta · Entrar", () => {
       if (window.PAPIRAGRAM_LOCAL_ONBOARDING) renderAuthGate();
+      else if (pg.auth?.openAuthModal) pg.auth.openAuthModal({ initialTab: "login", closable: true });
       else window.mhSync?.openPanel?.();
     });
     loginBtn.className = "pg-guest-link-btn";
