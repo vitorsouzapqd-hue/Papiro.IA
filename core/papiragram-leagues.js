@@ -326,8 +326,11 @@
     const feedback = element("p");
     feedback.setAttribute("role", "status");
     const actions = element("div", null, "pg-official-options");
+    const promptEl = element("p");
+    if (window.Papiragram?.appendInlineBold) window.Papiragram.appendInlineBold(promptEl, payload.enunciado || "");
+    else promptEl.textContent = payload.enunciado || "";
     challenge.replaceChildren(element("h2", "Questão " + (run.answers + 1) + " de 10"),
-      clock, element("p", payload.enunciado), actions, feedback);
+      clock, promptEl, actions, feedback);
     const began = performance.now();
     let committed = false;
     function countdown() {
@@ -347,8 +350,9 @@
       const correct = optionId === payload.gabarito;
       [...actions.children].forEach(action => { action.disabled = true; });
       try {
+        const clientEventId = window.Papiragram?.generateClientEventId?.();
         const result = await api.submitCardAnswer({ cardId: card.id, feedSource: "weekend_challenge",
-          optionId, isCorrect: correct, elapsedMs: elapsed });
+          optionId, isCorrect: correct, elapsedMs: elapsed, clientEventId });
         if (!result.success) {
           if (["PRO_REQUIRED", "TRIAL_LIMIT_REACHED"].includes(result.code)) {
             document.dispatchEvent(new CustomEvent("papiragram:access-blocked", {
@@ -362,8 +366,17 @@
         run.answers++;
         run.right += Number(correct);
         run.xp += result.xp_awarded || 0;
+        if (result.total_xp != null || result.weekly_xp != null) {
+          window.Papiragram?.state?.patchProfile?.({
+            total_xp: result.total_xp ?? profile?.total_xp,
+            weekly_xp: result.weekly_xp ?? profile?.weekly_xp
+          });
+        }
         document.dispatchEvent(new CustomEvent("papiragram:question-recorded", { detail: { feedSource: "weekend_challenge" } }));
-        feedback.textContent = (optionId === null ? "Tempo esgotado. " : correct ? "Acertou. " : "Errou. ") + payload.comentario;
+        feedback.textContent = "";
+        const prefix = optionId === null ? "Tempo esgotado. " : correct ? "Acertou. " : "Errou. ";
+        if (window.Papiragram?.appendInlineBold) window.Papiragram.appendInlineBold(feedback, prefix + (payload.comentario || ""));
+        else feedback.textContent = prefix + (payload.comentario || "");
         challenge.append(button(run.answers === 10 ? "Ver resultado" : "Próxima questão",
           () => run.answers === 10 ? finalize(run) : renderQuestion(run), true));
       } catch (error) {
@@ -371,7 +384,12 @@
         actions.replaceChildren(button("Tentar registrar de novo", () => send(optionId), true));
       } finally { run.pending = false; }
     }
-    for (const option of payload.alternativas) actions.append(button(option.texto, () => send(option.id)));
+    for (const option of (payload.alternativas || [])) {
+      const optBtn = button("", () => send(option.id));
+      if (window.Papiragram?.appendInlineBold) window.Papiragram.appendInlineBold(optBtn, option.texto || "");
+      else optBtn.textContent = option.texto || "";
+      actions.append(optBtn);
+    }
     if (run.mode === "fgv") {
       countdown();
       run.timer = setInterval(countdown, 250);
@@ -381,9 +399,12 @@
   async function start() {
     status.textContent = "Buscando ligas…";
     try {
-      const [user, leagues, memberships] = await Promise.all([api.getProfile(), api.listLeagues(), api.listLeagueMemberships()]);
+      const [user, leaguesRaw, membershipsRaw] = await Promise.all([api.getProfile(), api.listLeagues(), api.listLeagueMemberships()]);
+      const leagues = Array.isArray(leaguesRaw) ? leaguesRaw : [];
+      const memberships = Array.isArray(membershipsRaw) ? membershipsRaw : [];
       if (!user) throw new Error("Seu perfil ainda não apareceu.");
       profile = user;
+      window.Papiragram?.state?.setProfile?.(user);
       showChallenge();
       picker.replaceChildren();
       for (const league of leagues) {

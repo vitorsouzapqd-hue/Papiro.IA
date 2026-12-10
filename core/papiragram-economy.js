@@ -16,6 +16,10 @@
   let timer;
 
   function profileEvent(value) {
+    if (value && window.Papiragram?.state?.setProfile) {
+      window.Papiragram.state.setProfile(value);
+      window.Papiragram.state.invalidate?.();
+    }
     document.dispatchEvent(new CustomEvent("papiragram:economy-updated", { detail: value }));
   }
 
@@ -32,6 +36,10 @@
     updateBoost();
     if (!boost?.hidden && boost && !timer) timer = setInterval(updateBoost, 1000);
   }
+
+  window.Papiragram?.state?.on?.("profile:changed", next => {
+    if (next && (!profile || next.user_id === profile.user_id)) readyProfile(next);
+  });
 
   async function checkVault() {
     if (!vault || !profile) return;

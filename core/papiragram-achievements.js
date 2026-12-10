@@ -6,23 +6,10 @@
   const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
 
   function computeLevel(xp) {
+    if (window.Papiragram?.levelFromXp) return window.Papiragram.levelFromXp(xp);
     if (window.mhPapiragramUi?.computeLevel) return window.mhPapiragramUi.computeLevel(xp);
     const val = Math.max(0, Math.floor(Number(xp) || 0));
-    const level = 1 + Math.floor(val / 150);
-    const floorXp = (level - 1) * 150;
-    const nextXp = level * 150;
-    return {
-      level,
-      xp: val,
-      phase: "Fase de Entrada",
-      phaseDesc: "A cada 150 XP (Níveis 1 a 5)",
-      floorXp,
-      nextXp,
-      remaining: nextXp - val,
-      stepXp: 150,
-      pct: Math.round(((val - floorXp) * 100) / 150),
-      phases: [{ name: "Fase de Entrada", desc: "A cada 150 XP (Níveis 1 a 5)" }]
-    };
+    return { level: 1, xp: val, currentXp: val, nextLevelXp: 150, floorXp: 0, nextXp: 150, remaining: Math.max(0, 150 - val), stepXp: 150, pct: 0, phase: "Fase de Entrada", phaseDesc: "", phases: [] };
   }
 
   function achSvg(paths) {

@@ -306,7 +306,7 @@
     }, signal);
   }
 
-  function submitCardAnswer({ cardId, feedSource, optionId = null, isCorrect = null, elapsedMs = null, signal }) {
+  function submitCardAnswer({ cardId, feedSource, optionId = null, isCorrect = null, elapsedMs = null, clientEventId = null, signal }) {
     if (!contracts.isFeedSource(feedSource)) throw new TypeError("Origem do feed inválida.");
     const timedOut = feedSource === "weekend_challenge" && isCorrect === false && optionId === null &&
       Number.isInteger(elapsedMs) && elapsedMs >= 90000 && elapsedMs <= 2147483647;
@@ -314,13 +314,29 @@
       if (typeof isCorrect !== "boolean") throw new TypeError("Resultado da alternativa inválido.");
       optionId = contracts.normalizeCardAnswer({ cardId, feedSource, optionId, elapsedMs }).optionId;
     }
+    const eventId = clientEventId || window.Papiragram?.generateClientEventId?.() || null;
     return rpc("submit_card_answer", {
       p_card_id: requiredId(cardId, "cardId"),
       p_feed_source: feedSource,
       p_is_correct: isCorrect,
       p_response_time_ms: elapsedMs,
       p_selected_option: optionId,
-      p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone
+      p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      p_client_event_id: eventId
+    }, signal);
+  }
+
+  function getForYouQueue({ limit = 10, excludeIds = [], signal } = {}) {
+    return rpc("get_for_you_queue", {
+      p_limit: limit,
+      p_exclude_ids: Array.isArray(excludeIds) ? excludeIds : []
+    }, signal);
+  }
+
+  function getSandwichPair({ cardId, excludeIds = [], signal } = {}) {
+    return rpc("get_sandwich_pair", {
+      p_card_id: requiredId(cardId, "cardId"),
+      p_exclude_ids: Array.isArray(excludeIds) ? excludeIds : []
     }, signal);
   }
 
@@ -386,6 +402,8 @@
     listLeagueLeaderboard,
     getOnboardingSequence,
     getExploreFeed,
+    getForYouQueue,
+    getSandwichPair,
     getUserAnalyticsDashboard,
     purchaseStoreItem,
     openPapiroVault,

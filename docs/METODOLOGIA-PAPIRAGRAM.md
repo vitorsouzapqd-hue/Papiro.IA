@@ -1,6 +1,6 @@
 # Metodologia Oficial · Papiragram
 
-Documento mestre dos **7 pilares interdependentes** que governam o feed vertical, a repetição espaçada, a economia e o isolamento de dados do **Papiragram**. Consulte este arquivo em conjunto com [especifica_o_completa_papiragram.md](../especifica_o_completa_papiragram.md) antes de criar ou alterar telas, fluxos ou RPCs.
+Documento mestre dos **7 pilares interdependentes** que governam o feed vertical, a repetição espaçada, a economia e o isolamento de dados do **Papiragram**. Consulte este arquivo em conjunto com [ESPECIFICACAO-COMPLETA-PAPIRAGRAM.md](ESPECIFICACAO-COMPLETA-PAPIRAGRAM.md) antes de criar ou alterar telas, fluxos ou RPCs.
 
 ---
 
@@ -104,3 +104,16 @@ Mede o **ritmo atual** no ciclo vigente e alimenta a view **`league_leaderboard`
 | **1. Em Foco (Novo)** | Ativo na Janela (máx. 4 tópicos) com `stability < 3` | Alta frequência de aparição; erros disparam o **Protocolo Sanduíche**. |
 | **2. Em Fixação** | Ativo na Janela com `3 <= stability < 7` | Intervalos espaçados crescem conforme acerto e `response_time_ms`. |
 | **3. Consolidado** | `stability >= 7` | Libera vaga na Janela de Foco para um tópico novo e retorna só na `due_date`. |
+
+
+---
+
+## 8. Granularidade de Nó Folha e Régua Editorial (P1 / P2 / P3)
+
+* **Regra de granularidade de nó folha:** cada tópico folha deve ser uma unidade coesa consolidável em 1 a 2 semanas; assuntos que exijam mais de 15 questões e 4 carrosséis devem ser desmembrados em nós menores.
+* **Régua Editorial P1 / P2 / P3:**
+  * **P3 (Satélite e Piso de Entrada):** `6 questões (2F / 3M / 1D) + 2 carrosséis + 1 tweet`.
+  * **P2 (Padrão):** `9 questões (3F / 4M / 2D) + 3 carrosséis + 2 tweets`.
+  * **P1 (Tronco / Alta Incidência):** `12 questões (4F / 5M / 3D) + 4 carrosséis + 2 tweets`.
+* **Publicação em ondas:** libera o tópico no Piso P3 e aprofunda para P2/P1 em ondas posteriores.
+* **Papel funcional por formato:** `question` (aferição ativa), `carousel` (recheio visual / síntese de pegadinhas), `short_post` (alerta rápido de lei seca/jurisprudência) e `poll` (engajamento sem impacto no combo), sempre pareados por `concept_key` e com afinidade suave de dificuldade.

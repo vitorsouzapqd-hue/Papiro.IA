@@ -1,6 +1,6 @@
 # Padrão Visual, Criação de Telas e Componentes · Papiragram
 
-Este documento é a referência obrigatória para criar ou alterar qualquer tela, modal, card ou fluxo do **Papiragram** (`reels.html`, `core/papiragram-*.js`, `design-system/papiragram-*.css`, `progresso.html`, `loja.html`, `ligas.html`).
+Este documento é a referência obrigatória para criar ou alterar qualquer tela, modal, card ou fluxo do **Papiragram** (`reels.html`, `progresso.html`, `loja.html`, `ligas.html`, `studio.html`, `core/papiragram-*.js`, `styles/papiragram*.css`, `design-system/papiragram-*.css`).
 
 Ele existe para evitar que novas telas (como login, onboarding, paywalls ou fluxos futuros) criem estilos soltos fora da identidade visual consolidada do feed.
 
@@ -87,7 +87,7 @@ Qualquer modal ou bottom sheet sobreposto ao Papiragram deve seguir o padrão de
 > [!NOTE]
 > **Status congelado (09/12/2026):** O redesign e o polimento visual das páginas `progresso.html`, `loja.html` e `ligas.html` estão **congelados** para serem retomados em uma etapa futura. Os atalhos na Central do Papiragram (`reels.html`, classe `.pg-hub-soon`) e os cabeçalhos dessas três páginas (`.pg-soon-pill`) devem exibir a sinalização **"Em breve"** enquanto permanecerem nesse estado.
 
-Carregam na ordem: `tokens.css`, `componentes.css`, `papiragram-feed.css`, `papiragram-community.css` (e `papiragram-progress.css` no progresso). Usam `.pg-subpage-frame` (`max-width: 520px`) com navegação `.pg-subpage-tabs` e `.pg-subpage-intro`. Quando disparam o paywall, `papiragram-paywall.js` funciona de forma autônoma sem depender dos estilos inline de `reels.html`.
+Carregam na ordem: `tokens.css`, `componentes.css`, `papiragram-community.css` e `styles/papiragram.css`. Usam `.pg-subpage-frame` (`max-width: 520px`, cards internos `max-width: 480px`) com navegação `.pg-subpage-tabs` e `.pg-subpage-intro`. Quando disparam o paywall, `papiragram-paywall.js` funciona de forma autônoma sem depender dos estilos de `reels.html`.
 
 ---
 
@@ -146,7 +146,7 @@ Todo card do feed (seja no onboarding, `Para Você` ou `Explorar`) deve manter a
    - `window.mhMotion.toggleTheme(button, onApply)`: troca de tema com efeito de véu radial e persistência em `mh-estudos-theme`.
    - `window.mhMotion.pop(el, kind)`: feedback elástico em botões (`"success"`, `"shake"`, `"pop"`), respeitando `prefers-reduced-motion`.
 3. **Formatação escaneável segura (sem `innerHTML` com dados externos)**:
-   - Use `richInto()` (em `core/papiragram-official.js`) ou `fmtRich()` (em `reels.html`) para converter quebras de linha `\n`, listas `•`/`1.` e termos-chave em CAIXA ALTA sem risco de XSS.
+   - Use `window.Papiragram.appendRichText` / `window.Papiragram.appendInlineBold` (em `core/papiragram-core.js`) ou `richInto()` (em `core/papiragram-ui-kit.js`) para converter quebras de linha `\n`, listas `•`/`1.`, negrito `**...**` e código `` `...` `` com segurança via DOM sem risco de XSS.
 4. **Ícones**:
    - Prefira `window.lucide.icons` quando disponível (`setupIcon`) ou crie SVGs inline usando `stroke="currentColor"` / `fill="currentColor"` (nunca fixe cores hex dentro de `<svg>`).
 5. **Teste local offline do Onboarding**:
@@ -158,6 +158,6 @@ Todo card do feed (seja no onboarding, `Para Você` ou `Explorar`) deve manter a
 
 1. Testar a jornada completa em viewport mobile (`390x844`) e desktop (`> 760px`), verificando ausência de overflow horizontal (`scrollWidth <= clientWidth`).
 2. Testar alternância entre `data-theme="dark"` e `data-theme="light"`.
-3. Conferir que não há cores soltas, fontes literais, gradientes fora da exceção nem classes `mh-*` inexistentes rodando os 3 validadores (`check-design-system.py`, `check-bateria.py`, `check-catalog.py`).
+3. Conferir que não há cores soltas, fontes literais, gradientes fora da exceção nem classes `mh-*` ou `.pg-*/.ig-*` inexistentes rodando os validadores (`check-design-system.py`, `check-bateria.py`, `check-catalog.py`, `check-papiragram-css.js`).
 4. Se alterar qualquer arquivo listado no `FILES` do `sw.js`, incrementar a constante `CACHE` em `sw.js`.
 5. Manter tom franco de amigo concurseiro na interface (sem travessões `—` em textos corridos e sem jargões corporativos/militares), preservando rigor técnico dentro de questões e comentários de gabarito. Nunca exponha nomes internos da metodologia (como "Protocolo Sanduíche" ou "FSRS-J") em controles ou avisos voltados ao aluno.

@@ -1,0 +1,268 @@
+(function (root) {
+  "use strict";
+
+  let audioCtx = null;
+
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function svgEl(viewBox, paths, attrs = {}) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", viewBox);
+    svg.setAttribute("aria-hidden", "true");
+    if (attrs.fill === "currentColor") {
+      svg.setAttribute("fill", "currentColor");
+    } else {
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", attrs.strokeWidth || "2");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+    }
+    if (attrs.width) svg.setAttribute("width", String(attrs.width));
+    if (attrs.height) svg.setAttribute("height", String(attrs.height));
+    if (attrs.className) svg.setAttribute("class", attrs.className);
+    for (const [tag, map] of paths) {
+      const child = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(map)) child.setAttribute(k, String(v));
+      svg.append(child);
+    }
+    return svg;
+  }
+
+  const ICONS = {
+    arrowLeft: () => svgEl("0 0 24 24", [["path", { d: "M19 12H5" }], ["path", { d: "m12 19-7-7 7-7" }]]),
+    arrowRight: () => svgEl("0 0 24 24", [["path", { d: "M5 12h14" }], ["path", { d: "m12 5 7 7-7 7" }]]),
+    chevronLeft: () => svgEl("0 0 24 24", [["path", { d: "m15 18-6-6 6-6" }]]),
+    chevronRight: () => svgEl("0 0 24 24", [["path", { d: "m9 18 6-6-6-6" }]]),
+    chevronDown: () => svgEl("0 0 24 24", [["path", { d: "m6 9 6 6 6-6" }]]),
+    search: () => svgEl("0 0 24 24", [["circle", { cx: 11, cy: 11, r: 8 }], ["path", { d: "m21 21-4.3-4.3" }]]),
+    chevronsUp: () => svgEl("0 0 24 24", [["path", { d: "m17 11-5-5-5 5" }], ["path", { d: "m17 18-5-5-5 5" }]]),
+    sliders: () => svgEl("0 0 24 24", [
+      ["line", { x1: 4, y1: 21, x2: 4, y2: 14 }], ["line", { x1: 4, y1: 10, x2: 4, y2: 3 }],
+      ["line", { x1: 12, y1: 21, x2: 12, y2: 12 }], ["line", { x1: 12, y1: 8, x2: 12, y2: 3 }],
+      ["line", { x1: 20, y1: 21, x2: 20, y2: 16 }], ["line", { x1: 20, y1: 12, x2: 20, y2: 3 }],
+      ["line", { x1: 2, y1: 14, x2: 6, y2: 14 }], ["line", { x1: 10, y1: 8, x2: 14, y2: 8 }],
+      ["line", { x1: 18, y1: 16, x2: 22, y2: 16 }]
+    ]),
+    sun: () => svgEl("0 0 24 24", [
+      ["circle", { cx: 12, cy: 12, r: 4 }],
+      ["path", { d: "M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" }]
+    ]),
+    moon: () => svgEl("0 0 24 24", [["path", { d: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" }]]),
+    verified: () => svgEl("0 0 24 24", [
+      ["path", { d: "M12 2.25l2.35 1.95 3.05-.3.85 2.95 2.65 1.55-.85 2.95 1.65 2.65-2.15 2.2.1 3.05-3 .8-1.65 2.65-2.95-.85-2.65 1.65-2.2-2.15-3.05.1-.8-3-2.65-1.65.85-2.95-1.65-2.65 2.15-2.2-.1-3.05 3-.8 1.65-2.65 2.95.85L12 2.25zm-1.15 13.4l5.2-5.2-1.4-1.4-3.8 3.8-1.85-1.85-1.4 1.4 3.25 3.25z" }]
+    ], { fill: "currentColor", width: 15, height: 15, className: "ig-verified" }),
+    heart: () => svgEl("0 0 24 24", [["path", { d: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" }]], { width: 19, height: 19 }),
+    heartSolid: () => svgEl("0 0 24 24", [["path", { d: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" }]], { fill: "currentColor" }),
+    heartBig: () => svgEl("0 0 24 24", [["path", { d: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" }]], { fill: "currentColor", width: 86, height: 86 }),
+    comment: () => svgEl("0 0 24 24", [["path", { d: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z" }]], { width: 18, height: 18 }),
+    bookmark: () => svgEl("0 0 24 24", [["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" }]], { width: 18, height: 18 }),
+    send: () => svgEl("0 0 24 24", [["path", { d: "m22 2-7 20-4-9-9-4Z" }], ["path", { d: "M22 2 11 13" }]], { width: 18, height: 18 }),
+    grid: () => svgEl("0 0 24 24", [
+      ["rect", { x: 3, y: 3, width: 7, height: 7, rx: 1.5 }],
+      ["rect", { x: 14, y: 3, width: 7, height: 7, rx: 1.5 }],
+      ["rect", { x: 14, y: 14, width: 7, height: 7, rx: 1.5 }],
+      ["rect", { x: 3, y: 14, width: 7, height: 7, rx: 1.5 }]
+    ]),
+    flame: () => svgEl("0 0 24 24", [["path", { "fill-rule": "evenodd", d: "M14.2 2.1c.3 3.1 1.9 5 3.7 7.2 1.5 1.9 2.6 3.7 2.6 6.1a8.5 8.5 0 0 1-17 0c0-2.6 1.1-5 3.3-7.1-.2 2 .5 3.2 1.4 3.9.3-3.6 2.4-7 6-10.1Zm-2 10.4c-2.4 2-3.7 3.5-3.7 5.3a3.5 3.5 0 0 0 7 0c0-1.3-.6-2.5-1.5-3.5-.2 1.1-.7 1.9-1.4 2.3.2-1.7 0-2.8-.4-4.1Z" }]], { fill: "currentColor" }),
+    clipboard: () => svgEl("0 0 24 24", [["rect", { x: 5, y: 4, width: 14, height: 17, rx: 2 }], ["path", { d: "M9 4V2h6v2M9 13l2 2 4-4" }]]),
+    zap: () => svgEl("0 0 24 24", [["path", { d: "M13 2 3 14h9l-1 8 10-12h-9l1-8z" }]]),
+    dice: () => svgEl("0 0 24 24", [
+      ["rect", { x: 3, y: 3, width: 18, height: 18, rx: 4 }],
+      ["circle", { cx: 8.5, cy: 8.5, r: 1, fill: "currentColor" }],
+      ["circle", { cx: 15.5, cy: 8.5, r: 1, fill: "currentColor" }],
+      ["circle", { cx: 12, cy: 12, r: 1, fill: "currentColor" }],
+      ["circle", { cx: 8.5, cy: 15.5, r: 1, fill: "currentColor" }],
+      ["circle", { cx: 15.5, cy: 15.5, r: 1, fill: "currentColor" }]
+    ]),
+    lock: () => svgEl("0 0 24 24", [["rect", { x: 3, y: 11, width: 18, height: 11, rx: 2 }], ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4" }]], { width: 24, height: 24 }),
+    trophy: () => svgEl("0 0 24 24", [
+      ["path", { d: "M6 9H4.5a2.5 2.5 0 0 1 0-5H6" }],
+      ["path", { d: "M18 9h1.5a2.5 2.5 0 0 0 0-5H18" }],
+      ["path", { d: "M4 22h16" }],
+      ["path", { d: "M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" }],
+      ["path", { d: "M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" }],
+      ["path", { d: "M18 2H6v7a6 6 0 0 0 12 0V2Z" }]
+    ], { width: 24, height: 24 }),
+    sparkles: () => svgEl("0 0 24 24", [["path", { d: "m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z" }]], { width: 24, height: 24 }),
+    xBrand: () => svgEl("0 0 24 24", [["path", { d: "M4 4l16 16" }], ["path", { d: "M20 4L4 20" }]], { width: 16, height: 16, className: "ig-tweet-x" }),
+    repost: () => svgEl("0 0 24 24", [
+      ["path", { d: "m17 2 4 4-4 4" }], ["path", { d: "M3 11v-1a4 4 0 0 1 4-4h14" }],
+      ["path", { d: "m7 22-4-4 4-4" }], ["path", { d: "M21 13v1a4 4 0 0 1-4 4H3" }]
+    ], { width: 14, height: 14 }),
+    check: () => svgEl("0 0 24 24", [["path", { d: "M20 6 9 17l-5-5" }]])
+  };
+
+  function setupIcon(name, className) {
+    const glyph = root.lucide?.icons?.[name];
+    if (glyph) {
+      const icon = root.lucide.createElement(glyph);
+      icon.setAttribute("aria-hidden", "true");
+      if (className) icon.setAttribute("class", className);
+      return icon;
+    }
+    const fallback = { ArrowLeft: "arrowLeft", ArrowRight: "arrowRight", Check: "check", Zap: "zap" }[name];
+    return fallback ? ICONS[fallback]() : element("span", "", className);
+  }
+
+  function button(text, action, primary = false) {
+    const node = element("button", text, primary ? "ig-demo-btn" : "mh-btn mh-btn--secondary");
+    node.type = "button";
+    node.addEventListener("click", action);
+    return node;
+  }
+
+  function appendHighlightedText(parent, text) {
+    if (root.Papiragram?.appendInlineBold) {
+      return root.Papiragram.appendInlineBold(parent, text);
+    }
+    const pattern = /\b(?:[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,}-[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,}|[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{4,})\b/g;
+    let lastIndex = 0;
+    for (const match of String(text || "").matchAll(pattern)) {
+      if (match.index > lastIndex) parent.append(document.createTextNode(text.slice(lastIndex, match.index)));
+      parent.append(element("strong", match[0]));
+      lastIndex = match.index + match[0].length;
+    }
+    if (lastIndex < text.length) parent.append(document.createTextNode(text.slice(lastIndex)));
+  }
+
+  function richInto(parent, value, opts = {}) {
+    if (root.Papiragram?.appendRichText) {
+      return root.Papiragram.appendRichText(parent, value, opts);
+    }
+    const { listClass = "ig-rich-list", paraClass = "ig-rich-p" } = opts;
+    let list;
+    for (const raw of String(value || "").split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) { list = null; continue; }
+      const item = line.match(/^(?:[•\-*]|\d+[.)])\s+(.+)$/);
+      if (!item) {
+        const p = element("p", null, paraClass);
+        appendHighlightedText(p, line);
+        parent.append(p);
+        list = null;
+        continue;
+      }
+      const ordered = /^\d+[.)]\s+/.test(line);
+      const tag = ordered ? "OL" : "UL";
+      if (list?.tagName !== tag) {
+        list = element(tag.toLowerCase(), null, listClass);
+        parent.append(list);
+      }
+      const li = element("li");
+      appendHighlightedText(li, item[1]);
+      list.append(li);
+    }
+  }
+
+  function number(value) { return Number(value ?? 0).toLocaleString("pt-BR"); }
+
+  function hashText(value) {
+    let h = 2166136261;
+    const str = String(value || "papiro");
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function applyAvatarStyle(node, key) {
+    if (!node || !key) return;
+    const h = hashText(key);
+    node.dataset.avatarTone = String(h % 6);
+    node.dataset.avatarPattern = String((h >>> 3) % 4);
+  }
+
+  function engagementFor(card) {
+    const h = hashText(card?.id || card?.content_payload?.enunciado || card?.content_payload?.titulo);
+    return {
+      likes: 64 + (h % 318),
+      saves: 14 + ((h >>> 8) % 126),
+      sends: 7 + ((h >>> 16) % 78)
+    };
+  }
+
+  function haptic(pattern) {
+    try {
+      if (root.navigator && typeof root.navigator.vibrate === "function") root.navigator.vibrate(pattern);
+    } catch (_) {}
+  }
+
+  function playFeedbackSound(isCorrect) {
+    try {
+      const Ctx = root.AudioContext || root.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const playTone = (freq, startOffset, duration, type, peak) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(0.0001, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(peak, now + startOffset + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + duration + 0.02);
+      };
+      if (isCorrect) {
+        playTone(523.25, 0, 0.11, "sine", 0.08);
+        playTone(659.25, 0.075, 0.16, "triangle", 0.09);
+      } else {
+        playTone(220, 0, 0.11, "triangle", 0.07);
+        playTone(164.81, 0.08, 0.15, "sine", 0.06);
+      }
+    } catch (_) {}
+  }
+
+  function spawnXpPop(stage, anchorEl, xpAmount) {
+    if (!stage || !xpAmount || xpAmount <= 0) return;
+    const pop = element("span", "+" + number(xpAmount) + " XP", "pg-xp-pop");
+    pop.setAttribute("aria-hidden", "true");
+    const stageRect = stage.getBoundingClientRect();
+    let left = stageRect.width / 2;
+    let top = stageRect.height * 0.45;
+    if (anchorEl && typeof anchorEl.getBoundingClientRect === "function") {
+      const btnRect = anchorEl.getBoundingClientRect();
+      left = btnRect.left - stageRect.left + btnRect.width / 2;
+      top = btnRect.top - stageRect.top - 6;
+    }
+    pop.style.left = Math.round(left) + "px";
+    pop.style.top = Math.round(top) + "px";
+    stage.append(pop);
+    setTimeout(() => pop.remove(), 820);
+  }
+
+  const uiKit = Object.freeze({
+    ICONS,
+    element,
+    svgEl,
+    setupIcon,
+    button,
+    appendHighlightedText,
+    richInto,
+    number,
+    hashText,
+    applyAvatarStyle,
+    engagementFor,
+    haptic,
+    playFeedbackSound,
+    spawnXpPop
+  });
+
+  if (typeof module === "object" && module.exports) {
+    module.exports = uiKit;
+  } else {
+    root.Papiragram = Object.assign(root.Papiragram || {}, { uiKit });
+  }
+})(typeof window !== "undefined" ? window : globalThis);

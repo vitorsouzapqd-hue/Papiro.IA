@@ -233,11 +233,6 @@ body.pg-subpage-body {
   cursor: default;
   border-bottom-width: 2px;
 }
-.pg-subpage-frame .ig-demo-btn--ok {
-  background: var(--text-success);
-  color: var(--text-on-success);
-  border-bottom-color: var(--pg-tactile-ok-edge);
-}
 
 .pg-pill-btn {
   display: inline-flex;

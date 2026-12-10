@@ -85,43 +85,9 @@
   }
 
   function computeLevel(totalXp) {
+    if (window.Papiragram?.levelFromXp) return window.Papiragram.levelFromXp(totalXp);
     const xp = Math.max(0, Math.floor(Number(totalXp) || 0));
-    const phases = [
-      { maxLevel: 5, step: 150, name: "Fase de Entrada", desc: "A cada 150 XP (Níveis 1 a 5)" },
-      { maxLevel: 15, step: 400, name: "Fase de Ritmo", desc: "A cada 400 XP (Níveis 6 a 15)" },
-      { maxLevel: 30, step: 800, name: "Fase de Consistência", desc: "A cada 800 XP (Níveis 16 a 30)" },
-      { maxLevel: Infinity, step: 1500, name: "Fase de Domínio", desc: "A cada 1.500 XP (Nível 31+)" }
-    ];
-    let level = 1;
-    let floor = 0;
-    let currentPhase = phases[0];
-    for (const phase of phases) {
-      const levelsInPhase = phase.maxLevel === Infinity ? Infinity : (phase.maxLevel - level + 1);
-      const span = levelsInPhase === Infinity ? Infinity : levelsInPhase * phase.step;
-      if (xp < floor + span) {
-        const offset = Math.floor((xp - floor) / phase.step);
-        level += offset;
-        floor += offset * phase.step;
-        currentPhase = phase;
-        break;
-      }
-      level += levelsInPhase;
-      floor += span;
-    }
-    const nextXp = floor + currentPhase.step;
-    const pct = Math.min(100, Math.max(0, Math.round(((xp - floor) * 100) / currentPhase.step)));
-    return {
-      level,
-      xp,
-      phase: currentPhase.name,
-      phaseDesc: currentPhase.desc,
-      floorXp: floor,
-      nextXp,
-      remaining: Math.max(0, nextXp - xp),
-      stepXp: currentPhase.step,
-      pct,
-      phases
-    };
+    return { level: 1, xp, currentXp: xp, nextLevelXp: 150, nextXp: 150, floorXp: 0, remaining: Math.max(0, 150 - xp), stepXp: 150, pct: 0, phase: "Fase de Entrada", phaseDesc: "", phases: [] };
   }
 
   window.mhPapiragramUi = Object.freeze({ element, button, httpsUrl, localDate, dialog, bindSubpageChrome, computeLevel });

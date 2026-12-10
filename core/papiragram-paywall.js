@@ -360,7 +360,55 @@
     const card = element("div", null, "pg-paywall-sheet-card");
     const spinner = element("div", null, "pg-welcome-spinner");
     spinner.setAttribute("aria-hidden", "true");
-    card.append(spinner, element("h1", "Confirmando seu acesso"), element("p", "Assim que o pagamento for confirmado, o Pro aparece aqui."));
+    const msg = element("p", "Assim que o pagamento for confirmado, o Pro aparece aqui.");
+    const manualBtn = element("button", "Já paguei, atualizar acesso", "ig-demo-btn");
+    manualBtn.type = "button";
+
+    let pollTimer = null;
+    let attempts = 0;
+    async function verifyNow() {
+      if (!root.open) return;
+      try {
+        const latest = await api.getProfile();
+        if (latest?.is_pro) {
+          clearInterval(pollTimer);
+          waitingForPayment = false;
+          window.Papiragram?.state?.setProfile?.(latest);
+          showWelcomePro(latest);
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    manualBtn.addEventListener("click", async () => {
+      manualBtn.disabled = true;
+      manualBtn.textContent = "Verificando…";
+      const ok = await verifyNow();
+      if (!ok && root.open) {
+        manualBtn.disabled = false;
+        manualBtn.textContent = "Já paguei, atualizar acesso";
+        msg.textContent = "Pagamento ainda processando. Tentando novamente em instantes…";
+      }
+    });
+
+    if (!window.PAPIRAGRAM_LOCAL_ONBOARDING) {
+      pollTimer = setInterval(async () => {
+        attempts += 1;
+        if (attempts > 15 || !root.open) {
+          clearInterval(pollTimer);
+          return;
+        }
+        await verifyNow();
+      }, 2000);
+    }
+
+    root.addEventListener("close", () => {
+      waitingForPayment = false;
+      clearInterval(pollTimer);
+    }, { once: true });
+
+    card.append(spinner, element("h1", "Confirmando seu acesso"), msg, manualBtn);
     body.append(card);
     root.append(header, body);
     root.showModal();

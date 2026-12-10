@@ -2,23 +2,27 @@
 
 Projeto estático offline-first (HTML/CSS/JS puros, sem build) para estudo ativo de concursos (**Papiro IA**, marca do sistema). Estas instruções valem para qualquer agente (Codex, Claude Code, Antigravity) e priorizam precisão e economia de contexto.
 
-## Mapa do repositório (leia só o necessário)
+## Mapa oficial do repositório (leia só o necessário)
 
-- `index.html`: Acervo principal (filtros, notas por assunto, modal de estatísticas, backup JSON).
-- `caderno-erros.html`: Lista e treino focado de erros/chutes salvos.
-- `simulado.html`: Montador de simulados multi-assunto.
-- `painel.html`: Painel consolidado de evolução e pontos fracos.
-- `reels.html`: **Papiragram** (feed oficial, login, onboarding em 3 passos, trilha inicial, e treino do acervo via `?acervo=1`).
-- `progresso.html`, `loja.html`, `ligas.html`: Telas satélite do Papiragram.
-- `core/bateria-engine.js`: Engine única das baterias (`window.mhInitBateria`).
-- `core/mapa-engine.js`: Engine única dos mapas mentais (`window.mhInitMapa`).
-- `core/estudos-runtime.js`: Camada de `localStorage` (`mh-estudos-*`), toast e backup.
-- `core/sync.js` + `core/sync-config.js`: Sincronização opcional com Supabase (sem SDK). Config vazia = só local. Passo a passo em `docs/supabase.md`.
-- `core/papiragram-*.js`: Módulos do Papiragram (`api`, `contracts`, `official`, `study`, `ui`, `paywall`, `checkout`, `economy`, `leagues`, `progress`, `analytics`, `feed`, `onboarding-test`).
-- `core/catalog.js`: Catálogo central (`window.ESTUDOS_CATALOG`), consumido por `index.html`, `simulado.html`, `painel.html` e `check-catalog.py`.
-- `materias/<Materia>/<Assunto>/`: Páginas de conteúdo (`bateria-XX-*.html`, `mapa-mental-*.html`) e materiais-base opcionais em `fontes/` (`*.pdf`, `*.indice.md`).
-- `metodologia/`: Módulos didáticos e templates HTML (leia apenas o necessário pelo roteamento abaixo).
-- `design-system/`: `tokens.css`, `componentes.css`, `papiragram-*.css`, `REGRAS.md`, `PADRAO-PAPIRAGRAM.md`, `CHECKLIST.md`, `fonts/`, `icons/lucide.min.js`, `tools/`.
+- **Acervo offline (Papiro IA):**
+  - `index.html`: Acervo principal (filtros, notas por assunto, modal de estatísticas, backup JSON).
+  - `caderno-erros.html`, `simulado.html`, `painel.html`, `guia.html`, `bateria.html`, `mapa.html`: Telas offline de treino focado, simulados, painel e leitura dinâmica.
+  - `core/bateria-engine.js`, `core/mapa-engine.js`, `core/estudos-runtime.js`, `core/library.js`, `core/catalog.js`: Engines e persistência local (`mh-estudos-*`).
+  - `core/sync.js` + `core/sync-config.js`: Sincronização opcional com Supabase (`user_state`, sem SDK). Passo a passo em `docs/supabase.md`.
+- **Ecossistema Papiragram:**
+  - `reels.html`: Feed oficial, login, onboarding em 4 etapas, trilha inicial e modo acervo (`?acervo=1`).
+  - `progresso.html`, `loja.html`, `ligas.html`: Telas satélite do Papiragram (shell mobile `480px`).
+  - `studio.html`: Painel editorial administrativo (protegido por `is_papiragram_admin()`).
+  - `styles/papiragram.css` + `styles/papiragram-studio.css`: Folha unificada do feed/satélites/cards e do Studio.
+  - `core/papiragram-*.js`: Módulos coesos de domínio (ordem obrigatória de carregamento detalhada em `docs/ARQUITETURA-ESCALA-PAPIRAGRAM.md`: `contracts` -> `core` -> `api` -> `analytics`/`study`/`ui`/`test-bank`/`onboarding-test`/`checkout*`/`paywall`/`economy`/`leagues`/`achievements`/`ui-kit`/`carousel`/`onboarding`/`cards`/`feed`/`acervo`/`official`).
+- **Infraestrutura, metodologia e banco:**
+  - `sw.js`: Service Worker PWA (Network-First 3s no shell Papiragram, Cache-First no Acervo offline).
+  - `design-system/`: `tokens.css`, `componentes.css`, `papiragram-onboarding.css`, `papiragram-community.css`, `REGRAS.md`, `PADRAO-PAPIRAGRAM.md`, `CHECKLIST.md`, `fonts/`, `icons/`, `motion/`, `vendor/`, `tools/` (`check-design-system.py`, `check-bateria.py`, `check-catalog.py`, `check-papiragram-css.js`).
+  - `docs/`: Exclusivamente documentação oficial em Markdown (`.md`).
+  - `supabase/migrations/`: Migrations SQL aplicadas via Supabase MCP (`fase1` a `fase5`).
+  - `supabase/seeds/`: Seeds e lotes históricos de taxonomia e cards SQL (`.sql`).
+  - `metodologia/`: Módulos didáticos, perfil de bancas e templates HTML.
+  - `assets/`: Ícones da marca (`brand/`) e fotos do feed (`reels/`).
 
 ## Roteamento pedagógico e de UI (leia só o módulo necessário)
 
@@ -31,8 +35,9 @@ Interprete a intenção natural do usuário sem exigir comandos técnicos (ele n
 3. **Gerar Mapa Mental interativo (`HTML`):**
    - Leia `metodologia/padrao-mapas.md`, `metodologia/perfil-bancas.md` e `metodologia/mapa-mental-template.html`.
 4. **Qualquer conteúdo novo (mapas, baterias, carrosséis, posts):** além do módulo acima, leia sempre `metodologia/padrao-formatacao-escaneavel.md`.
-5. **Criar ou alterar telas, fluxos, cards, onboarding ou modais do Papiragram (`reels.html`, `core/papiragram-*.js`, `progresso.html`, `loja.html`, `ligas.html`):**
-   - Leia obrigatoriamente `docs/METODOLOGIA-PAPIRAGRAM.md`, `docs/METODOLOGIA-CARROSSEIS.md`, `especifica_o_completa_papiragram.md`, `design-system/REGRAS.md` e `design-system/PADRAO-PAPIRAGRAM.md` antes de editar. Reutilize a moldura `.ig-app > .ig-frame`, os componentes `.ig-*`/`.pg-*` e os helpers em `core/papiragram-ui.js` e `core/motion.js` em vez de criar estruturas visuais paralelas. Nunca faça cálculos oficiais de economia/progresso no cliente em produção nem misture métricas do Papiragram com o acervo offline (`user_state`).
+5. **Criar ou alterar telas, fluxos, cards, onboarding ou modais do Papiragram (`reels.html`, `core/papiragram-*.js`, `progresso.html`, `loja.html`, `ligas.html`, `studio.html`):**
+   - Leia obrigatoriamente `docs/METODOLOGIA-PAPIRAGRAM.md`, `docs/ARQUITETURA-ESCALA-PAPIRAGRAM.md`, `docs/MODULO-PROGRESSO.md`, `docs/METODOLOGIA-CARROSSEIS.md`, `docs/ESPECIFICACAO-COMPLETA-PAPIRAGRAM.md`, `design-system/REGRAS.md` e `design-system/PADRAO-PAPIRAGRAM.md` antes de editar. Reutilize a moldura `.ig-app > .ig-frame`, os componentes `.ig-*`/`.pg-*` e os helpers em `core/papiragram-core.js`, `core/papiragram-ui-kit.js`, `core/papiragram-ui.js` e `core/motion.js` em vez de criar estruturas visuais paralelas. Nunca faça cálculos oficiais de economia/progresso no cliente em produção nem misture métricas do Papiragram com o acervo offline (`user_state`).
+   - **Regras permanentes da arquitetura:** agregação O(1) na escrita (proibido varrer `user_card_interactions` em leituras analíticas), arquivamento suave (`status = 'arquivado'`, nunca `DELETE`), régua editorial P1/P2/P3 com `concept_key`, parser único `Papiragram.appendRichText` sem `innerHTML` dinâmico e teto recomendado de ~500 linhas por módulo JS.
    - **Regra obrigatória de carrosséis (`docs/METODOLOGIA-CARROSSEIS.md`):** todo carrossel do Papiragram deve ter de **5 a 7 telas**, seguir um dos **7 arquétipos** (`versus`, `exceptions`, `trap_autopsy`, `process_flow`, `numbers_map`, `case_law`, `mnemonic_deep`) e usar layouts estruturados (`cover`, `standard`, `comparison`, `example`, `summary`) sem furos de conteúdo.
 
 ## Regras de arquitetura e prevenção de bugs
@@ -73,9 +78,12 @@ Interprete a intenção natural do usuário sem exigir comandos técnicos (ele n
 
 ## Validação obrigatória antes de concluir
 
-Rode os 3 scripts a partir da raiz do projeto e corrija qualquer erro até todos retornarem código `0`:
+Rode todos os validadores a partir da raiz do projeto e corrija qualquer erro até todos retornarem código `0`:
 
 ```powershell
+Get-ChildItem core\*.js | ForEach-Object { node --check $_.FullName }
+node --check sw.js
+node design-system/tools/check-papiragram-css.js
 python design-system/tools/check-design-system.py .
 python design-system/tools/check-bateria.py .
 python design-system/tools/check-catalog.py .

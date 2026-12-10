@@ -882,7 +882,7 @@
               panelMsg = "";
               setState("ok");
               await syncNow();
-              renderPanel(card);
+              closePanel();
             } else {
               panelMsg = "Conta criada! Para entrar sem confirmar e-mail, desligue 'Confirm email' no Supabase (Authentication > Providers > Email) e clique em Entrar.";
               renderPanel(card);
@@ -892,7 +892,7 @@
             panelMsg = "";
             setState("ok");
             await syncNow();
-            renderPanel(card);
+            closePanel();
           }
         } catch (err) {
           panelMsg = (err && err.message) || "Não foi possível autenticar.";

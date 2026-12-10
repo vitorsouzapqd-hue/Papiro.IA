@@ -4,6 +4,7 @@
   const CARD_STATUSES = Object.freeze(["gerado_ia", "aprovado", "desatualizado"]);
   const CARD_TYPES = Object.freeze(["question", "carousel", "short_post", "poll", "photo_post"]);
   const DIFFICULTY_TIERS = Object.freeze(["letra_lei", "lei_seca_modificada", "cebraspe", "fgv", "fcc_outras"]);
+  const EDITORIAL_TIERS = Object.freeze(["P1", "P2", "P3"]);
   const FEED_SOURCES = Object.freeze(["for_you", "explore", "weekend_challenge"]);
   const CAROUSEL_ARCHETYPES = Object.freeze([
     "versus", "exceptions", "trap_autopsy", "process_flow", "numbers_map", "case_law", "mnemonic_deep"
@@ -15,6 +16,7 @@
   function isCardStatus(value) { return CARD_STATUSES.includes(value); }
   function isCardType(value) { return CARD_TYPES.includes(value); }
   function isDifficultyTier(value) { return DIFFICULTY_TIERS.includes(value); }
+  function isEditorialTier(value) { return EDITORIAL_TIERS.includes(value); }
   function isFeedSource(value) { return FEED_SOURCES.includes(value); }
 
   function invalid(field) {
@@ -240,7 +242,19 @@
   }
 
   function normalizeApprovedCard(value) {
-    return normalizeCard(value, false);
+    const normalized = normalizeCard(value, false);
+    if (value && typeof value === "object") {
+      if (value.concept_key != null && String(value.concept_key).trim()) {
+        normalized.concept_key = String(value.concept_key).trim();
+      }
+      if (Array.isArray(value.legal_refs)) {
+        normalized.legal_refs = value.legal_refs.map(ref => String(ref).trim()).filter(Boolean);
+      }
+      if (value.editorial_tier != null && isEditorialTier(value.editorial_tier)) {
+        normalized.editorial_tier = value.editorial_tier;
+      }
+    }
+    return normalized;
   }
 
   function normalizeOnboarding(value) {
@@ -300,9 +314,11 @@
   window.mhPapiragramContracts = Object.freeze({
     CAROUSEL_ARCHETYPES,
     CAROUSEL_LAYOUTS,
+    EDITORIAL_TIERS,
     isCardStatus,
     isCardType,
     isDifficultyTier,
+    isEditorialTier,
     isFeedSource,
     normalizePayload,
     normalizeApprovedCard,

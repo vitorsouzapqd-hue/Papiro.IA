@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Studio Editorial · Papiragram</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="design-system/tokens.css?v=8">
+  <link rel="stylesheet" href="design-system/componentes.css?v=7">
+  <link rel="stylesheet" href="design-system/papiragram-onboarding.css">
+  <link rel="stylesheet" href="styles/papiragram.css">
+  <link rel="stylesheet" href="styles/papiragram-studio.css">
+  <script>
+    const theme = localStorage.getItem("mh-estudos-theme");
+    if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+  </script>
+  <script src="core/estudos-runtime.js?v=2" defer></script>
+  <script src="core/sync-config.js" defer></script>
+  <script src="core/sync.js?v=5" defer></script>
+  <script src="core/papiragram-contracts.js" defer></script>
+  <script src="core/papiragram-core.js" defer></script>
+  <script src="core/papiragram-ui-kit.js" defer></script>
+  <script src="core/papiragram-carousel.js" defer></script>
+  <script src="core/papiragram-cards.js" defer></script>
+  <script src="core/papiragram-studio.js" defer></script>
+</head>
+<body class="pg-studio-body">
+  <main class="pg-studio-wrap" id="pg-studio" hidden>
+    <header class="pg-studio-head">
+      <div>
+        <h1>Studio Editorial · Papiragram</h1>
+        <p class="pg-subpage-sub" id="pg-studio-status">Verificando credenciais administrativas…</p>
+      </div>
+      <div class="pg-studio-tabs" role="tablist" aria-label="Visões do Studio">
+        <button type="button" class="pg-pill-btn" data-tab="matrix" aria-selected="true">Matriz P1/P2/P3</button>
+        <button type="button" class="pg-pill-btn" data-tab="import" aria-selected="false">Importador JSON</button>
+        <button type="button" class="pg-pill-btn" data-tab="curate" aria-selected="false">Radar & Curadoria</button>
+        <a class="pg-pill-btn" href="reels.html">Voltar ao Feed</a>
+      </div>
+    </header>
+
+    <section class="pg-studio-panel" id="studio-panel-matrix">
+      <div class="pg-studio-toolbar">
+        <select id="studio-exam-select" class="pg-studio-select" aria-label="Selecionar edital"></select>
+        <button type="button" class="pg-pill-btn" id="studio-refresh-matrix">Atualizar matriz</button>
+      </div>
+      <div id="studio-matrix-host"></div>
+    </section>
+
+    <section class="pg-studio-panel" id="studio-panel-import" hidden>
+      <div class="pg-studio-toolbar">
+        <input id="studio-batch-id" class="pg-studio-input" type="text" placeholder="ai_batch_id (ex.: lote-09-adm)" aria-label="ID do lote">
+        <select id="studio-import-status" class="pg-studio-select" aria-label="Status inicial">
+          <option value="rascunho">Salvar como rascunho</option>
+          <option value="aprovado">Publicar aprovado</option>
+        </select>
+        <button type="button" class="pg-pill-btn" id="studio-validate-btn">Validar JSON</button>
+        <button type="button" class="ig-demo-btn" id="studio-save-batch-btn" disabled>Salvar lote no Supabase</button>
+      </div>
+      <div class="pg-studio-split">
+        <div>
+          <textarea id="studio-json-input" class="pg-studio-textarea" placeholder='Cole aqui o array JSON de cards...'></textarea>
+          <div id="studio-import-report"></div>
+        </div>
+        <aside class="pg-studio-preview" id="studio-mobile-preview" aria-label="Prévia mobile 1:1">
+          <p class="pg-subpage-sub">Clique em um item validado para visualizar em 480px.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="pg-studio-panel" id="studio-panel-curate" hidden>
+      <div class="pg-studio-toolbar">
+        <select id="studio-curate-status" class="pg-studio-select" aria-label="Status do card">
+          <option value="">Todos os status</option>
+          <option value="rascunho">Rascunho</option>
+          <option value="aprovado">Aprovado</option>
+          <option value="arquivado">Arquivado</option>
+        </select>
+        <input id="studio-curate-ref" class="pg-studio-input" type="search" placeholder="Filtrar por legal_ref ou concept_key..." aria-label="Filtrar referência">
+        <button type="button" class="pg-pill-btn" id="studio-curate-load">Buscar cards</button>
+      </div>
+      <div id="studio-curate-host"></div>
+    </section>
+  </main>
+
+  <dialog id="studio-edit-dialog" class="pg-studio-dialog" aria-labelledby="studio-edit-title">
+    <form method="dialog" class="pg-studio-dialog-form" id="studio-edit-form">
+      <div class="pg-studio-dialog-head">
+        <div>
+          <h2 id="studio-edit-title">Editar card</h2>
+          <p class="pg-subpage-sub" id="studio-edit-meta"></p>
+        </div>
+        <button type="button" class="pg-pill-btn" id="studio-edit-close" aria-label="Fechar">Fechar</button>
+      </div>
+      <div class="pg-studio-dialog-grid">
+        <label class="pg-studio-field">
+          <span>concept_key</span>
+          <input id="studio-edit-concept" class="pg-studio-input" type="text" placeholder="ex.: ato-administrativo-requisitos">
+        </label>
+        <label class="pg-studio-field">
+          <span>legal_refs (separados por vírgula)</span>
+          <input id="studio-edit-refs" class="pg-studio-input" type="text" placeholder="ex.: CF-5-XI, Lei-9784-53">
+        </label>
+        <label class="pg-studio-field">
+          <span>difficulty_tier</span>
+          <select id="studio-edit-tier" class="pg-studio-select">
+            <option value="letra_lei">letra_lei</option>
+            <option value="lei_seca_modificada">lei_seca_modificada</option>
+            <option value="cebraspe">cebraspe</option>
+            <option value="fgv">fgv</option>
+            <option value="fcc_outras">fcc_outras</option>
+          </select>
+        </label>
+        <label class="pg-studio-field">
+          <span>status</span>
+          <select id="studio-edit-status" class="pg-studio-select">
+            <option value="rascunho">rascunho</option>
+            <option value="aprovado">aprovado</option>
+            <option value="arquivado">arquivado</option>
+          </select>
+        </label>
+      </div>
+      <label class="pg-studio-field">
+        <span>content_payload (JSON)</span>
+        <textarea id="studio-edit-payload" class="pg-studio-textarea pg-studio-textarea--tall" spellcheck="false"></textarea>
+      </label>
+      <p id="studio-edit-validation" class="pg-studio-validation" role="status"></p>
+      <div class="pg-studio-dialog-foot">
+        <button type="button" class="pg-pill-btn" id="studio-edit-cancel">Cancelar</button>
+        <button type="submit" class="ig-demo-btn" id="studio-edit-save">Salvar alterações</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

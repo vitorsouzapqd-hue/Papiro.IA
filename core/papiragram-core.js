@@ -1,0 +1,251 @@
+(function (root) {
+  "use strict";
+
+  const listeners = new Map();
+  const swrCache = new Map();
+  const SWR_TTL_MS = 30000;
+
+  const stateData = {
+    profile: null,
+    activeTab: "for_you",
+    feedSource: "for_you"
+  };
+
+  function on(event, handler) {
+    if (typeof handler !== "function") return () => {};
+    if (!listeners.has(event)) listeners.set(event, new Set());
+    listeners.get(event).add(handler);
+    return () => listeners.get(event)?.delete(handler);
+  }
+
+  function emit(event, payload) {
+    const set = listeners.get(event);
+    if (!set) return;
+    for (const fn of [...set]) {
+      try { fn(payload); } catch (_) {}
+    }
+  }
+
+  function setProfile(next) {
+    stateData.profile = next ? { ...next } : null;
+    emit("profile:changed", stateData.profile);
+    return stateData.profile;
+  }
+
+  function patchProfile(patch) {
+    const merged = { ...(stateData.profile || {}), ...(patch || {}) };
+    return setProfile(merged);
+  }
+
+  function getProfile() {
+    return stateData.profile;
+  }
+
+  async function swr(key, fetcher, { force = false, ttlMs = SWR_TTL_MS } = {}) {
+    const hit = swrCache.get(key);
+    const now = Date.now();
+    if (!force && hit && now - hit.ts < ttlMs) {
+      return hit.value;
+    }
+    if (!force && hit) {
+      Promise.resolve().then(() => fetcher()).then(val => {
+        swrCache.set(key, { ts: Date.now(), value: val });
+        emit("swr:updated", { key, value: val });
+      }).catch(() => {});
+      return hit.value;
+    }
+    const value = await fetcher();
+    swrCache.set(key, { ts: Date.now(), value });
+    return value;
+  }
+
+  function invalidate(prefix = "") {
+    if (!prefix) {
+      swrCache.clear();
+      return;
+    }
+    for (const key of swrCache.keys()) {
+      if (String(key).startsWith(prefix)) swrCache.delete(key);
+    }
+  }
+
+  function el(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = String(text);
+    if (className) node.className = className;
+    return node;
+  }
+
+  function clearNode(node) {
+    if (!node) return node;
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+
+  function appendCapsOrPlain(target, text) {
+    const pattern = /\b(?:[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,}-[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,}|[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{4,})\b/g;
+    let last = 0;
+    for (const m of text.matchAll(pattern)) {
+      if (m.index > last) target.append(document.createTextNode(text.slice(last, m.index)));
+      const s = document.createElement("strong");
+      s.textContent = m[0];
+      target.append(s);
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) target.append(document.createTextNode(text.slice(last)));
+  }
+
+  function appendCodeAndText(target, text, allowCaps = true) {
+    const parts = String(text ?? "").split(/(`[^`]+`)/g);
+    for (const part of parts) {
+      if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+        const code = document.createElement("code");
+        code.textContent = part.slice(1, -1);
+        target.append(code);
+      } else if (part) {
+        if (allowCaps) appendCapsOrPlain(target, part);
+        else target.append(document.createTextNode(part));
+      }
+    }
+  }
+
+  function appendInlineBold(target, text) {
+    const raw = String(text ?? "");
+    const parts = raw.split(/(\*\*[\s\S]+?\*\*)/g);
+    for (const part of parts) {
+      if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+        const strong = document.createElement("strong");
+        appendCodeAndText(strong, part.slice(2, -2), false);
+        target.append(strong);
+      } else if (part) {
+        appendCodeAndText(target, part, true);
+      }
+    }
+    return target;
+  }
+
+  function appendRichText(container, text, { listClass = "ig-rich-list", paraClass = "ig-rich-p" } = {}) {
+    let list = null;
+    for (const raw of String(text ?? "").split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) { list = null; continue; }
+      const item = line.match(/^(?:[•\-*]|\d+[.)])\s+(.+)$/);
+      if (!item) {
+        const p = el("p", null, paraClass);
+        appendInlineBold(p, line);
+        container.append(p);
+        list = null;
+        continue;
+      }
+      const ordered = /^\d+[.)]\s+/.test(line);
+      const tag = ordered ? "OL" : "UL";
+      if (list?.tagName !== tag) {
+        list = el(tag.toLowerCase(), null, listClass);
+        container.append(list);
+      }
+      const li = document.createElement("li");
+      const bodyText = item[1];
+      const colon = !bodyText.includes("**") ? bodyText.match(/^([^:`]{2,42}):\s+(.+)$/) : null;
+      if (colon) {
+        const strong = document.createElement("strong");
+        appendInlineBold(strong, colon[1] + ":");
+        li.append(strong, document.createTextNode(" "));
+        appendInlineBold(li, colon[2]);
+      } else {
+        appendInlineBold(li, bodyText);
+      }
+      list.append(li);
+    }
+    return container;
+  }
+
+  const XP_PHASES = Object.freeze([
+    { maxLevel: 5, step: 150, name: "Fase de Entrada", desc: "A cada 150 XP (Níveis 1 a 5)" },
+    { maxLevel: 15, step: 400, name: "Fase de Ritmo", desc: "A cada 400 XP (Níveis 6 a 15)" },
+    { maxLevel: 30, step: 800, name: "Fase de Consistência", desc: "A cada 800 XP (Níveis 16 a 30)" },
+    { maxLevel: Infinity, step: 1500, name: "Fase de Domínio", desc: "A cada 1.500 XP (Nível 31+)" }
+  ]);
+
+  function levelFromXp(totalXp) {
+    const xp = Math.max(0, Math.floor(Number(totalXp) || 0));
+    let level = 1;
+    let floor = 0;
+    let phase = XP_PHASES[0];
+    for (const p of XP_PHASES) {
+      const levelsInPhase = p.maxLevel === Infinity ? Infinity : (p.maxLevel - level + 1);
+      const span = levelsInPhase === Infinity ? Infinity : levelsInPhase * p.step;
+      if (xp < floor + span) {
+        const offset = Math.floor((xp - floor) / p.step);
+        level += offset;
+        floor += offset * p.step;
+        phase = p;
+        break;
+      }
+      level += levelsInPhase;
+      floor += span;
+    }
+    const currentXp = xp - floor;
+    const nextLevelXp = phase.step;
+    const nextXp = floor + nextLevelXp;
+    const pct = Math.min(100, Math.max(0, Math.round((currentXp / nextLevelXp) * 100)));
+    return {
+      level,
+      currentXp,
+      nextLevelXp,
+      pct,
+      xp,
+      phase: phase.name,
+      phaseDesc: phase.desc,
+      floorXp: floor,
+      nextXp,
+      remaining: Math.max(0, nextXp - xp),
+      stepXp: nextLevelXp,
+      phases: XP_PHASES
+    };
+  }
+
+  function fluencyLabel(ms) {
+    const n = Number(ms);
+    if (!Number.isFinite(n) || n <= 0) return "Seguro";
+    if (n < 20000) return "Automático";
+    if (n <= 45000) return "Seguro";
+    return "Hesitante";
+  }
+
+  function generateClientEventId() {
+    if (root.crypto && typeof root.crypto.randomUUID === "function") {
+      return root.crypto.randomUUID();
+    }
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, ch => {
+      const r = (Math.random() * 16) | 0;
+      return (ch === "x" ? r : (r & 0x3) | 0x8).toString(16);
+    });
+  }
+
+  const api = Object.freeze({
+    state: Object.freeze({
+      getProfile,
+      setProfile,
+      patchProfile,
+      on,
+      emit,
+      swr,
+      invalidate,
+      data: stateData
+    }),
+    el,
+    clearNode,
+    appendInlineBold,
+    appendRichText,
+    renderFormattedText: appendInlineBold,
+    levelFromXp,
+    fluencyLabel,
+    generateClientEventId
+  });
+
+  if (typeof module === "object" && module.exports) {
+    module.exports = api;
+  } else {
+    root.Papiragram = Object.assign(root.Papiragram || {}, api);
+  }
+})(typeof window !== "undefined" ? window : globalThis);

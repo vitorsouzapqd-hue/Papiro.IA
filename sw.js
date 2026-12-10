@@ -1,23 +1,26 @@
 "use strict";
 
 // Troque a versão sempre que publicar mudanças nos arquivos do aplicativo.
-const CACHE = "papiro-ia-shell-v44";
+const CACHE = "papiro-ia-shell-v56";
 const BASE = new URL("./", self.location.href);
 const FILES = [
   "index.html", "bateria.html", "mapa.html", "caderno-erros.html", "simulado.html",
   "painel.html", "guia.html", "reels.html", "manifest.webmanifest", "favicon.ico",
-  "loja.html", "ligas.html", "progresso.html",
+  "loja.html", "ligas.html", "progresso.html", "studio.html",
   "core/pwa.js", "core/library.js", "core/catalog.js", "core/estudos-runtime.js",
   "core/sync-config.js", "core/sync.js", "core/motion.js", "core/mobile-nav.js",
   "core/papiragram-feed.js", "core/bateria-engine.js", "core/mapa-engine.js",
+  "core/papiragram-core.js", "core/papiragram-ui-kit.js", "core/papiragram-carousel.js",
+  "core/papiragram-onboarding.js", "core/papiragram-share.js", "core/papiragram-cards.js", "core/papiragram-acervo.js",
+  "core/papiragram-studio.js", "styles/papiragram.css", "styles/papiragram-studio.css",
   "core/papiragram-api.js", "core/papiragram-contracts.js",
-  "core/papiragram-study.js", "core/papiragram-official.js", "design-system/papiragram-feed.css",
+  "core/papiragram-study.js", "core/papiragram-official.js",
   "design-system/papiragram-onboarding.css",
   "core/papiragram-achievements.js", "core/papiragram-test-bank.js", "core/papiragram-onboarding-test.js",
   "core/papiragram-ui.js", "core/papiragram-checkout-config.js", "core/papiragram-checkout.js",
   "core/papiragram-paywall.js", "core/papiragram-economy.js", "core/papiragram-leagues.js",
   "design-system/papiragram-community.css",
-  "core/papiragram-analytics.js", "core/papiragram-progress.js", "design-system/papiragram-progress.css",
+  "core/papiragram-analytics.js", "core/papiragram-progress.js",
   "design-system/tokens.css", "design-system/componentes.css",
   "design-system/icons/lucide.min.js", "design-system/motion/motion.min.js",
   "design-system/vendor/tailwindcss.min.js",
@@ -30,8 +33,17 @@ const FILES = [
 ];
 const URLS = new Set(FILES.map(function (path) { return new URL(path, BASE).href; }));
 
+const NETWORK_FIRST_PATHS = [
+  "reels.html", "progresso.html", "loja.html", "ligas.html", "studio.html",
+  "styles/papiragram.css", "styles/papiragram-studio.css"
+];
+function isNetworkFirst(pathname) {
+  if (NETWORK_FIRST_PATHS.some(function (p) { return pathname.endsWith("/" + p); })) return true;
+  if (/\/design-system\/papiragram-[^/]+\.css$/.test(pathname)) return true;
+  return /\/core\/papiragram-[^/]+\.js$/.test(pathname);
+}
+
 self.addEventListener("install", function (event) {
-  // Instala o conjunto inteiro ou mantém a versão anterior intacta.
   event.waitUntil(caches.open(CACHE).then(function (cache) {
     return cache.addAll(Array.from(URLS, function (url) { return new Request(url, { cache: "reload" }); }));
   }).then(function () {
@@ -40,6 +52,12 @@ self.addEventListener("install", function (event) {
     await caches.delete(CACHE);
     throw error;
   }));
+});
+
+self.addEventListener("message", function (event) {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", function (event) {
@@ -55,10 +73,29 @@ self.addEventListener("fetch", function (event) {
   if (request.method !== "GET") return;
   var url = new URL(request.url);
   if (url.origin !== BASE.origin || !url.pathname.startsWith(BASE.pathname)) return;
-  // Só arquivos públicos conhecidos. Login, APIs e dados privados passam direto pela rede.
   var asset = new URL(url.pathname, url.origin);
   if (asset.href === BASE.href) asset = new URL("index.html", BASE);
   if (!URLS.has(asset.href)) return;
+
+  if (isNetworkFirst(url.pathname)) {
+    event.respondWith(caches.open(CACHE).then(async function (cache) {
+      var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 3000) : null;
+      try {
+        var fresh = await fetch(request, controller ? { signal: controller.signal } : undefined);
+        if (timer) clearTimeout(timer);
+        if (fresh && fresh.ok) cache.put(asset.href, fresh.clone());
+        return fresh;
+      } catch (_) {
+        if (timer) clearTimeout(timer);
+        var saved = await cache.match(asset.href);
+        if (saved) return saved;
+        throw _;
+      }
+    }));
+    return;
+  }
+
   event.respondWith(caches.open(CACHE).then(async function (cache) {
     var saved = await cache.match(asset.href);
     return saved || fetch(request);

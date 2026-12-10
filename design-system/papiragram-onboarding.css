@@ -82,22 +82,6 @@
   flex-shrink: 0;
 }
 
-#papiragram-official .pg-official-links {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 6px;
-  padding: 6px var(--space-3);
-  border-top: 1px solid var(--ig-border);
-  background: var(--ig-canvas);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-#papiragram-official .pg-official-links::-webkit-scrollbar {
-  display: none;
-}
-
 .pg-nav-pill {
   display: inline-flex;
   align-items: center;
@@ -184,20 +168,6 @@
 .pg-hub-card--subtle {
   background: var(--ig-card);
 }
-.pg-hub-soon {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 6px;
-  padding: 2px 7px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-info);
-  color: var(--ig-verified);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  vertical-align: middle;
-}
 .pg-hub-ico {
   width: 40px;
   height: 40px;
@@ -244,24 +214,7 @@
   flex-shrink: 0;
 }
 
-/* Botão de filtro no topo + modal Construtor de Feed */
-.pg-filter-btn {
-  position: relative;
-}
-.pg-filter-btn.has-active {
-  border-color: var(--ig-verified);
-  color: var(--ig-verified);
-}
-.pg-filter-btn.has-active::after {
-  content: "";
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-pill);
-  background: var(--ig-verified);
-}
+/* Modal Construtor de Feed */
 .pg-filter-sub {
   margin: 2px 0 0;
   font-size: 12px;
@@ -610,38 +563,6 @@
   display: none;
 }
 
-.pg-pro-tip {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px var(--space-3);
-  background: var(--surface-info);
-  color: var(--text-info);
-  border-bottom: 1px solid var(--ig-border);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-.pg-pro-tip button {
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: inherit;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.pg-pro-tip button:hover {
-  background: var(--overlay);
-}
-
 /* Filtros do modo Explorar */
 .pg-official-controls:empty {
   display: none;
@@ -761,257 +682,12 @@
   }
 }
 
-.pg-explore-details {
-  display: block;
-}
-
-.pg-explore-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: 9px var(--space-3);
-  list-style: none;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--ig-text);
-  cursor: pointer;
-  user-select: none;
-}
-
-.pg-explore-summary::-webkit-details-marker {
-  display: none;
-}
-
-.pg-explore-summary__left {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.pg-explore-summary__left svg,
-.pg-explore-summary__chev {
-  width: 15px;
-  height: 15px;
-  color: var(--ig-text-muted);
-  flex-shrink: 0;
-  transition: transform 0.18s ease;
-}
-
-.pg-explore-details[open] .pg-explore-summary__chev {
-  transform: rotate(180deg);
-}
-
-.pg-explore-summary__badge {
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--ig-surface);
-  border: 1px solid var(--ig-border);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--ig-verified);
-}
-
-.pg-official-filters {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  padding: 2px var(--space-3) var(--space-3);
-  max-height: 44dvh;
-  overflow-y: auto;
-}
-
 .pg-official-field {
   display: grid;
   gap: 5px;
   font-size: 11px;
   font-weight: 700;
   color: var(--ig-text-muted);
-}
-
-.pg-official-filters .mh-select .mh-input {
-  min-height: 38px;
-  padding: 7px 34px 7px 11px;
-  background: var(--ig-surface);
-  border: 1.5px solid var(--ig-border);
-  border-radius: var(--radius-md);
-  color: var(--ig-text);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.pg-official-filters .mh-select .mh-input:focus {
-  border-color: var(--ig-verified);
-}
-
-.pg-official-filters .mh-select > .mh-ico {
-  right: 10px;
-  width: 15px;
-  height: 15px;
-  color: var(--ig-text-muted);
-}
-
-.pg-dropdown {
-  position: relative;
-}
-
-.pg-dropdown__btn {
-  width: 100%;
-  min-height: 38px;
-  padding: 7px 11px;
-  border-radius: var(--radius-md);
-  border: 1.5px solid var(--ig-border);
-  background: var(--ig-surface);
-  color: var(--ig-text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.14s ease, background-color 0.14s ease;
-}
-
-.pg-dropdown__btn:hover {
-  background: var(--ig-surface-hover);
-}
-
-.pg-dropdown__btn[aria-expanded="true"] {
-  border-color: var(--ig-verified);
-}
-
-.pg-dropdown__btn > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pg-dropdown__btn svg {
-  width: 15px;
-  height: 15px;
-  color: var(--ig-text-muted);
-  flex-shrink: 0;
-  transition: transform 0.16s ease;
-}
-
-.pg-dropdown__btn[aria-expanded="true"] svg {
-  transform: rotate(180deg);
-}
-
-.pg-dropdown__menu {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + 4px);
-  z-index: 30;
-  max-height: 200px;
-  overflow-y: auto;
-  padding: 4px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--ig-border);
-  background: var(--ig-card);
-  box-shadow: var(--shadow-lg);
-  display: grid;
-  gap: 2px;
-}
-
-.pg-dropdown__menu[hidden] {
-  display: none;
-}
-
-.pg-dropdown__opt {
-  width: 100%;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--ig-text);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  text-align: left;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  cursor: pointer;
-}
-
-.pg-dropdown__opt:hover {
-  background: var(--ig-surface-hover);
-}
-
-.pg-dropdown__opt[aria-selected="true"] {
-  background: var(--ig-surface);
-  color: var(--ig-verified);
-  font-weight: 700;
-}
-
-.pg-dropdown__opt svg {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-}
-
-.pg-filter-switch-row {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: 9px 12px;
-  border-radius: var(--radius-md);
-  background: var(--ig-surface);
-  border: 1px solid var(--ig-border);
-}
-
-.pg-filter-switch-copy {
-  display: grid;
-  gap: 1px;
-}
-
-.pg-filter-switch-copy strong {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--ig-text);
-}
-
-.pg-filter-switch-copy span {
-  font-size: 11px;
-  color: var(--ig-text-muted);
-}
-
-.pg-filter-switch-row .mh-switch {
-  width: 44px;
-  height: 26px;
-  background: var(--ig-border);
-}
-
-.pg-filter-switch-row .mh-switch::after {
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  background: var(--ig-card);
-}
-
-.pg-filter-switch-row .mh-switch[aria-checked="true"] {
-  background: var(--ig-verified);
-}
-
-.pg-filter-switch-row .mh-switch[aria-checked="true"]::after {
-  transform: translateX(18px);
-  background: var(--ig-on-grad);
-}
-
-.pg-official-filters .ig-demo-btn {
-  grid-column: 1 / -1;
-  height: 40px;
 }
 
 /* Estados imersivos (Login e Configuração em 4 passos) */
@@ -1380,11 +1056,6 @@ body:has(#papiragram-official:is(.is-auth, .is-setting-up)) .mh-mobile-only-nav 
   grid-row: 1;
 }
 
-.pg-setup-options[data-step="0"] .pg-setup-marker {
-  grid-column: 3;
-  grid-row: 1;
-}
-
 .pg-setup-options[data-step="0"] .pg-setup-choice-copy {
   grid-column: 1 / -1;
   grid-row: 2;
@@ -1455,44 +1126,6 @@ body:has(#papiragram-official:is(.is-auth, .is-setting-up)) .mh-mobile-only-nav 
   font-size: 12px;
   line-height: 1.35;
   color: var(--ig-text-muted);
-}
-
-.pg-setup-rec-pill {
-  padding: 2px 7px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-info);
-  color: var(--text-info);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.pg-setup-marker {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid var(--ig-border);
-  border-radius: var(--radius-pill);
-  background: var(--ig-card);
-  flex-shrink: 0;
-}
-
-.pg-setup-marker svg {
-  width: 12px;
-  height: 12px;
-  visibility: hidden;
-}
-
-.pg-setup-choice:has(input:checked) .pg-setup-marker {
-  border-color: var(--ig-verified);
-  background: var(--ig-verified);
-  color: var(--ig-on-grad);
-}
-
-.pg-setup-choice:has(input:checked) .pg-setup-marker svg {
-  visibility: visible;
 }
 
 .pg-setup-sr,
@@ -1723,8 +1356,7 @@ body:has(#papiragram-official:is(.is-auth, .is-setting-up)) .mh-mobile-only-nav 
 @media (prefers-reduced-motion: reduce) {
   .pg-setup-choice,
   .pg-setup-choice:active,
-  .pg-onboarding-progress__fill,
-  .pg-explore-summary__chev {
+  .pg-onboarding-progress__fill {
     transition: none;
     transform: none;
   }
