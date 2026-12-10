@@ -398,7 +398,7 @@
           wip.title = "Em construção";
           tab.append(wip);
         }
-        if (tab.dataset.feed !== "simulado" && !profile.is_pro) tab.append(ICONS.lock());
+        if (!isWip && tab.dataset.feed !== "simulado" && !profile.is_pro) tab.append(ICONS.lock());
       }
     });
   }
@@ -1296,7 +1296,8 @@
         setGuestChallengeBodyClass(false);
         renderAuthGate();
       } else {
-        panel("O Papiragram não abriu", network, button("Tentar de novo", start, true));
+        const detail = error?.message && error.message !== network ? " (" + error.message + ")" : "";
+        panel("O Papiragram não abriu", network + detail, button("Tentar de novo", start, true));
       }
     } finally { busy = false; }
   }
