@@ -80,23 +80,28 @@ No modo de feed normal (usuário autenticado / navegação livre), `#pg-official
 
 ## 4. Visões Integradas: `Explorar` e `Perfil`
 
-Ambas são renderizadas por `core/papiragram-shell.js` dentro de `.pg-shell-view` sobre o palco principal de `reels.html`, preservando a instância do feed em segundo plano e sincronizando a URL via `history.replaceState`:
+Ambas são renderizadas por `core/papiragram-shell.js` dentro de `.pg-shell-view.pg-native-page` seguindo rigorosamente o padrão de `docs/padrao-visual-telas.md` (superfície plana contínua anti-caixas, cabeçalho `.pg-native-header`, faixas `.pg-section-divider` e linhas `.pg-native-row`), preservando o feed em segundo plano e sincronizando a URL via `history.replaceState`:
 
 ### 4.1 Rota `Explorar` (`?tab=explorar`)
-- **Busca Instantânea:** campo de pesquisa no topo (`Buscar assunto, lei ou palavra-chave...`) filtrando `taxonomy_nodes` localmente e consultando cards aprovados por referência legal/palavra-chave; tocar em um resultado aciona o **Modo Foco** e retorna imediatamente para `Feed`.
-- **Grade de Atalhos Rápidos (`2×2`):**
-  - **Caderno de Ouro (Salvos):** exibe quantidade real de cards salvos e abre os favoritados no feed.
-  - **Caderno de Erros:** exibe contagem real de erros pendentes e abre a revisão direcionada (ou estado vazio amigável).
-  - **Sprint 60s:** exibe melhor marca pessoal e abre o treino cronometrado de 60 segundos com questões rápidas do ciclo ativo.
-  - **Revisão Espaçada:** exibe quantidade de tópicos com `needs_review = true` e leva para `progresso.html?filter=review`.
+- **Topo:** `.pg-native-header` com título centralizado **`Explorar`**.
+- **Busca Instantânea:** `.pg-native-search` (`Buscar assunto, lei ou palavra-chave...`) filtrando `taxonomy_nodes` localmente e consultando cards aprovados por referência legal/palavra-chave; tocar em um resultado aciona o **Modo Foco** e retorna imediatamente para `Feed`.
+- **Faixa divisória + Seção `Modos de treino`:** lista plana `.pg-native-row` com ícones de linha fina (`22px`), subtítulo curto, contagem à direita e chevron `>`:
+  - **Caderno de Ouro (Salvos)**
+  - **Caderno de Erros**
+  - **Sprint 60s**
+  - **Revisão Espaçada**
 
-### 4.2 Rota `Perfil` (`?tab=perfil`)
-- **Identidade e Resumo:** avatar com iniciais do usuário, nome (`user_metadata.full_name` / `display_name` / e-mail), nível atual, barra de XP, ofensiva atual e atalhos para o modal detalhado de **XP, Ofensivas e Conquistas** e **Progresso por Assunto**.
-- **Configurações Nativas:**
-  - **Meu Ciclo / Edital:** abre o configurador de matérias ativas.
-  - **Aparência (Claro / Escuro):** switch sincronizado com `mh-estudos-theme`.
-  - **Sons e Vibração:** switch sincronizado com `mh-estudos-papiragram-sound-v1` (respeitado por `core/papiragram-celebrations.js` e `core/papiragram-ui-kit.js`).
-  - **Conta e Assinatura:** e-mail autenticado, badge de plano, atalho de redefinição de senha (modal de auth na aba de recuperação), acesso ao plano Pro e botão **`Sair da conta`** (ou **`Entrar / Criar conta`** quando sem sessão).
+### 4.2 Rota `Perfil` e Configurações (`?tab=perfil`)
+- **Topo:** `.pg-native-header` com título centralizado **`Perfil`**.
+- **Identidade:** bloco plano limpo com avatar, nome, nível atual, barra de XP, ofensiva e atalhos para **XP, Ofensivas e Conquistas** e **Progresso por Assunto**.
+- **Faixa divisória + Seção `Preferências` (`.pg-native-row`):**
+  - **Meu Ciclo / Edital** (com contagem/estado à direita e chevron `>`)
+  - **Tema escuro** (com switch nativo `.pg-native-switch` sincronizado com `mh-estudos-theme`)
+  - **Sons e vibração** (com switch nativo `.pg-native-switch` sincronizado com `mh-estudos-papiragram-sound-v1`)
+- **Faixa divisória + Seção `Sua conta` (`.pg-native-row`):**
+  - **E-mail e senha** (e-mail atual + recuperação/acesso ao modal de autenticação)
+  - **Assinatura** (status `PRO` / `Gratuito` à direita + chevron `>`)
+  - **Sair da conta** (em destaque discreto de saída quando autenticado)
 
 ---
 

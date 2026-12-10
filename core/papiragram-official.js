@@ -1081,6 +1081,7 @@
 
   let drag = null;
   stage.addEventListener("pointerdown", e => {
+    if (continuousModeActive && e.pointerType === "touch") return;
     if (e.button && e.button !== 0) return;
     if (hasOpenOverlay()) return;
     if ((state.current?.visitorChallenge || state.current?.challenge) && !isGuestMiniSwipeUnlocked()) return;
@@ -1179,6 +1180,73 @@
   };
   stage.addEventListener("pointerup", endDrag);
   stage.addEventListener("pointercancel", endDrag);
+
+  let touchPull = null;
+  stage.addEventListener("touchstart", e => {
+    if (!continuousModeActive || hasOpenOverlay() || animating || busy || slotSpinning) return;
+    if (stage.scrollTop > 2 || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    if (e.target.closest("button, a, input, select, textarea, .ig-car-track")) return;
+    touchPull = { id: t.identifier, x: t.clientX, y: t.clientY, dy: 0, active: false, crossed: false };
+  }, { passive: true });
+
+  stage.addEventListener("touchmove", e => {
+    if (!touchPull || !continuousModeActive) return;
+    if (hasOpenOverlay() || stage.scrollTop > 2) {
+      if (touchPull.active) resetSlotDrawer();
+      touchPull = null;
+      return;
+    }
+    const t = [...e.touches].find(item => item.identifier === touchPull.id);
+    if (!t) return;
+    const dx = t.clientX - touchPull.x;
+    const dy = t.clientY - touchPull.y;
+    if (!touchPull.active) {
+      if (Math.hypot(dx, dy) < 8) return;
+      if (Math.abs(dx) > Math.abs(dy) || dy <= 0) {
+        if (Math.abs(dx) > Math.abs(dy)) pg.__carouselAxisLockUntil = Date.now() + 420;
+        touchPull = null;
+        return;
+      }
+      const canPull = pg.feedEngine?.canActivatePullToRefresh
+        ? pg.feedEngine.canActivatePullToRefresh({
+            onboarding: state.onboarding,
+            feedSource: state.feedSource,
+            canGoBack: false,
+            bodyScrollTop: stage.scrollTop,
+            hasOverlay: hasOpenOverlay(),
+            isHorizontalLock: Date.now() < (pg.__carouselAxisLockUntil || 0)
+          })
+        : (!state.onboarding && state.feedSource === "for_you" && stage.scrollTop <= 0);
+      if (!canPull) { touchPull = null; return; }
+      touchPull.active = true;
+    }
+    if (dy <= 0) return;
+    if (e.cancelable) e.preventDefault();
+    touchPull.dy = dy;
+    const visualDy = Math.min(SLOT_MAX_PULL, Math.round(dy * 0.45));
+    if (visualDy >= SLOT_THRESHOLD && !touchPull.crossed) {
+      touchPull.crossed = true;
+      pg.celebrations?.vibrateSlotThreshold?.();
+    } else if (visualDy < SLOT_THRESHOLD) {
+      touchPull.crossed = false;
+    }
+    setSlotPull(visualDy);
+    deck.style.transition = "none";
+    deck.style.transform = "translate3d(0, " + visualDy + "px, 0)";
+  }, { passive: false });
+
+  const endTouchPull = () => {
+    if (!touchPull) return;
+    const { active, dy } = touchPull;
+    touchPull = null;
+    if (!active) return;
+    const visualDy = Math.min(SLOT_MAX_PULL, Math.round(dy * 0.45));
+    if (visualDy >= SLOT_THRESHOLD) { runSlotRefresh(); return; }
+    resetSlotDrawer();
+  };
+  stage.addEventListener("touchend", endTouchPull, { passive: true });
+  stage.addEventListener("touchcancel", endTouchPull, { passive: true });
 
   let wheelLockUntil = 0;
   stage.addEventListener("wheel", e => {

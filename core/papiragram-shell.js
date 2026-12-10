@@ -146,17 +146,66 @@
       : String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   }
 
-  function buildExploreShortcut({ tone, icon, title, desc, countText, onClick }) {
-    const card = element("button", null, "pg-explore-card is-" + tone);
-    card.type = "button";
-    const top = element("div", null, "pg-explore-card-top");
-    const ico = element("span", null, "pg-explore-card-ico");
-    ico.append(icon);
-    top.append(ico);
-    if (countText != null) top.append(element("span", countText, "pg-explore-card-badge"));
-    card.append(top, element("strong", title, "pg-explore-card-title"), element("span", desc, "pg-explore-card-desc"));
-    card.addEventListener("click", onClick);
-    return card;
+  function makeNativeHeader(title, rightNode = null) {
+    const header = element("header", null, "pg-native-header");
+    const leftSlot = element("div", null, "pg-native-header-slot");
+    leftSlot.setAttribute("aria-hidden", "true");
+    const h1 = element("h1", title, "pg-native-header-title");
+    const rightSlot = element("div", null, "pg-native-header-slot");
+    if (rightNode) rightSlot.append(rightNode);
+    header.append(leftSlot, h1, rightSlot);
+    return header;
+  }
+
+  function buildNativeRow({ icon = null, title, desc = "", countText = "", badgeText = "", danger = false, rightControl = null, onClick = null }) {
+    const row = element(onClick ? "button" : "div", null, "pg-native-row" + (danger ? " is-danger" : ""));
+    if (onClick) row.type = "button";
+    if (icon) {
+      const icoWrap = element("span", null, "pg-native-row-ico");
+      icoWrap.setAttribute("aria-hidden", "true");
+      icoWrap.append(icon);
+      row.append(icoWrap);
+    }
+    const copy = element("span", null, "pg-native-row-copy");
+    copy.append(element("strong", title));
+    if (desc) copy.append(element("small", desc));
+    row.append(copy);
+
+    const right = element("span", null, "pg-native-row-right");
+    if (countText) right.append(element("span", countText, "pg-native-row-val"));
+    if (badgeText) right.append(element("span", badgeText, "pg-native-row-badge"));
+    if (rightControl) right.append(rightControl);
+    else if (onClick && ICONS.chevronRight) {
+      const chev = element("span", null, "pg-native-row-chev");
+      chev.setAttribute("aria-hidden", "true");
+      chev.append(ICONS.chevronRight());
+      right.append(chev);
+    }
+    if (right.childNodes.length) row.append(right);
+    if (onClick) row.addEventListener("click", () => onClick(row));
+    return row;
+  }
+
+  function buildNativeToggleRow({ icon = null, title, desc = "", checked, onChange }) {
+    const row = element("label", null, "pg-native-row");
+    if (icon) {
+      const icoWrap = element("span", null, "pg-native-row-ico");
+      icoWrap.setAttribute("aria-hidden", "true");
+      icoWrap.append(icon);
+      row.append(icoWrap);
+    }
+    const copy = element("span", null, "pg-native-row-copy");
+    copy.append(element("strong", title));
+    if (desc) copy.append(element("small", desc));
+    const sw = element("span", null, "pg-native-switch");
+    const input = element("input", null, "pg-native-switch-input");
+    input.type = "checkbox";
+    input.checked = Boolean(checked);
+    const track = element("span", null, "pg-native-switch-track");
+    input.addEventListener("change", () => onChange(input.checked));
+    sw.append(input, track);
+    row.append(copy, sw);
+    return row;
   }
 
   async function runSprint60s() {
@@ -310,27 +359,28 @@
     const profile = br?.getProfile?.();
     const snap = br?.getSnapshot?.() || pg.analytics?.getSnapshot?.() || null;
 
-    const head = element("div", null, "pg-shell-view-head");
-    head.append(
-      element("h1", "Explorar", "pg-shell-view-title"),
-      element("p", "Busque por assunto, lei ou escolha um modo de treino.", "pg-shell-view-sub")
-    );
+    const header = makeNativeHeader("Explorar");
 
-    const searchBox = element("div", null, "pg-explore-search");
-    const searchIco = element("span", null, "pg-explore-search-ico");
+    const searchBox = element("div", null, "pg-native-search");
+    const searchIco = element("span", null, "pg-native-search-ico");
     searchIco.append(ICONS.search());
-    const input = element("input", null, "pg-explore-search-input");
+    const input = element("input", null, "pg-native-search-input");
     input.type = "search";
     input.placeholder = "Buscar assunto, lei ou palavra-chave...";
     input.setAttribute("aria-label", "Buscar assunto, lei ou palavra-chave");
-    const clearBtn = element("button", "×", "pg-explore-search-clear");
+    const clearBtn = element("button", "×", "pg-native-search-clear");
     clearBtn.type = "button";
     clearBtn.setAttribute("aria-label", "Limpar busca");
     clearBtn.hidden = true;
     searchBox.append(searchIco, input, clearBtn);
 
-    const resultsSlot = element("div", null, "pg-explore-results");
-    const gridSlot = element("div", null, "pg-explore-grid");
+    const resultsSlot = element("div", null, "pg-native-results-list");
+    const modesWrap = element("div");
+    const divider = element("hr", null, "pg-section-divider");
+    divider.setAttribute("aria-hidden", "true");
+    const secHead = element("div", null, "pg-section-head");
+    secHead.append(element("h2", "Modos de treino"));
+    const gridSlot = element("div", null, "pg-native-results-list");
 
     const errorPending = Number(snap?.error_notebook?.pending_count ?? snap?.error_notebook?.pending ?? 0);
     const reviewCount = (snap?.disciplines || []).reduce(
@@ -344,11 +394,10 @@
       if (localBest > sprintBest) sprintBest = localBest;
     } catch (_) {}
 
-    const savedLabel = savedCountCache != null ? number(savedCountCache) + " salvos" : "Seus favoritos";
-    const savedCard = buildExploreShortcut({
-      tone: "gold",
+    const savedLabel = savedCountCache != null ? number(savedCountCache) + (savedCountCache === 1 ? " salvo" : " salvos") : "Seus favoritos";
+    const savedRow = buildNativeRow({
       icon: ICONS.bookmark(),
-      title: "Caderno de Ouro",
+      title: "Caderno de Ouro (Salvos)",
       desc: "Cards favoritados no feed",
       countText: savedLabel,
       onClick: () => {
@@ -357,8 +406,7 @@
       }
     });
 
-    const errorsCard = buildExploreShortcut({
-      tone: "red",
+    const errorsRow = buildNativeRow({
       icon: ICONS.clipboard(),
       title: "Caderno de Erros",
       desc: "Revisão focada nos seus erros",
@@ -373,35 +421,34 @@
       }
     });
 
-    const sprintCard = buildExploreShortcut({
-      tone: "blue",
+    const sprintRow = buildNativeRow({
       icon: ICONS.zap(),
       title: "Sprint 60s",
       desc: "Treino relâmpago cronometrado",
-      countText: sprintBest > 0 ? "Recorde: " + number(sprintBest) : "Desafio 60s",
+      countText: sprintBest > 0 ? "Recorde: " + number(sprintBest) : "60s",
       onClick: () => runSprint60s()
     });
 
-    const reviewCard = buildExploreShortcut({
-      tone: "green",
+    const reviewRow = buildNativeRow({
       icon: ICONS.sparkles(),
       title: "Revisão Espaçada",
       desc: "Assuntos prontos para revisar",
-      countText: reviewCount > 0 ? number(reviewCount) + " tópicos" : "Tudo em dia",
+      countText: reviewCount > 0 ? number(reviewCount) + " tópicos" : "Em dia",
       onClick: () => {
         const url = buildTabUrl("progresso", root.location?.href) + (reviewCount > 0 ? "&filter=review" : "");
         root.location.assign(url.replace("progresso.html&", "progresso.html?"));
       }
     });
 
-    gridSlot.append(savedCard, errorsCard, sprintCard, reviewCard);
+    gridSlot.append(savedRow, errorsRow, sprintRow, reviewRow);
+    modesWrap.append(divider, secHead, gridSlot);
 
     if (savedCountCache == null && api?.listSavedCards && profile?.user_id) {
       api.listSavedCards({ limit: 50 }).then(rows => {
         if (!Array.isArray(rows)) return;
         savedCountCache = rows.length;
-        const badge = savedCard.querySelector(".pg-explore-card-badge");
-        if (badge) badge.textContent = number(savedCountCache) + (savedCountCache === 1 ? " salvo" : " salvos");
+        const val = savedRow.querySelector(".pg-native-row-val");
+        if (val) val.textContent = number(savedCountCache) + (savedCountCache === 1 ? " salvo" : " salvos");
       }).catch(() => {});
     }
 
@@ -409,7 +456,7 @@
       const clean = raw.trim();
       clearBtn.hidden = !clean;
       resultsSlot.replaceChildren();
-      gridSlot.hidden = Boolean(clean);
+      modesWrap.hidden = Boolean(clean);
       if (!clean) return;
 
       if (!catalogCache && br?.ensureCatalog) {
@@ -422,25 +469,22 @@
       }).slice(0, 12);
 
       if (topics.length) {
-        const secTitle = element("h2", "Assuntos (" + number(topics.length) + ")", "pg-explore-sec-title");
-        const list = element("div", null, "pg-explore-result-list");
+        const secHeadRes = element("div", null, "pg-section-head");
+        secHeadRes.append(element("h2", "Assuntos"), element("span", number(topics.length), "pg-section-sub"));
+        const list = element("div", null, "pg-native-results-list");
         for (const t of topics) {
-          const btn = element("button", null, "pg-explore-result-row");
-          btn.type = "button";
           const dName = catalogCache.nodeMap?.get(t.discipline_id)?.name || "";
-          const copy = element("span", null, "pg-explore-result-copy");
-          copy.append(
-            element("strong", t.displayTitle || t.name || "Assunto"),
-            element("small", dName || "Papiragram")
-          );
-          btn.append(copy, ICONS.chevronRight ? ICONS.chevronRight() : doc.createTextNode("›"));
-          btn.addEventListener("click", () => {
-            navigate("feed");
-            br?.openFocusNode?.(t.id, t.displayTitle || t.name);
-          });
-          list.append(btn);
+          list.append(buildNativeRow({
+            icon: ICONS.search(),
+            title: t.displayTitle || t.name || "Assunto",
+            desc: dName || "Papiragram",
+            onClick: () => {
+              navigate("feed");
+              br?.openFocusNode?.(t.id, t.displayTitle || t.name);
+            }
+          }));
         }
-        resultsSlot.append(secTitle, list);
+        resultsSlot.append(secHeadRes, list);
       }
 
       if (clean.length >= 2 && api?.searchFocusCards) {
@@ -451,27 +495,24 @@
           loadingEl.remove();
           const cards = res?.success && Array.isArray(res.cards) ? res.cards : [];
           if (cards.length) {
-            const cTitle = element("h2", "Leis e enunciados (" + number(cards.length) + ")", "pg-explore-sec-title");
-            const cList = element("div", null, "pg-explore-result-list");
+            const cHead = element("div", null, "pg-section-head");
+            cHead.append(element("h2", "Leis e enunciados"), element("span", number(cards.length), "pg-section-sub"));
+            const cList = element("div", null, "pg-native-results-list");
             for (const card of cards.slice(0, 10)) {
-              const row = element("button", null, "pg-explore-result-row");
-              row.type = "button";
               const p = card.content_payload || {};
               const txt = String(p.enunciado || p.titulo || p.texto || p.pergunta || "").replace(/\*\*/g, "").trim();
               const dName = catalogCache?.nodeMap?.get(card.discipline_id)?.name || "Papiragram";
-              const copy = element("span", null, "pg-explore-result-copy");
-              copy.append(
-                element("strong", txt.slice(0, 96) + (txt.length > 96 ? "…" : "")),
-                element("small", dName)
-              );
-              row.append(copy, ICONS.chevronRight ? ICONS.chevronRight() : doc.createTextNode("›"));
-              row.addEventListener("click", () => {
-                navigate("feed");
-                br?.openFocusQuery?.(clean, { priorityCardId: card.id, prefetchedCards: cards });
-              });
-              cList.append(row);
+              cList.append(buildNativeRow({
+                icon: ICONS.clipboard(),
+                title: txt.slice(0, 96) + (txt.length > 96 ? "…" : ""),
+                desc: dName,
+                onClick: () => {
+                  navigate("feed");
+                  br?.openFocusQuery?.(clean, { priorityCardId: card.id, prefetchedCards: cards });
+                }
+              }));
             }
-            resultsSlot.append(cTitle, cList);
+            resultsSlot.append(cHead, cList);
           } else if (!topics.length) {
             resultsSlot.append(element("p", "Nada encontrado para \"" + clean + "\".", "pg-subpage-status"));
           }
@@ -493,34 +534,7 @@
       input.focus();
     });
 
-    exploreView.replaceChildren(head, searchBox, resultsSlot, gridSlot);
-  }
-
-  function buildToggleRow({ title, desc, checked, onChange }) {
-    const row = element("label", null, "pg-setting-row");
-    const copy = element("span", null, "pg-setting-copy");
-    copy.append(element("strong", title), element("small", desc));
-    const input = element("input", null, "pg-share-switch-input");
-    input.type = "checkbox";
-    input.checked = Boolean(checked);
-    const track = element("span", null, "pg-share-switch-track");
-    input.addEventListener("change", () => onChange(input.checked));
-    row.append(copy, input, track);
-    return row;
-  }
-
-  function buildActionRow({ title, desc, badgeText = "", danger = false, onClick }) {
-    const btn = element("button", null, "pg-setting-row is-btn" + (danger ? " is-danger" : ""));
-    btn.type = "button";
-    const copy = element("span", null, "pg-setting-copy");
-    copy.append(element("strong", title));
-    if (desc) copy.append(element("small", desc));
-    const right = element("span", null, "pg-setting-right");
-    if (badgeText) right.append(element("span", badgeText, "pg-setting-badge"));
-    if (ICONS.chevronRight) right.append(ICONS.chevronRight());
-    btn.append(copy, right);
-    btn.addEventListener("click", () => onClick(btn));
-    return btn;
+    exploreView.replaceChildren(header, searchBox, resultsSlot, modesWrap);
   }
 
   function renderProfile() {
@@ -540,7 +554,9 @@
     const displayName = profile?.display_name || (sessionEmail ? sessionEmail.split("@")[0] : "Concurseiro");
     const initials = userInitials(displayName, sessionEmail);
 
-    const hero = element("section", null, "pg-profile-hero");
+    const header = makeNativeHeader("Perfil");
+
+    const identity = element("section", null, "pg-profile-flat-head");
     const heroTop = element("div", null, "pg-profile-hero-top");
     const av = element("span", initials, "pg-profile-avatar");
     const idMeta = element("div", null, "pg-profile-id");
@@ -554,7 +570,7 @@
     const xpMeta = element("div", null, "pg-profile-xp-meta");
     xpMeta.append(
       element("strong", "Nível " + number(lvlInfo.level) + " · " + number(totalXp) + " XP"),
-      element("span", "🔥 " + number(streak) + (streak === 1 ? " dia" : " dias"))
+      element("span", number(streak) + (streak === 1 ? " dia de ofensiva" : " dias de ofensiva"))
     );
     const xpTrack = element("div", null, "pg-profile-xp-track");
     const xpFill = element("span", null, "pg-profile-xp-fill");
@@ -562,32 +578,39 @@
     xpTrack.append(xpFill);
     const xpSub = element("span", "Faltam " + number(lvlInfo.remaining) + " XP para o Nível " + number(lvlInfo.level + 1), "pg-profile-xp-sub");
 
-    const quickRow = element("div", null, "pg-profile-quick-row");
-    const gamBtn = element("button", "XP, Ofensivas e Conquistas", "pg-profile-quick-btn");
-    gamBtn.type = "button";
-    gamBtn.addEventListener("click", () => br?.openGamification?.("xp", gamBtn));
-    const progBtn = element("button", "Progresso por Assunto", "pg-profile-quick-btn");
-    progBtn.type = "button";
-    progBtn.addEventListener("click", () => navigate("progresso"));
-    quickRow.append(gamBtn, progBtn);
+    const gamRow = buildNativeRow({
+      icon: ICONS.trophy ? ICONS.trophy() : ICONS.zap(),
+      title: "XP, Ofensivas e Conquistas",
+      onClick: row => br?.openGamification?.("xp", row)
+    });
+    const progRow = buildNativeRow({
+      icon: ICONS.chart(false),
+      title: "Progresso por Assunto",
+      onClick: () => navigate("progresso")
+    });
 
-    hero.append(heroTop, xpMeta, xpTrack, xpSub, quickRow);
+    identity.append(heroTop, xpMeta, xpTrack, xpSub);
 
-    const secTitle = element("h2", "Configurações", "pg-shell-sec-title");
-    const list = element("div", null, "pg-settings-list");
+    const div1 = element("hr", null, "pg-section-divider");
+    div1.setAttribute("aria-hidden", "true");
+    const prefHead = element("div", null, "pg-section-head");
+    prefHead.append(element("h2", "Preferências"));
+    const prefList = element("div", null, "pg-native-results-list");
 
     const activeCycle = pg.cycle?.getIds?.(profile?.user_id);
     const cycleBadge = Array.isArray(activeCycle) ? number(activeCycle.length) + " matérias" : "Automático";
-    list.append(buildActionRow({
+    prefList.append(buildNativeRow({
+      icon: ICONS.sliders(),
       title: "Meu Ciclo / Edital",
-      desc: "Escolha as matérias que aparecem no seu feed",
-      badgeText: cycleBadge,
+      desc: "Matérias ativas no feed",
+      countText: cycleBadge,
       onClick: () => br?.openCycle?.()
     }));
 
-    list.append(buildToggleRow({
-      title: "Aparência escura",
-      desc: "Alternar entre tema claro e escuro",
+    prefList.append(buildNativeToggleRow({
+      icon: ICONS.moon(),
+      title: "Tema escuro",
+      desc: "Alternar entre claro e escuro",
       checked: readThemePreference() === "dark",
       onChange: isDark => {
         writeThemePreference(isDark ? "dark" : "light");
@@ -595,31 +618,48 @@
       }
     }));
 
-    list.append(buildToggleRow({
-      title: "Sons e Vibração",
-      desc: "Efeitos sonoros e resposta tátil ao responder",
+    prefList.append(buildNativeToggleRow({
+      icon: ICONS.zap(),
+      title: "Sons e vibração",
+      desc: "Efeitos sonoros e retorno tátil",
       checked: readSoundPreference(),
       onChange: enabled => writeSoundPreference(enabled)
     }));
 
-    if (profile && !profile.is_pro) {
-      list.append(buildActionRow({
-        title: "Assinar Papiragram Pro",
-        desc: "Desbloqueie filtros, Caderno de Erros e revisões ilimitadas",
-        badgeText: "Liberar",
-        onClick: () => br?.openPaywall?.()
+    const div2 = element("hr", null, "pg-section-divider");
+    div2.setAttribute("aria-hidden", "true");
+    const accHead = element("div", null, "pg-section-head");
+    accHead.append(element("h2", "Sua conta"));
+    const accList = element("div", null, "pg-native-results-list");
+
+    if (sessionEmail) {
+      accList.append(buildNativeRow({
+        icon: ICONS.user ? ICONS.user() : ICONS.verified(),
+        title: "E-mail e senha",
+        desc: sessionEmail,
+        onClick: () => pg.auth?.openAuthModal?.({ initialTab: "recover", closable: true })
+      }));
+    } else if (!root.PAPIRAGRAM_LOCAL_ONBOARDING) {
+      accList.append(buildNativeRow({
+        icon: ICONS.user ? ICONS.user() : ICONS.verified(),
+        title: "E-mail e senha",
+        desc: "Entrar ou criar conta para sincronizar",
+        badgeText: "Entrar",
+        onClick: () => pg.auth?.openAuthModal?.({ initialTab: "login", closable: true })
       }));
     }
 
-    if (sessionEmail) {
-      list.append(buildActionRow({
-        title: "Redefinir senha",
-        desc: "Enviar link de redefinição para " + sessionEmail,
-        onClick: () => pg.auth?.openAuthModal?.({ initialTab: "recover", closable: true })
-      }));
+    accList.append(buildNativeRow({
+      icon: ICONS.sparkles(),
+      title: "Assinatura",
+      countText: profile?.is_pro ? "PRO" : "Gratuito",
+      badgeText: profile?.is_pro ? "" : "Liberar",
+      onClick: () => { if (!profile?.is_pro) br?.openPaywall?.(); }
+    }));
 
+    if (sessionEmail) {
       confirmSignOut = false;
-      list.append(buildActionRow({
+      accList.append(buildNativeRow({
         title: "Sair da conta",
         desc: "Encerrar sessão neste aparelho",
         danger: true,
@@ -634,16 +674,9 @@
           root.location.reload();
         }
       }));
-    } else if (!root.PAPIRAGRAM_LOCAL_ONBOARDING) {
-      list.append(buildActionRow({
-        title: "Entrar ou criar conta",
-        desc: "Salve seu progresso e sincronize em qualquer celular",
-        badgeText: "Entrar",
-        onClick: () => pg.auth?.openAuthModal?.({ initialTab: "login", closable: true })
-      }));
     }
 
-    profileView.replaceChildren(hero, secTitle, list);
+    profileView.replaceChildren(header, identity, gamRow, progRow, div1, prefHead, prefList, div2, accHead, accList);
   }
 
   function ensureShellViews() {
@@ -653,10 +686,10 @@
 
     viewsHost = element("div", null, "pg-shell-views");
     viewsHost.hidden = true;
-    exploreView = element("section", null, "pg-shell-view pg-explore-view");
+    exploreView = element("section", null, "pg-shell-view pg-explore-view pg-native-page");
     exploreView.setAttribute("aria-label", "Explorar assuntos e modos de treino");
     exploreView.hidden = true;
-    profileView = element("section", null, "pg-shell-view pg-profile-view");
+    profileView = element("section", null, "pg-shell-view pg-profile-view pg-native-page");
     profileView.setAttribute("aria-label", "Perfil e configurações");
     profileView.hidden = true;
 

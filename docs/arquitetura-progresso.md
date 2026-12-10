@@ -1,32 +1,33 @@
 # Progresso por Assunto
 
-`progresso.html` apresenta três blocos. O cabeçalho mantém os atalhos de volta ao Feed, ajuda e tema. O resumo e os filtros ficam antes da lista de matérias em acordeão.
+`progresso.html` segue estritamente o **Padrão Visual Nativo** definido em `docs/padrao-visual-telas.md` (`.pg-native-page`, superfície plana contínua *edge-to-edge*, sem caixas pesadas empilhadas).
 
-## Dados e ciclo
+## Cabeçalho e navegação
 
-- `core/papiragram-progresso.js` carrega os nós ativos de `taxonomy_nodes` e chama `analytics.loadTopicProgress()`. A taxonomia fornece rótulos, avatares e vínculo hierárquico. A proficiência agrupada pelo servidor usa `discipline.id` e `topic.node_id`.
-- `get_user_analytics_snapshot(p_template_id, p_days, p_include_catalog)` compartilha a agregação histórica do feed e permite consultar assuntos folha fora do edital ativo. A assinatura de dois parâmetros mantém o recorte original. A leitura dos acumuladores usa as buscas indexadas já existentes.
-- A preferência de matérias vem de `Papiragram.cycle.getIds(userId)`. Um ciclo personalizado preserva seus IDs, inclusive quando vazio. Sem preferência, a tela mostra as matérias ativas que contêm assuntos no snapshot.
-- Cada assunto usa `proficiency_level`, `total_attempts`, `accuracy_pct` e `needs_review` retornados pelo servidor. As barras apenas contam os assuntos por estágio e dividem pelo total. `Dominado` e `Perito` compõem o total de assuntos dominados.
-- Os filtros mantêm o resumo do ciclo integral e afetam as linhas exibidas. `Revisar` usa `needs_review` e `Em andamento` inclui `descoberta` e `consolidacao`.
+- Cabeçalho padrão `.pg-native-header` (`56px`) sem botão de voltar nem alternador de tema:
+  - **Centro:** título **Progresso** (`17px`, `font-weight: 700`).
+  - **Direita:** botão circular `.pg-circle-btn` **`?`** (abre `<dialog id="pg-topic-guide">` com os critérios dos 5 níveis).
+- O container principal (`.pg-native-page`) aplica `padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px))` para manter a última matéria acima do dock flutuante.
 
-## Estágios
+## Resumo do ciclo e filtros
 
-O botão de ajuda usa os critérios de `Papiragram.analytics.levels` e mantém os mesmos patamares do snapshot.
+- A seção **Resumo do ciclo** usa `.pg-section-head` com **Resumo do ciclo** à esquerda e ação azul **`Editar ciclo`** à direita (abre `Papiragram.uiKit.openCycleModal` e recarrega a lista ao salvar).
+- Três linhas planas `.pg-insight-row` (sem caixas retangulares):
+  1. `Assuntos dominados` → `X de Y`
+  2. `Em andamento` → contagem em `Descoberta` + `Consolidação`
+  3. `Precisão geral` → média ponderada (`—` quando sem tentativas)
+- Logo abaixo: barra segmentada fina (`8px`, `border-radius: 999px`) nas 5 cores oficiais + legenda compacta com bolinha colorida, nome e contagem real.
+- Dividida por `.pg-section-divider` seguida pelos filtros em pílulas `.pg-native-chips` (*Sentence case*): `Todos`, `Revisar (N)` (oculto se `0`) e `Em andamento (N)`.
 
-| Estágio | Critério |
-| --- | --- |
-| Novo | Zero tentativas |
-| Descoberta | Uma tentativa |
-| Consolidação | Oito tentativas em dois dias distintos |
-| Dominado | 15 tentativas em três dias, 75% de cobertura e 80% de acerto recente |
-| Perito | 25 tentativas em cinco dias, intervalo de 14 dias, 80% de cobertura e 85% de acerto recente |
+## Matérias e assuntos (lista plana *edge-to-edge*)
 
-Os patamares são mínimos. Acerto recente usa até as últimas dez tentativas. `needs_review` indica falta de prática em um assunto Dominado ou Perito, após 14 dias para P1, 21 para P2 e 30 para P3. Fora do edital, a prioridade padrão é P3.
+- Cada matéria em `#pg-topic-list` é um `<details class="pg-topic-discipline">` plano de largura total separado por hairline sutil (`1px solid var(--ig-border)`): avatar circular (`40px`), nome (`15px`, `font-weight: 600`), subtítulo informativo (`3 em andamento · 0/56 dominados` ou `X de Y dominados · Z% acerto`), badge discreto de revisão quando aplicável, chevron que rotaciona `180deg` ao abrir e barra segmentada fina (`5px`) alinhada abaixo do texto.
+- Ao expandir, cada tópico é uma `.pg-native-row` em 2 linhas respiráveis (nome + selo de proficiência na linha 1; `N questões · Z% de acerto` + tag `Revisar` na linha 2; chevron `>` à direita), apontando para `reels.html?node=<uuid>&foco=1`.
+- Nos filtros `Revisar` e `Em andamento`, os assuntos são ordenados priorizando os mais acionáveis; em `Todos`, mantêm a ordem natural da taxonomia.
 
-## Navegação e estados
+## Dados, estágios e estados
 
-- A proficiência do card aponta para `progresso.html?discipline=<uuid>&node=<uuid>`. A aba XP e Níveis oferece um atalho sem parâmetros. O tópico válido do ciclo abre seu acordeão, recebe destaque temporário e entra na área visível. IDs inválidos são ignorados. Um tópico fora do ciclo não altera o recorte.
-- A linha do assunto aponta para `reels.html?node=<uuid>&foco=1`. O boot usa o Modo Foco do Para Você e o catálogo resolve o nome. O botão Limpar retira os parâmetros da URL e volta ao feed normal. O desafio compartilhado mantém prioridade se ambos estiverem presentes.
-- O carregamento exibe três esqueletos. Uma falha de leitura pode ser repetida. Sessão ausente abre um convite para o modal de autenticação do Papiragram. A tela recarrega os dados depois do evento `mh-auth-changed`.
-- Um ciclo sem assuntos exibe estado vazio. Um filtro sem resultados oferece retorno a `Todos`.
+- `core/papiragram-progresso.js` carrega os nós ativos de `taxonomy_nodes`, consulta `analytics.loadTopicProgress()` e filtra por `Papiragram.cycle.getIds(userId)`.
+- Os 5 estágios (`Novo`, `Descoberta`, `Consolidação`, `Dominado`, `Perito`) seguem os critérios de `Papiragram.analytics.levels`.
+- Abertura direta via `progresso.html?discipline=<uuid>&node=<uuid>` abre o acordeão correspondente, destaca a linha e rola suavemente até ela.
+- Falhas de rede exibem botão de repetição; ausência de sessão convida para o modal de autenticação (`mh-auth-changed` recarrega os dados).

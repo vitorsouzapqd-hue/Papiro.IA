@@ -13,6 +13,7 @@ Projeto estático offline-first (HTML/CSS/JS puros, sem build) para estudo ativo
   - `reels.html`: Feed oficial, login, onboarding em 4 etapas, trilha inicial e modo acervo (`?acervo=1`).
   - `progresso.html`, `loja.html`, `ligas.html`: Telas satélite do Papiragram (shell mobile `480px`).
   - `progresso.html?discipline=<uuid>&node=<uuid>`: Progresso por Assunto no ciclo ativo. Cada linha abre `reels.html?node=<uuid>&foco=1`. Dados e navegação em `docs/arquitetura-progresso.md`.
+  - `docs/padrao-visual-telas.md`: **Padrão Visual Oficial e Obrigatório** de todas as telas secundárias e subtelas (`.pg-native-*`, superfície plana contínua anti-caixas, divisores horizontais sutis, `.pg-native-header`, `.pg-native-row`, `.pg-insight-row`, `.pg-native-switch`). Toda nova tela, modal de página inteira, painel ou configuração criada no Papiragram deve seguir este documento, sendo proibido usar botões em caixa alta, cards pesados empilhados ou topbars legadas com `← FEED`.
   - `core/papiragram-shell.js`: Módulo oficial de navegação compartilhado entre `reels.html` e `progresso.html` (topo `Papiragram ⌄`, dock inferior flutuante de 4 rotas e visões `Explorar` / `Perfil`). Arquitetura em `docs/arquitetura-navegacao-shell.md`.
   - `studio.html`: Painel editorial administrativo (protegido por `is_papiragram_admin()`).
   - `styles/papiragram.css` + `styles/papiragram-studio.css`: Folha unificada do feed/satélites/cards e do Studio.

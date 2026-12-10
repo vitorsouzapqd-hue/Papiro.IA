@@ -62,6 +62,12 @@
   --pg-dock-border: rgba(255, 255, 255, 0.72);
   --pg-dock-shadow: 0 6px 18px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.78);
   --pg-dock-active-bg: rgba(15, 23, 42, 0.08);
+  --pg-native-bg: #ffffff;
+  --pg-native-divider: #f2f3f5;
+  --pg-native-chip-active: #efefef;
+  --pg-native-switch-off: #d1d5db;
+  --pg-native-switch-on: #0f1419;
+  --pg-native-switch-knob: #ffffff;
   --ig-surface: #f2f4f7;
   --ig-surface-hover: #e4e7ec;
   --ig-border: #d0d5dd;
@@ -177,6 +183,12 @@
   --pg-dock-border: rgba(255, 255, 255, 0.14);
   --pg-dock-shadow: 0 6px 20px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   --pg-dock-active-bg: rgba(255, 255, 255, 0.12);
+  --pg-native-bg: #0b0d12;
+  --pg-native-divider: #16181f;
+  --pg-native-chip-active: #22252d;
+  --pg-native-switch-off: #3a3f4b;
+  --pg-native-switch-on: #ffffff;
+  --pg-native-switch-knob: #0b0d12;
   --ig-surface: #22252d;
   --ig-surface-hover: #2b2f3a;
   --ig-border: #2e323c;

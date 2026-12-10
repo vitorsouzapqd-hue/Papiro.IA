@@ -1,0 +1,53 @@
+# Padrão Visual Oficial de Telas Secundárias e Subtelas · Papiragram
+
+Este documento estabelece a regra obrigatória de design system para **todas as telas secundárias, painéis, rotas do shell e configurações** do Papiragram (`progresso.html`, `Explorar`, `Perfil / Configurações` em `core/papiragram-shell.js` e qualquer tela futura).
+
+> **Exceção explícita:** o **Feed Principal** (`reels.html`) mantém o formato de feed contínuo com peças únicas `4:5` destacadas do background, o cabeçalho `Papiragram ⌄` + indicadores limpos de Nível/Ofensiva, o dock inferior flutuante de vidro e o Modo Convidado blindado (`body.is-guest-challenge`).
+
+---
+
+## 1. Princípio Anti-Caixas (Superfície Plana Contínua)
+
+Telas secundárias, painéis, listas e configurações **NÃO** devem empilhar cartões com bordas grossas, sombras pesadas ou caixas aninhadas para cada item.
+
+- **Fundo contínuo *edge-to-edge*:**
+  - `light`: `#FFFFFF` (`--pg-native-bg`)
+  - `dark`: `#0B0D12` (`--pg-native-bg`)
+- **Separação entre blocos:** feita exclusivamente por **faixas divisórias horizontais sutis** (`.pg-section-divider`, altura `7px`, `light: #F2F3F5`, `dark: #16181F`) ou linhas finas (`1px solid var(--ig-border)`), nunca por caixas retangulares em volta de cada seção.
+- **Folga para o dock flutuante:** toda `.pg-native-page` aplica `padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px))`.
+
+---
+
+## 2. Primitivos CSS Obrigatórios (`.pg-native-*`)
+
+Implementados em `styles/papiragram.css` com tokens de `design-system/tokens.css`:
+
+1. **`.pg-native-page`**
+   - Container de rolagem vertical da tela (`100%` largura, superfície `--pg-native-bg`, zero overflow horizontal).
+2. **`.pg-native-header` e `.pg-circle-btn`**
+   - Altura fixa `56px`, título centralizado (`17px`, `font-weight: 700`) em grid `1fr auto 1fr` (ou slots de `44px` nas laterais para centralização geométrica exata).
+   - `.pg-circle-btn`: círculo visual `38×38px` com área de toque `>= 44×44px`, borda fina `1px`, usado à esquerda (`<` apenas em subtelas empurradas, omitido nas 4 rotas raiz do dock) e à direita (ação contextual como `+`, engrenagem ou `?`).
+3. **`.pg-native-search`**
+   - Campo arredondado (`border-radius: 12px`), preenchimento neutro suave (`--ig-surface`) sem borda grossa, ícone de lupa à esquerda e botão `×` discreto ao digitar.
+4. **`.pg-native-chips`**
+   - Faixa horizontal rolável de filtros em pílulas (`border-radius: 999px`, *Sentence case*, nunca `ALL CAPS` nem sombras grossas).
+   - Pílula ativa com preenchimento neutro/contraste limpo; inativas com borda fina `1px`.
+5. **`.pg-section-divider`**
+   - Faixa divisória horizontal (`height: 7px; width: 100%; background: var(--pg-native-divider)`).
+6. **`.pg-section-head`**
+   - Título em negrito (`15px–16px`) à esquerda e ação opcional em azul primário (`var(--ig-verified)`, sem sublinhado) ou subtítulo discreto à direita (ex.: `Editar ciclo`, `Ver tudo`).
+7. **`.pg-native-row`**
+   - Linha de lista/configuração largura total (`min-height: 52px; padding: 12px 16px`), ícone SVG de linha fina (`22px–24px`, `stroke-width: 1.75`) à esquerda, título (`15px`, `font-weight: 500/600`) + subtítulo secundário opcional (`13px`) no centro, e à direita valor numérico (`tabular-nums`), pílula de status (`Novo`, `Revisar`), `.pg-native-switch` ou chevron fino (`>`).
+8. **`.pg-insight-row`**
+   - Linha de métrica sem caixa retangular ao redor do número: rótulo à esquerda (`14.5px`) e valor limpo à direita (`tabular-nums`, `font-weight: 600`, seta de tendência opcional e chevron opcional).
+9. **`.pg-native-switch`**
+   - Interruptor nativo estilo iOS (`48×28px`): trilha neutra desligada e alto contraste ligado (`light`: preto/texto primário; `dark`: branco/contraste invertido com bolinha contrastante).
+
+---
+
+## 3. Regras de Proibição
+
+Fica proibido em qualquer tela secundária ou subtela do Papiragram:
+- Botões de filtro em `ALL CAPS` com sombras pesadas;
+- Cartões empilhados com bordas grossas (`1.5px+`) ou `border-radius` em volta de listas de configurações/insights;
+- Topbars legadas com `← FEED` ou alternador de tema solto no cabeçalho.

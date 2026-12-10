@@ -7,11 +7,10 @@
   <link rel="icon" type="image/png" sizes="256x256" href="icons/icon-256.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
   <link rel="manifest" href="papiragram.webmanifest">
-  <link rel="stylesheet" href="design-system/tokens.css?v=8">
+  <link rel="stylesheet" href="design-system/tokens.css?v=11">
   <link rel="stylesheet" href="design-system/componentes.css?v=7">
   <link rel="stylesheet" href="design-system/papiragram-community.css?v=3">
-  <link rel="stylesheet" href="styles/papiragram.css?v=132">
-  <link rel="stylesheet" href="styles/papiragram-analytics.css">
+  <link rel="stylesheet" href="styles/papiragram.css?v=150">
   <script>
     try {
       const theme = localStorage.getItem("mh-estudos-theme");
@@ -32,40 +31,57 @@
   <script src="core/papiragram-auth.js?v=125" defer></script>
   <script src="design-system/motion/motion.min.js" defer></script>
   <script src="core/motion.js" defer></script>
-  <script src="core/papiragram-progresso.js" defer></script>
-  <script src="core/papiragram-shell.js?v=131" defer></script>
+  <script src="core/papiragram-progresso.js?v=150" defer></script>
+  <script src="core/papiragram-shell.js?v=146" defer></script>
   <script src="core/pwa.js" defer></script>
 </head>
 <body class="pg-subpage-body">
   <div class="pg-subpage-app">
-    <div class="pg-subpage-frame pg-topic-progress">
-      <header class="ig-topbar pg-subpage-topbar">
-        <a class="pg-pill-btn" href="reels.html">← Feed</a>
-        <h1 id="pg-topic-progress-title">Progresso por Assunto</h1>
-        <div class="ig-top-right">
-          <button id="pg-topic-help" type="button" class="ig-icon-btn" aria-label="Entender os níveis de proficiência" aria-haspopup="dialog">?</button>
-          <button id="pg-subpage-theme" type="button" class="ig-icon-btn" aria-label="Alternar tema"></button>
+    <div class="pg-subpage-frame pg-topic-progress pg-native-page">
+      <header class="pg-native-header">
+        <div class="pg-native-header-slot" aria-hidden="true"></div>
+        <h1 id="pg-topic-progress-title" class="pg-native-header-title">Progresso</h1>
+        <div class="pg-native-header-slot">
+          <button id="pg-topic-help" type="button" class="pg-circle-btn" aria-label="Entender os níveis de proficiência" aria-haspopup="dialog">?</button>
         </div>
       </header>
       <main class="pg-subpage-scroll" aria-labelledby="pg-topic-progress-title">
         <section id="pg-topic-summary" hidden>
-          <div class="pg-progress-card">
-            <h2>Resumo do ciclo</h2>
-            <strong id="pg-topic-summary-count"></strong>
-            <div id="pg-topic-summary-bar"></div>
+          <div class="pg-topic-summary-flat">
+            <div class="pg-section-head">
+              <h2>Resumo do ciclo</h2>
+              <button id="pg-topic-edit-cycle" type="button" class="pg-section-action">Editar ciclo</button>
+            </div>
+            <div class="pg-insight-row">
+              <span class="pg-insight-label">Assuntos dominados</span>
+              <span id="pg-topic-metric-mastered" class="pg-insight-val">0 de 0</span>
+            </div>
+            <div class="pg-insight-row">
+              <span class="pg-insight-label">Em andamento</span>
+              <span id="pg-topic-metric-started" class="pg-insight-val">0</span>
+            </div>
+            <div class="pg-insight-row">
+              <span class="pg-insight-label">Precisão geral</span>
+              <span id="pg-topic-metric-precision" class="pg-insight-val">—</span>
+            </div>
+            <div id="pg-topic-summary-bar" class="pg-topic-summary-bar-wrap"></div>
             <ul id="pg-topic-legend" class="pg-topic-legend" aria-label="Estágios de proficiência"></ul>
           </div>
-          <div id="pg-topic-filters" class="pg-topic-filters" role="group" aria-label="Filtrar assuntos">
-            <button type="button" class="pg-pill-btn" data-progress-filter="all" aria-pressed="true">Todos</button>
-            <button type="button" class="pg-pill-btn" data-progress-filter="review" aria-pressed="false" hidden>Revisar</button>
-            <button type="button" class="pg-pill-btn" data-progress-filter="started" aria-pressed="false">Em andamento</button>
+          <hr class="pg-section-divider" aria-hidden="true">
+          <div id="pg-topic-filters" class="pg-native-chips" role="group" aria-label="Filtrar assuntos">
+            <button type="button" class="pg-native-chip" data-progress-filter="all" aria-pressed="true">Todos</button>
+            <button type="button" class="pg-native-chip is-review" data-progress-filter="review" aria-pressed="false" hidden>Revisar</button>
+            <button type="button" class="pg-native-chip" data-progress-filter="started" aria-pressed="false">Em andamento</button>
+          </div>
+          <div class="pg-section-head">
+            <h2>Matérias do ciclo</h2>
           </div>
         </section>
         <section id="pg-topic-list" class="pg-progress-list" aria-label="Matérias e assuntos" aria-busy="true">
           <p class="pg-subpage-status" role="status">Buscando seus assuntos…</p>
-          <div class="pg-progress-card pg-topic-skeleton" aria-hidden="true"><span class="pg-skel"></span><span class="pg-skel"></span></div>
-          <div class="pg-progress-card pg-topic-skeleton" aria-hidden="true"><span class="pg-skel"></span><span class="pg-skel"></span></div>
-          <div class="pg-progress-card pg-topic-skeleton" aria-hidden="true"><span class="pg-skel"></span><span class="pg-skel"></span></div>
+          <div class="pg-topic-skeleton" aria-hidden="true"><span class="pg-skel"></span><span class="pg-skel"></span></div>
+          <div class="pg-topic-skeleton" aria-hidden="true"><span class="pg-skel"></span><span class="pg-skel"></span></div>
+          <div class="pg-topic-skeleton" aria-hidden="true"><span class="pg-skel"></span><span class="pg-skel"></span></div>
         </section>
       </main>
     </div>
