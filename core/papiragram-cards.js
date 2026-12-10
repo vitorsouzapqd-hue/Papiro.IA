@@ -37,7 +37,7 @@
         initials = "CE";
       }
 
-      let caption = [disciplineName, nodeName].filter(Boolean).join(" · ");
+      let caption = nodeName || disciplineName || "";
       let pill = feedSource === "explore" ? "Treino livre · +2 XP" : "Para Você · +10 XP";
 
       if (step) {
