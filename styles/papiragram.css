@@ -3354,6 +3354,23 @@ html, body {
   line-height: 1.35;
 }
 
+.pg-challenge-banner--guest {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  width: fit-content;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-color: color-mix(in srgb, var(--text-info) 32%, var(--ig-border));
+  border-radius: var(--radius-pill);
+}
+
+.pg-challenge-banner--guest svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
 .pg-challenge-board-wrap {
   display: grid;
   gap: 8px;

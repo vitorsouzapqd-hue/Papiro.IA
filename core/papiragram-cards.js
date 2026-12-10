@@ -364,6 +364,14 @@
       const binary = payload.formato === "certo_errado";
       const wrap = element("div", null, "pg-question-wrap");
 
+      if (item.visitorChallenge && item.challenge && item.guestStage !== "mini_series") {
+        const tag = element("div", null, "pg-challenge-banner pg-challenge-banner--guest");
+        const icon = ICONS.send();
+        icon.setAttribute("aria-hidden", "true");
+        tag.append(icon, element("span", "Desafio recebido"));
+        wrap.append(tag);
+      }
+
       const promptRow = element("div", null, "ig-prompt-row");
       const isRealExam = Boolean(payload.ano && payload.orgao);
       const rawBanca = String(payload.banca || "").trim();
@@ -387,7 +395,7 @@
       if (topicTag) promptRow.append(element("span", topicTag, "ig-topic-pill"));
       wrap.append(promptRow);
 
-      if (item.challenge && item.guestStage !== "mini_series") {
+      if (item.challenge && !item.visitorChallenge) {
         const sHit = item.challenge.senderHit;
         const bannerCopy = sHit === "1"
           ? "Desafio recebido · Quem enviou acertou esta. E você?"
