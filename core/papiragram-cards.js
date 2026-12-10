@@ -379,7 +379,7 @@
       if (topicTag) promptRow.append(element("span", topicTag, "ig-topic-pill"));
       wrap.append(promptRow);
 
-      if (item.challenge) {
+      if (item.challenge && !item.visitorChallenge) {
         const sHit = item.challenge.senderHit;
         const bannerCopy = sHit === "1"
           ? "Desafio recebido · Quem enviou acertou esta. E você?"
@@ -463,7 +463,7 @@
           const senderCol = element("div", null, "pg-challenge-side");
           senderCol.append(
             element("span", "Quem te desafiou", "pg-challenge-who"),
-            element("strong", sHit === "1" ? "Acertou" : sHit === "0" ? "Errou" : "Desafiou",
+            element("strong", sHit === "1" ? "Acertou" : sHit === "0" ? "Errou" : "Resultado oculto",
               "pg-challenge-mark " + (sHit === "1" ? "is-hit" : sHit === "0" ? "is-miss" : ""))
           );
           const vsEl = element("span", "VS", "pg-challenge-vs");
@@ -499,8 +499,9 @@
           });
           board.append(senderCol, vsEl, youCol);
           const boardWrap = element("div", null, "pg-challenge-board-wrap");
-          boardWrap.append(board, returnBtn);
+          boardWrap.append(board);
           if (!item.visitorChallenge) {
+            boardWrap.append(returnBtn);
             const continueBtn = element("button", "Continuar no meu feed", "ig-demo-btn pg-challenge-continue-btn");
             continueBtn.type = "button";
             continueBtn.addEventListener("click", () => ctx.onAdvance?.());
@@ -577,7 +578,6 @@
             nextBtn.addEventListener("click", () => ctx.onAdvance?.());
             ctaBox.append(nextBtn);
           } else {
-            ctaBox.append(element("p", "Quer testar mais 3 questões rápidas do mesmo assunto?", "pg-challenge-cta-copy"));
             const ctaBtn = element("button", "Resolver mais 3 questões de " + subjectLabel, "ig-demo-btn");
             ctaBtn.type = "button";
             ctaBtn.addEventListener("click", () => {

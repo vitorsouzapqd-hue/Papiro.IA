@@ -489,8 +489,8 @@
     const session = await window.mhSync?.getAccessSession?.().catch(() => null);
     const url = new URL("/rest/v1/" + path, config.url);
     if (query) url.search = new URLSearchParams(query).toString();
-    const token = session?.accessToken || config.anonKey;
-    const headers = { apikey: config.anonKey, Authorization: "Bearer " + token, Accept: "application/json", ...extraHeaders };
+    const headers = { apikey: config.anonKey, Accept: "application/json", ...extraHeaders };
+    if (session?.accessToken) headers.Authorization = "Bearer " + session.accessToken;
     if (prefer) headers.Prefer = prefer;
     const options = { headers, cache: "no-store", method };
     if (body !== undefined) {
@@ -574,7 +574,8 @@
       });
     };
     const collect = async query => {
-      const rowsData = await publicRequest("feed_cards", { query }).catch(() => []);
+      if (excludeId && UUID.test(String(excludeId))) query.id = "neq." + excludeId;
+      const rowsData = await publicRequest("feed_cards", { query });
       if (!Array.isArray(rowsData) || !rowsData.length) return;
       const normalized = rowsData.map(r => contracts.normalizeApprovedCard({ ...r, status: "aprovado" }));
       for (const card of prioritizeFast(normalized)) {

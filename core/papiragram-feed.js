@@ -924,6 +924,12 @@
       ctx.dom.controls.replaceChildren();
       renderStories();
 
+      if (pendingChallenge) {
+        state.onboarding = false;
+        state.current = pendingChallenge;
+        ctx.showCurrentCard({ animate: false });
+        return;
+      }
       if (source === "simulado") {
         state.onboarding = false;
         state.current = null;
@@ -946,11 +952,6 @@
             state.pending.push(...state.focus.prefetchedCards.map(card => ({ card })));
             state.focus.offset = state.focus.prefetchedCards.length;
           }
-        } else if (pendingChallenge) {
-          state.onboarding = false;
-          if (Array.isArray(state.preloadedQueue) && state.preloadedQueue.length) {
-            state.pending.push(...state.preloadedQueue.splice(0).map(card => ({ card })));
-          }
         } else {
           const doneOnboarding = profile && Number(profile.lifetime_questions_count || 0) >= Number(profile.trial_questions_limit || 10);
           if (doneOnboarding) {
@@ -966,11 +967,6 @@
               await onbMod.restoreSequence(result.steps, state);
             }
           }
-        }
-        if (pendingChallenge) {
-          state.pending = state.pending.filter(entry => entry.card?.id !== pendingChallenge.card?.id);
-          state.pending.unshift(pendingChallenge);
-          if (pendingChallenge.card?.id) adaptive.seen?.delete?.(pendingChallenge.card.id);
         }
       } else {
         state.onboarding = false;
@@ -1124,8 +1120,6 @@
 
       if (adaptiveMode) {
         await adaptive.prepare(state.pending);
-        const pinnedChallenge = state.pending.find(entry => entry.challenge);
-        if (pinnedChallenge) selection = pinnedChallenge;
         if (!selection && state.focus?.priorityCardId) {
           const pinned = state.pending.find(entry => entry.card.id === state.focus.priorityCardId);
           state.focus.priorityCardId = null;
@@ -1242,7 +1236,7 @@
       const recoverySession = state.recovery;
       const manual = state.feedSource === "explore" || Boolean(recoverySession);
       const mult = (profile?.double_xp_until && Date.parse(profile.double_xp_until) > Date.now()) ? 2 : 1;
-      const optimisticXp = question
+      const optimisticXp = item.visitorChallenge ? 0 : question
         ? (isCorrect ? (manual ? 2 : 10) * mult : 0)
         : (card.card_type === "poll" ? 2 : 3) * mult;
 
@@ -1254,6 +1248,7 @@
       item.syncUI?.();
       if (item.visitorChallenge || !profile) {
         if (question) {
+          ctx.onGuestAnswer?.(item, isCorrect);
           root.Papiragram?.sync?.recordAnonymousAttempt?.({
             card_id: card.id,
             node_id: card.primary_node_id,
@@ -1264,7 +1259,6 @@
             option_id: optionId,
             clientEventId
           });
-          ctx.onGuestAnswer?.(item, isCorrect);
           haptic(isCorrect ? [18] : [28, 38, 28]);
           playFeedbackSound(isCorrect);
         }
@@ -1335,7 +1329,7 @@
         if (!question && result.success) analytics?.refresh();
         if (!result.success) {
           if (["TRIAL_LIMIT_REACHED", "OUT_OF_LIVES", "PRO_REQUIRED"].includes(result.code)) {
-            if (state.current === item) ctx.block(result.code, result);
+            if (state.current === item && !item.challenge) ctx.block(result.code, result);
             else ctx.showStatus(result.error || "Uma resposta ficou fora do limite do seu plano.");
             return;
           }
@@ -1407,8 +1401,18 @@
       const item = state.current;
       if (!item || ctx.isBusy() || ctx.isAnimating()) return;
       if (item.visitorChallenge) {
-        if (typeof ctx.onGuestAdvance === "function") ctx.onGuestAdvance(item);
-        else ctx.onVisitorSetup?.();
+        if (item.resolved) ctx.onGuestAdvance?.(item);
+        return;
+      }
+      if (item.challenge) {
+        if (!item.resolved) return;
+        ctx.setBusy(true);
+        try {
+          await item.persisted;
+          await ctx.onChallengeContinue?.();
+        } catch (_) {
+          ctx.showStatus(ctx.network);
+        } finally { ctx.setBusy(false); }
         return;
       }
       if (!state.onboarding && sessionHistory.canGoForward()) {
@@ -1438,6 +1442,7 @@
     function prev() {
       const item = state.current;
       if (!item || ctx.isBusy() || ctx.isAnimating() || state.onboarding) return false;
+      if (item.visitorChallenge || item.challenge) return false;
       if (!sessionHistory.canGoBack()) return false;
       const prevItem = sessionHistory.back();
       if (!prevItem) return false;

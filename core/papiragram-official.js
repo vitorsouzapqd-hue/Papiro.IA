@@ -55,12 +55,13 @@
   const requestedNode = feedParams.get("topico");
   const hasRequestedNode = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(requestedNode || "");
   const requestedErrors = feedParams.get("modo") === "erros";
-  const requestedCard = feedParams.get("card");
+  const requestedCard = feedParams.get("card")?.toLowerCase();
   const hasRequestedCard = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(requestedCard || "");
+  let requestedChallenge = hasRequestedCard || feedParams.get("desafio") === "1";
   const requestedSenderHit = feedParams.get("sender_hit") === "1" ? "1" : feedParams.get("sender_hit") === "0" ? "0" : null;
-  let challengeConsumed = false;
 
   function cleanChallengeUrl() {
+    requestedChallenge = false;
     try {
       const url = new URL(location.href);
       if (!url.searchParams.has("card") && !url.searchParams.has("desafio") && !url.searchParams.has("sender_hit")) return;
@@ -501,6 +502,10 @@
     onVisitorSetup: () => openVisitorSetup(),
     onGuestAnswer: (item, isCorrect) => recordGuestAnswer(item, isCorrect),
     onGuestAdvance: item => advanceGuestFlow(item),
+    onChallengeContinue: () => {
+      cleanChallengeUrl();
+      return openFeed();
+    },
     renderRecovery: session => {
       const text = element("strong", "Recuperação · " + number(session.shown) + "/" + number(session.total));
       const back = button("Voltar ao Caderno", () => feedCtrl.switchFeed("errors"));
@@ -578,7 +583,8 @@
       pg.analytics?.setContext(profile.user_id, profile.active_exam_template_id);
       pg.analytics?.load().catch(() => {});
     }
-    if (!profile.active_exam_template_id && !pendingChallenge) {
+    if (pendingChallenge) return feedCtrl.loadFeed("for_you", { pendingChallenge });
+    if (!profile.active_exam_template_id) {
       state.planLoaded = false;
       return onbMod.setup();
     }
@@ -602,7 +608,7 @@
     if (profile.is_pro && doneOnboarding) {
       study.activate().catch(() => {});
     }
-    await feedCtrl.loadFeed(state.feedSource, { pendingChallenge });
+    await feedCtrl.loadFeed(state.feedSource);
   }
 
   // Gaveta Pull-to-Refresh estilo Caca-Niquel
@@ -719,6 +725,7 @@
   stage.addEventListener("pointerdown", e => {
     if (e.button && e.button !== 0) return;
     if (hasOpenOverlay()) return;
+    if (state.current?.visitorChallenge || state.current?.challenge) return;
     if (e.target.closest("button, a, input, select, textarea, .ig-car-track") || !state.current || animating || busy || slotSpinning) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dy: 0, locked: false, mode: null, crossed: false };
   });
@@ -887,6 +894,7 @@
   let guestSession = null;
 
   function readGuestSession() {
+    if (guestSession) return guestSession;
     try {
       const raw = sessionStorage.getItem(GUEST_SESSION_KEY);
       if (!raw) return null;
@@ -920,20 +928,22 @@
     }
     const idx = Math.min(guestSession.index + 1, guestSession.questions.length);
     const total = guestSession.questions.length;
+    const discipline = state.current.card._disciplineName || guestSession.initialCard._disciplineName || guestSession.subjectLabel;
     const strip = element("div", null, "pg-guest-progress-bar");
     strip.append(
-      element("span", "Degustação · Questão " + number(idx) + " de " + number(total) + " · " + guestSession.subjectLabel, "pg-guest-progress-txt")
+      element("span", "Degustação · Questão " + number(idx) + " de " + number(total) + " · " + discipline, "pg-guest-progress-txt")
     );
     controls.replaceChildren(strip);
   }
 
   function showGuestQuestion(card, extra = {}) {
-    app.classList.add("is-guest-challenge");
-    app.classList.remove("is-auth", "is-setting-up");
-    storiesBar.hidden = true;
-    state.current = { ...extra, card, visitorChallenge: true };
+    const answer = guestSession.answers.find(entry => entry.cardId === card.id);
+    state.current = {
+      ...extra, card, visitorChallenge: true,
+      resolved: Boolean(answer), correct: answer?.isCorrect,
+      chosen: answer?.optionId ?? (answer?.isCorrect ? card.content_payload.gabarito : null)
+    };
     renderGuestProgressStrip();
-    updateHUD();
     feedCtrl.showCurrentCard?.({ animate: Boolean(extra.animate), direction: "up" });
   }
 
@@ -941,13 +951,14 @@
     if (!guestSession || !item?.card?.id) return;
     const exists = guestSession.answers.some(a => a.cardId === item.card.id);
     if (!exists) {
-      guestSession.answers.push({ cardId: item.card.id, isCorrect: Boolean(isCorrect) });
+      guestSession.answers.push({ cardId: item.card.id, optionId: item.chosen, isCorrect: Boolean(isCorrect) });
       saveGuestSession(guestSession);
     }
   }
 
   async function startGuestMiniSeries(item, triggerBtn) {
-    if (!item?.card?.id) return;
+    if (state.current !== item || !item.resolved || item.guestLoading) return;
+    item.guestLoading = true;
     if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = "Carregando 3 questões…"; }
     try {
       const questions = await api.listGuestMiniSeriesQuestions?.({
@@ -956,31 +967,22 @@
         excludeId: item.card.id,
         limit: 3
       }) || [];
+      if (state.current !== item) return;
       if (!questions.length) {
         renderGuestConversionScreen();
         return;
       }
-      const subjectLabel = guestSubjectName(item.card);
       saveGuestSession({
+        ...guestSession,
         stage: "mini_series",
-        initialCard: item.card,
-        senderHit: item.challenge?.senderHit ?? null,
-        subjectLabel,
         questions,
-        index: 0,
-        answers: guestSession?.answers || (item.resolved ? [{ cardId: item.card.id, isCorrect: Boolean(item.correct) }] : [])
+        index: 0
       });
-      showGuestQuestion(questions[0], {
-        guestStage: "mini_series",
-        guestIndex: 0,
-        guestTotal: questions.length,
-        guestSubjectLabel: subjectLabel,
-        animate: true
-      });
+      showGuestSeriesQuestion(true);
     } catch (_) {
       showStatus(network);
       if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = "Tentar novamente"; }
-    }
+    } finally { item.guestLoading = false; }
   }
 
   function renderGuestConversionScreen() {
@@ -1004,15 +1006,7 @@
       "Liberar as 21 matérias completas do edital",
       "Caderno de Erros automático e Simulados"
     ];
-    const primaryBtn = button("Assinar o Papiragram e salvar progresso", () => {
-      document.dispatchEvent(new CustomEvent("papiragram:access-blocked", {
-        detail: {
-          code: "TRIAL_LIMIT_REACHED",
-          guestConversion: true,
-          calibration: { total, correct: hits, reinforced: 0, recovered: 0 }
-        }
-      }));
-    }, true);
+    const primaryBtn = button("Criar conta e salvar meu progresso", window.mhSync.openPanel, true);
 
     const loginBtn = button("Já tenho conta · Entrar", () => {
       if (window.PAPIRAGRAM_LOCAL_ONBOARDING) renderAuthGate();
@@ -1051,11 +1045,7 @@
   }
 
   function advanceGuestFlow(item) {
-    if (!guestSession || item.guestStage !== "mini_series") {
-      if (item.resolved) startGuestMiniSeries(item);
-      else openVisitorSetup();
-      return;
-    }
+    if (!guestSession || item.guestStage !== "mini_series" || !item.resolved) return;
     const nextIdx = (guestSession.index || 0) + 1;
     if (nextIdx >= (guestSession.questions?.length || 0)) {
       renderGuestConversionScreen();
@@ -1063,12 +1053,16 @@
     }
     guestSession.index = nextIdx;
     saveGuestSession(guestSession);
-    showGuestQuestion(guestSession.questions[nextIdx], {
+    showGuestSeriesQuestion(true);
+  }
+
+  function showGuestSeriesQuestion(animate = false) {
+    showGuestQuestion(guestSession.questions[guestSession.index], {
       guestStage: "mini_series",
-      guestIndex: nextIdx,
+      guestIndex: guestSession.index,
       guestTotal: guestSession.questions.length,
       guestSubjectLabel: guestSession.subjectLabel,
-      animate: true
+      animate
     });
   }
 
@@ -1081,75 +1075,82 @@
   }
 
   async function resolveIncomingChallenge() {
-    if (challengeConsumed || !hasRequestedCard) return null;
-    challengeConsumed = true;
-    cleanChallengeUrl();
-    const card = await api.getApprovedCardById?.(requestedCard).catch(() => null);
-    if (!card) {
-      showToast("Este desafio foi encerrado pela curadoria", "info", 3400);
-      return null;
+    if (!hasRequestedCard) return null;
+    const card = await api.getApprovedCardById(requestedCard);
+    return card?.card_type === "question" ? { card, challenge: { senderHit: requestedSenderHit } } : null;
+  }
+
+  function unavailableChallenge() {
+    panel("Este desafio não está disponível", "Confere se o link está completo e pede outro a quem te desafiou.",
+      button("Tentar de novo", start, true));
+  }
+
+  async function openGuestChallenge(restoredGuest) {
+    profile = null;
+    closeNotebook();
+    closeExam();
+    controls.replaceChildren();
+    storiesBar.hidden = true;
+    app.classList.add("is-guest-challenge");
+    app.classList.remove("is-auth", "is-setting-up");
+    updateHUD();
+
+    if (restoredGuest) {
+      guestSession = restoredGuest;
+    } else {
+      const entry = await resolveIncomingChallenge();
+      if (!entry) return unavailableChallenge();
+      saveGuestSession({
+        stage: "challenge",
+        initialCard: entry.card,
+        senderHit: entry.challenge.senderHit,
+        subjectLabel: guestSubjectName(entry.card),
+        questions: [],
+        index: 0,
+        answers: []
+      });
     }
-    return { card, challenge: { senderHit: requestedSenderHit } };
+    if (guestSession.stage === "finish") return renderGuestConversionScreen();
+    if (guestSession.stage === "mini_series" && guestSession.questions?.[guestSession.index]) {
+      return showGuestSeriesQuestion();
+    }
+    showGuestQuestion(guestSession.initialCard, {
+      challenge: { senderHit: guestSession.senderHit },
+      guestSubjectLabel: guestSession.subjectLabel
+    });
   }
 
   async function start() {
     if (busy) return;
     busy = true;
+    const savedGuest = readGuestSession();
+    const hasDifferentCard = requestedChallenge && hasRequestedCard && savedGuest?.initialCard.id !== requestedCard;
+    const restoredGuest = hasDifferentCard ? null : savedGuest;
+    const challengeMode = requestedChallenge || Boolean(restoredGuest);
     try {
-      const challengeEntry = await resolveIncomingChallenge();
-      const restoredGuest = !challengeEntry && !hasRequestedCard ? readGuestSession() : null;
-      try {
-        profile = await api.ensureProfile();
-      } catch (err) {
-        if ((err.code === "AUTH_REQUIRED" || err.code === "SUPABASE_UNCONFIGURED") && (challengeEntry || restoredGuest)) {
-          profile = null;
-          if (challengeEntry) {
-            saveGuestSession({
-              stage: "challenge",
-              initialCard: challengeEntry.card,
-              senderHit: challengeEntry.challenge?.senderHit ?? null,
-              subjectLabel: guestSubjectName(challengeEntry.card),
-              questions: [],
-              index: 0,
-              answers: []
-            });
-            showGuestQuestion(challengeEntry.card, { challenge: challengeEntry.challenge });
-            return;
-          }
-          if (restoredGuest) {
-            guestSession = restoredGuest;
-            if (restoredGuest.stage === "finish") {
-              renderGuestConversionScreen();
-              return;
-            }
-            if (restoredGuest.stage === "mini_series" && restoredGuest.questions?.[restoredGuest.index]) {
-              const q = restoredGuest.questions[restoredGuest.index];
-              showGuestQuestion(q, {
-                guestStage: "mini_series",
-                guestIndex: restoredGuest.index,
-                guestTotal: restoredGuest.questions.length,
-                guestSubjectLabel: restoredGuest.subjectLabel
-              });
-              return;
-            }
-            showGuestQuestion(restoredGuest.initialCard, { challenge: { senderHit: restoredGuest.senderHit } });
-            return;
-          }
-        }
-        throw err;
+      if (challengeMode && !await window.mhSync.getAccessSession()) {
+        await openGuestChallenge(restoredGuest);
+        return;
       }
+      profile = await api.ensureProfile();
       if (!profile) {
         return panel("Seu perfil ainda não apareceu", "Entre de novo ou atualize para buscar seu perfil.", button("Buscar perfil", start, true));
       }
-      saveGuestSession(null);
+      const answeredAsGuest = restoredGuest?.answers.some(answer => answer.cardId === restoredGuest.initialCard.id);
+      const challengeEntry = requestedChallenge && !answeredAsGuest ? await resolveIncomingChallenge() : null;
       app.classList.remove("is-guest-challenge");
+      saveGuestSession(null);
       updateHUD();
       document.dispatchEvent(new CustomEvent("papiragram:profile-ready", { detail: profile }));
       pg.reports?.flushOutbox?.(api);
       pg.reports?.syncAndPurgeResolved?.({ api, userId: profile.user_id });
+      if (requestedChallenge && !challengeEntry && !answeredAsGuest) return unavailableChallenge();
+      if (answeredAsGuest) cleanChallengeUrl();
       await openFeed(challengeEntry);
     } catch (error) {
-      if (error.code === "AUTH_REQUIRED" || error.code === "SUPABASE_UNCONFIGURED") {
+      if (!challengeMode && (error.code === "AUTH_REQUIRED" || error.code === "SUPABASE_UNCONFIGURED")) {
+        profile = null;
+        app.classList.remove("is-guest-challenge");
         renderAuthGate();
       } else {
         panel("O Papiragram não abriu", network, button("Tentar de novo", start, true));
