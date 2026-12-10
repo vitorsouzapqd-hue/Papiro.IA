@@ -575,14 +575,20 @@
           const ctaBox = element("div", null, "pg-challenge-cta-box");
           if (item.guestStage === "mini_series") {
             const isLast = (Number(item.guestIndex || 0) + 1) >= Number(item.guestTotal || 3);
-            const nextBtn = element(
-              "button",
-              isLast ? "Ver meu resultado" : "Próxima questão",
-              "ig-demo-btn"
+            const hintWrap = element("div", null, "pg-guest-swipe-hint");
+            hintWrap.setAttribute("role", "status");
+            const hintIco = element("span", null, "pg-guest-swipe-ico");
+            hintIco.setAttribute("aria-hidden", "true");
+            hintIco.append(ICONS.chevronsUp());
+            hintWrap.append(
+              hintIco,
+              element(
+                "span",
+                isLast ? "Deslize para cima para ver seu resultado final" : "Deslize para cima para a próxima questão",
+                "pg-guest-swipe-txt"
+              )
             );
-            nextBtn.type = "button";
-            nextBtn.addEventListener("click", () => ctx.onAdvance?.());
-            ctaBox.append(nextBtn);
+            ctaBox.append(hintWrap);
           } else {
             const ctaBtn = element("button", "Resolver mais 3 questões de " + subjectLabel, "ig-demo-btn");
             ctaBtn.type = "button";

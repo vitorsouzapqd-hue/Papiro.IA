@@ -772,6 +772,19 @@
     return !body || body.scrollTop <= 0;
   }
 
+  function isBodyAtBottom() {
+    const body = deck.querySelector(".ig-slide .ig-post-body");
+    return !body || (body.scrollTop + body.clientHeight >= body.scrollHeight - 4);
+  }
+
+  function isGuestMiniSwipeUnlocked() {
+    return Boolean(
+      state.current?.visitorChallenge &&
+      state.current?.guestStage === "mini_series" &&
+      state.current?.resolved
+    );
+  }
+
   function hasOpenOverlay() {
     return Boolean(
       document.querySelector("dialog[open], .pg-sheet-backdrop:not([hidden]), .pg-card-more-menu:not([hidden]), .pg-levelup-backdrop:not([hidden])") ||
@@ -784,7 +797,7 @@
   stage.addEventListener("pointerdown", e => {
     if (e.button && e.button !== 0) return;
     if (hasOpenOverlay()) return;
-    if (state.current?.visitorChallenge || state.current?.challenge) return;
+    if ((state.current?.visitorChallenge || state.current?.challenge) && !isGuestMiniSwipeUnlocked()) return;
     if (e.target.closest("button, a, input, select, textarea, .ig-car-track") || !state.current || animating || busy || slotSpinning) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dy: 0, locked: false, mode: null, crossed: false };
   });
@@ -800,23 +813,29 @@
         drag = null;
         return;
       }
-      if (dy > 0 && !isBodyAtTop()) { drag = null; return; }
-      drag.locked = true;
-      const bodyScrollTop = deck.querySelector(".ig-slide .ig-post-body")?.scrollTop || 0;
-      const canPull = pg.feedEngine?.canActivatePullToRefresh
-        ? pg.feedEngine.canActivatePullToRefresh({
-            onboarding: state.onboarding,
-            feedSource: state.feedSource,
-            canGoBack: Boolean(feedCtrl.canGoBack?.()),
-            bodyScrollTop,
-            hasOverlay: hasOpenOverlay(),
-            isHorizontalLock: Date.now() < (pg.__carouselAxisLockUntil || 0)
-          })
-        : (!state.onboarding && state.feedSource === "for_you" && !feedCtrl.canGoBack?.() && bodyScrollTop <= 0);
-      if (dy < 0) drag.mode = "next";
-      else if (feedCtrl.canGoBack?.()) drag.mode = "prev";
-      else if (canPull) drag.mode = "pull";
-      else { drag = null; return; }
+      if (isGuestMiniSwipeUnlocked()) {
+        if (dy >= 0 || !isBodyAtBottom()) { drag = null; return; }
+        drag.locked = true;
+        drag.mode = "next";
+      } else {
+        if (dy > 0 && !isBodyAtTop()) { drag = null; return; }
+        drag.locked = true;
+        const bodyScrollTop = deck.querySelector(".ig-slide .ig-post-body")?.scrollTop || 0;
+        const canPull = pg.feedEngine?.canActivatePullToRefresh
+          ? pg.feedEngine.canActivatePullToRefresh({
+              onboarding: state.onboarding,
+              feedSource: state.feedSource,
+              canGoBack: Boolean(feedCtrl.canGoBack?.()),
+              bodyScrollTop,
+              hasOverlay: hasOpenOverlay(),
+              isHorizontalLock: Date.now() < (pg.__carouselAxisLockUntil || 0)
+            })
+          : (!state.onboarding && state.feedSource === "for_you" && !feedCtrl.canGoBack?.() && bodyScrollTop <= 0);
+        if (dy < 0) drag.mode = "next";
+        else if (feedCtrl.canGoBack?.()) drag.mode = "prev";
+        else if (canPull) drag.mode = "pull";
+        else { drag = null; return; }
+      }
     }
     drag.dy = dy;
     const slide = deck.querySelector(".ig-slide");

@@ -1,7 +1,7 @@
 "use strict";
 
 // Troque a versão sempre que publicar mudanças nos arquivos do aplicativo.
-const CACHE = "papiro-ia-shell-v113";
+const CACHE = "papiro-ia-shell-v114";
 const BASE = new URL("./", self.location.href);
 const FILES = [
   "index.html", "bateria.html", "mapa.html", "caderno-erros.html", "simulado.html",
@@ -31,7 +31,7 @@ const FILES = [
   "assets/brand/apple-touch-icon.png", "assets/brand/favicon-32.png",
   "assets/brand/papiro-icon-64.png", "assets/brand/papiro-icon-192.png",
   "assets/brand/papiro-icon-512.png",
-  "icons/icon-180.png", "icons/icon-192.png", "icons/icon-256.png", "icons/icon-512.png",
+  "icons/icon-180.png", "icons/icon-192.png", "icons/icon-256.png", "icons/icon-512.png", "icons/og-share-256.png",
   "assets/reels/academia-treino.jpg",
   "assets/reels/mesa-papiro.jpg", "assets/reels/pf-formatura.jpg", "assets/reels/prf-formatura.jpg"
 ];

@@ -3,7 +3,7 @@
 const SUPABASE_URL = process.env.SUPABASE_URL || "https://nihjxbanrzihdkffnluu.supabase.co";
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_yPoWtRSbNX570lNXwO9MMw_e0ojJRxg";
 const CARD_COLUMNS = "id,card_type,discipline_id,node_id:primary_node_id,content_payload";
-const PREVIEW_ICON = "/icons/icon-256.png?v=2";
+const PREVIEW_ICON = "/icons/og-share-256.png";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FULL_SLUG_RE = /(?:^|-)([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:-(a|e))?$/i;
 const SHORT_SLUG_RE = /(?:^|-)([0-9a-f]{8})(?:-(a|e))?$/i;
