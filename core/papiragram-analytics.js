@@ -505,6 +505,89 @@
     };
   }
 
+  function heatmapIntensity(countVal) {
+    const n = Math.max(0, Number(countVal) || 0);
+    if (n === 0) return 0;
+    if (n <= 3) return 1;
+    if (n <= 8) return 2;
+    if (n <= 15) return 3;
+    return 4;
+  }
+
+  function buildDailyActivityHeatmap({ daysMap = {}, dailySeries = [], weeks = 12, now = new Date() } = {}) {
+    const safeWeeks = Math.max(1, Math.min(24, Number(weeks) || 12));
+    const dayKey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const monthNames = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+    const todayKey = dayKey(now);
+
+    const countsByDay = new Map();
+    if (Array.isArray(dailySeries)) {
+      for (const item of dailySeries) {
+        const k = String(item?.date || item?.day || "").slice(0, 10);
+        if (!k) continue;
+        const val = Math.max(0, Number(item?.answered ?? item?.total ?? item?.count ?? 0) || 0);
+        countsByDay.set(k, Math.max(countsByDay.get(k) || 0, val));
+      }
+    }
+    if (daysMap && typeof daysMap === "object") {
+      for (const [k, v] of Object.entries(daysMap)) {
+        const cleanKey = String(k || "").slice(0, 10);
+        if (!cleanKey) continue;
+        const val = Math.max(0, Number(v) || 0);
+        countsByDay.set(cleanKey, Math.max(countsByDay.get(cleanKey) || 0, val));
+      }
+    }
+
+    const dow = (now.getDay() + 6) % 7; // 0 = Seg ... 6 = Dom
+    const startDate = new Date(now);
+    startDate.setHours(0, 0, 0, 0);
+    startDate.setDate(startDate.getDate() - dow - (safeWeeks - 1) * 7);
+
+    const columns = [];
+    const monthLabels = [];
+    let lastMonth = -1;
+    let totalAnswered = 0;
+
+    for (let w = 0; w < safeWeeks; w++) {
+      const cells = [];
+      const colStart = new Date(startDate);
+      colStart.setDate(startDate.getDate() + w * 7);
+      const colMonth = colStart.getMonth();
+      if (colMonth !== lastMonth) {
+        monthLabels.push({ weekIndex: w, label: monthNames[colMonth] });
+        lastMonth = colMonth;
+      }
+      for (let r = 0; r < 7; r++) {
+        const d = new Date(colStart);
+        d.setDate(colStart.getDate() + r);
+        const k = dayKey(d);
+        const isFuture = k > todayKey;
+        const val = isFuture ? 0 : (countsByDay.get(k) || 0);
+        if (!isFuture) totalAnswered += val;
+        const labelDate = String(d.getDate()).padStart(2, "0") + " de " + monthNames[d.getMonth()];
+        cells.push({
+          key: k,
+          count: val,
+          level: isFuture ? 0 : heatmapIntensity(val),
+          labelDate,
+          isToday: k === todayKey,
+          isFuture
+        });
+      }
+      columns.push(cells);
+    }
+
+    return {
+      weeks: safeWeeks,
+      totalDays: safeWeeks * 7,
+      totalAnswered,
+      todayKey,
+      rowLabels: ["S", "", "Q", "", "S", "", "D"],
+      monthLabels,
+      columns
+    };
+  }
+
   function buildGamificationData({
     profile = null,
     snapshot = null,
@@ -604,6 +687,13 @@
       unlocked: item.current >= item.target
     }));
 
+    const heatmap = buildDailyActivityHeatmap({
+      daysMap,
+      dailySeries: snapshot?.daily_series || [],
+      weeks: 12,
+      now
+    });
+
     return {
       xp: totalXp,
       levelInfo,
@@ -616,12 +706,14 @@
       remainingToday,
       todayGuaranteed,
       weekDays,
+      heatmap,
       achievements
     };
   }
 
   const api = Object.freeze({
     PROFICIENCY_CONFIG, getProficiencyGuide, formatStageCriteria,
+    heatmapIntensity, buildDailyActivityHeatmap,
     levels, classify, getNextLevelHint, getNextLevelProgress, getFilteredSeries, getTopicStats, getPromotions,
     load, loadTopicProgress, setContext, recordLocalAttempt, refresh, applyErrorNotebook, observeQuestion, finishResponse, recordCarousel,
     afterCarousel, markCardDisputed, levelFromXp, buildGamificationData, getSnapshot: () => view

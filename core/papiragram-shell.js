@@ -796,6 +796,9 @@
     const showProfile = !hidden && activeTab === "perfil";
     const showOverlay = showExplore || showProfile;
 
+    doc.body.dataset.shellTab = hidden ? "feed" : activeTab;
+    officialApp?.classList.toggle("is-shell-overlay", showOverlay);
+
     if (viewsHost) viewsHost.hidden = !showOverlay;
     if (exploreView) exploreView.hidden = !showExplore;
     if (profileView) profileView.hidden = !showProfile;

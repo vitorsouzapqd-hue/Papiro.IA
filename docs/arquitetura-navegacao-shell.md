@@ -80,7 +80,9 @@ No modo de feed normal (usuário autenticado / navegação livre), `#pg-official
 
 ## 4. Visões Integradas: `Explorar` e `Perfil`
 
-Ambas são renderizadas por `core/papiragram-shell.js` dentro de `.pg-shell-view.pg-native-page` seguindo rigorosamente o padrão de `docs/padrao-visual-telas.md` (superfície plana contínua anti-caixas, cabeçalho `.pg-native-header`, faixas `.pg-section-divider` e linhas `.pg-native-row`), preservando o feed em segundo plano e sincronizando a URL via `history.replaceState`:
+Ambas são renderizadas por `core/papiragram-shell.js` dentro de `.pg-shell-view.pg-native-page` seguindo rigorosamente o padrão de `docs/padrao-visual-telas.md` (superfície plana contínua anti-caixas, cabeçalho `.pg-native-header`, faixas `.pg-section-divider` e linhas `.pg-native-row`), preservando o feed em segundo plano e sincronizando a URL via `history.replaceState`.
+
+- **Ocultação do Topo Global do Feed:** quando `Explorar` ou `Perfil` está ativo (`#papiragram-official.is-shell-overlay`), a barra superior global do feed (`Papiragram ⌄`, Nível, Ofensiva), os Stories e a subbarra ficam ocultos, deixando o `.pg-native-header` próprio da rota encostado limpo no topo (`env(safe-area-inset-top)`). Ao voltar para `Feed`, o topo global reaparece normalmente.
 
 ### 4.1 Rota `Explorar` (`?tab=explorar`)
 - **Topo:** `.pg-native-header` com título centralizado **`Explorar`**.

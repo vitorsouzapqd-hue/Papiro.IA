@@ -478,9 +478,22 @@
       const sheetEl = sheetBackdropEl?.querySelector(".pg-sheet");
       const headEl = sheetEl?.querySelector(".pg-sheet-head");
       const titleEl = document.getElementById("pg-sheet-title");
-      if (sheetEl) sheetEl.classList.add("pg-gam-sheet");
-      if (sheetCloseEl) sheetCloseEl.classList.add("pg-gam-close");
-      if (titleEl) titleEl.textContent = activeTab === "xp" ? "XP e Níveis" : "Ofensivas e Conquistas";
+      if (sheetEl) {
+        sheetEl.classList.add("pg-gam-sheet");
+        if (!sheetEl.querySelector(".pg-sheet-handle")) {
+          const handle = domEl("div", null, "pg-sheet-handle");
+          handle.setAttribute("aria-hidden", "true");
+          sheetEl.prepend(handle);
+        }
+      }
+      if (headEl) headEl.classList.add("pg-native-header", "pg-gam-native-head");
+      if (titleEl) {
+        titleEl.classList.add("pg-native-header-title");
+        titleEl.textContent = activeTab === "xp" ? "XP e Níveis" : "Ofensivas e Conquistas";
+      }
+      if (sheetCloseEl) {
+        sheetCloseEl.className = "pg-circle-btn pg-gam-close";
+      }
 
       if (sheetEl && headEl) {
         let tablist = sheetEl.querySelector(".pg-gam-tabs");
@@ -516,33 +529,134 @@
 
       if (activeTab === "xp") {
         const lvl = data.levelInfo;
-        const hero = domEl("section", null, "pg-gam-card pg-gam-hero");
+        const hero = domEl("section", null, "pg-gam-flat-hero");
         hero.setAttribute("aria-label", "Patamar atual de XP");
         const top = domEl("div", null, "pg-gam-hero-top");
         const left = domEl("div", null, "pg-gam-hero-left");
         left.append(
-          domEl("span", "Nível " + fmt(lvl.level), "pg-gam-lvl-badge"),
+          domEl("strong", "Nível " + fmt(lvl.level), "pg-gam-lvl-title"),
           domEl("span", lvl.phase || "Fase de Entrada", "pg-gam-phase-lbl")
         );
         top.append(left, domEl("strong", fmt(data.xp) + " XP", "pg-gam-xp-total"));
 
-        const track = domEl("div", null, "pg-gam-bar-track");
+        const track = domEl("div", null, "pg-profile-xp-track-thin");
         track.setAttribute("role", "progressbar");
         track.setAttribute("aria-label", "Progresso no nível atual");
         track.setAttribute("aria-valuemin", "0");
         track.setAttribute("aria-valuemax", "100");
         track.setAttribute("aria-valuenow", String(lvl.pct));
-        const fill = domEl("span", null, "pg-gam-bar-fill");
-        fill.style.width = lvl.pct + "%";
+        const fill = domEl("span", null, "pg-profile-xp-fill-thin");
+        fill.style.width = (lvl.pct === 0 ? 0 : Math.max(4, lvl.pct)) + "%";
         track.append(fill);
 
-        const foot = domEl("p", "Faltam " + fmt(data.nextLevelRemaining) + " XP para o Nível " + fmt(data.nextLevelTarget), "pg-gam-hero-foot");
-        hero.append(top, track, foot);
+        const legendRow = domEl("div", null, "pg-profile-xp-legend");
+        legendRow.append(
+          domEl("span", "Nível " + fmt(lvl.level) + " → Nível " + fmt(data.nextLevelTarget)),
+          domEl("span", "Faltam " + fmt(data.nextLevelRemaining) + " XP")
+        );
+        hero.append(top, track, legendRow);
         blocks.push(hero);
 
-        const xpCard = domEl("section", null, "pg-gam-card");
-        xpCard.append(domEl("h3", "Como Ganhar XP", "pg-gam-card-title"));
-        const xpList = domEl("div", null, "pg-gam-xp-list");
+        const div1 = domEl("div", null, "pg-section-divider");
+        div1.setAttribute("aria-hidden", "true");
+        blocks.push(div1);
+
+        // Bloco Central: Heatmap de Atividade Diária
+        const hm = data.heatmap || analytics?.buildDailyActivityHeatmap?.({ daysMap: meta.days || {}, dailySeries: view.snapshot?.daily_series || [] });
+        const hmSec = domEl("section", null, "pg-gam-hm-sec");
+        const hmHead = domEl("div", null, "pg-gam-hm-head");
+        const hmTotal = Number(hm?.totalAnswered || 0);
+        hmHead.append(
+          domEl("h3", "Atividade diária", "pg-gam-sec-title"),
+          domEl("span", "Últimos " + fmt(hm?.totalDays || 84) + " dias · " + fmt(hmTotal) + (hmTotal === 1 ? " questão" : " questões"), "pg-gam-hm-meta")
+        );
+
+        const hmScroll = domEl("div", null, "pg-gam-hm-scroll");
+        const hmWrap = domEl("div", null, "pg-gam-hm-wrap");
+
+        const monthRow = domEl("div", null, "pg-gam-hm-months");
+        monthRow.append(domEl("span", "", "pg-gam-hm-row-spacer"));
+        const monthTrack = domEl("div", null, "pg-gam-hm-month-track");
+        for (let w = 0; w < (hm?.weeks || 12); w++) {
+          const found = hm?.monthLabels?.find(m => m.weekIndex === w);
+          monthTrack.append(domEl("span", found ? found.label : "", "pg-gam-hm-month-lbl"));
+        }
+        monthRow.append(monthTrack);
+
+        const gridBody = domEl("div", null, "pg-gam-hm-body");
+        const dayLabelsCol = domEl("div", null, "pg-gam-hm-day-labels");
+        for (const lbl of (hm?.rowLabels || ["S", "", "Q", "", "S", "", "D"])) {
+          dayLabelsCol.append(domEl("span", lbl, "pg-gam-hm-day-lbl"));
+        }
+        const colsWrap = domEl("div", null, "pg-gam-hm-cols");
+        const inspector = domEl("div", "", "pg-gam-hm-inspector");
+
+        const formatDayReadout = cell => {
+          const n = Number(cell?.count || 0);
+          const countTxt = n === 0 ? "Nenhuma questão" : n === 1 ? "1 questão resolvida" : fmt(n) + " questões resolvidas";
+          return (cell?.labelDate || "") + " · " + countTxt;
+        };
+
+        let selectedBtn = null;
+        let todayBtn = null;
+        let todayCell = null;
+        for (const colCells of (hm?.columns || [])) {
+          const colEl = domEl("div", null, "pg-gam-hm-col");
+          for (const cell of colCells) {
+            const cellBtn = domEl("button", null, "pg-gam-hm-cell" + (cell.isFuture ? " is-future" : ""));
+            cellBtn.type = "button";
+            cellBtn.dataset.level = String(cell.level || 0);
+            cellBtn.setAttribute("aria-label", formatDayReadout(cell));
+            if (cell.isFuture) {
+              cellBtn.disabled = true;
+            } else {
+              cellBtn.addEventListener("click", () => {
+                if (selectedBtn) selectedBtn.classList.remove("is-selected");
+                selectedBtn = cellBtn;
+                cellBtn.classList.add("is-selected");
+                inspector.textContent = formatDayReadout(cell);
+              });
+            }
+            if (cell.isToday) {
+              todayBtn = cellBtn;
+              todayCell = cell;
+            }
+            colEl.append(cellBtn);
+          }
+          colsWrap.append(colEl);
+        }
+        if (todayBtn && todayCell) {
+          selectedBtn = todayBtn;
+          todayBtn.classList.add("is-selected");
+          inspector.textContent = formatDayReadout(todayCell);
+        }
+
+        gridBody.append(dayLabelsCol, colsWrap);
+        hmWrap.append(monthRow, gridBody);
+        hmScroll.append(hmWrap);
+
+        const hmFoot = domEl("div", null, "pg-gam-hm-foot");
+        const legendScale = domEl("div", null, "pg-gam-hm-scale");
+        legendScale.append(domEl("span", "Menos", "pg-gam-hm-scale-lbl"));
+        for (let lv = 0; lv <= 4; lv++) {
+          const sq = domEl("span", null, "pg-gam-hm-mini");
+          sq.dataset.level = String(lv);
+          legendScale.append(sq);
+        }
+        legendScale.append(domEl("span", "Mais", "pg-gam-hm-scale-lbl"));
+        hmFoot.append(inspector, legendScale);
+
+        hmSec.append(hmHead, hmScroll, hmFoot);
+        blocks.push(hmSec);
+
+        const div2 = domEl("div", null, "pg-section-divider");
+        div2.setAttribute("aria-hidden", "true");
+        blocks.push(div2);
+
+        const xpSec = domEl("section", null, "pg-gam-flat-sec");
+        const xpHead = domEl("div", null, "pg-section-head");
+        xpHead.append(domEl("h2", "Como ganhar XP"));
+        const xpList = domEl("div", null, "pg-gam-flat-list");
         const rewards = contracts.XP_REWARDS || [
           { label: "Fixação Rápida (Nível 1)", xp: 10 },
           { label: "Atenção e Pegadinha (Nível 2)", xp: 20 },
@@ -550,61 +664,36 @@
           { label: "Bônus (Treino do Dia, Sprint 60s ou Curadoria)", xp: 50 }
         ];
         for (const r of rewards) {
-          const row = domEl("div", null, "pg-gam-xp-row");
-          row.append(
-            domEl("span", r.label, "pg-gam-xp-label"),
-            domEl("span", "+" + fmt(r.xp) + " XP", "pg-gam-xp-pill")
-          );
+          const row = domEl("div", null, "pg-native-row pg-gam-xp-flat-row");
+          const copy = domEl("span", null, "pg-native-row-copy");
+          copy.append(domEl("strong", r.label));
+          row.append(copy, domEl("span", "+" + fmt(r.xp) + " XP", "pg-gam-xp-val"));
           xpList.append(row);
         }
-        xpCard.append(xpList);
-        blocks.push(xpCard);
-
-        const profCard = domEl("section", null, "pg-gam-card");
-        profCard.append(domEl("h3", "Escala de Proficiência por Assunto", "pg-gam-card-title"));
-        const profList = domEl("div", null, "pg-gam-prof-list");
-        const criteria = contracts.PROFICIENCY_CRITERIA || [
-          { id: "novo", label: "Novo", summary: "Assunto ainda não iniciado (0 cards)" },
-          { id: "descoberta", label: "Descoberta", summary: ">= 1 card respondido" },
-          { id: "consolidacao", label: "Consolidação", summary: ">= 8 cards em >= 2 dias" },
-          { id: "dominado", label: "Dominado", summary: ">= 20 cards, >= 3 dias, >= 75%" },
-          { id: "perito", label: "Perito", summary: ">= 35 cards, >= 5 dias, >= 85%" }
-        ];
-        for (const item of criteria) {
-          const row = domEl("div", null, "pg-gam-prof-row");
-          const icon = charts?.renderProficiencyBadge?.(item.id, { showLabel: false, size: 18 })
-            || domEl("span", item.label.slice(0, 1), "pg-gam-prof-dot");
-          const copy = domEl("div", null, "pg-gam-prof-copy");
-          copy.append(domEl("strong", item.label), domEl("span", item.summary));
-          row.append(icon, copy);
-          profList.append(row);
-        }
-        profCard.append(profList);
-        blocks.push(profCard);
+        xpSec.append(xpHead, xpList);
+        blocks.push(xpSec);
       } else {
-        const streakHero = domEl("section", null, "pg-gam-card pg-gam-streak-hero");
+        const streakHero = domEl("section", null, "pg-gam-flat-hero");
         const top = domEl("div", null, "pg-gam-streak-top");
         const left = domEl("div", null, "pg-gam-streak-left");
         const flameBox = domEl("span", null, "pg-gam-flame" + (data.streak > 0 ? " is-lit" : ""));
         flameBox.append(gamIconNode("flame", 22));
         const countLabel = fmt(data.streak) + (data.streak === 1 ? " dia seguido" : " dias seguidos");
         left.append(flameBox, domEl("strong", countLabel, "pg-gam-streak-count"));
-        top.append(left, domEl("span", "Recorde: " + fmt(data.bestStreak) + "d", "pg-gam-record-pill"));
+        top.append(left, domEl("span", "Recorde: " + fmt(data.bestStreak) + "d", "pg-gam-record-txt"));
 
-        const statusStrip = domEl(
-          "div",
-          data.todayGuaranteed
-            ? "✓ Ofensiva de hoje garantida"
-            : (data.remainingToday === 1
-                ? "Falta 1 card hoje para garantir sua ofensiva"
-                : "Faltam " + fmt(data.remainingToday) + " cards hoje para garantir sua ofensiva"),
-          "pg-gam-day-status " + (data.todayGuaranteed ? "is-ok" : "is-pending")
-        );
-        streakHero.append(top, statusStrip);
-        blocks.push(streakHero);
+        const statusRow = domEl("div", null, "pg-gam-status-line");
+        const dot = domEl("span", null, "pg-gam-status-dot " + (data.todayGuaranteed ? "is-ok" : "is-pending"));
+        dot.setAttribute("aria-hidden", "true");
+        const statusText = data.todayGuaranteed
+          ? "Ofensiva de hoje garantida"
+          : (data.remainingToday === 1
+              ? "Resolva 1 questão hoje para manter a ofensiva"
+              : "Faltam " + fmt(data.remainingToday) + " questões hoje para manter a ofensiva");
+        statusRow.append(dot, domEl("span", statusText));
 
-        const weekCard = domEl("section", null, "pg-gam-card pg-gam-week-card");
-        weekCard.append(domEl("h3", "Semana atual", "pg-gam-card-title"));
+        const weekWrap = domEl("div", null, "pg-gam-week-flat");
+        weekWrap.append(domEl("span", "Semana atual", "pg-gam-week-title"));
         const weekGrid = domEl("div", null, "pg-gam-week-grid");
         weekGrid.setAttribute("role", "group");
         weekGrid.setAttribute("aria-label", "Tracker semanal");
@@ -615,41 +704,59 @@
             (day.done ? " is-done" : (day.shielded ? " is-shield" : "")) +
             (day.isToday ? " is-today" : "") +
             (day.isFuture ? " is-future" : "");
-          const dot = domEl("span", null, dotCls);
-          dot.setAttribute("role", "img");
-          dot.setAttribute("aria-label", day.fullLabel + ": " + (day.done ? "concluído" : (day.shielded ? "protegido" : (day.isToday ? "pendente hoje" : "inativo"))));
-          if (day.done) dot.append(gamIconNode("flame", 15));
-          else if (day.shielded) dot.append(gamIconNode("shield", 14));
-          col.append(domEl("span", day.shortLabel, "pg-gam-week-lbl"), dot);
+          const dayDot = domEl("span", null, dotCls);
+          dayDot.setAttribute("role", "img");
+          dayDot.setAttribute("aria-label", day.fullLabel + ": " + (day.done ? "concluído" : (day.shielded ? "protegido" : (day.isToday ? "pendente hoje" : "inativo"))));
+          if (day.done) dayDot.append(gamIconNode("flame", 15));
+          else if (day.shielded) dayDot.append(gamIconNode("shield", 14));
+          col.append(domEl("span", day.shortLabel, "pg-gam-week-lbl"), dayDot);
           weekGrid.append(col);
         }
-        weekCard.append(weekGrid);
-        blocks.push(weekCard);
+        weekWrap.append(weekGrid);
 
-        const achSec = domEl("section", null, "pg-gam-ach-sec");
+        streakHero.append(top, statusRow, weekWrap);
+        blocks.push(streakHero);
+
+        const divStreak = domEl("div", null, "pg-section-divider");
+        divStreak.setAttribute("aria-hidden", "true");
+        blocks.push(divStreak);
+
+        const achSec = domEl("section", null, "pg-gam-flat-sec");
         const unlockedN = data.achievements.filter(a => a.unlocked).length;
-        const achHead = domEl("div", null, "pg-gam-ach-head");
+        const achHead = domEl("div", null, "pg-section-head");
         achHead.append(
-          domEl("h3", "Conquistas", "pg-gam-card-title"),
-          domEl("span", fmt(unlockedN) + " de " + fmt(data.achievements.length), "pg-gam-ach-summary")
+          domEl("h2", "Conquistas"),
+          domEl("span", fmt(unlockedN) + " de " + fmt(data.achievements.length), "pg-section-sub")
         );
-        const grid = domEl("div", null, "pg-gam-ach-grid");
+        const list = domEl("div", null, "pg-gam-flat-list");
         for (const ach of data.achievements) {
-          const card = domEl("div", null, "pg-gam-ach-card" + (ach.unlocked ? " is-unlocked" : ""));
-          const topRow = domEl("div", null, "pg-gam-ach-top");
-          const ico = domEl("span", null, "pg-gam-ach-ico");
-          ico.append(gamIconNode(ach.icon, 16));
-          topRow.append(ico, domEl("span", fmt(ach.clamped) + "/" + fmt(ach.target), "pg-gam-ach-ratio"));
-          const title = domEl("strong", ach.title, "pg-gam-ach-title");
-          const desc = domEl("span", ach.desc, "pg-gam-ach-desc");
-          const bar = domEl("div", null, "pg-gam-ach-bar");
-          const barFill = domEl("span");
-          barFill.style.width = ach.pct + "%";
-          bar.append(barFill);
-          card.append(topRow, title, desc, bar);
-          grid.append(card);
+          const row = domEl("div", null, "pg-native-row pg-gam-ach-flat-row" + (ach.unlocked ? " is-unlocked" : ""));
+          const ico = domEl("span", null, "pg-gam-ach-circle" + (ach.unlocked ? " is-unlocked" : ""));
+          ico.append(gamIconNode(ach.icon, 18));
+
+          const copy = domEl("div", null, "pg-native-row-copy");
+          copy.append(domEl("strong", ach.title), domEl("small", ach.desc));
+          if (!ach.unlocked && ach.current > 0) {
+            const bar = domEl("div", null, "pg-gam-ach-thin-bar");
+            const barFill = domEl("span");
+            barFill.style.width = ach.pct + "%";
+            bar.append(barFill);
+            copy.append(bar);
+          }
+
+          const right = domEl("div", null, "pg-native-row-right");
+          if (ach.unlocked) {
+            const pill = domEl("span", "Concluída", "pg-soft-pill");
+            pill.dataset.level = "dominado";
+            right.append(pill);
+          } else {
+            right.append(domEl("span", fmt(ach.clamped) + "/" + fmt(ach.target), "pg-native-row-val"));
+          }
+
+          row.append(ico, copy, right);
+          list.append(row);
         }
-        achSec.append(achHead, grid);
+        achSec.append(achHead, list);
         blocks.push(achSec);
       }
 

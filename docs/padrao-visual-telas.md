@@ -49,7 +49,10 @@ Implementados em `styles/papiragram.css` com tokens de `design-system/tokens.css
 
 ## 3. Bottom Sheets Informativos e Cabeçalho de Perfil Nativo
 
-- **Bottom Sheets (`.pg-sheet-dialog`):** no mobile ancorados na base (`border-radius: 20px 20px 0 0`, `max-height: 88dvh`) com *grab handle* (`36×4px`) no topo e `.pg-native-header` com título centralizado + `.pg-circle-btn` `×`; no desktop centralizados (`max-width: 460px`, `border-radius: 20px`). Listas internas usam linhas planas contínuas com *hairlines* `1px` (`--pg-hairline`) e Soft Pills canônicas, proibindo cards/caixas por item e emojis decorativos.
+- **Bottom Sheets (`.pg-sheet-dialog` / `.pg-gam-sheet`):** no mobile ancorados na base (`border-radius: 20px 20px 0 0`, `max-height: 88dvh`–`90dvh`) com *grab handle* (`36×4px`) no topo e `.pg-native-header` com título centralizado + `.pg-circle-btn` `×`; no desktop centralizados (`max-width: 460px`–`480px`, `border-radius: 20px`). Listas internas usam linhas planas contínuas com *hairlines* `1px` (`--pg-hairline`) e Soft Pills canônicas, proibindo cards/caixas por item e emojis decorativos.
+- **Abas com Indicador Inferior (`.pg-gam-tabs`):** botões lado a lado em fundo transparente, separados do conteúdo por *hairline* `1px` e com linha indicadora inferior de `2px` na cor primária sobre a aba ativa.
+- **Heatmap Diário Interativo (`.pg-gam-hm-*`):** grade de 12 semanas × 7 dias com 5 intensidades (`--pg-hm-0`..`4`) e inspetor interativo por toque exibindo a contagem real do dia selecionado.
+- **Listas Planas de Conquistas (`.pg-gam-ach-flat-row`):** lista vertical contínua separada por *hairlines* `1px`, com ícone circular `40px`, barra ultrafina `3px` quando em andamento e Soft Pill `Concluída` (ou fração `tabular-nums`).
 - **Cabeçalho de Perfil (`.pg-profile-flat-head`):** avatar circular `56×56px` à esquerda, nome + selo `PRO` monocromático inline (`20px`, `border-radius: 6px`), grade simétrica de 3 métricas sem caixas (`Nível`, `XP total`, `Ofensiva`), barra ultrafina `4px` e `.pg-section-divider` (`8px`) antes das linhas nativas.
 
 ---
