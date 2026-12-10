@@ -680,7 +680,7 @@
         flameBox.append(gamIconNode("flame", 22));
         const countLabel = fmt(data.streak) + (data.streak === 1 ? " dia seguido" : " dias seguidos");
         left.append(flameBox, domEl("strong", countLabel, "pg-gam-streak-count"));
-        top.append(left, domEl("span", "Recorde: " + fmt(data.bestStreak) + "d", "pg-gam-record-txt"));
+        top.append(left, domEl("span", "Recorde: " + fmt(data.bestStreak) + (data.bestStreak === 1 ? " dia" : " dias"), "pg-gam-record-txt"));
 
         const statusRow = domEl("div", null, "pg-gam-status-line");
         const dot = domEl("span", null, "pg-gam-status-dot " + (data.todayGuaranteed ? "is-ok" : "is-pending"));
