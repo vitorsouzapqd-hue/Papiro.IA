@@ -557,26 +557,46 @@
     const header = makeNativeHeader("Perfil");
 
     const identity = element("section", null, "pg-profile-flat-head");
-    const heroTop = element("div", null, "pg-profile-hero-top");
-    const av = element("span", initials, "pg-profile-avatar");
-    const idMeta = element("div", null, "pg-profile-id");
+    const idRow = element("div", null, "pg-profile-id-row");
+    const av = element("span", initials, "pg-profile-avatar-lg");
+    const idMeta = element("div", null, "pg-profile-id-meta");
+    const nameRow = element("div", null, "pg-profile-name-row");
+    nameRow.append(element("strong", displayName, "pg-profile-name-txt"));
+    if (profile?.is_pro) {
+      nameRow.append(element("span", "PRO", "pg-profile-pro-tag"));
+    }
     idMeta.append(
-      element("strong", displayName, "pg-profile-name"),
-      element("span", sessionEmail || (root.PAPIRAGRAM_LOCAL_ONBOARDING ? "Modo de teste local" : "Visitante"), "pg-profile-email")
+      nameRow,
+      element("span", sessionEmail || (root.PAPIRAGRAM_LOCAL_ONBOARDING ? "Modo de teste local" : "Visitante"), "pg-profile-email-txt")
     );
-    const planTag = element("span", profile?.is_pro ? "PRO" : "Gratuito", "pg-profile-plan" + (profile?.is_pro ? " is-pro" : ""));
-    heroTop.append(av, idMeta, planTag);
+    idRow.append(av, idMeta);
 
-    const xpMeta = element("div", null, "pg-profile-xp-meta");
-    xpMeta.append(
-      element("strong", "Nível " + number(lvlInfo.level) + " · " + number(totalXp) + " XP"),
-      element("span", number(streak) + (streak === 1 ? " dia de ofensiva" : " dias de ofensiva"))
+    const statsGrid = element("div", null, "pg-profile-stats");
+    const stat1 = element("div", null, "pg-profile-stat");
+    stat1.append(element("strong", "Nv. " + number(lvlInfo.level)), element("span", "Nível"));
+    const stat2 = element("div", null, "pg-profile-stat");
+    stat2.append(element("strong", number(totalXp)), element("span", "XP total"));
+    const stat3 = element("div", null, "pg-profile-stat");
+    stat3.append(
+      element("strong", number(streak) + (streak === 1 ? " dia" : " dias")),
+      element("span", "Ofensiva")
     );
-    const xpTrack = element("div", null, "pg-profile-xp-track");
-    const xpFill = element("span", null, "pg-profile-xp-fill");
-    xpFill.style.width = (lvlInfo.pct === 0 ? 0 : Math.max(6, lvlInfo.pct)) + "%";
+    statsGrid.append(stat1, stat2, stat3);
+
+    const xpWrap = element("div", null, "pg-profile-xp-wrap");
+    const xpLegend = element("div", null, "pg-profile-xp-legend");
+    xpLegend.append(
+      element("span", "Nível " + number(lvlInfo.level) + " → Nível " + number(lvlInfo.level + 1)),
+      element("span", "Faltam " + number(lvlInfo.remaining) + " XP")
+    );
+    const xpTrack = element("div", null, "pg-profile-xp-track-thin");
+    const xpFill = element("span", null, "pg-profile-xp-fill-thin");
+    xpFill.style.width = (lvlInfo.pct === 0 ? 0 : Math.max(4, lvlInfo.pct)) + "%";
     xpTrack.append(xpFill);
-    const xpSub = element("span", "Faltam " + number(lvlInfo.remaining) + " XP para o Nível " + number(lvlInfo.level + 1), "pg-profile-xp-sub");
+    xpWrap.append(xpLegend, xpTrack);
+
+    const divTop = element("div", null, "pg-section-divider");
+    divTop.setAttribute("aria-hidden", "true");
 
     const gamRow = buildNativeRow({
       icon: ICONS.trophy ? ICONS.trophy() : ICONS.zap(),
@@ -589,7 +609,7 @@
       onClick: () => navigate("progresso")
     });
 
-    identity.append(heroTop, xpMeta, xpTrack, xpSub);
+    identity.append(idRow, statsGrid, xpWrap);
 
     const div1 = element("div", null, "pg-section-divider");
     div1.setAttribute("aria-hidden", "true");
@@ -676,7 +696,7 @@
       }));
     }
 
-    profileView.replaceChildren(header, identity, gamRow, progRow, div1, prefHead, prefList, div2, accHead, accList);
+    profileView.replaceChildren(header, identity, divTop, gamRow, progRow, div1, prefHead, prefList, div2, accHead, accList);
   }
 
   function ensureShellViews() {

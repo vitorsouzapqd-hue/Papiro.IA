@@ -7,10 +7,10 @@
   <link rel="icon" type="image/png" sizes="256x256" href="icons/icon-256.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
   <link rel="manifest" href="papiragram.webmanifest">
-  <link rel="stylesheet" href="design-system/tokens.css?v=13">
+  <link rel="stylesheet" href="design-system/tokens.css?v=14">
   <link rel="stylesheet" href="design-system/componentes.css?v=7">
   <link rel="stylesheet" href="design-system/papiragram-community.css?v=3">
-  <link rel="stylesheet" href="styles/papiragram.css?v=154">
+  <link rel="stylesheet" href="styles/papiragram.css?v=155">
   <link rel="stylesheet" href="styles/papiragram-analytics.css">
   <script>
     try {
@@ -24,7 +24,7 @@
   <script src="core/papiragram-contracts.js" defer></script>
   <script src="core/papiragram-core.js" defer></script>
   <script src="core/papiragram-api.js" defer></script>
-  <script src="core/papiragram-analytics.js" defer></script>
+  <script src="core/papiragram-analytics.js?v=155" defer></script>
   <script src="core/papiragram-study.js" defer></script>
   <script src="core/papiragram-ui.js?v=2" defer></script>
   <script src="core/papiragram-charts.js" defer></script>
@@ -32,8 +32,8 @@
   <script src="core/papiragram-auth.js?v=125" defer></script>
   <script src="design-system/motion/motion.min.js" defer></script>
   <script src="core/motion.js?v=151" defer></script>
-  <script src="core/papiragram-progresso.js?v=154" defer></script>
-  <script src="core/papiragram-shell.js?v=154" defer></script>
+  <script src="core/papiragram-progresso.js?v=155" defer></script>
+  <script src="core/papiragram-shell.js?v=155" defer></script>
   <script src="core/pwa.js" defer></script>
 </head>
 <body class="pg-subpage-body">
@@ -155,12 +155,19 @@
       </main>
     </div>
   </div>
-  <dialog id="pg-topic-guide" class="pg-paywall pg-paywall-sheet pg-topic-guide" aria-labelledby="pg-topic-guide-title">
-    <header class="pg-paywall-heading">
-      <h2 id="pg-topic-guide-title">Como a proficiência funciona</h2>
-      <form method="dialog"><button type="submit" class="pg-paywall-close" aria-label="Fechar ajuda">×</button></form>
+  <dialog id="pg-topic-guide" class="pg-sheet-dialog pg-topic-guide" aria-labelledby="pg-topic-guide-title">
+    <div class="pg-sheet-handle" aria-hidden="true"></div>
+    <header class="pg-native-header pg-topic-guide-header">
+      <div class="pg-native-header-slot" aria-hidden="true"></div>
+      <h2 id="pg-topic-guide-title" class="pg-native-header-title">Como a proficiência funciona</h2>
+      <div class="pg-native-header-slot">
+        <form method="dialog"><button type="submit" class="pg-circle-btn" aria-label="Fechar ajuda">×</button></form>
+      </div>
     </header>
-    <ul id="pg-topic-guide-levels"></ul>
+    <p id="pg-topic-guide-intro" class="pg-topic-guide-intro"></p>
+    <ul id="pg-topic-guide-levels" class="pg-topic-guide-list"></ul>
+    <div class="pg-section-divider" aria-hidden="true"></div>
+    <div id="pg-topic-guide-review" class="pg-topic-guide-review"></div>
   </dialog>
 </body>
 </html>

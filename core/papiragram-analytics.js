@@ -6,13 +6,65 @@
   const maxAge = 60_000;
   const dayMs = 86_400_000;
   const carouselKey = "papiragram_seen_carousels_v1";
-  const levels = Object.freeze([
-    { id: "novo", label: "Novo" },
-    { id: "descoberta", label: "Descoberta", attempts: 1 },
-    { id: "consolidacao", label: "Consolidação", attempts: 8, days: 2 },
-    { id: "dominado", label: "Dominado", attempts: 15, days: 3, coverage: 75, accuracy: 80 },
-    { id: "perito", label: "Perito", attempts: 25, days: 5, span: 14, coverage: 80, accuracy: 85 }
-  ].map(Object.freeze));
+  const PROFICIENCY_CONFIG = Object.freeze({
+    recentWindow: 10,
+    reviewDays: Object.freeze({ P1: 14, P2: 21, P3: 30 }),
+    intro: "Cada assunto evolui combinando constância em dias diferentes, variedade de questões e acerto recente.",
+    review: Object.freeze({
+      title: "Quando aparece \"Revisar\"?",
+      description: "Mesmo depois de dominar um assunto, a memória enfraquece com o tempo. Responder algumas questões quando esse selo aparecer mantém seu domínio ativo."
+    }),
+    stages: Object.freeze([
+      {
+        key: "novo", id: "novo", label: "Novo",
+        summary: "Você ainda não praticou este assunto."
+      },
+      {
+        key: "descoberta", id: "descoberta", label: "Descoberta", attempts: 1,
+        summary: "Primeiro contato com o tema no feed."
+      },
+      {
+        key: "consolidacao", id: "consolidacao", label: "Consolidação", attempts: 8, days: 2,
+        summary: "Você voltou ao assunto em outro dia e está fixando a base."
+      },
+      {
+        key: "dominado", id: "dominado", label: "Dominado", attempts: 15, days: 3, coverage: 75, accuracy: 80,
+        summary: "Domínio sólido para prova, com boa variedade de questões e precisão recente alta."
+      },
+      {
+        key: "perito", id: "perito", label: "Perito", attempts: 25, days: 5, span: 14, coverage: 80, accuracy: 85,
+        summary: "Retenção comprovada no longo prazo, mantendo precisão alta semanas depois."
+      }
+    ].map(Object.freeze))
+  });
+  const levels = PROFICIENCY_CONFIG.stages;
+
+  function formatStageCriteria(stage, recentWindow = PROFICIENCY_CONFIG.recentWindow) {
+    if (!stage?.attempts) return "0 questões respondidas";
+    if (stage.attempts === 1 && !stage.days) return "A partir de 1 questão";
+    const parts = [format(stage.attempts) + "+ questões"];
+    if (stage.days) parts.push(format(stage.days) + "+ dias diferentes");
+    if (stage.span) parts.push(format(stage.span) + "+ dias de intervalo");
+    if (stage.coverage) parts.push(format(stage.coverage) + "% do tópico visto");
+    if (stage.accuracy) parts.push(format(stage.accuracy) + "% nas últimas " + format(recentWindow));
+    return parts.join(" · ");
+  }
+
+  function getProficiencyGuide(config = PROFICIENCY_CONFIG) {
+    const recentWindow = Number(config?.recentWindow) || 10;
+    const stages = (config?.stages || []).map(stage => ({
+      key: stage.key || stage.id,
+      label: stage.label,
+      summary: stage.summary || "",
+      criteria: formatStageCriteria(stage, recentWindow)
+    }));
+    return {
+      intro: config?.intro || "",
+      recentWindow,
+      review: config?.review || { title: "", description: "" },
+      stages
+    };
+  }
   const count = value => Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0;
   const rate = (hits, attempts) => attempts > 0 ? 100 * hits / attempts : 0;
   const format = value => count(value).toLocaleString("pt-BR");
@@ -569,6 +621,7 @@
   }
 
   const api = Object.freeze({
+    PROFICIENCY_CONFIG, getProficiencyGuide, formatStageCriteria,
     levels, classify, getNextLevelHint, getNextLevelProgress, getFilteredSeries, getTopicStats, getPromotions,
     load, loadTopicProgress, setContext, recordLocalAttempt, refresh, applyErrorNotebook, observeQuestion, finishResponse, recordCarousel,
     afterCarousel, markCardDisputed, levelFromXp, buildGamificationData, getSnapshot: () => view

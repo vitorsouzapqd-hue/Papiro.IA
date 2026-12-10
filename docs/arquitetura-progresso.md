@@ -27,7 +27,8 @@
 
 ## Dados, estágios e estados
 
+- **Fonte Única de Verdade (`PROFICIENCY_CONFIG` e `getProficiencyGuide()`):** `core/papiragram-analytics.js` centraliza todos os thresholds (`attempts`, `days`, `span`, `coverage`, `accuracy`, `recentWindow` e `reviewDays`) usados tanto por `classify()` quanto pela geração dinâmica dos textos do Bottom Sheet `<dialog id="pg-topic-guide">`. Alterações futuras na metodologia atualizam cálculo e interface automaticamente sem editar HTML.
 - `core/papiragram-progresso.js` carrega os nós ativos de `taxonomy_nodes`, consulta `analytics.loadTopicProgress()` e filtra por `Papiragram.cycle.getIds(userId)`.
-- Os 5 estágios (`Novo`, `Descoberta`, `Consolidação`, `Dominado`, `Perito`) seguem os critérios de `Papiragram.analytics.levels`.
+- Os 5 estágios (`Novo`, `Descoberta`, `Consolidação`, `Dominado`, `Perito`) seguem `PROFICIENCY_CONFIG.stages`.
 - Abertura direta via `progresso.html?discipline=<uuid>&node=<uuid>` abre o acordeão correspondente, destaca a linha e rola suavemente até ela.
 - Falhas de rede exibem botão de repetição; ausência de sessão convida para o modal de autenticação (`mh-auth-changed` recarrega os dados).

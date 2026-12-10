@@ -134,7 +134,9 @@
   const labels = new Map(analytics.levels.map(level => [level.id, level.label]));
   const target = parseTarget(root.location.search);
   const guide = doc.getElementById("pg-topic-guide");
+  const guideIntro = doc.getElementById("pg-topic-guide-intro");
   const guideLevels = doc.getElementById("pg-topic-guide-levels");
+  const guideReview = doc.getElementById("pg-topic-guide-review");
   const editCycleBtn = doc.getElementById("pg-topic-edit-cycle");
   const loading = [...list.children].map(node => node.cloneNode(true));
   const openIds = new Set();
@@ -145,22 +147,49 @@
   let revision = 0;
   let controller;
 
-  function guideText(level) {
-    if (!level.attempts) return "Nenhuma questão respondida.";
-    if (!level.days) return "A partir da primeira questão respondida.";
-    const criteria = [number(level.attempts) + " tentativas em " + number(level.days) + " dias distintos"];
-    if (level.span) criteria.push(number(level.span) + " dias entre a primeira e a última prática");
-    if (level.coverage) criteria.push(number(level.coverage) + "% de cobertura");
-    if (level.accuracy) criteria.push(number(level.accuracy) + "% de acerto nas últimas 10");
-    return "Mínimo de " + new Intl.ListFormat("pt-BR").format(criteria) + ".";
+  function renderSoftPill(level) {
+    const key = stages.includes(level) ? level : "novo";
+    const pill = el("span", null, "pg-soft-pill");
+    pill.dataset.level = key;
+    const dot = el("span", null, "pg-soft-pill-dot");
+    dot.setAttribute("aria-hidden", "true");
+    pill.append(dot, el("span", labels.get(key) || "Novo"));
+    return pill;
   }
 
-  doc.getElementById("pg-topic-help").addEventListener("click", () => guide.showModal());
-  for (const level of analytics.levels) {
-    const row = el("li");
-    row.append(charts.renderProficiencyBadge(level.id, { showLabel: true, size: 16 }), el("span", guideText(level)));
-    guideLevels.append(row);
+  function renderProficiencyGuide() {
+    const guideData = analytics.getProficiencyGuide?.() || {
+      intro: "",
+      stages: analytics.levels.map(l => ({ key: l.id, label: l.label, summary: "", criteria: "" })),
+      review: { title: "", description: "" }
+    };
+    if (guideIntro) guideIntro.textContent = guideData.intro;
+    if (guideLevels) {
+      guideLevels.replaceChildren(...guideData.stages.map(stage => {
+        const row = el("li", null, "pg-topic-guide-item");
+        row.append(
+          renderSoftPill(stage.key),
+          el("p", stage.summary, "pg-topic-guide-summary"),
+          el("span", stage.criteria, "pg-topic-guide-criteria")
+        );
+        return row;
+      }));
+    }
+    if (guideReview && guideData.review) {
+      const head = el("div", null, "pg-topic-guide-review-head");
+      head.append(el("span", "Revisar", "pg-topic-review"), el("strong", guideData.review.title));
+      guideReview.replaceChildren(head, el("p", guideData.review.description, "pg-topic-guide-review-copy"));
+    }
   }
+
+  doc.getElementById("pg-topic-help").addEventListener("click", () => {
+    renderProficiencyGuide();
+    guide.showModal();
+  });
+  guide?.addEventListener("click", event => {
+    if (event.target === guide) guide.close();
+  });
+  renderProficiencyGuide();
 
   editCycleBtn?.addEventListener("click", () => {
     openCycleModal?.({
@@ -212,16 +241,6 @@
     card.append(el("h2", title), el("p", copy));
     if (action) card.append(action);
     return card;
-  }
-
-  function renderSoftPill(level) {
-    const key = stages.includes(level) ? level : "novo";
-    const pill = el("span", null, "pg-soft-pill");
-    pill.dataset.level = key;
-    const dot = el("span", null, "pg-soft-pill-dot");
-    dot.setAttribute("aria-hidden", "true");
-    pill.append(dot, el("span", labels.get(key) || "Novo"));
-    return pill;
   }
 
   function renderTopic(topic) {

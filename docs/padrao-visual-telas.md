@@ -47,7 +47,14 @@ Implementados em `styles/papiragram.css` com tokens de `design-system/tokens.css
 
 ---
 
-## 3. Regras de Proibição
+## 3. Bottom Sheets Informativos e Cabeçalho de Perfil Nativo
+
+- **Bottom Sheets (`.pg-sheet-dialog`):** no mobile ancorados na base (`border-radius: 20px 20px 0 0`, `max-height: 88dvh`) com *grab handle* (`36×4px`) no topo e `.pg-native-header` com título centralizado + `.pg-circle-btn` `×`; no desktop centralizados (`max-width: 460px`, `border-radius: 20px`). Listas internas usam linhas planas contínuas com *hairlines* `1px` (`--pg-hairline`) e Soft Pills canônicas, proibindo cards/caixas por item e emojis decorativos.
+- **Cabeçalho de Perfil (`.pg-profile-flat-head`):** avatar circular `56×56px` à esquerda, nome + selo `PRO` monocromático inline (`20px`, `border-radius: 6px`), grade simétrica de 3 métricas sem caixas (`Nível`, `XP total`, `Ofensiva`), barra ultrafina `4px` e `.pg-section-divider` (`8px`) antes das linhas nativas.
+
+---
+
+## 4. Regras de Proibição
 
 Fica proibido em qualquer tela secundária ou subtela do Papiragram:
 - Botões de filtro em `ALL CAPS` com sombras pesadas;
