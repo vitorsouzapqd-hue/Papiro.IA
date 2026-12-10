@@ -4673,43 +4673,140 @@ html, body {
   font-weight: 800;
 }
 
-/* Menu superior: chips tonais e grupo de ferramentas */
-#papiragram-official .pg-official-header .ig-top-right {
+/* Menu superior: chips tonais, barra de nível e grupo de ferramentas */
+#papiragram-official .pg-official-header {
+  min-height: calc(56px + env(safe-area-inset-top, 0px));
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
   gap: 8px;
+  background: var(--ig-canvas);
+  border-bottom: 1px solid var(--ig-border);
+}
+
+#papiragram-official .pg-official-header .ig-brand__word {
+  font-size: clamp(19px, 5vw, 24px);
+  line-height: 1.2;
+}
+
+#papiragram-official .pg-official-header .ig-top-right {
+  gap: 6px;
   flex-wrap: nowrap;
+  align-items: center;
 }
 
 #papiragram-official .pg-official-header .ig-daily-count,
 #papiragram-official .pg-official-header .ig-streak-pill {
   width: auto;
-  height: 32px;
-  padding-inline: 11px;
+  height: 34px;
+  padding-inline: 10px;
   gap: 5px;
-  border: 0;
+  border: 1px solid var(--ig-border);
   border-radius: var(--radius-pill);
   background: var(--ig-surface);
   color: var(--ig-text);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   box-shadow: none;
+  transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
 }
 
-#papiragram-official .pg-official-header .ig-daily-count.is-xp {
+#papiragram-official .pg-official-header .ig-daily-count:active,
+#papiragram-official .pg-official-header .ig-streak-pill:active {
+  transform: scale(0.96);
+}
+
+#papiragram-official .pg-official-header .ig-daily-count.pg-xp-chip {
+  height: 34px;
+  padding: 3px 10px 3px 5px;
+  gap: 7px;
+  background: color-mix(in srgb, var(--ig-gold) 10%, var(--ig-card));
+  border-color: color-mix(in srgb, var(--ig-gold) 32%, var(--ig-border));
+  cursor: pointer;
+}
+
+#papiragram-official .pg-official-header .ig-daily-count.pg-xp-chip:hover {
   background: color-mix(in srgb, var(--ig-gold) 16%, var(--ig-card));
+  border-color: color-mix(in srgb, var(--ig-gold) 48%, var(--ig-border));
+}
+
+.pg-xp-chip__badge {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--ig-tier-gold-bg);
+  color: var(--ig-on-grad);
+}
+
+#papiragram-official .pg-official-header .ig-daily-count.pg-xp-chip .pg-xp-chip__badge svg {
+  width: 12px;
+  height: 12px;
+  color: currentColor;
+  display: block;
+}
+
+.pg-xp-chip__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 82px;
+}
+
+.pg-xp-chip__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  line-height: 1;
+}
+
+.pg-xp-chip__lvl {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ig-text);
+  letter-spacing: -0.01em;
+}
+
+.pg-xp-chip__xp {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ig-text-muted);
+}
+
+.pg-xp-chip__track {
+  width: 100%;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ig-gold) 24%, var(--ig-border));
+  overflow: hidden;
+  display: block;
+}
+
+.pg-xp-chip__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--ig-tier-gold-bg);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #papiragram-official .pg-official-header .ig-streak-pill.is-lit {
-  background: color-mix(in srgb, var(--ig-accent-orange) 16%, var(--ig-card));
+  background: color-mix(in srgb, var(--ig-accent-orange) 12%, var(--ig-card));
+  border-color: color-mix(in srgb, var(--ig-accent-orange) 30%, var(--ig-border));
 }
 
 #papiragram-official .pg-official-header .ig-streak-pill.is-lives {
-  background: color-mix(in srgb, var(--ig-like) 14%, var(--ig-card));
+  background: color-mix(in srgb, var(--ig-like) 12%, var(--ig-card));
+  border-color: color-mix(in srgb, var(--ig-like) 28%, var(--ig-border));
 }
 
 .pg-hud-tools {
   display: inline-flex;
   align-items: center;
+  height: 34px;
   gap: 2px;
   padding: 2px;
   border-radius: var(--radius-pill);
@@ -4718,12 +4815,17 @@ html, body {
 }
 
 .pg-hud-tools .ig-icon-btn {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border: 0;
   background: transparent;
   color: var(--ig-text-muted);
   box-shadow: none;
+}
+
+.pg-hud-tools .ig-icon-btn svg {
+  width: 15px;
+  height: 15px;
 }
 
 .pg-hud-tools .ig-icon-btn:hover {
@@ -4732,21 +4834,51 @@ html, body {
 }
 
 @media (max-width: 400px) {
-  #papiragram-official .pg-official-header .ig-top-right {
+  #papiragram-official .pg-official-header {
+    padding-inline: 10px;
     gap: 6px;
+  }
+  #papiragram-official .pg-official-header .ig-brand__word {
+    font-size: 18px;
+  }
+  #papiragram-official .pg-official-header .ig-top-right {
+    gap: 5px;
   }
   #papiragram-official .pg-official-header .ig-daily-count,
   #papiragram-official .pg-official-header .ig-streak-pill {
-    height: 30px;
-    padding-inline: 9px;
+    height: 32px;
+    padding-inline: 8px;
     font-size: 11.5px;
   }
-  #papiragram-official .pg-official-header .ig-daily-count svg {
-    display: none;
+  #papiragram-official .pg-official-header .ig-daily-count.pg-xp-chip {
+    height: 32px;
+    padding: 3px 8px 3px 4px;
+    gap: 5px;
+  }
+  .pg-xp-chip__badge {
+    width: 20px;
+    height: 20px;
+  }
+  #papiragram-official .pg-official-header .ig-daily-count.pg-xp-chip .pg-xp-chip__badge svg {
+    width: 11px;
+    height: 11px;
+  }
+  .pg-xp-chip__body {
+    min-width: 64px;
+    gap: 2.5px;
+  }
+  .pg-xp-chip__lvl {
+    font-size: 11px;
+  }
+  .pg-xp-chip__xp {
+    font-size: 10px;
+  }
+  .pg-hud-tools {
+    height: 32px;
   }
   .pg-hud-tools .ig-icon-btn {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
   }
   .pg-hud-tools #pg-official-roulette {
     display: none;

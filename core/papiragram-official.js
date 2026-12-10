@@ -178,6 +178,44 @@
   hubBackdrop?.addEventListener("click", e => { if (e.target === hubBackdrop) closeHubSheet(); });
   hubBackdrop?.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); closeHubSheet(); } });
 
+  function makeXpChip(lvlInfo) {
+    const lvl = Number(lvlInfo?.level || 1);
+    const totalXp = Number(lvlInfo?.xp || 0);
+    const remaining = Number(lvlInfo?.remaining || 0);
+    const pct = Math.max(0, Math.min(100, Number(lvlInfo?.pct || 0)));
+    const title = "Nível " + number(lvl) + " · " + number(totalXp) + " XP · Faltam " + number(remaining) + " XP para o Nível " + number(lvl + 1) + " · Abrir XP e Níveis";
+
+    const pill = element("button", null, "ig-daily-count is-xp pg-xp-chip");
+    pill.type = "button";
+    pill.setAttribute("aria-haspopup", "dialog");
+    pill.setAttribute("aria-controls", "pg-sheet-backdrop");
+    pill.title = title;
+    pill.setAttribute("aria-label", title);
+    pill.addEventListener("click", () => openOfficialSheet(pill, "xp"));
+
+    const badge = element("span", null, "pg-xp-chip__badge");
+    badge.setAttribute("aria-hidden", "true");
+    badge.append(ICONS.zap());
+
+    const body = element("span", null, "pg-xp-chip__body");
+    const row = element("span", null, "pg-xp-chip__row");
+    row.append(
+      element("strong", "Nv. " + number(lvl), "pg-xp-chip__lvl"),
+      document.createTextNode(" "),
+      element("span", number(totalXp) + " XP", "pg-xp-chip__xp")
+    );
+
+    const track = element("span", null, "pg-xp-chip__track");
+    track.setAttribute("aria-hidden", "true");
+    const fill = element("span", null, "pg-xp-chip__fill");
+    fill.style.width = (pct === 0 ? 0 : Math.max(6, pct)) + "%";
+    track.append(fill);
+
+    body.append(row, track);
+    pill.append(badge, body);
+    return pill;
+  }
+
   function makeHudPill(className, icon, text, title, onClick = null) {
     const pill = element(onClick ? "button" : "span", null, className);
     if (onClick) {
@@ -288,9 +326,9 @@
     } else {
       if (progressBar) progressBar.hidden = true;
       const totalXp = Number(profile.total_xp || 0);
-      const lvlInfo = pg.levelFromXp ? pg.levelFromXp(totalXp) : { level: 1, phase: "Fase de Entrada", xp: totalXp };
+      const lvlInfo = pg.levelFromXp ? pg.levelFromXp(totalXp) : { level: 1, phase: "Fase de Entrada", xp: totalXp, pct: 0, remaining: 150 };
       const lvl = lvlInfo.level;
-      items.push(makeHudPill("ig-daily-count is-xp", ICONS.zap(), "Nv. " + number(lvl) + " · " + number(totalXp) + " XP", "Nível " + number(lvl) + " · Abrir XP e Níveis", pill => openOfficialSheet(pill, "xp")));
+      items.push(makeXpChip(lvlInfo));
       if (lastKnownLevel === null) {
         lastKnownLevel = lvl;
       } else if (lvl > lastKnownLevel) {
