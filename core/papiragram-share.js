@@ -839,7 +839,7 @@
     ctx.fillStyle = pal.accentA;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(data.ctaText, ctaX + ctaW / 2, footerTextCenterY, ctaW - 24);
+    ctx.fillText(data.ctaText, ctaX + ctaW / 2, ctaY + ctaH / 2 + 1, ctaW - 24);
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
 
