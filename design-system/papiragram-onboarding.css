@@ -327,6 +327,64 @@
   border-color: var(--ig-verified);
   color: var(--ig-on-grad);
 }
+.pg-filter-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.pg-filter-search-ico {
+  position: absolute;
+  left: 11px;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  color: var(--ig-text-muted);
+  pointer-events: none;
+}
+.pg-filter-search-ico svg {
+  width: 15px;
+  height: 15px;
+}
+.pg-filter-search-input {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 34px 7px 34px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--ig-border);
+  background: var(--ig-surface);
+  color: var(--ig-text);
+  font: inherit;
+  font-size: 13px;
+}
+.pg-filter-search-input::placeholder {
+  color: var(--ig-text-muted);
+}
+.pg-filter-search-input:focus {
+  outline: 2px solid var(--ig-verified);
+  outline-offset: 1px;
+  border-color: var(--ig-verified);
+}
+.pg-filter-search-clear {
+  position: absolute;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ig-text-muted);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pg-filter-search-clear:hover {
+  background: var(--ig-surface-hover);
+  color: var(--ig-text);
+}
 .pg-filter-disc-list {
   display: grid;
   gap: var(--space-2);
@@ -347,6 +405,26 @@
   align-items: center;
   gap: var(--space-2);
 }
+.pg-filter-disc-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pg-filter-disc-meta {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
 .pg-filter-disc-av {
   width: 30px;
   height: 30px;
@@ -365,11 +443,46 @@
 .pg-filter-disc-av[data-avatar-tone="4"] { background: var(--pg-avatar-grad-4); }
 .pg-filter-disc-av[data-avatar-tone="5"] { background: var(--pg-avatar-grad-5); }
 .pg-filter-disc-title {
-  flex: 1;
-  min-width: 0;
   font-size: 13.5px;
   font-weight: 750;
   color: var(--ig-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-filter-disc-count {
+  font-size: 11px;
+  color: var(--ig-text-muted);
+}
+.pg-filter-disc-chev {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: var(--ig-text-muted);
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+.pg-filter-disc-chev svg {
+  width: 16px;
+  height: 16px;
+}
+.pg-filter-disc.is-open .pg-filter-disc-chev {
+  transform: rotate(180deg);
+}
+.pg-filter-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--ig-border);
+  text-align: center;
+}
+.pg-filter-empty p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ig-text-muted);
 }
 .pg-filter-disc-all {
   min-height: 26px;

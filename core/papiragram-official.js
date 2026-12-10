@@ -98,6 +98,10 @@
     chevronLeft: () => svgEl("0 0 24 24", [["path", { d: "m15 18-6-6 6-6" }]]),
     chevronRight: () => svgEl("0 0 24 24", [["path", { d: "m9 18 6-6-6-6" }]]),
     chevronDown: () => svgEl("0 0 24 24", [["path", { d: "m6 9 6 6 6-6" }]]),
+    search: () => svgEl("0 0 24 24", [
+      ["circle", { cx: 11, cy: 11, r: 8 }],
+      ["path", { d: "m21 21-4.3-4.3" }]
+    ]),
     chevronsUp: () => svgEl("0 0 24 24", [["path", { d: "m17 11-5-5-5 5" }], ["path", { d: "m17 18-5-5-5 5" }]]),
     sliders: () => svgEl("0 0 24 24", [
       ["line", { x1: 4, y1: 21, x2: 4, y2: 14 }],
@@ -1176,12 +1180,21 @@
     if (!filterBackdrop || !filterBody || !filterFooter || !planLoaded) return;
     if (!profile?.is_pro) return block("PRO_REQUIRED");
 
+    const allCatalog = (typeof study.allTopics === "function" ? study.allTopics() : study.topics()) || [];
+    const topicMeta = new Map(allCatalog.map(t => [t.node_id, t]));
+
     let draftMode = page.mode || "browse";
     let draftTier = page.difficultyTier || "";
+    let searchQuery = "";
     const selectedNodes = new Set(page.nodeIds || (page.nodeId ? [page.nodeId] : []));
     const initialDiscs = new Set(page.disciplineIds || (page.disciplineId ? [page.disciplineId] : []));
     for (const dId of initialDiscs) {
-      study.topics().filter(t => t.discipline_id === dId).forEach(t => selectedNodes.add(t.node_id));
+      allCatalog.filter(t => t.discipline_id === dId).forEach(t => selectedNodes.add(t.node_id));
+    }
+    const expandedDiscs = new Set();
+    for (const nid of selectedNodes) {
+      const dId = topicMeta.get(nid)?.discipline_id;
+      if (dId) expandedDiscs.add(dId);
     }
 
     const tiers = [
@@ -1193,132 +1206,239 @@
       ["fcc_outras", "Padrão FCC"]
     ];
 
-    function renderModal() {
-      filterBody.replaceChildren();
+    function normalizeSearch(value) {
+      return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    }
 
-      const modeSec = element("section", null, "pg-filter-sec");
-      const modeHead = element("div", null, "pg-filter-sec-head");
-      modeHead.append(element("h3", "Tipo de conteúdo", "pg-filter-sec-title"));
-      const modePills = element("div", null, "pg-filter-pills");
-      for (const [val, label] of Object.entries(modes)) {
-        const pill = element("button", label, "pg-filter-pill");
-        pill.type = "button";
-        pill.setAttribute("aria-pressed", String(draftMode === val));
-        pill.addEventListener("click", () => { draftMode = val; renderModal(); });
-        modePills.append(pill);
-      }
-      modeSec.append(modeHead, modePills);
+    const discIds = [...new Set(allCatalog.map(topic => topic.discipline_id))];
+    const modeBtns = new Map();
+    const tierBtns = new Map();
 
-      const tierSec = element("section", null, "pg-filter-sec");
-      const tierHead = element("div", null, "pg-filter-sec-head");
-      tierHead.append(element("h3", "Estilo de cobrança", "pg-filter-sec-title"));
-      const tierPills = element("div", null, "pg-filter-pills");
-      for (const [val, label] of tiers) {
-        const pill = element("button", label, "pg-filter-pill");
-        pill.type = "button";
-        pill.setAttribute("aria-pressed", String(draftTier === val));
-        pill.addEventListener("click", () => { draftTier = val; renderModal(); });
-        tierPills.append(pill);
-      }
-      tierSec.append(tierHead, tierPills);
+    filterBody.replaceChildren();
 
-      const discSec = element("section", null, "pg-filter-sec");
-      const discHead = element("div", null, "pg-filter-sec-head");
-      discHead.append(element("h3", "Matérias e Tópicos", "pg-filter-sec-title"));
-      const toggleAll = element("button", selectedNodes.size ? "Limpar seleção" : "Selecionar tudo", "pg-filter-clear-link");
-      toggleAll.type = "button";
-      toggleAll.addEventListener("click", () => {
-        if (selectedNodes.size) selectedNodes.clear();
-        else study.topics().forEach(t => selectedNodes.add(t.node_id));
-        renderModal();
-      });
-      discHead.append(toggleAll);
+    const modeSec = element("section", null, "pg-filter-sec");
+    const modeHead = element("div", null, "pg-filter-sec-head");
+    modeHead.append(element("h3", "Tipo de conteúdo", "pg-filter-sec-title"));
+    const modePills = element("div", null, "pg-filter-pills");
+    for (const [val, label] of Object.entries(modes)) {
+      const pill = element("button", label, "pg-filter-pill");
+      pill.type = "button";
+      pill.addEventListener("click", () => { draftMode = val; syncOptionPills(); });
+      modeBtns.set(val, pill);
+      modePills.append(pill);
+    }
+    modeSec.append(modeHead, modePills);
 
-      const discList = element("div", null, "pg-filter-disc-list");
-      const discIds = [...new Set(study.topics().map(topic => topic.discipline_id))];
+    const tierSec = element("section", null, "pg-filter-sec");
+    const tierHead = element("div", null, "pg-filter-sec-head");
+    tierHead.append(element("h3", "Estilo de cobrança", "pg-filter-sec-title"));
+    const tierPills = element("div", null, "pg-filter-pills");
+    for (const [val, label] of tiers) {
+      const pill = element("button", label, "pg-filter-pill");
+      pill.type = "button";
+      pill.addEventListener("click", () => { draftTier = val; syncOptionPills(); });
+      tierBtns.set(val, pill);
+      tierPills.append(pill);
+    }
+    tierSec.append(tierHead, tierPills);
+
+    const discSec = element("section", null, "pg-filter-sec");
+    const discHead = element("div", null, "pg-filter-sec-head");
+    discHead.append(element("h3", "Matérias e Tópicos", "pg-filter-sec-title"));
+    const toggleAll = element("button", "", "pg-filter-clear-link");
+    toggleAll.type = "button";
+    discHead.append(toggleAll);
+
+    const searchWrap = element("div", null, "pg-filter-search");
+    const searchIco = element("span", null, "pg-filter-search-ico");
+    searchIco.append(ICONS.search());
+    const searchInput = element("input", null, "pg-filter-search-input");
+    searchInput.type = "search";
+    searchInput.placeholder = "Buscar matéria ou tópico...";
+    searchInput.setAttribute("aria-label", "Buscar matéria ou tópico");
+    const searchClear = element("button", "×", "pg-filter-search-clear");
+    searchClear.type = "button";
+    searchClear.setAttribute("aria-label", "Limpar busca");
+    searchClear.hidden = true;
+    searchWrap.append(searchIco, searchInput, searchClear);
+
+    const discList = element("div", null, "pg-filter-disc-list");
+    discSec.append(discHead, searchWrap, discList);
+    filterBody.append(modeSec, tierSec, discSec);
+
+    const clearBtn = element("button", "Limpar", "mh-btn mh-btn--quiet");
+    clearBtn.type = "button";
+    const applyBtn = element("button", "", "ig-demo-btn");
+    applyBtn.type = "button";
+    filterFooter.replaceChildren(clearBtn, applyBtn);
+
+    function syncOptionPills() {
+      modeBtns.forEach((pill, val) => pill.setAttribute("aria-pressed", String(draftMode === val)));
+      tierBtns.forEach((pill, val) => pill.setAttribute("aria-pressed", String(draftTier === val)));
+    }
+
+    function syncActions() {
+      toggleAll.textContent = selectedNodes.size ? "Limpar seleção (" + number(selectedNodes.size) + ")" : "Selecionar tudo";
+      applyBtn.textContent = selectedNodes.size
+        ? "Montar feed (" + number(selectedNodes.size) + (selectedNodes.size === 1 ? " tópico)" : " tópicos)")
+        : "Aplicar ao feed";
+    }
+
+    function renderDiscList() {
+      discList.replaceChildren();
+      const q = normalizeSearch(searchQuery);
+      searchClear.hidden = !q;
+      let renderedGroups = 0;
+
       for (const dId of discIds) {
         const dName = study.node(dId)?.name || "Disciplina";
-        const dTopics = study.topics().filter(t => t.discipline_id === dId);
+        const dTopics = allCatalog.filter(t => t.discipline_id === dId);
+        const discMatches = q ? normalizeSearch(dName).includes(q) : false;
+        const matchingTopics = q
+          ? dTopics.filter(row => normalizeSearch(study.node(row.node_id)?.name).includes(q))
+          : dTopics;
+        const visibleTopics = q ? (matchingTopics.length ? matchingTopics : (discMatches ? dTopics : [])) : dTopics;
+        if (q && !visibleTopics.length) continue;
+
+        renderedGroups += 1;
         const pickedCount = dTopics.filter(t => selectedNodes.has(t.node_id)).length;
         const allPicked = dTopics.length > 0 && pickedCount === dTopics.length;
+        const isOpen = Boolean(q) || expandedDiscs.has(dId);
 
-        const card = element("div", null, "pg-filter-disc" + (pickedCount ? " has-selected" : ""));
+        const card = element("div", null, "pg-filter-disc" + (pickedCount ? " has-selected" : "") + (isOpen ? " is-open" : ""));
         const head = element("div", null, "pg-filter-disc-head");
+
+        const toggleBtn = element("button", null, "pg-filter-disc-toggle");
+        toggleBtn.type = "button";
+        toggleBtn.setAttribute("aria-expanded", String(isOpen));
         const av = element("span", storyInitials(dName), "pg-filter-disc-av");
         applyAvatarStyle(av, dName);
-        const title = element("span", dName, "pg-filter-disc-title");
-        const allBtn = element("button", allPicked ? "Tudo (" + dTopics.length + ")" : (pickedCount ? pickedCount + "/" + dTopics.length : "Toda a matéria"), "pg-filter-disc-all");
+        const titleWrap = element("span", null, "pg-filter-disc-meta");
+        titleWrap.append(element("span", dName, "pg-filter-disc-title"));
+        const subText = pickedCount
+          ? number(pickedCount) + " de " + number(dTopics.length) + " selecionados"
+          : number(dTopics.length) + (dTopics.length === 1 ? " tópico" : " tópicos");
+        titleWrap.append(element("span", subText, "pg-filter-disc-count"));
+        const chev = element("span", null, "pg-filter-disc-chev");
+        chev.append(ICONS.chevronDown());
+        toggleBtn.append(av, titleWrap, chev);
+        toggleBtn.addEventListener("click", () => {
+          if (q) return;
+          if (expandedDiscs.has(dId)) expandedDiscs.delete(dId);
+          else expandedDiscs.add(dId);
+          renderDiscList();
+        });
+
+        const allBtn = element("button", allPicked ? "Tudo (" + number(dTopics.length) + ")" : (pickedCount ? number(pickedCount) + "/" + number(dTopics.length) : "Toda a matéria"), "pg-filter-disc-all");
         allBtn.type = "button";
         allBtn.setAttribute("aria-pressed", String(allPicked));
         allBtn.addEventListener("click", () => {
           if (allPicked) dTopics.forEach(t => selectedNodes.delete(t.node_id));
-          else dTopics.forEach(t => selectedNodes.add(t.node_id));
-          renderModal();
+          else {
+            dTopics.forEach(t => selectedNodes.add(t.node_id));
+            expandedDiscs.add(dId);
+          }
+          renderDiscList();
+          syncActions();
         });
-        head.append(av, title, allBtn);
+        head.append(toggleBtn, allBtn);
+        card.append(head);
 
-        const topicGrid = element("div", null, "pg-filter-topic-grid");
-        for (const row of dTopics) {
-          const tName = study.node(row.node_id)?.name || "Tópico";
-          const memory = study.memory(row.node_id);
-          const statusLbl = memory?.needs_sandwich_reinforcement ? "Ponto Crítico"
-            : memory?.focus_state === "mastered" ? "Consolidado"
-            : memory?.reps ? "Em Fixação" : "";
-          const chip = element("button", null, "pg-topic-chip");
-          chip.type = "button";
-          chip.setAttribute("aria-pressed", String(selectedNodes.has(row.node_id)));
-          chip.append(element("span", tName));
-          if (statusLbl) chip.append(element("span", statusLbl, "pg-topic-chip-tag"));
-          chip.addEventListener("click", () => {
-            if (selectedNodes.has(row.node_id)) selectedNodes.delete(row.node_id);
-            else selectedNodes.add(row.node_id);
-            renderModal();
-          });
-          topicGrid.append(chip);
+        if (isOpen) {
+          const topicGrid = element("div", null, "pg-filter-topic-grid");
+          for (const row of visibleTopics) {
+            const tName = study.node(row.node_id)?.name || "Tópico";
+            const memory = study.memory(row.node_id);
+            const statusLbl = memory?.needs_sandwich_reinforcement ? "Ponto Crítico"
+              : memory?.focus_state === "mastered" ? "Consolidado"
+              : memory?.reps ? "Em Fixação" : "";
+            const chip = element("button", null, "pg-topic-chip");
+            chip.type = "button";
+            chip.setAttribute("aria-pressed", String(selectedNodes.has(row.node_id)));
+            chip.append(element("span", tName));
+            if (statusLbl) chip.append(element("span", statusLbl, "pg-topic-chip-tag"));
+            chip.addEventListener("click", () => {
+              if (selectedNodes.has(row.node_id)) selectedNodes.delete(row.node_id);
+              else selectedNodes.add(row.node_id);
+              renderDiscList();
+              syncActions();
+            });
+            topicGrid.append(chip);
+          }
+          card.append(topicGrid);
         }
 
-        card.append(head, topicGrid);
         discList.append(card);
       }
 
-      discSec.append(discHead, discList);
-      filterBody.append(modeSec, tierSec, discSec);
-
-      const clearBtn = element("button", "Limpar", "mh-btn mh-btn--quiet");
-      clearBtn.type = "button";
-      clearBtn.addEventListener("click", () => {
-        draftMode = "browse";
-        draftTier = "";
-        selectedNodes.clear();
-        renderModal();
-      });
-
-      const ctaLabel = selectedNodes.size
-        ? "Montar feed (" + number(selectedNodes.size) + (selectedNodes.size === 1 ? " tópico)" : " tópicos)")
-        : "Aplicar ao feed";
-      const applyBtn = element("button", ctaLabel, "ig-demo-btn");
-      applyBtn.type = "button";
-      applyBtn.addEventListener("click", () => {
-        const nodeIds = [...selectedNodes];
-        const discIdsSel = [...new Set(nodeIds.map(nid => study.node(nid)?.parent_id).filter(Boolean))];
-        page = {
-          mode: draftMode,
-          disciplineId: discIdsSel.length === 1 && nodeIds.length === study.topics().filter(t => t.discipline_id === discIdsSel[0]).length ? discIdsSel[0] : null,
-          nodeId: nodeIds.length === 1 ? nodeIds[0] : null,
-          disciplineIds: discIdsSel,
-          nodeIds,
-          difficultyTier: draftTier || null,
-          limit: 20,
-          offset: 0
-        };
-        closeFilterModal();
-        switchFeed("explore");
-      });
-
-      filterFooter.replaceChildren(clearBtn, applyBtn);
+      if (!renderedGroups) {
+        const empty = element("div", null, "pg-filter-empty");
+        empty.append(element("p", q ? "Nenhuma matéria ou tópico encontrado para \"" + searchQuery.trim() + "\"." : "Nenhuma matéria disponível."));
+        if (q) {
+          const resetBtn = element("button", "Limpar busca", "pg-filter-clear-link");
+          resetBtn.type = "button";
+          resetBtn.addEventListener("click", () => {
+            searchQuery = "";
+            searchInput.value = "";
+            renderDiscList();
+            searchInput.focus();
+          });
+          empty.append(resetBtn);
+        }
+        discList.append(empty);
+      }
     }
 
-    renderModal();
+    searchInput.addEventListener("input", () => {
+      searchQuery = searchInput.value;
+      renderDiscList();
+    });
+    searchClear.addEventListener("click", () => {
+      searchQuery = "";
+      searchInput.value = "";
+      renderDiscList();
+      searchInput.focus();
+    });
+
+    toggleAll.addEventListener("click", () => {
+      if (selectedNodes.size) selectedNodes.clear();
+      else allCatalog.forEach(t => selectedNodes.add(t.node_id));
+      renderDiscList();
+      syncActions();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      draftMode = "browse";
+      draftTier = "";
+      searchQuery = "";
+      searchInput.value = "";
+      selectedNodes.clear();
+      expandedDiscs.clear();
+      syncOptionPills();
+      renderDiscList();
+      syncActions();
+    });
+
+    applyBtn.addEventListener("click", () => {
+      const nodeIds = [...selectedNodes];
+      const discIdsSel = [...new Set(nodeIds.map(nid => topicMeta.get(nid)?.discipline_id).filter(Boolean))];
+      page = {
+        mode: draftMode,
+        disciplineId: discIdsSel.length === 1 && nodeIds.length === allCatalog.filter(t => t.discipline_id === discIdsSel[0]).length ? discIdsSel[0] : null,
+        nodeId: nodeIds.length === 1 ? nodeIds[0] : null,
+        disciplineIds: discIdsSel,
+        nodeIds,
+        difficultyTier: draftTier || null,
+        limit: 20,
+        offset: 0
+      };
+      closeFilterModal();
+      switchFeed("explore");
+    });
+
+    syncOptionPills();
+    renderDiscList();
+    syncActions();
     filterBackdrop.hidden = false;
     filterCloseBtn?.focus();
   }

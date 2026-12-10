@@ -53,6 +53,7 @@
   function create(api) {
     const state = new Map();
     let topics = [];
+    let catalogTopics = [];
     let taxonomy = new Map();
     let enabled = false;
     const seenQuestions = new Set();
@@ -73,10 +74,27 @@
       taxonomy = new Map(nodes.map(node => [node.id, node]));
       const parents = new Set(nodes.map(node => node.parent_id));
       const linked = new Set(links.map(link => link.node_id));
-      topics = nodes.filter(node => !parents.has(node.id) && linked.has(node.id)).map(node => ({
-        node_id: node.id,
-        discipline_id: disciplineFor(node)
-      }));
+      const leaves = nodes.filter(node => !parents.has(node.id)).map(node => {
+        const discipline_id = disciplineFor(node);
+        const disciplineOrder = Number(taxonomy.get(discipline_id)?.sort_order) || 0;
+        const nodeOrder = Number(node.sort_order) || 0;
+        return {
+          node_id: node.id,
+          discipline_id,
+          in_exam: linked.has(node.id),
+          _dOrder: disciplineOrder,
+          _nOrder: nodeOrder,
+          _name: node.name || ""
+        };
+      });
+      leaves.sort((a, b) =>
+        a._dOrder - b._dOrder ||
+        Number(!a.in_exam) - Number(!b.in_exam) ||
+        a._nOrder - b._nOrder ||
+        a._name.localeCompare(b._name, "pt-BR")
+      );
+      catalogTopics = leaves.map(({ node_id, discipline_id, in_exam }) => ({ node_id, discipline_id, in_exam }));
+      topics = catalogTopics.filter(item => item.in_exam).map(({ node_id, discipline_id }) => ({ node_id, discipline_id }));
       state.clear();
       fsrs.forEach(row => state.set(row.node_id, row));
       return topics;
@@ -171,7 +189,10 @@
 
     return {
       load, activate, nextQuestion, recordQuestion, sandwich,
-      topics: () => topics, node: id => taxonomy.get(id), memory: id => state.get(id)
+      topics: () => topics,
+      allTopics: () => catalogTopics,
+      node: id => taxonomy.get(id),
+      memory: id => state.get(id)
     };
   }
 
