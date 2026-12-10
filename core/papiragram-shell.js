@@ -131,17 +131,61 @@
   let confirmSignOut = false;
 
   const bridge = () => pg.__shellBridge || null;
+  let accountPhoto;
 
-  function photoKey() {
+  function photoAccount() {
     const userId = !root.PAPIRAGRAM_LOCAL_ONBOARDING && root.mhSync?.getSessionUserId?.();
-    return userId ? "mh-estudos-papiragram-foto:" + userId : null;
+    if (!userId) return (accountPhoto = null);
+    if (accountPhoto?.userId !== userId) {
+      accountPhoto = { userId, key: "mh-estudos-papiragram-foto:" + userId, loaded: false, saving: false, revision: 0 };
+    }
+    return accountPhoto;
   }
 
-  function readPhoto(key) {
+  function readLocalPhoto(key) {
     try {
       const value = key && root.localStorage.getItem(key);
       return /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(value || "") && value.length <= 150000 ? value : "";
     } catch (_) { return ""; }
+  }
+
+  function readPhoto(account) {
+    return account?.loaded ? account.photo : readLocalPhoto(account?.key);
+  }
+
+  function applyAccountPhoto(account, photo) {
+    if (photoAccount() !== account) return;
+    account.photo = photo || "";
+    account.loaded = true;
+    try { root.localStorage.removeItem(account.key); } catch (_) {}
+    syncDockActive();
+    if (activeTab === "perfil") renderProfile();
+  }
+
+  function refreshAccountPhoto(force = false) {
+    const account = photoAccount();
+    const api = pg.api;
+    if (!account || !api?.getProfilePhoto || account.loading || account.saving || (account.loaded && !force)) return;
+    const { revision } = account;
+    account.loading = (async () => {
+      let row = await api.getProfilePhoto(account.userId);
+      const local = readLocalPhoto(account.key);
+      if (!row && local && photoAccount() === account && account.revision === revision) {
+        await api.saveProfilePhoto(account.userId, local, { importLocal: true });
+        row = await api.getProfilePhoto(account.userId);
+      }
+      if (account.revision === revision) applyAccountPhoto(account, row?.photo);
+    })().catch(() => {}).finally(() => { account.loading = null; });
+  }
+
+  async function saveAccountPhoto(account, photo) {
+    if (photoAccount() !== account || account.saving) return;
+    account.saving = true;
+    account.revision++;
+    try {
+      await pg.api.saveProfilePhoto(account.userId, photo);
+      applyAccountPhoto(account, photo);
+    } finally { account.saving = false; }
   }
 
   function profileAvatar(tag, initials, className, photo) {
@@ -606,9 +650,9 @@
 
     const identity = element("section", null, "pg-profile-flat-head");
     const idRow = element("div", null, "pg-profile-id-row");
-    const key = photoKey();
-    const photo = readPhoto(key);
-    const av = profileAvatar(key ? "button" : "span", initials, "pg-profile-avatar-lg", photo);
+    const photoState = photoAccount();
+    const photo = readPhoto(photoState);
+    const av = profileAvatar(photoState ? "button" : "span", initials, "pg-profile-avatar-lg", photo);
     const idMeta = element("div", null, "pg-profile-id-meta");
     const nameRow = element("div", null, "pg-profile-name-row");
     nameRow.append(element("strong", displayName, "pg-profile-name-txt"));
@@ -620,7 +664,7 @@
       element("span", sessionEmail || (hasSession ? "Conta conectada" : root.PAPIRAGRAM_LOCAL_ONBOARDING ? "Modo de teste local" : "Visitante"), "pg-profile-email-txt")
     );
     idRow.append(av, idMeta);
-    if (key) {
+    if (photoState) {
       av.type = "button";
       av.title = "Alterar foto de perfil";
       av.setAttribute("aria-label", av.title);
@@ -646,22 +690,17 @@
         report("Preparando sua foto…");
         try {
           const jpeg = await cropPhoto(file);
-          if (key !== photoKey()) return;
-          try { root.localStorage.setItem(key, jpeg); }
-          catch (_) { throw Error("Não deu para guardar a foto neste navegador."); }
-          syncDockActive();
-          if (activeTab === "perfil") renderProfile();
+          report("Salvando na sua conta…");
+          await saveAccountPhoto(photoState, jpeg);
         } catch (error) { report(error.message || "Não deu para salvar a foto."); }
       });
       if (photo) {
         const remove = element("button", "Remover foto", "mh-btn mh-btn--quiet mh-btn--sm");
         remove.type = "button";
-        remove.addEventListener("click", () => {
-          if (key !== photoKey()) return;
-          try { root.localStorage.removeItem(key); }
-          catch (_) { report("Não deu para remover a foto."); return; }
-          syncDockActive();
-          renderProfile();
+        remove.addEventListener("click", async () => {
+          report("Removendo foto…");
+          try { await saveAccountPhoto(photoState, null); }
+          catch (_) { report("Não deu para remover a foto da conta. Tente de novo."); }
         });
         actions.append(remove);
       }
@@ -889,7 +928,7 @@
       else if (id === "progresso") ico.replaceChildren(ICONS.chart(isActive));
       else if (id === "explorar") ico.replaceChildren(ICONS.search());
       else if (id === "perfil") {
-        const photo = readPhoto(photoKey());
+        const photo = readPhoto(photoAccount());
         if (profile || email || photo) {
           const av = profileAvatar("span", userInitials(profile?.display_name, email), "pg-dock-av" + (isActive ? " is-active" : ""), photo);
           ico.replaceChildren(av);
@@ -969,6 +1008,7 @@
     ensureDock();
     if (!isProgressoPage) ensureShellViews();
     syncViews();
+    refreshAccountPhoto();
   }
 
   ensureDock();
@@ -977,6 +1017,11 @@
 
   doc.addEventListener("papiragram:profile-ready", sync);
   doc.addEventListener("mh-auth-changed", sync);
+  doc.addEventListener("visibilitychange", () => {
+    if (doc.visibilityState === "visible") refreshAccountPhoto(true);
+  });
+  root.addEventListener("online", () => refreshAccountPhoto(true));
+  root.addEventListener("pageshow", event => { if (event.persisted) refreshAccountPhoto(true); });
   root.addEventListener("papiragram:analytics-updated", () => {
     if (activeTab === "explorar") renderExplore();
     if (activeTab === "perfil") renderProfile();

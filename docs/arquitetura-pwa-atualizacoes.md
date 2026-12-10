@@ -37,4 +37,4 @@ O Papiragram e o Acervo compartilham o worker na raiz do domínio. No iOS em mod
 
 ### Foto de perfil
 
-A foto escolhida no Perfil é recortada no aparelho e guardada por conta no navegador. Ela aparece no Perfil e no dock daquele navegador. Uma escolha feita nesse aparelho não altera a foto em outros aparelhos.
+A foto escolhida no Perfil é recortada no aparelho e gravada na tabela privada `papiragram_profile_photos` do Supabase. O Perfil e o dock consultam a foto da conta ao abrir o app e ao voltar ao primeiro plano. Se houver uma foto antiga no navegador e a conta ainda não tiver registro, o app importa a imagem. A remoção grava um valor vazio para evitar que a foto antiga reapareça.

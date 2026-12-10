@@ -98,6 +98,20 @@
     return profiles[0] ?? null;
   }
 
+  async function getProfilePhoto(userId) {
+    const result = await request("papiragram_profile_photos", {
+      query: { select: "photo", limit: 1 }, userScoped: true, expectedUserId: userId
+    });
+    return result[0] ?? null;
+  }
+
+  function saveProfilePhoto(userId, photo, { importLocal = false } = {}) {
+    return request("papiragram_profile_photos", {
+      query: { on_conflict: "user_id" }, body: [{ photo }], ownInsert: true, expectedUserId: userId,
+      prefer: "resolution=" + (importLocal ? "ignore-duplicates" : "merge-duplicates") + ",return=minimal"
+    });
+  }
+
   async function ensureProfile() {
     const existing = await getProfile();
     if (existing) return existing;
@@ -645,6 +659,8 @@
 
   window.mhPapiragramApi = Object.freeze({
     getProfile,
+    getProfilePhoto,
+    saveProfilePhoto,
     ensureProfile,
     listOnboardingReferences,
     listExamTemplates,
