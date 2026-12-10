@@ -101,7 +101,10 @@
   async function ensureProfile() {
     const existing = await getProfile();
     if (existing) return existing;
-    await upsertOwnRows("papiragram_profiles", "user_id", [{}], "ignore-duplicates");
+    const session = await window.mhSync?.getAccessSession?.().catch(() => null);
+    const emailName = String(session?.email || "").split("@")[0].trim();
+    const displayName = emailName || "Concurseiro";
+    await upsertOwnRows("papiragram_profiles", "user_id", [{ display_name: displayName }], "ignore-duplicates");
     return getProfile();
   }
 
@@ -292,8 +295,10 @@
     }, signal);
   }
 
-  function getUserAnalyticsSnapshot({ templateId, signal } = {}) {
-    return rpc("get_user_analytics_snapshot", { p_template_id: optionalId(templateId, "templateId"), p_days: 84 }, signal);
+  function getUserAnalyticsSnapshot({ templateId, includeCatalog = false, signal } = {}) {
+    const params = { p_template_id: optionalId(templateId, "templateId"), p_days: includeCatalog ? 1 : 84 };
+    if (includeCatalog) params.p_include_catalog = true;
+    return rpc("get_user_analytics_snapshot", params, signal);
   }
 
   async function getErrorNotebook({ disciplineId, priority, nodeId, resolved = false, limit = 20, before, includeCards = false } = {}) {
