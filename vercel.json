@@ -2,5 +2,11 @@
   "rewrites": [
     { "source": "/desafio/:slug", "destination": "/api/desafio?slug=:slug" },
     { "source": "/d/:id", "destination": "/api/desafio?card=:id" }
+  ],
+  "headers": [
+    {
+      "source": "/icons/icon-256.png",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+    }
   ]
 }

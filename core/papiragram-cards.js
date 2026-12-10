@@ -328,7 +328,8 @@
       let scrolledToComment = false;
       function syncFooter() {
         if (item.resolved) {
-          rightSlot.replaceChildren(makeScrollTip(item));
+          if (item.visitorChallenge || item.challenge) rightSlot.replaceChildren();
+          else rightSlot.replaceChildren(makeScrollTip(item));
         } else {
           const hint = item.card.card_type === "carousel" ? "Deslize os slides"
             : item.card.card_type === "question" ? "Toque na resposta"

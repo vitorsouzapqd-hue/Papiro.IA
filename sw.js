@@ -1,12 +1,12 @@
 "use strict";
 
 // Troque a versão sempre que publicar mudanças nos arquivos do aplicativo.
-const CACHE = "papiro-ia-shell-v106";
+const CACHE = "papiro-ia-shell-v111";
 const BASE = new URL("./", self.location.href);
 const FILES = [
   "index.html", "bateria.html", "mapa.html", "caderno-erros.html", "simulado.html",
   "painel.html", "guia.html", "reels.html", "manifest.webmanifest", "favicon.ico",
-  "loja.html", "ligas.html", "progresso.html", "studio.html",
+  "loja.html", "ligas.html", "progresso.html", "studio.html", "papiragram.webmanifest",
   "core/pwa.js", "core/library.js", "core/catalog.js", "core/estudos-runtime.js",
   "core/sync-config.js", "core/sync.js", "core/motion.js", "core/mobile-nav.js",
   "core/papiragram-feed-engine.js", "core/papiragram-celebrations.js", "core/papiragram-feed.js", "core/bateria-engine.js", "core/mapa-engine.js",
@@ -30,7 +30,9 @@ const FILES = [
   "design-system/fonts/grand-hotel-latin.woff2",
   "assets/brand/apple-touch-icon.png", "assets/brand/favicon-32.png",
   "assets/brand/papiro-icon-64.png", "assets/brand/papiro-icon-192.png",
-  "assets/brand/papiro-icon-512.png", "assets/reels/academia-treino.jpg",
+  "assets/brand/papiro-icon-512.png",
+  "icons/icon-180.png", "icons/icon-192.png", "icons/icon-256.png", "icons/icon-512.png",
+  "assets/reels/academia-treino.jpg",
   "assets/reels/mesa-papiro.jpg", "assets/reels/pf-formatura.jpg", "assets/reels/prf-formatura.jpg"
 ];
 const URLS = new Set(FILES.map(function (path) { return new URL(path, BASE).href; }));

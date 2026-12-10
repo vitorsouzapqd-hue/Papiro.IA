@@ -438,7 +438,7 @@
 
   async function triggerRouletteShuffle(toastMsg = "Roleta girada! Feed atualizado") {
     if (busy || animating) return;
-    if (state.onboarding) return;
+    if (state.onboarding || state.current?.challenge || state.current?.visitorChallenge) return;
     busy = true;
     try {
       state.pending = [];
@@ -899,7 +899,7 @@
       const raw = sessionStorage.getItem(GUEST_SESSION_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      return parsed && parsed.initialCard?.id ? parsed : null;
+      return parsed?.initialCard?.card_type === "question" && Array.isArray(parsed.answers) ? parsed : null;
     } catch (_) {
       return null;
     }

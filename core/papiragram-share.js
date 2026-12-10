@@ -934,9 +934,8 @@
 
     if (!isLocal) {
       const slug = slugifyDiscipline(disciplineSlug || disciplineName || "desafio");
-      const short8 = shortCardId(cleanUuid);
       const hitSuffix = hit === "1" ? "-a" : (hit === "0" ? "-e" : "");
-      return `${origin}/desafio/${slug}-${short8}${hitSuffix}`;
+      return `${origin}/desafio/${slug}-${encodeURIComponent(cleanUuid)}${hitSuffix}`;
     }
     const params = new URLSearchParams({ card: cleanUuid, desafio: "1" });
     if (hit !== null) params.set("sender_hit", hit);

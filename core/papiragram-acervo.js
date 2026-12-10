@@ -75,7 +75,9 @@
     (function () {
       "use strict";
 
-      var fromAcervo = !window.PAPIRAGRAM_LOCAL_ONBOARDING && new URLSearchParams(window.location.search).get("acervo") === "1";
+      var params = new URLSearchParams(window.location.search);
+      var hasChallenge = params.get("desafio") === "1" || /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(params.get("card") || "");
+      var fromAcervo = !window.PAPIRAGRAM_LOCAL_ONBOARDING && !hasChallenge && params.get("acervo") === "1";
       document.getElementById("papiragram-official").hidden = fromAcervo;
       document.getElementById("papiragram-acervo").hidden = !fromAcervo;
       if (!fromAcervo) return;

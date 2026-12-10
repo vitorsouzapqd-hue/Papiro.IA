@@ -2,9 +2,12 @@
 
 const SUPABASE_URL = process.env.SUPABASE_URL || "https://nihjxbanrzihdkffnluu.supabase.co";
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_yPoWtRSbNX570lNXwO9MMw_e0ojJRxg";
+const CARD_COLUMNS = "id,card_type,discipline_id,node_id:primary_node_id,content_payload";
+const PREVIEW_ICON = "/icons/icon-256.png?v=2";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SLUG_RE = /^(?:.+?-)?([0-9a-f]{8})(?:-(a|e))?$/i;
-const CRAWLER_RE = /whatsapp|instagram|facebookexternalhit|facebot|telegrambot|twitterbot|linkedinbot|slackbot|discordbot|bingbot|googlebot/i;
+const FULL_SLUG_RE = /(?:^|-)([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:-(a|e))?$/i;
+const SHORT_SLUG_RE = /(?:^|-)([0-9a-f]{8})(?:-(a|e))?$/i;
+const CRAWLER_RE = /whatsapp|^instagram|facebookexternalhit|facebot|meta-external(agent|fetcher)|telegrambot|twitterbot|linkedinbot|slackbot|discordbot|bingbot|googlebot/i;
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -15,9 +18,11 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-async function fetchJson(path) {
-  const url = new URL(path, SUPABASE_URL);
+async function fetchJson(table, query) {
+  const url = new URL("/rest/v1/" + table, SUPABASE_URL);
+  url.search = new URLSearchParams(query);
   const res = await fetch(url.toString(), {
+    signal: AbortSignal.timeout(2500),
     headers: {
       apikey: SUPABASE_ANON_KEY,
       Accept: "application/json"
@@ -28,67 +33,87 @@ async function fetchJson(path) {
 }
 
 function parseSlugOrQuery(req) {
-  const query = req.query || {};
-  const urlStr = String(req.url || "");
-  const desafioMatch = urlStr.match(/\/desafio\/([^/?#]+)/i);
-  const legacyMatch = urlStr.match(/\/d\/([^/?#]+)/i);
-  const rawSlug = String(query.slug || (desafioMatch ? decodeURIComponent(desafioMatch[1]) : "")).trim();
-  const rawCard = String(query.card || (legacyMatch ? decodeURIComponent(legacyMatch[1]) : "")).trim();
+  const url = new URL(req.url || "/", "https://papiroia.vercel.app");
+  const query = name => req.query?.[name] ?? url.searchParams.get(name);
+  const rawSlug = String(query("slug") || url.pathname.match(/^\/desafio\/([^/]+)\/?$/i)?.[1] || "").trim();
+  const rawCard = String(query("card") || url.pathname.match(/^\/d\/([^/]+)\/?$/i)?.[1] || "").trim();
 
   let fullUuid = UUID_RE.test(rawCard) ? rawCard.toLowerCase() : "";
-  let shortId8 = fullUuid ? fullUuid.slice(0, 8) : "";
-  let senderHit = query.sender_hit === "1" ? "1" : (query.sender_hit === "0" ? "0" : null);
-
-  if (rawSlug) {
-    const m = rawSlug.match(SLUG_RE);
-    if (m) {
-      shortId8 = m[1].toLowerCase();
-      if (m[2]) senderHit = m[2].toLowerCase() === "a" ? "1" : "0";
-    } else if (UUID_RE.test(rawSlug)) {
-      fullUuid = rawSlug.toLowerCase();
-      shortId8 = fullUuid.slice(0, 8);
-    }
+  const fullMatch = rawSlug.match(FULL_SLUG_RE);
+  const match = fullMatch || rawSlug.match(SHORT_SLUG_RE);
+  if (fullMatch) fullUuid = fullMatch[1].toLowerCase();
+  const shortId8 = (fullUuid || match?.[1] || "").slice(0, 8).toLowerCase();
+  const disciplineSlug = match ? rawSlug.slice(0, match.index) : "";
+  const hitParam = query("sender_hit");
+  let senderHit = hitParam === "1" || hitParam === "0" ? hitParam : null;
+  if (match?.[2]) {
+    senderHit = match[2].toLowerCase() === "a" ? "1" : "0";
   }
-  return { rawSlug, fullUuid, shortId8, senderHit };
+  return { rawSlug, fullUuid, shortId8, disciplineSlug, senderHit };
 }
 
 async function resolveCard({ fullUuid, shortId8 }) {
+  if (!shortId8) return null;
+  const query = new URLSearchParams({ select: CARD_COLUMNS, status: "eq.aprovado" });
   if (fullUuid) {
-    const cards = await fetchJson(`/rest/v1/feed_cards?id=eq.${encodeURIComponent(fullUuid)}&status=eq.aprovado&select=id,card_type,discipline_id,primary_node_id,content_payload&limit=1`);
-    return Array.isArray(cards) ? (cards[0] || null) : null;
+    query.set("id", "eq." + fullUuid);
+    query.set("limit", "1");
+  } else {
+    query.append("id", "gte." + shortId8 + "-0000-0000-0000-000000000000");
+    query.append("id", "lte." + shortId8 + "-ffff-ffff-ffff-ffffffffffff");
+    query.set("limit", "2");
   }
-  if (shortId8) {
-    const pfx = shortId8.toLowerCase();
-    const cards = await fetchJson(`/rest/v1/feed_cards?id=gte.${pfx}-0000-0000-0000-000000000000&id=lte.${pfx}-ffff-ffff-ffff-ffffffffffff&status=eq.aprovado&select=id,card_type,discipline_id,primary_node_id,content_payload&limit=1`);
-    return Array.isArray(cards) ? (cards[0] || null) : null;
+  const cards = await fetchJson("feed_cards", query);
+  return Array.isArray(cards) && cards.length === 1 ? cards[0] : null;
+}
+
+async function resolveDisciplineName(card, disciplineSlug) {
+  if (card?.discipline_id) {
+    try {
+      const nodes = await fetchJson("taxonomy_nodes", {
+        id: "eq." + card.discipline_id, is_active: "eq.true", select: "name", limit: "1"
+      });
+      if (nodes?.[0]?.name) return nodes[0].name;
+    } catch (_) {}
   }
-  return null;
+  const words = disciplineSlug.toLowerCase().match(/[a-z0-9]+/g) || [];
+  const prepositions = ["a", "da", "das", "de", "do", "dos", "e", "em"];
+  return words.map((word, index) => index > 0 && prepositions.includes(word)
+    ? word : word[0].toUpperCase() + word.slice(1)).join(" ") || "Desafio";
 }
 
 function buildDescription(card) {
   const p = card?.content_payload || {};
-  const raw = String(p.enunciado || p.titulo || p.title || p.texto || p.pergunta || "")
+  const raw = ([p.enunciado, p.pergunta, p.frente, p.front, p.question, p.prompt, p.titulo, p.title, p.texto]
+    .find(value => typeof value === "string" && value.trim()) || "")
     .replace(/\*\*/g, "")
     .replace(/`/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  const excerpt = raw.length > 130 ? raw.slice(0, 127).trimEnd() + "..." : raw;
-  const cta = "Responda agora e veja o comentário fundamentado na lei.";
-  return excerpt ? excerpt + " " + cta : cta;
+  const characters = Array.from(raw);
+  let excerpt = raw;
+  if (characters.length > 125) {
+    const prefix = characters.slice(0, 122).join("");
+    const lastSpace = prefix.lastIndexOf(" ");
+    const end = characters[122] !== " " && lastSpace > 0 ? prefix.slice(0, lastSpace) : prefix;
+    excerpt = end.trimEnd() + "...";
+  }
+  const cta = "Responda agora e veja o comentário na lei.";
+  return excerpt ? `"${excerpt}" — ${cta}` : cta;
 }
 
 module.exports = async function handler(req, res) {
-  const { rawSlug, fullUuid, shortId8, senderHit } = parseSlugOrQuery(req);
+  const { rawSlug, fullUuid, shortId8, disciplineSlug, senderHit } = parseSlugOrQuery(req);
   const ua = String(req.headers?.["user-agent"] || "");
   const isCrawler = CRAWLER_RE.test(ua);
+  res.setHeader("Vary", "User-Agent");
 
   let card = null;
   try {
-    card = await resolveCard({ fullUuid, shortId8 });
+    if (isCrawler || !fullUuid) card = await resolveCard({ fullUuid, shortId8 });
   } catch (_) {}
 
   const resolvedUuid = card?.id || fullUuid || "";
-  const resolvedShort8 = resolvedUuid ? resolvedUuid.slice(0, 8) : shortId8;
 
   const targetParams = new URLSearchParams();
   if (resolvedUuid) targetParams.set("card", resolvedUuid);
@@ -104,23 +129,13 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  let discName = "";
-  if (card?.discipline_id) {
-    try {
-      const nodes = await fetchJson(`/rest/v1/taxonomy_nodes?id=eq.${encodeURIComponent(card.discipline_id)}&select=name&limit=1`);
-      if (Array.isArray(nodes) && nodes[0]?.name) discName = nodes[0].name;
-    } catch (_) {}
-  }
-
-  const title = discName
-    ? `${discName} · Você acerta essa questão? | Papiragram`
-    : "Desafio · Você acerta essa questão? | Papiragram";
+  const disciplineName = await resolveDisciplineName(card, disciplineSlug);
+  const title = `${disciplineName} · Você acerta essa questão? | Papiragram`;
   const description = buildDescription(card);
   const proto = String(req.headers?.["x-forwarded-proto"] || "https").split(",")[0].trim();
   const host = String(req.headers?.["x-forwarded-host"] || req.headers?.host || "papiroia.vercel.app").split(",")[0].trim();
   const baseOrigin = `${proto}://${host}`;
-  const hitCode = senderHit === "1" ? "a" : (senderHit === "0" ? "e" : "n");
-  const ogImage = `${baseOrigin}/api/og-desafio?id=${encodeURIComponent(resolvedShort8 || "")}&hit=${hitCode}`;
+  const ogImage = baseOrigin + PREVIEW_ICON;
   const ogUrl = rawSlug
     ? `${baseOrigin}/desafio/${encodeURIComponent(rawSlug)}`
     : `${baseOrigin}${resolvedUuid ? "/d/" + encodeURIComponent(resolvedUuid) : "/reels.html"}${senderHit !== null ? "?sender_hit=" + senderHit : ""}`;
@@ -136,14 +151,14 @@ module.exports = async function handler(req, res) {
   <meta property="og:title" content="${escapeHtml(title)}">
   <meta property="og:description" content="${escapeHtml(description)}">
   <meta property="og:image" content="${escapeHtml(ogImage)}">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="256">
+  <meta property="og:image:height" content="256">
   <meta property="og:url" content="${escapeHtml(ogUrl)}">
-  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="${escapeHtml(title)}">
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${escapeHtml(ogImage)}">
-  <meta http-equiv="refresh" content="0; url=${escapeHtml(redirectLocation)}">
 </head>
 <body>
   <p><a href="${escapeHtml(redirectLocation)}">Abrir desafio no Papiragram</a></p>
@@ -152,6 +167,6 @@ module.exports = async function handler(req, res) {
 
   res.statusCode = 200;
   res.setHeader("Content-Type", "text/html; charset=utf-8");
-  res.setHeader("Cache-Control", "public, max-age=120");
+  res.setHeader("Cache-Control", card ? "public, max-age=120" : "no-store");
   res.end(html);
 };
