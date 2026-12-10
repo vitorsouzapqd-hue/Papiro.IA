@@ -239,10 +239,10 @@
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
-    // 2. Medição prévia para altura 100% dinâmica (zero espaço vazio)
-    const padX = 64;
+    // 2. Medição prévia para altura 100% dinâmica (com respiro editorial)
+    const padX = 56;
     const cardW = canvas.width - padX * 2;
-    const innerPadX = 52;
+    const innerPadX = 60;
     const bodyW = cardW - innerPadX * 2;
 
     const slides = Array.isArray(payload.slides) ? payload.slides : [];
@@ -271,19 +271,19 @@
     if (card.card_type === "question") {
       qLines = layoutRichLines(ctx, payload.enunciado || "", bodyW, baseFont, quoteFont, boldFont, 11);
       measuredBodyH += qLines.reduce((acc, l) => acc + (l.length ? lineH : 22), 0);
-      measuredBodyH += 34;
+      measuredBodyH += 44;
 
       if (isBinary) {
-        measuredBodyH += 94;
+        measuredBodyH += 100;
       } else {
         const letters = ["A", "B", "C", "D", "E"];
         for (let i = 0; i < Math.min(alts.length, 4); i++) {
           const oLines = layoutPlainLines(ctx, alts[i]?.texto || "", bodyW - 110, "500 25px Inter, system-ui, sans-serif", 3);
-          const boxH = Math.max(76, oLines.length * 34 + 34);
+          const boxH = Math.max(84, oLines.length * 34 + 38);
           optLayouts.push({ letter: letters[i] || String(i + 1), lines: oLines, boxH });
-          measuredBodyH += boxH + 16;
+          measuredBodyH += boxH + 20;
         }
-        if (optLayouts.length) measuredBodyH -= 16;
+        if (optLayouts.length) measuredBodyH -= 20;
       }
     } else if (card.card_type === "carousel") {
       const currentSlide = slides[slideIdx] || slides[0] || {};
@@ -296,11 +296,11 @@
       measuredBodyH += textLines.reduce((acc, l) => acc + (l.length ? 52 : 24), 0);
     }
 
-    const headerH = 148;
-    const badgeSectionH = 74;
-    const footerH = 126;
-    const bottomPad = 36;
-    const cardH = Math.min(1380, headerH + badgeSectionH + measuredBodyH + footerH + bottomPad);
+    const headerH = 162;
+    const badgeSectionH = 86;
+    const footerH = 142;
+    const bottomPad = 44;
+    const cardH = Math.min(1440, headerH + badgeSectionH + measuredBodyH + footerH + bottomPad);
     const cardY = Math.max(220, Math.round((canvas.height - cardH) / 2) - 20);
 
     // 3. Pílula discreta de prova social acima do card
@@ -389,7 +389,7 @@
     ctx.stroke();
 
     // 6. Badge de banca/tipo
-    let cursorY = divY + 34;
+    let cursorY = divY + 42;
     ctx.font = "700 21px Inter, system-ui, sans-serif";
     const badgeW = Math.min(bodyW, ctx.measureText(badgeLabel.toUpperCase()).width + 38);
     drawRoundedRect(ctx, headX, cursorY, badgeW, 40, 20);
@@ -422,7 +422,7 @@
 
     if (card.card_type === "question") {
       drawRichBlock(qLines, lineH, baseFont, quoteFont, boldFont);
-      cursorY += 20;
+      cursorY += 32;
 
       if (isBinary) {
         const halfW = (bodyW - 18) / 2;
@@ -481,7 +481,7 @@
           ctx.fillStyle = pal.text;
           const textStartY = cursorY + (opt.boxH - (opt.lines.length - 1) * 34) / 2 + 8;
           opt.lines.forEach((l, li) => ctx.fillText(l, headX + 82, textStartY + li * 34));
-          cursorY += opt.boxH + 16;
+          cursorY += opt.boxH + 20;
         }
       }
     } else if (card.card_type === "carousel") {
