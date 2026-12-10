@@ -191,9 +191,19 @@
     ["direito-tributario", "DT", ["tributario"]],
     ["contabilidade-geral", "CG", ["contabilidade"]],
     ["direito-civil", "DC", ["civil"]],
-    ["processo-civil", "PC", ["direitoprocessualcivil", "processualcivil"]],
+    ["processo-civil", "PC", ["direitoprocessualcivil", "direitoprocessocivil", "processualcivil"]],
     ["direito-do-trabalho", "DT", ["direitotrabalho", "trabalho"]],
-    ["processo-do-trabalho", "PT", ["processotrabalho", "direitoprocessualdotrabalho"]]
+    ["processo-do-trabalho", "PT", ["processotrabalho", "processualtrabalhista", "direitoprocessualdotrabalho", "direitoprocessualtrabalho"]],
+    ["direitos-humanos", "DH", ["direitohumano", "direitoshumanosecidadania", "nocoesdedireitoshumanos"]],
+    ["direitos-pcd", "PCD", ["pcd", "direitosdaspessoascomdeficiencia", "direitosdapessoacomdeficiencia",
+      "nocoessobredireitosdaspessoascomdeficiencia", "nocoesdosdireitosdaspessoascomdeficiencia", "estatutodapessoacomdeficiencia"]],
+    ["administracao", "ADM", ["administracaogeral", "administracaopublica", "administracaogeralepublica", "administracaopublicaegeral"]],
+    ["orcamento-publico", "OP", ["afo", "administracaofinanceiraeorcamentaria", "administracaofinanceiraeorcamentariapublica"]],
+    ["direito-previdenciario", "DP", ["previdenciario", "previdencia"]],
+    ["direito-ambiental", "DA", ["ambiental", "direitoambientalesustentabilidade", "sustentabilidade"]],
+    ["legislacao-trt8", "T8", ["trt8", "legislacaointernatrt8", "legislacaointernadotrt8"]],
+    ["legislacao-trt4", "T4", ["trt4", "legislacaointernatrt4", "legislacaointernadotrt4"]],
+    ["redacao", "RE", ["redacaoimbativel", "provadiscursiva"]]
   ].flatMap(([slug, initials, aliases]) => {
     const profile = { initials, path: "assets/avatars/" + slug + ".png" };
     return [slug.replace(/-/g, ""), ...aliases].map(alias => [alias, profile]);

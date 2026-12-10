@@ -1,7 +1,7 @@
 "use strict";
 
 // Troque a versão sempre que publicar mudanças nos arquivos do aplicativo.
-const CACHE = "papiro-ia-shell-v79";
+const CACHE = "papiro-ia-shell-v81";
 const BASE = new URL("./", self.location.href);
 const FILES = [
   "index.html", "bateria.html", "mapa.html", "caderno-erros.html", "simulado.html",
@@ -37,7 +37,11 @@ const URLS = new Set(FILES.map(function (path) { return new URL(path, BASE).href
 const AVATAR_DIR = new URL("assets/avatars/", BASE);
 const AVATARS = [
   "lingua-portuguesa", "direito-constitucional", "direito-administrativo",
-  "direito-penal", "processo-penal", "raciocinio-logico", "informatica"
+  "direito-penal", "processo-penal", "raciocinio-logico", "informatica",
+  "direitos-humanos", "direitos-pcd", "direito-do-trabalho", "processo-do-trabalho",
+  "administracao", "orcamento-publico", "direito-civil", "processo-civil",
+  "direito-tributario", "direito-previdenciario", "direito-ambiental",
+  "legislacao-trt8", "legislacao-trt4", "redacao"
 ];
 
 const NETWORK_FIRST_PATHS = [
