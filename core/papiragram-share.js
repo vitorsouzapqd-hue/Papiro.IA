@@ -812,7 +812,6 @@
     const ctaH = 42;
     const ctaX = headX + bodyW - ctaW;
     const footerTextY = footY + 112;
-    const ctaY = footerTextY - ctaH;
     const footerTextW = ctaX - headX - 20;
 
     ctx.textAlign = "left";
@@ -823,10 +822,14 @@
 
     ctx.font = "500 21px Inter, system-ui, sans-serif";
     ctx.fillStyle = pal.muted;
-    ctx.fillText("Troque seu tempo de tela pela sua aprovação.", headX, footerTextY, footerTextW);
+    const footerText = "Troque seu tempo de tela pela sua aprovação.";
+    ctx.fillText(footerText, headX, footerTextY, footerTextW);
+    const footerMetrics = ctx.measureText(footerText);
+    const footerTextCenterY = footerTextY
+      - ((footerMetrics.actualBoundingBoxAscent ?? 16) - (footerMetrics.actualBoundingBoxDescent ?? 4)) / 2;
 
     ctx.font = "700 21px Inter, system-ui, sans-serif";
-    drawRoundedRect(ctx, ctaX, ctaY, ctaW, ctaH, ctaH / 2);
+    drawRoundedRect(ctx, ctaX, footerTextCenterY - ctaH / 2, ctaW, ctaH, ctaH / 2);
     ctx.fillStyle = pal.surface;
     ctx.fill();
     ctx.strokeStyle = pal.border;
@@ -835,7 +838,7 @@
     ctx.fillStyle = pal.accentA;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(data.ctaText, ctaX + ctaW / 2, ctaY + ctaH / 2, ctaW - 24);
+    ctx.fillText(data.ctaText, ctaX + ctaW / 2, footerTextCenterY, ctaW - 24);
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
 
@@ -946,12 +949,35 @@
     return `${prefix}reels.html?${params.toString()}`;
   }
 
+  const CHALLENGE_TEASERS = [
+    "Será que seus amigos vão acertar essa?",
+    "Manda pro grupo e vê quem cai na pegadinha",
+    "Bora testar se a galera tá estudando mesmo",
+    "Quero ver alguém cravar essa de primeira",
+    "Joga essa na roda e cobra o gabarito",
+    "Essa derruba metade da sala. Será que acertam?"
+  ];
+  let lastTeaserIdx = -1;
+
+  function nextChallengeTeaser() {
+    let idx = Math.floor(Math.random() * CHALLENGE_TEASERS.length);
+    if (idx === lastTeaserIdx) idx = (idx + 1) % CHALLENGE_TEASERS.length;
+    lastTeaserIdx = idx;
+    return CHALLENGE_TEASERS[idx];
+  }
+
   function buildChallengeShareText({ disciplineName = "", senderHit = null, scoreboardText = "" } = {}) {
     const hit = normalizeSenderHit(senderHit);
     const subject = disciplineName ? " de " + disciplineName : "";
     if (scoreboardText) return `${scoreboardText} Te devolvi um desafio${subject} no Papiragram:`;
     if (hit === "0") return `Caí nessa pegadinha${subject} no Papiragram. Será que você escapa?`;
-    return `Consegue acertar essa questão${subject} no Papiragram? Responde aí:`;
+    const openers = [
+      `Será que você acerta essa${subject} no Papiragram?`,
+      `Quero ver você cravar essa${subject} de primeira:`,
+      `Bora testar se você tá afiado mesmo${subject}:`,
+      `Essa aqui${subject} derruba metade da sala. Vai encarar?`
+    ];
+    return openers[Math.floor(Math.random() * openers.length)];
   }
 
   async function shareChallengeLink({ card, disciplineName = "", disciplineSlug = "", senderHit = null, scoreboardText = "", showStatus } = {}) {
@@ -1093,7 +1119,7 @@
     const challengeCopy = el("span", null, "pg-share-primary-copy");
     challengeCopy.append(
       el("strong", "Desafiar um amigo", "pg-share-btn-title"),
-      el("span", "Enviar link direto desta questão", "pg-share-btn-sub")
+      el("span", nextChallengeTeaser(), "pg-share-btn-sub")
     );
     challengeBtn.append(sendIco, challengeCopy);
     challengeBtn.addEventListener("click", async () => {
@@ -1107,73 +1133,30 @@
       if (res?.shared) close();
     });
 
-    // 3. Grade Inferior de 2 Colunas (Stories + Copiar link)
-    const actionsGrid = el("div", null, "pg-share-actions-grid");
-
-    const storiesBtn = el("button", null, "pg-share-quick-card");
+    // 3. Botao Secundario "Compartilhar nos Stories"
+    const storiesBtn = el("button", null, "pg-share-stories-btn");
     storiesBtn.type = "button";
-    const storiesIco = el("span", null, "pg-share-quick-ico");
+    const storiesIco = el("span", null, "pg-share-stories-ico");
     storiesIco.setAttribute("aria-hidden", "true");
-    if (uiKit?.ICONS?.camera) storiesIco.append(uiKit.ICONS.camera());
-    storiesBtn.append(storiesIco, el("span", "Compartilhar nos Stories", "pg-share-quick-lbl"));
+    if (uiKit?.ICONS?.stories) storiesIco.append(uiKit.ICONS.stories());
+    else if (uiKit?.ICONS?.camera) storiesIco.append(uiKit.ICONS.camera());
+    const storiesCopy = el("span", null, "pg-share-primary-copy");
+    storiesCopy.append(
+      el("strong", "Compartilhar nos Stories", "pg-share-stories-title"),
+      el("span", "Gere a imagem pronta para postar no seu Story", "pg-share-stories-sub")
+    );
+    storiesBtn.append(storiesIco, storiesCopy);
     storiesBtn.addEventListener("click", () => {
       close();
       if (typeof onSharePng === "function") onSharePng();
     });
 
-    const copyBtn = el("button", null, "pg-share-quick-card");
-    copyBtn.type = "button";
-    const copyIco = el("span", null, "pg-share-quick-ico");
-    copyIco.setAttribute("aria-hidden", "true");
-    const copyLbl = el("span", "Copiar link", "pg-share-quick-lbl");
-    const setCopyVisual = copied => {
-      copyIco.replaceChildren();
-      if (copied && uiKit?.ICONS?.check) copyIco.append(uiKit.ICONS.check());
-      else if (uiKit?.ICONS?.link) copyIco.append(uiKit.ICONS.link());
-      copyLbl.textContent = copied ? "Link copiado!" : "Copiar link";
-      copyBtn.classList.toggle("is-copied", Boolean(copied));
-    };
-    setCopyVisual(false);
-    copyBtn.append(copyIco, copyLbl);
-
-    let copyTimer = null;
-    copyBtn.addEventListener("click", async () => {
-      const full = computeUrl();
-      let copied = false;
-      try {
-        if (root.navigator?.clipboard?.writeText) {
-          await root.navigator.clipboard.writeText(full);
-          copied = true;
-        }
-      } catch (_) {}
-      if (!copied && doc.execCommand) {
-        const tmp = doc.createElement("textarea");
-        tmp.value = full;
-        tmp.setAttribute("readonly", "");
-        tmp.style.position = "fixed";
-        tmp.style.opacity = "0";
-        doc.body.append(tmp);
-        tmp.select();
-        try { copied = doc.execCommand("copy"); } catch (_) {}
-        tmp.remove();
-      }
-      if (copied) {
-        setCopyVisual(true);
-        clearTimeout(copyTimer);
-        copyTimer = setTimeout(() => setCopyVisual(false), 2000);
-      } else if (showStatus) {
-        showStatus("Link: " + full);
-      }
-    });
-
-    actionsGrid.append(storiesBtn, copyBtn);
-    body.append(challengeBtn, actionsGrid);
+    body.append(challengeBtn, storiesBtn);
     sheet.append(handle, head, body);
     backdrop.append(sheet);
     doc.body.append(backdrop);
 
     function close() {
-      clearTimeout(copyTimer);
       backdrop.remove();
     }
     closeBtn.addEventListener("click", close);
