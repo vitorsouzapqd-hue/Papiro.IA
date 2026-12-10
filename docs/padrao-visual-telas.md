@@ -13,7 +13,7 @@ Telas secundárias, painéis, listas e configurações **NÃO** devem empilhar c
 - **Fundo contínuo *edge-to-edge*:**
   - `light`: `#FFFFFF` (`--pg-native-bg`)
   - `dark`: `#0B0D12` (`--pg-native-bg`)
-- **Separação entre blocos:** feita exclusivamente por **faixas divisórias horizontais sutis** (`.pg-section-divider`, altura `7px`, `light: #F2F3F5`, `dark: #16181F`) ou linhas finas (`1px solid var(--ig-border)`), nunca por caixas retangulares em volta de cada seção.
+- **Separação entre blocos:** feita exclusivamente por **faixas divisórias horizontais contínuas** (`.pg-section-divider`: altura `8px`, largura `100%`, `light: #F1F3F5` com bordas `rgba(15, 23, 42, 0.05)`; `dark: #14171F` com bordas `rgba(255, 255, 255, 0.05)`) ou linhas finas (`1px solid var(--ig-border)`), obrigatória entre todos os blocos de seção em `Perfil`, `Explorar` e `Progresso`.
 - **Folga para o dock flutuante:** toda `.pg-native-page` aplica `padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px))`.
 
 ---
@@ -33,7 +33,9 @@ Implementados em `styles/papiragram.css` com tokens de `design-system/tokens.css
    - Faixa horizontal rolável de filtros em pílulas (`border-radius: 999px`, *Sentence case*, nunca `ALL CAPS` nem sombras grossas).
    - Pílula ativa com preenchimento neutro/contraste limpo; inativas com borda fina `1px`.
 5. **`.pg-section-divider`**
-   - Faixa divisória horizontal (`height: 7px; width: 100%; background: var(--pg-native-divider)`).
+   - Faixa divisória horizontal obrigatória entre blocos de seção (`display: block; width: 100%; height: 8px; flex-shrink: 0; background: var(--pg-native-divider); border-top: 1px solid var(--pg-native-divider-line); border-bottom: 1px solid var(--pg-native-divider-line);`).
+   - `light`: `#F1F3F5` + bordas `rgba(15, 23, 42, 0.05)`.
+   - `dark`: `#14171F` + bordas `rgba(255, 255, 255, 0.05)`.
 6. **`.pg-section-head`**
    - Título em negrito (`15px–16px`) à esquerda e ação opcional em azul primário (`var(--ig-verified)`, sem sublinhado) ou subtítulo discreto à direita (ex.: `Editar ciclo`, `Ver tudo`).
 7. **`.pg-native-row`**

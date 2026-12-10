@@ -268,6 +268,7 @@
     document.addEventListener("toggle", function (e) {
       var det = e.target;
       if (!(det instanceof Element) || det.tagName !== "DETAILS" || !det.open) return;
+      if (det.classList.contains("pg-topic-discipline") || det.closest(".pg-native-page")) return;
       var body = det.querySelector(".estudos-topic-body, .ce-explain__body, .estudos-menu__panel");
       if (body && body.children.length) {
         stagger(body.children, { y: 12, scale: 0.96, step: 0.03 });

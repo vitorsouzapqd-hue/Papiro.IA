@@ -376,7 +376,7 @@
 
     const resultsSlot = element("div", null, "pg-native-results-list");
     const modesWrap = element("div");
-    const divider = element("hr", null, "pg-section-divider");
+    const divider = element("div", null, "pg-section-divider");
     divider.setAttribute("aria-hidden", "true");
     const secHead = element("div", null, "pg-section-head");
     secHead.append(element("h2", "Modos de treino"));
@@ -591,7 +591,7 @@
 
     identity.append(heroTop, xpMeta, xpTrack, xpSub);
 
-    const div1 = element("hr", null, "pg-section-divider");
+    const div1 = element("div", null, "pg-section-divider");
     div1.setAttribute("aria-hidden", "true");
     const prefHead = element("div", null, "pg-section-head");
     prefHead.append(element("h2", "Preferências"));
@@ -626,7 +626,7 @@
       onChange: enabled => writeSoundPreference(enabled)
     }));
 
-    const div2 = element("hr", null, "pg-section-divider");
+    const div2 = element("div", null, "pg-section-divider");
     div2.setAttribute("aria-hidden", "true");
     const accHead = element("div", null, "pg-section-head");
     accHead.append(element("h2", "Sua conta"));

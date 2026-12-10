@@ -214,15 +214,23 @@
     return card;
   }
 
+  function renderSoftPill(level) {
+    const key = stages.includes(level) ? level : "novo";
+    const pill = el("span", null, "pg-soft-pill");
+    pill.dataset.level = key;
+    const dot = el("span", null, "pg-soft-pill-dot");
+    dot.setAttribute("aria-hidden", "true");
+    pill.append(dot, el("span", labels.get(key) || "Novo"));
+    return pill;
+  }
+
   function renderTopic(topic) {
     const link = el("a", null, "pg-topic-row");
     link.href = "reels.html?" + new URLSearchParams({ node: topic.node_id, foco: "1" });
     link.dataset.nodeId = topic.node_id;
 
     const main = el("div", null, "pg-topic-row-main");
-    const top = el("div", null, "pg-topic-row-top");
-    top.append(el("strong", topic.title || "Assunto", "pg-topic-row-title"));
-    top.append(charts.renderProficiencyBadge(topic.proficiency_level, { showLabel: true, size: 14 }));
+    main.append(el("strong", topic.title || "Assunto", "pg-topic-row-title"));
 
     const bottom = el("div", null, "pg-topic-row-bottom");
     const attempts = Number(topic.total_attempts) || 0;
@@ -231,9 +239,16 @@
       : "Nenhuma questão ainda";
     bottom.append(el("small", metrics, "pg-topic-row-meta"));
     if (topic.needs_review) bottom.append(el("span", "Revisar", "pg-topic-review"));
+    main.append(bottom);
 
-    main.append(top, bottom);
-    link.append(main, ICONS.chevronRight());
+    const right = el("div", null, "pg-topic-row-right");
+    right.append(renderSoftPill(topic.proficiency_level));
+    const chev = el("span", null, "pg-topic-row-chev");
+    chev.setAttribute("aria-hidden", "true");
+    chev.append(ICONS.chevronRight());
+    right.append(chev);
+
+    link.append(main, right);
     return link;
   }
 

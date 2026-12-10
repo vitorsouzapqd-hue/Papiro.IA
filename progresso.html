@@ -7,10 +7,11 @@
   <link rel="icon" type="image/png" sizes="256x256" href="icons/icon-256.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
   <link rel="manifest" href="papiragram.webmanifest">
-  <link rel="stylesheet" href="design-system/tokens.css?v=11">
+  <link rel="stylesheet" href="design-system/tokens.css?v=13">
   <link rel="stylesheet" href="design-system/componentes.css?v=7">
   <link rel="stylesheet" href="design-system/papiragram-community.css?v=3">
-  <link rel="stylesheet" href="styles/papiragram.css?v=150">
+  <link rel="stylesheet" href="styles/papiragram.css?v=154">
+  <link rel="stylesheet" href="styles/papiragram-analytics.css">
   <script>
     try {
       const theme = localStorage.getItem("mh-estudos-theme");
@@ -30,9 +31,9 @@
   <script src="core/papiragram-ui-kit.js" defer></script>
   <script src="core/papiragram-auth.js?v=125" defer></script>
   <script src="design-system/motion/motion.min.js" defer></script>
-  <script src="core/motion.js" defer></script>
-  <script src="core/papiragram-progresso.js?v=150" defer></script>
-  <script src="core/papiragram-shell.js?v=146" defer></script>
+  <script src="core/motion.js?v=151" defer></script>
+  <script src="core/papiragram-progresso.js?v=154" defer></script>
+  <script src="core/papiragram-shell.js?v=154" defer></script>
   <script src="core/pwa.js" defer></script>
 </head>
 <body class="pg-subpage-body">
@@ -67,21 +68,89 @@
             <div id="pg-topic-summary-bar" class="pg-topic-summary-bar-wrap"></div>
             <ul id="pg-topic-legend" class="pg-topic-legend" aria-label="Estágios de proficiência"></ul>
           </div>
-          <hr class="pg-section-divider" aria-hidden="true">
+          <div class="pg-section-divider" aria-hidden="true"></div>
           <div id="pg-topic-filters" class="pg-native-chips" role="group" aria-label="Filtrar assuntos">
             <button type="button" class="pg-native-chip" data-progress-filter="all" aria-pressed="true">Todos</button>
             <button type="button" class="pg-native-chip is-review" data-progress-filter="review" aria-pressed="false" hidden>Revisar</button>
             <button type="button" class="pg-native-chip" data-progress-filter="started" aria-pressed="false">Em andamento</button>
           </div>
-          <div class="pg-section-head">
+          <div class="pg-section-head pg-topic-disciplines-head">
             <h2>Matérias do ciclo</h2>
           </div>
         </section>
         <section id="pg-topic-list" class="pg-progress-list" aria-label="Matérias e assuntos" aria-busy="true">
-          <p class="pg-subpage-status" role="status">Buscando seus assuntos…</p>
-          <div class="pg-topic-skeleton" aria-hidden="true"><span class="pg-skel"></span><span class="pg-skel"></span></div>
-          <div class="pg-topic-skeleton" aria-hidden="true"><span class="pg-skel"></span><span class="pg-skel"></span></div>
-          <div class="pg-topic-skeleton" aria-hidden="true"><span class="pg-skel"></span><span class="pg-skel"></span></div>
+          <div class="pg-topic-skel-wrap" aria-hidden="true">
+            <div class="pg-topic-skel-summary">
+              <div class="pg-section-head">
+                <span class="pg-skel-bar pg-topic-skel-w30"></span>
+                <span class="pg-skel-bar pg-topic-skel-w22"></span>
+              </div>
+              <div class="pg-insight-row">
+                <span class="pg-skel-bar pg-topic-skel-w42"></span>
+                <span class="pg-skel-pill pg-topic-skel-val"></span>
+              </div>
+              <div class="pg-insight-row">
+                <span class="pg-skel-bar pg-topic-skel-w42"></span>
+                <span class="pg-skel-pill pg-topic-skel-val"></span>
+              </div>
+              <div class="pg-insight-row">
+                <span class="pg-skel-bar pg-topic-skel-w42"></span>
+                <span class="pg-skel-pill pg-topic-skel-val"></span>
+              </div>
+              <div class="pg-topic-summary-bar-wrap">
+                <span class="pg-skel-bar is-track"></span>
+              </div>
+              <div class="pg-topic-skel-legend">
+                <span class="pg-skel-pill pg-topic-skel-tag"></span>
+                <span class="pg-skel-pill pg-topic-skel-tag"></span>
+                <span class="pg-skel-pill pg-topic-skel-tag"></span>
+                <span class="pg-skel-pill pg-topic-skel-tag"></span>
+              </div>
+            </div>
+            <div class="pg-section-divider"></div>
+            <div class="pg-topic-skel-chips">
+              <span class="pg-skel-pill pg-topic-skel-chip is-short"></span>
+              <span class="pg-skel-pill pg-topic-skel-chip is-long"></span>
+            </div>
+            <div class="pg-topic-skel-list">
+              <div class="pg-topic-skel-item">
+                <span class="pg-skel-circle"></span>
+                <div class="pg-topic-skel-copy">
+                  <span class="pg-skel-bar pg-topic-skel-w55"></span>
+                  <span class="pg-skel-bar is-sm pg-topic-skel-w38"></span>
+                </div>
+                <span class="pg-skel-pill pg-topic-skel-chev"></span>
+                <div class="pg-topic-skel-track-row"><span class="pg-skel-bar is-thin-track"></span></div>
+              </div>
+              <div class="pg-topic-skel-item">
+                <span class="pg-skel-circle"></span>
+                <div class="pg-topic-skel-copy">
+                  <span class="pg-skel-bar pg-topic-skel-w55"></span>
+                  <span class="pg-skel-bar is-sm pg-topic-skel-w38"></span>
+                </div>
+                <span class="pg-skel-pill pg-topic-skel-chev"></span>
+                <div class="pg-topic-skel-track-row"><span class="pg-skel-bar is-thin-track"></span></div>
+              </div>
+              <div class="pg-topic-skel-item">
+                <span class="pg-skel-circle"></span>
+                <div class="pg-topic-skel-copy">
+                  <span class="pg-skel-bar pg-topic-skel-w55"></span>
+                  <span class="pg-skel-bar is-sm pg-topic-skel-w38"></span>
+                </div>
+                <span class="pg-skel-pill pg-topic-skel-chev"></span>
+                <div class="pg-topic-skel-track-row"><span class="pg-skel-bar is-thin-track"></span></div>
+              </div>
+              <div class="pg-topic-skel-item">
+                <span class="pg-skel-circle"></span>
+                <div class="pg-topic-skel-copy">
+                  <span class="pg-skel-bar pg-topic-skel-w55"></span>
+                  <span class="pg-skel-bar is-sm pg-topic-skel-w38"></span>
+                </div>
+                <span class="pg-skel-pill pg-topic-skel-chev"></span>
+                <div class="pg-topic-skel-track-row"><span class="pg-skel-bar is-thin-track"></span></div>
+              </div>
+            </div>
+          </div>
         </section>
       </main>
     </div>
