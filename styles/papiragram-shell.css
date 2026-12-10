@@ -1282,10 +1282,16 @@ a.pg-native-row:active {
   color: var(--ig-text);
 }
 
-.pg-native-row-copy small {
+.pg-native-row-copy small,
+.pg-native-row-feedback {
   font-size: 13px;
   line-height: 1.35;
   color: var(--ig-text-muted);
+}
+
+.pg-native-row-feedback {
+  margin: 0;
+  padding: 0 16px 12px;
 }
 
 .pg-native-row-right {

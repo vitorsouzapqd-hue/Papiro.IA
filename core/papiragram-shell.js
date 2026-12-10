@@ -838,7 +838,7 @@
       }), signOutStatus);
     }
 
-    const pwaStatus = element("p");
+    const pwaStatus = element("p", null, "pg-native-row-feedback");
     pwaStatus.setAttribute("role", "status");
     pwaStatus.hidden = true;
     const appVersion = root.PapiroPwa?.version;
