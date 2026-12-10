@@ -28,6 +28,12 @@
   const filterBody = document.getElementById("pg-filter-body");
   const filterFooter = document.getElementById("pg-filter-footer");
   const filterCloseBtn = document.getElementById("btn-pg-filter-close");
+  const searchBackdrop = document.getElementById("pg-search-backdrop");
+  const searchInput = document.getElementById("pg-search-input");
+  const searchClear = document.getElementById("pg-search-clear");
+  const searchSuggestions = document.getElementById("pg-search-suggestions");
+  const searchBody = document.getElementById("pg-search-body");
+  const searchCloseBtn = document.getElementById("btn-pg-search-close");
   const achBanner = app.querySelector("#pg-official-ach-banner");
   const progressBar = app.querySelector("#pg-onboarding-progress");
   const progressLabel = progressBar?.querySelector(".pg-onboarding-progress__label");
@@ -49,6 +55,21 @@
   const requestedNode = feedParams.get("topico");
   const hasRequestedNode = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(requestedNode || "");
   const requestedErrors = feedParams.get("modo") === "erros";
+  const requestedCard = feedParams.get("card");
+  const hasRequestedCard = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(requestedCard || "");
+  const requestedSenderHit = feedParams.get("sender_hit") === "1" ? "1" : feedParams.get("sender_hit") === "0" ? "0" : null;
+  let challengeConsumed = false;
+
+  function cleanChallengeUrl() {
+    try {
+      const url = new URL(location.href);
+      if (!url.searchParams.has("card") && !url.searchParams.has("desafio") && !url.searchParams.has("sender_hit")) return;
+      url.searchParams.delete("card");
+      url.searchParams.delete("desafio");
+      url.searchParams.delete("sender_hit");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    } catch (_) {}
+  }
 
   const state = {
     feedSource: "for_you",
@@ -56,6 +77,7 @@
     onboarding: false,
     pending: [],
     current: null,
+    focus: null,
     page: { mode: "browse", disciplineId: null, nodeId: null, disciplineIds: [], nodeIds: [], difficultyTier: null, limit: 20, offset: 0 },
     exhausted: false,
     explorePromptShown: false,
@@ -428,12 +450,17 @@
     showStatus,
     onComplete: (optId, btn) => feedCtrl.complete(optId, btn),
     onAdvance: () => feedCtrl.next(),
-    onReinforcementRead: item => feedCtrl.reinforcementRead(item)
+    onReinforcementRead: item => feedCtrl.reinforcementRead(item),
+    onVisitorSetup: () => openVisitorSetup()
   });
 
   const feedCtrl = pg.feed.createOfficialFeed({
     api, study, state, onbMod, network, failure,
-    dom: { app, stage, deck, controls, storiesBar, subbar, filterBackdrop, filterBody, filterFooter, filterCloseBtn },
+    dom: {
+      app, stage, deck, controls, storiesBar, subbar,
+      filterBackdrop, filterBody, filterFooter, filterCloseBtn,
+      searchBackdrop, searchInput, searchClear, searchSuggestions, searchBody, searchCloseBtn
+    },
     getProfile: () => profile,
     isBusy: () => busy,
     setBusy: v => { busy = v; },
@@ -448,6 +475,7 @@
     closeNotebook,
     openExam,
     closeExam,
+    onVisitorSetup: () => openVisitorSetup(),
     renderRecovery: session => {
       const text = element("strong", "Recuperação · " + number(session.shown) + "/" + number(session.total));
       const back = button("Voltar ao Caderno", () => feedCtrl.switchFeed("errors"));
@@ -511,25 +539,28 @@
   filterCloseBtn?.addEventListener("click", feedCtrl.closeFilterModal);
   filterBackdrop?.addEventListener("click", e => { if (e.target === filterBackdrop) feedCtrl.closeFilterModal(); });
   filterBackdrop?.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); feedCtrl.closeFilterModal(); } });
+  searchCloseBtn?.addEventListener("click", feedCtrl.closeSearchDrawer);
+  searchBackdrop?.addEventListener("click", e => { if (e.target === searchBackdrop) feedCtrl.closeSearchDrawer(); });
+  searchBackdrop?.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); feedCtrl.closeSearchDrawer(); } });
   tabs.forEach(tab => tab.addEventListener("click", () => {
     if (tab.dataset.feed !== state.feedSource || (tab.dataset.feed === "errors" && notebookHost.hidden)) {
       feedCtrl.switchFeed(tab.dataset.feed);
     }
   }));
 
-  async function openFeed() {
+  async function openFeed(pendingChallenge = null) {
     if (!window.PAPIRAGRAM_LOCAL_ONBOARDING) {
       pg.analytics?.setContext(profile.user_id, profile.active_exam_template_id);
       pg.analytics?.load().catch(() => {});
     }
-    if (!profile.active_exam_template_id) {
+    if (!profile.active_exam_template_id && !pendingChallenge) {
       state.planLoaded = false;
       return onbMod.setup();
     }
     const doneOnboarding = Number(profile.lifetime_questions_count || 0) >= Number(profile.trial_questions_limit || 10);
     const shouldPreloadQueue = !state.planLoaded && state.feedSource === "for_you" && doneOnboarding && typeof api.getForYouQueue === "function";
 
-    if (!state.planLoaded) {
+    if (!state.planLoaded && profile.active_exam_template_id) {
       if (shouldPreloadQueue) {
         const [, qRes] = await Promise.all([
           study.load(profile.active_exam_template_id),
@@ -546,7 +577,7 @@
     if (profile.is_pro && doneOnboarding) {
       study.activate().catch(() => {});
     }
-    await feedCtrl.loadFeed(state.feedSource);
+    await feedCtrl.loadFeed(state.feedSource, { pendingChallenge });
   }
 
   // Gaveta Pull-to-Refresh estilo Caca-Niquel
@@ -651,24 +682,49 @@
     return !body || body.scrollTop <= 0;
   }
 
+  function hasOpenOverlay() {
+    return Boolean(
+      document.querySelector("dialog[open], .pg-sheet-backdrop:not([hidden]), .pg-card-more-menu:not([hidden]), .pg-levelup-backdrop:not([hidden])") ||
+      stage.classList.contains("is-notebook") ||
+      stage.classList.contains("is-exam")
+    );
+  }
+
   let drag = null;
   stage.addEventListener("pointerdown", e => {
     if (e.button && e.button !== 0) return;
+    if (hasOpenOverlay()) return;
     if (e.target.closest("button, a, input, select, textarea, .ig-car-track") || !state.current || animating || busy || slotSpinning) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dy: 0, locked: false, mode: null, crossed: false };
   });
   stage.addEventListener("pointermove", e => {
     if (!drag || e.pointerId !== drag.id) return;
+    if (hasOpenOverlay()) { drag = null; resetSlotDrawer(); return; }
     const dx = e.clientX - drag.x;
     const dy = e.clientY - drag.y;
     if (!drag.locked) {
       if (Math.hypot(dx, dy) < 10) return;
-      if (Math.abs(dx) > Math.abs(dy)) { drag = null; return; }
+      if (Math.abs(dx) > Math.abs(dy)) {
+        pg.__carouselAxisLockUntil = Date.now() + 420;
+        drag = null;
+        return;
+      }
       if (dy > 0 && !isBodyAtTop()) { drag = null; return; }
       drag.locked = true;
+      const bodyScrollTop = deck.querySelector(".ig-slide .ig-post-body")?.scrollTop || 0;
+      const canPull = pg.feedEngine?.canActivatePullToRefresh
+        ? pg.feedEngine.canActivatePullToRefresh({
+            onboarding: state.onboarding,
+            feedSource: state.feedSource,
+            canGoBack: Boolean(feedCtrl.canGoBack?.()),
+            bodyScrollTop,
+            hasOverlay: hasOpenOverlay(),
+            isHorizontalLock: Date.now() < (pg.__carouselAxisLockUntil || 0)
+          })
+        : (!state.onboarding && state.feedSource === "for_you" && !feedCtrl.canGoBack?.() && bodyScrollTop <= 0);
       if (dy < 0) drag.mode = "next";
       else if (feedCtrl.canGoBack?.()) drag.mode = "prev";
-      else if (!state.onboarding && state.feedSource === "for_you") drag.mode = "pull";
+      else if (canPull) drag.mode = "pull";
       else { drag = null; return; }
     }
     drag.dy = dy;
@@ -728,15 +784,49 @@
   }, { passive: false });
 
   window.addEventListener("keydown", event => {
-    if (["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)) return;
-    if (document.querySelector("dialog[open]")) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName) || event.target.isContentEditable) return;
+    if (hasOpenOverlay()) return;
     if (!state.current) return;
-    if (event.key === "ArrowDown" || event.key === "j") {
+    const key = String(event.key || "");
+    const lower = key.toLowerCase();
+    if (key === "ArrowDown" || lower === "j") {
       event.preventDefault();
       feedCtrl.next();
-    } else if (event.key === "ArrowUp" || event.key === "k") {
+    } else if (key === "ArrowUp" || lower === "k") {
       event.preventDefault();
       feedCtrl.prev();
+    } else if (key === "ArrowLeft") {
+      if (typeof state.current.moveSlide === "function") {
+        event.preventDefault();
+        state.current.moveSlide(-1);
+      }
+    } else if (key === "ArrowRight") {
+      if (typeof state.current.moveSlide === "function") {
+        event.preventDefault();
+        state.current.moveSlide(1);
+      }
+    } else if (["1", "2", "3", "4"].includes(key)) {
+      if (state.current.chooseIndex?.(Number(key) - 1)) event.preventDefault();
+    } else if (["a", "b", "c", "d", "e"].includes(lower)) {
+      if (lower === "c" && state.current.chooseBinary?.(true)) {
+        event.preventDefault();
+        return;
+      }
+      if (lower === "e" && state.current.chooseBinary?.(false)) {
+        event.preventDefault();
+        return;
+      }
+      const idx = ["a", "b", "c", "d"].indexOf(lower);
+      if (idx !== -1 && state.current.chooseIndex?.(idx)) event.preventDefault();
+    } else if (lower === "f") {
+      if (typeof state.current.toggleSave === "function") {
+        event.preventDefault();
+        state.current.toggleSave();
+      }
+    } else if (key === "/" && state.planLoaded && !state.onboarding) {
+      event.preventDefault();
+      feedCtrl.openSearchDrawer();
     }
   });
 
@@ -746,11 +836,68 @@
     }).catch(() => {});
   }
 
+  function renderAuthGate() {
+    closeNotebook();
+    closeExam();
+    app.classList.add("is-auth");
+    app.classList.remove("is-setting-up");
+    const test = window.mhPapiragramOnboardingTest;
+    if (test) {
+      renderEmptyState({
+        icon: ICONS.sparkles(),
+        title: "Teste de onboarding",
+        copy: "Cada entrada começa do zero com as 3 etapas e as 10 questões da trilha inicial.",
+        bodyBuilder: card => test.renderLogin(card)
+      });
+    } else {
+      const backLink = element("a", "Voltar para o Acervo", "pg-empty-link");
+      backLink.href = "index.html";
+      renderEmptyState({
+        icon: ICONS.flame(),
+        title: "Entre para papirar",
+        copy: "Sua conta guarda o edital, a ofensiva e suas revisões espaçadas.",
+        actions: [button("Entrar com a minha conta", window.mhSync.openPanel, true), backLink]
+      });
+    }
+  }
+
+  function openVisitorSetup() {
+    if (profile) {
+      pg.uiKit?.openCycleModal?.({ api, study, analytics: pg.analytics, profile, onSave: () => openFeed() });
+      return;
+    }
+    renderAuthGate();
+  }
+
+  async function resolveIncomingChallenge() {
+    if (challengeConsumed || !hasRequestedCard) return null;
+    challengeConsumed = true;
+    cleanChallengeUrl();
+    const card = await api.getApprovedCardById?.(requestedCard).catch(() => null);
+    if (!card) {
+      showToast("Este desafio foi encerrado pela curadoria", "info", 3400);
+      return null;
+    }
+    return { card, challenge: { senderHit: requestedSenderHit } };
+  }
+
   async function start() {
     if (busy) return;
     busy = true;
     try {
-      profile = await api.ensureProfile();
+      const challengeEntry = await resolveIncomingChallenge();
+      try {
+        profile = await api.ensureProfile();
+      } catch (err) {
+        if ((err.code === "AUTH_REQUIRED" || err.code === "SUPABASE_UNCONFIGURED") && challengeEntry) {
+          profile = null;
+          state.current = { ...challengeEntry, visitorChallenge: true };
+          updateHUD();
+          feedCtrl.showCurrentCard?.({ animate: false });
+          return;
+        }
+        throw err;
+      }
       if (!profile) {
         return panel("Seu perfil ainda não apareceu", "Entre de novo ou atualize para buscar seu perfil.", button("Buscar perfil", start, true));
       }
@@ -758,31 +905,10 @@
       document.dispatchEvent(new CustomEvent("papiragram:profile-ready", { detail: profile }));
       pg.reports?.flushOutbox?.(api);
       pg.reports?.syncAndPurgeResolved?.({ api, userId: profile.user_id });
-      await openFeed();
+      await openFeed(challengeEntry);
     } catch (error) {
       if (error.code === "AUTH_REQUIRED" || error.code === "SUPABASE_UNCONFIGURED") {
-        closeNotebook();
-        closeExam();
-        app.classList.add("is-auth");
-        app.classList.remove("is-setting-up");
-        const test = window.mhPapiragramOnboardingTest;
-        if (test) {
-          renderEmptyState({
-            icon: ICONS.sparkles(),
-            title: "Teste de onboarding",
-            copy: "Cada entrada começa do zero com as 3 etapas e as 10 questões da trilha inicial.",
-            bodyBuilder: card => test.renderLogin(card)
-          });
-        } else {
-          const backLink = element("a", "Voltar para o Acervo", "pg-empty-link");
-          backLink.href = "index.html";
-          renderEmptyState({
-            icon: ICONS.flame(),
-            title: "Entre para papirar",
-            copy: "Sua conta guarda o edital, a ofensiva e suas revisões espaçadas.",
-            actions: [button("Entrar com a minha conta", window.mhSync.openPanel, true), backLink]
-          });
-        }
+        renderAuthGate();
       } else {
         panel("O Papiragram não abriu", network, button("Tentar de novo", start, true));
       }
@@ -829,7 +955,14 @@
     });
     cycleBtn.className = "pg-daily-goal-target";
     cycleBtn.title = "Alternar meta diária (10, 15 ou 25 cards)";
-    bar.append(info, track, cycleBtn);
+    const focusSearchBtn = element("button", null, "pg-search-trigger");
+    focusSearchBtn.type = "button";
+    focusSearchBtn.id = "pg-official-search-btn";
+    focusSearchBtn.setAttribute("aria-label", "Buscar assunto ou lei");
+    focusSearchBtn.title = "Buscar assunto ou lei";
+    focusSearchBtn.append(ICONS.search(), element("span", "Buscar assunto ou lei", "pg-search-trigger__text"));
+    focusSearchBtn.addEventListener("click", () => feedCtrl.openSearchDrawer());
+    bar.append(info, track, cycleBtn, focusSearchBtn);
     subbar.insertAdjacentElement("afterend", bar);
 
     function syncGoalBar(goalState) {
@@ -838,11 +971,12 @@
       bar.hidden = hidden;
       if (hidden) return;
       info.textContent = g.reached
-        ? number(g.count) + "/" + number(g.target) + " cards hoje · Meta batida!"
-        : number(g.count) + "/" + number(g.target) + " cards hoje · ~" + number(g.estMinutes) + " min";
+        ? number(g.count) + "/" + number(g.target) + " · Meta batida!"
+        : number(g.count) + "/" + number(g.target) + " · ~" + number(g.estMinutes) + " min";
       fill.style.width = g.pct + "%";
       bar.classList.toggle("is-done", g.reached);
       cycleBtn.textContent = "Meta " + number(g.target);
+      focusSearchBtn.hidden = !state.planLoaded;
     }
     syncGoalBar();
     pg.state?.on?.("daily-goal:changed", syncGoalBar);

@@ -558,6 +558,51 @@
     closeBtn.focus();
   }
 
+  function openShareChoiceMenu({ onSharePng, onShareChallenge } = {}) {
+    const doc = root.document;
+    if (!doc) return;
+    const existing = doc.getElementById("pg-share-choice-backdrop");
+    if (existing) existing.remove();
+
+    const backdrop = element("div", null, "pg-sheet-backdrop pg-share-choice-backdrop");
+    backdrop.id = "pg-share-choice-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-label", "Opções de compartilhamento");
+
+    const sheet = element("div", null, "pg-sheet pg-share-choice-sheet");
+    const head = element("div", null, "pg-sheet-head");
+    const title = element("h2", "Compartilhar card", "pg-sheet-title");
+    const closeBtn = element("button", "✕", "ig-icon-btn");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Fechar opções");
+    head.append(title, closeBtn);
+
+    const body = element("div", null, "pg-sheet-body pg-share-choice-body");
+    const optChallenge = button("Desafiar amigo (Link com prévia)", () => {
+      close();
+      if (typeof onShareChallenge === "function") onShareChallenge();
+    }, true);
+    optChallenge.className = "pg-btn-3d pg-share-choice-btn";
+
+    const optPng = button("Baixar imagem para Stories (1080×1920)", () => {
+      close();
+      if (typeof onSharePng === "function") onSharePng();
+    });
+    optPng.className = "pg-pill-btn pg-share-choice-btn";
+
+    body.append(optChallenge, optPng);
+    sheet.append(head, body);
+    backdrop.append(sheet);
+    doc.body.append(backdrop);
+
+    function close() { backdrop.remove(); }
+    closeBtn.addEventListener("click", close);
+    backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });
+    backdrop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); close(); } });
+    closeBtn.focus();
+  }
+
   const uiKit = Object.freeze({
     ICONS,
     element,
@@ -577,7 +622,8 @@
     playFeedbackSound,
     spawnXpPop,
     openCycleModal,
-    openReportSheet
+    openReportSheet,
+    openShareChoiceMenu
   });
 
   if (typeof module === "object" && module.exports) {

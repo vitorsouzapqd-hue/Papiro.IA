@@ -170,9 +170,25 @@
     }
 
     function attachDoubleTap(targetEl, item, likeBtn, heartBurst) {
+      const feedEngine = root.Papiragram?.feedEngine;
+      const ignoreSelector = feedEngine?.DOUBLE_TAP_IGNORE_SELECTOR ||
+        "button, a, input, select, textarea, label, .ig-opt, .ig-options, .ig-car-nav, .ig-car-dots, .pg-report-link, .pg-card-more-wrap, .ig-topbar, .pg-card-status, .pg-comment-foot";
       let lastTapAt = 0;
+      let downPos = null;
+      targetEl.addEventListener("pointerdown", event => {
+        downPos = { x: event.clientX, y: event.clientY };
+      }, { passive: true });
       targetEl.addEventListener("pointerup", event => {
-        if (event.target.closest("button, a, input, select")) return;
+        const movedPx = downPos ? Math.hypot(event.clientX - downPos.x, event.clientY - downPos.y) : 0;
+        downPos = null;
+        const horizontalLock = Date.now() < (root.Papiragram?.__carouselAxisLockUntil || 0);
+        const blocked = Boolean(event.target.closest(ignoreSelector));
+        if (feedEngine?.shouldIgnoreDoubleTap
+          ? feedEngine.shouldIgnoreDoubleTap({ closestBlocked: blocked, movedPx, isHorizontalLock: horizontalLock })
+          : (blocked || movedPx > 12 || horizontalLock)) {
+          lastTapAt = 0;
+          return;
+        }
         const now = Date.now();
         if (now - lastTapAt < 290) {
           lastTapAt = 0;
@@ -230,7 +246,8 @@
       const saveBtn = element("button", null, "ig-act-btn");
       saveBtn.type = "button";
       const saveCountEl = element("span", number(baseCounts.saves + (item.saved ? 1 : 0)), "ig-act-count");
-      saveBtn.append(ICONS.bookmark(), saveCountEl);
+      saveBtn.append(ICONS.bookmark(), saveCountEl, element("kbd", "F", "pg-kbd-hint"));
+      item.toggleSave = () => saveBtn.click();
       function syncSave(saved) {
         item.saved = saved;
         saveBtn.disabled = false;
@@ -286,26 +303,44 @@
       sendBtn.setAttribute("aria-label", "Enviar card");
       const sendCountEl = element("span", number(baseCounts.sends + (item.sent ? 1 : 0)), "ig-act-count");
       sendBtn.append(ICONS.send(), sendCountEl);
-      sendBtn.addEventListener("click", async () => {
+      sendBtn.addEventListener("click", () => {
         if (!item.sent) {
           item.sent = true;
           sendCountEl.textContent = number(baseCounts.sends + 1);
         }
         if (root.mhMotion?.pop) root.mhMotion.pop(sendBtn, "success");
-        try {
-          if (root.Papiragram?.share?.shareCardAsPng) {
-            await root.Papiragram.share.shareCardAsPng(item, cardMeta(item), {
-              showStatus: ctx.showStatus,
-              profile: ctx.getProfile?.() || null
-            });
-            return;
+        const meta = cardMeta(item);
+        const disciplineName = item.card.discipline_id ? ctx.study.node(item.card.discipline_id)?.name : "";
+        const sharePng = async () => {
+          try {
+            if (root.Papiragram?.share?.shareCardAsPng) {
+              await root.Papiragram.share.shareCardAsPng(item, meta, {
+                showStatus: ctx.showStatus,
+                profile: ctx.getProfile?.() || null
+              });
+              return;
+            }
+            const shareText = item.card.content_payload?.enunciado || item.card.content_payload?.titulo || item.card.content_payload?.texto || "Papiragram · Papiro IA";
+            if (root.navigator?.share) await root.navigator.share({ title: "Papiragram · Papiro IA", text: shareText });
+            else if (root.navigator?.clipboard?.writeText) await root.navigator.clipboard.writeText(shareText);
+            ctx.showStatus("Card pronto para compartilhar!");
+          } catch (_) {
+            ctx.showStatus("Não deu pra gerar a imagem agora. Tenta de novo.");
           }
-          const shareText = item.card.content_payload?.enunciado || item.card.content_payload?.titulo || item.card.content_payload?.texto || "Papiragram · Papiro IA";
-          if (root.navigator?.share) await root.navigator.share({ title: "Papiragram · Papiro IA", text: shareText });
-          else if (root.navigator?.clipboard?.writeText) await root.navigator.clipboard.writeText(shareText);
-          ctx.showStatus("Card pronto para compartilhar!");
-        } catch (_) {
-          ctx.showStatus("Não deu pra gerar a imagem agora. Tenta de novo.");
+        };
+        const shareChallenge = () => {
+          const senderHit = item.resolved ? Boolean(item.correct) : null;
+          root.Papiragram?.share?.shareChallengeLink?.({
+            card: item.card,
+            disciplineName,
+            senderHit,
+            showStatus: ctx.showStatus
+          });
+        };
+        if (uiKit.openShareChoiceMenu && root.Papiragram?.share?.shareChallengeLink) {
+          uiKit.openShareChoiceMenu({ onSharePng: sharePng, onShareChallenge: shareChallenge });
+        } else {
+          sharePng();
         }
       });
       leftActs.append(sendBtn);
@@ -320,7 +355,13 @@
             : item.card.card_type === "question" ? "Toque na resposta"
             : item.card.card_type === "poll" ? "Vote na enquete"
             : "Leia e conclua";
-          rightSlot.replaceChildren(element("span", hint, "pg-foot-hint"));
+          const hintWrap = element("span", null, "pg-foot-hint-wrap");
+          hintWrap.append(element("span", hint, "pg-foot-hint"));
+          const kbdNote = item.card.card_type === "carousel" ? "← → · ↑ ↓"
+            : item.card.card_type === "question" ? "1–4 / C·E · ↑ ↓"
+            : "↑ ↓";
+          hintWrap.append(element("kbd", kbdNote, "pg-kbd-hint pg-kbd-hint--foot"));
+          rightSlot.replaceChildren(hintWrap);
         }
         if (commentScrollTarget && item.resolved && !scrolledToComment) {
           scrolledToComment = true;
@@ -365,6 +406,16 @@
       if (topicTag) promptRow.append(element("span", topicTag, "ig-topic-pill"));
       wrap.append(promptRow);
 
+      if (item.challenge) {
+        const sHit = item.challenge.senderHit;
+        const bannerCopy = sHit === "1"
+          ? "Desafio recebido · Quem enviou acertou esta. E você?"
+          : sHit === "0"
+            ? "Desafio recebido · Quem enviou caiu nessa pegadinha. Você escapa?"
+            : "Desafio recebido · Resolva esta questão";
+        wrap.append(element("div", bannerCopy, "pg-challenge-banner"));
+      }
+
       const qEl = element("p", null, "ig-question-text");
       uiKit.appendHighlightedText(qEl, payload.enunciado);
       wrap.append(qEl);
@@ -374,7 +425,7 @@
         const btn = element("button", null, binary ? "ig-opt ig-opt--bin" : "ig-opt");
         btn.type = "button";
         if (binary) {
-          btn.textContent = option.texto;
+          btn.append(element("span", option.texto), element("kbd", /^(certo|verdadeiro|c)/i.test(String(option.texto)) ? "C" : "E", "pg-kbd-hint"));
         } else {
           const optTxt = element("span", null);
           uiKit.appendHighlightedText(optTxt, option.texto);
@@ -384,6 +435,22 @@
         optsEl.append(btn);
         return { btn, option };
       });
+      item.chooseIndex = idx => {
+        if (item.resolved || idx < 0 || idx >= buttons.length) return false;
+        const entry = buttons[idx];
+        if (!entry || entry.btn.disabled) return false;
+        ctx.onComplete(entry.option.id, entry.btn);
+        return true;
+      };
+      item.chooseBinary = isCerto => {
+        if (!binary || item.resolved) return false;
+        const target = buttons.find(({ option }) => isCerto
+          ? /^(certo|verdadeiro|c)$/i.test(String(option.texto || option.id).trim())
+          : /^(errado|falso|e)$/i.test(String(option.texto || option.id).trim()));
+        if (!target || target.btn.disabled) return false;
+        ctx.onComplete(target.option.id, target.btn);
+        return true;
+      };
       wrap.append(optsEl);
 
       const commentEl = element("div", null, "ig-comment");
@@ -416,6 +483,52 @@
         const showComment = item.resolved || item.commentOpen;
         commentEl.hidden = !showComment;
         if (!showComment) return;
+
+        if (item.challenge && item.resolved) {
+          const sHit = item.challenge.senderHit;
+          const board = element("div", null, "pg-challenge-scoreboard");
+          const senderCol = element("div", null, "pg-challenge-side");
+          senderCol.append(
+            element("span", "Quem te desafiou", "pg-challenge-who"),
+            element("strong", sHit === "1" ? "Acertou" : sHit === "0" ? "Errou" : "Desafiou",
+              "pg-challenge-mark " + (sHit === "1" ? "is-hit" : sHit === "0" ? "is-miss" : ""))
+          );
+          const vsEl = element("span", "VS", "pg-challenge-vs");
+          const youCol = element("div", null, "pg-challenge-side");
+          youCol.append(
+            element("span", "Você", "pg-challenge-who"),
+            element("strong", item.correct ? "Acertou" : "Errou",
+              "pg-challenge-mark " + (item.correct ? "is-hit" : "is-miss"))
+          );
+          const returnBtn = element("button", "Devolver o desafio", "pg-pill-btn pg-challenge-return-btn");
+          returnBtn.type = "button";
+          returnBtn.addEventListener("click", async () => {
+            returnBtn.disabled = true;
+            try {
+              const nextQ = await ctx.api.listNextChallengeQuestion?.({
+                disciplineId: item.card.discipline_id,
+                nodeId: item.card.primary_node_id,
+                excludeId: item.card.id
+              });
+              const dName = item.card.discipline_id ? ctx.study.node(item.card.discipline_id)?.name : "";
+              const scoreText = "Placar: Eu " + (item.correct ? "acertei" : "errei") +
+                (sHit === "1" ? " vs Você acertou" : sHit === "0" ? " vs Você errou" : "") + ".";
+              await root.Papiragram?.share?.shareChallengeLink?.({
+                card: nextQ || item.card,
+                disciplineName: dName,
+                senderHit: Boolean(item.correct),
+                scoreboardText: scoreText,
+                showStatus: ctx.showStatus
+              });
+            } finally {
+              returnBtn.disabled = false;
+            }
+          });
+          board.append(senderCol, vsEl, youCol);
+          const boardWrap = element("div", null, "pg-challenge-board-wrap");
+          boardWrap.append(board, returnBtn);
+          commentEl.append(boardWrap);
+        }
 
         const verdict = element("div", null, "ig-comment__verdict");
         let verdictCls = "ig-comment__verdict--info";
@@ -466,7 +579,31 @@
           commentEl.append(tipEl);
         }
 
+        if (item.visitorChallenge && item.resolved) {
+          const ctaBox = element("div", null, "pg-challenge-cta-box");
+          ctaBox.append(element("p", "Curtiu o formato? Monte seu Meu Ciclo de Matérias grátis e receba questões no celular.", "pg-challenge-cta-copy"));
+          const ctaBtn = element("button", "Personalizar meu ciclo", "ig-demo-btn");
+          ctaBtn.type = "button";
+          ctaBtn.addEventListener("click", () => ctx.onVisitorSetup?.());
+          ctaBox.append(ctaBtn);
+          commentEl.append(ctaBox);
+        }
+
         const cFoot = element("div", null, "pg-comment-foot");
+        if (!item.challenge) {
+          const dName = item.card.discipline_id ? ctx.study.node(item.card.discipline_id)?.name : "";
+          const challengeQuick = element("button", "Desafiar amigo", "pg-report-link");
+          challengeQuick.type = "button";
+          challengeQuick.addEventListener("click", () => {
+            root.Papiragram?.share?.shareChallengeLink?.({
+              card: item.card,
+              disciplineName: dName,
+              senderHit: Boolean(item.correct),
+              showStatus: ctx.showStatus
+            });
+          });
+          cFoot.append(challengeQuick);
+        }
         const isAlreadyReported = Boolean(item.reported || root.Papiragram?.reports?.isCardReported?.(item.card.id));
         if (isAlreadyReported) {
           cFoot.append(element("span", "✓ Sinalizado para revisão", "pg-report-sent-pill"));

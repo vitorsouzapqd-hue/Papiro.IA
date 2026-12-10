@@ -95,13 +95,97 @@
     return { score, reason };
   }
 
+  function normalizeSearchText(value) {
+    return String(value || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[ºª°]/g, "")
+      .toLowerCase()
+      .trim();
+  }
+
+  function compactSearchToken(value) {
+    return normalizeSearchText(value).replace(/[.\s/_-]+/g, "");
+  }
+
+  function extractCardSearchText(card, { topicName = "", disciplineName = "" } = {}) {
+    if (!card) return "";
+    const payload = card.content_payload || {};
+    const parts = [
+      payload.enunciado,
+      payload.stem,
+      payload.prompt,
+      payload.titulo,
+      payload.title,
+      payload.subtitle,
+      payload.texto,
+      payload.pergunta,
+      payload.legenda,
+      payload.ponto_chave,
+      payload.legal_basis,
+      card.concept_key,
+      topicName,
+      disciplineName,
+      ...(Array.isArray(card.legal_refs) ? card.legal_refs : [])
+    ];
+    return parts.filter(Boolean).join(" ");
+  }
+
+  function cardMatchesNode(card, nodeId) {
+    if (!nodeId || !card) return true;
+    if (card.primary_node_id === nodeId) return true;
+    return Array.isArray(card.secondary_node_ids) && card.secondary_node_ids.includes(nodeId);
+  }
+
+  function matchesSearchTerm(card, query, { topicMap = null } = {}) {
+    const q = normalizeSearchText(query);
+    if (!q) return true;
+    if (!card) return false;
+    const compactQ = compactSearchToken(query);
+    if (Array.isArray(card.legal_refs)) {
+      for (const ref of card.legal_refs) {
+        if (normalizeSearchText(ref).includes(q)) return true;
+        if (compactQ && compactSearchToken(ref).includes(compactQ)) return true;
+      }
+    }
+    const resolveName = id => {
+      if (!id || !topicMap) return "";
+      const node = typeof topicMap.get === "function" ? topicMap.get(id) : topicMap[id];
+      return node ? (node.title || node.name || "") : "";
+    };
+    const topicName = [card.primary_node_id, ...(Array.isArray(card.secondary_node_ids) ? card.secondary_node_ids : [])]
+      .map(resolveName)
+      .filter(Boolean)
+      .join(" ");
+    const disciplineName = resolveName(card.discipline_id);
+    const hay = normalizeSearchText(extractCardSearchText(card, { topicName, disciplineName }));
+    if (hay.includes(q)) return true;
+    if (compactQ && compactQ.length >= 3 && compactSearchToken(hay).includes(compactQ)) return true;
+    return false;
+  }
+
+  function filterCardsByFocus(cards, { nodeId = null, query = "", topicMap = null, reportedIds = null } = {}) {
+    const reportedSet = reportedIds
+      ? (reportedIds instanceof Set ? reportedIds : new Set(reportedIds))
+      : null;
+    const isReported = id => Boolean((reportedSet && reportedSet.has(id)) || root.Papiragram?.reports?.isCardReported?.(id));
+    return (Array.isArray(cards) ? cards : []).filter(card => {
+      if (!card?.id || isReported(card.id)) return false;
+      if (nodeId && !cardMatchesNode(card, nodeId)) return false;
+      if (query && !matchesSearchTerm(card, query, { topicMap })) return false;
+      return true;
+    });
+  }
+
   function rankCards(entries, { snapshot, nextLevelProgress = () => 0, seen = new Set(),
     recentViews = new Map(), now = 0, lastDisciplines = [], validationFor = () => null,
-    consolidationStats = null, activeDisciplineIds = null, reportedIds = null } = {}) {
+    consolidationStats = null, activeDisciplineIds = null, reportedIds = null,
+    focusActive = false, focusNodeId = null, focusQuery = "", topicMap = null } = {}) {
+    const inFocus = Boolean(focusActive || focusNodeId || String(focusQuery || "").trim());
     const activeSet = activeDisciplineIds
       ? (activeDisciplineIds instanceof Set ? activeDisciplineIds : new Set(activeDisciplineIds))
       : null;
-    const filterByCycle = Boolean(activeSet && activeSet.size > 0);
+    const filterByCycle = Boolean(!inFocus && activeSet && activeSet.size > 0);
     const reportedSet = reportedIds
       ? (reportedIds instanceof Set ? reportedIds : new Set(reportedIds))
       : null;
@@ -119,6 +203,10 @@
       if (filterByCycle && !entry.reinforces && !validation?.ready &&
         card.discipline_id && !activeSet.has(card.discipline_id)) {
         return [];
+      }
+      if (inFocus && !entry.reinforces && !validation?.ready) {
+        if (focusNodeId && !cardMatchesNode(card, focusNodeId)) return [];
+        if (focusQuery && !matchesSearchTerm(card, focusQuery, { topicMap })) return [];
       }
       queued.add(card.id);
       const nodeId = card.primary_node_id;
@@ -190,6 +278,7 @@
     const recentLights = [];
     const consolidationStats = new Map();
     let activeDisciplineIds = null;
+    let focusFilter = null;
     let position = 0;
     let errors = 0;
     let dense = 0;
@@ -321,7 +410,12 @@
       if (pinned) return pinned;
       const ranked = rankCards(pending, { snapshot: analytics?.getSnapshot(),
         nextLevelProgress: analytics?.getNextLevelProgress, seen, recentViews,
-        lastDisciplines, now: Date.now(), validationFor, consolidationStats, activeDisciplineIds });
+        lastDisciplines, now: Date.now(), validationFor, consolidationStats,
+        activeDisciplineIds: focusFilter ? null : activeDisciplineIds,
+        focusActive: Boolean(focusFilter),
+        focusNodeId: focusFilter?.nodeId || null,
+        focusQuery: focusFilter?.query || "",
+        topicMap: focusFilter?.topicMap || null });
       const chosen = selectNextWithCadence(ranked, { lastComplexity, recentLights, forceLight: needsBreak() });
       if (!chosen?.selected) return null;
       chosen.selected.entry.adaptiveReason = chosen.adaptiveReason;
@@ -392,7 +486,14 @@
       activeDisciplineIds = Array.isArray(ids) ? new Set(ids) : (ids instanceof Set ? ids : null);
     }
 
-    return { setContext, setActiveDisciplines, seen, shown, answer, resetCadence, prepare, pick, addBreather,
+    function setFocusFilter(nextFocus) {
+      focusFilter = nextFocus ? { ...nextFocus } : null;
+      validations.clear();
+      breatherTopics.clear();
+      resetCadence();
+    }
+
+    return { setContext, setActiveDisciplines, setFocusFilter, getFocusFilter: () => focusFilter, seen, shown, answer, resetCadence, prepare, pick, addBreather,
       withinReinforcementWindow: shownAt => position - shownAt <= 1,
       reinforceFromMemory, fetchReinforcement, readReinforcement,
       inject: (pending, origin, candidate) => injectReinforcement(pending, origin, candidate, seen) };
@@ -481,9 +582,34 @@
     };
   }
 
+  function canActivatePullToRefresh({
+    onboarding = false,
+    feedSource = "for_you",
+    canGoBack = false,
+    bodyScrollTop = 0,
+    hasOverlay = false,
+    isHorizontalLock = false
+  } = {}) {
+    return Boolean(
+      !onboarding &&
+      feedSource === "for_you" &&
+      !canGoBack &&
+      Number(bodyScrollTop) <= 0 &&
+      !hasOverlay &&
+      !isHorizontalLock
+    );
+  }
+
+  const DOUBLE_TAP_IGNORE_SELECTOR = "button, a, input, select, textarea, label, .ig-opt, .ig-options, .ig-car-nav, .ig-car-dots, .pg-report-link, .pg-card-more-wrap, .ig-topbar, .pg-card-status, .pg-comment-foot";
+
+  function shouldIgnoreDoubleTap({ closestBlocked = false, movedPx = 0, isHorizontalLock = false } = {}) {
+    return Boolean(closestBlocked || Number(movedPx) > 12 || isHorizontalLock);
+  }
+
   const engine = Object.freeze({
     getQuestionComplexity, isLightCard, complexityBonus, selectNextWithCadence,
-    createSessionHistory,
+    normalizeSearchText, compactSearchToken, extractCardSearchText, cardMatchesNode, matchesSearchTerm, filterCardsByFocus,
+    createSessionHistory, canActivatePullToRefresh, shouldIgnoreDoubleTap, DOUBLE_TAP_IGNORE_SELECTOR,
     scoreCard, rankCards, findReinforcement, injectReinforcement, createAdaptiveQueue, createExplorePager
   });
   if (typeof module === "object" && module.exports) module.exports = engine;

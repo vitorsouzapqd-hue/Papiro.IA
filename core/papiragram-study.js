@@ -171,7 +171,8 @@
 
     async function recordQuestion(card, correct, elapsedMs) {
       seenQuestions.add(card.id);
-      const topic = topics.find(node => node.node_id === card.primary_node_id);
+      const topic = topics.find(node => node.node_id === card.primary_node_id)
+        || catalogTopics.find(node => node.node_id === card.primary_node_id);
       if (!topic) return;
       const previous = state.get(topic.node_id) || { ...topic, focus_state: "queued" };
       const next = updateMemory(previous, correct, elapsedMs);

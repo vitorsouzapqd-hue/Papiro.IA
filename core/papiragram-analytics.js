@@ -196,7 +196,11 @@
   }
 
   function recordLocalAttempt(attempt) {
-    if (!account || typeof attempt?.is_correct !== "boolean") return () => {};
+    if (typeof attempt?.is_correct !== "boolean") return () => {};
+    if (!account) {
+      root.Papiragram?.sync?.recordAnonymousAttempt?.(attempt);
+      return () => {};
+    }
     const entry = { attempt: { ...attempt, now: Date.now() }, committed: false };
     pending.set(entry, entry);
     revision++;
@@ -360,7 +364,11 @@
     records.set(key, Math.max(now, records.get(key) || 0));
     seenInMemory.clear();
     for (const [id, time] of records) seenInMemory.set(id, time);
-    try { root.localStorage?.setItem(carouselKey, JSON.stringify(Object.fromEntries(records))); } catch (_) {}
+    if (root.Papiragram?.sync?.safeSetItem) {
+      root.Papiragram.sync.safeSetItem(carouselKey, JSON.stringify(Object.fromEntries(records)));
+    } else {
+      try { root.localStorage?.setItem(carouselKey, JSON.stringify(Object.fromEntries(records))); } catch (_) {}
+    }
   }
 
   function afterCarousel(conceptKey, now = Date.now()) {

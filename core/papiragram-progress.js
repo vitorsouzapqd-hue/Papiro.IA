@@ -372,5 +372,49 @@
   });
   document.addEventListener("mh-auth-changed", load);
   ui.bindSubpageChrome();
+
+  const exportBtn = document.getElementById("pg-backup-export");
+  const importBtn = document.getElementById("pg-backup-import-btn");
+  const importInput = document.getElementById("pg-backup-import-input");
+  const backupStatus = document.getElementById("pg-backup-status");
+  const syncMod = root.Papiragram.sync;
+
+  if (exportBtn && syncMod) {
+    exportBtn.addEventListener("click", () => {
+      try {
+        const snapshotData = syncMod.exportBackup();
+        const blob = new Blob([JSON.stringify(snapshotData, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "papiragram-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (backupStatus) backupStatus.textContent = "Backup exportado com sucesso!";
+      } catch (_) {
+        if (backupStatus) backupStatus.textContent = "Não foi possível exportar o backup agora.";
+      }
+    });
+  }
+
+  if (importBtn && importInput && syncMod) {
+    importBtn.addEventListener("click", () => importInput.click());
+    importInput.addEventListener("change", async () => {
+      const file = importInput.files?.[0];
+      importInput.value = "";
+      if (!file) return;
+      try {
+        const text = await file.text();
+        syncMod.importBackup(text);
+        if (backupStatus) backupStatus.textContent = "Backup restaurado! Seus dados locais foram mesclados.";
+        load();
+      } catch (err) {
+        if (backupStatus) backupStatus.textContent = err?.message || "Arquivo de backup inválido.";
+      }
+    });
+  }
+
   load();
 })(window);

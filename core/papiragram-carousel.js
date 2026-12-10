@@ -219,6 +219,14 @@
       if (event.button && event.button !== 0) return;
       tapStart = { x: event.clientX, y: event.clientY, time: performance.now() };
     });
+    track.addEventListener("pointermove", event => {
+      if (!tapStart) return;
+      const dx = Math.abs(event.clientX - tapStart.x);
+      const dy = Math.abs(event.clientY - tapStart.y);
+      if (dx > 8 && dx > dy) {
+        root.Papiragram = Object.assign(root.Papiragram || {}, { __carouselAxisLockUntil: Date.now() + 420 });
+      }
+    }, { passive: true });
     track.addEventListener("click", event => {
       if (event.target.closest("button, a, input, select, textarea")) return;
       if (tapStart && (Math.abs(event.clientX - tapStart.x) > 10 || Math.abs(event.clientY - tapStart.y) > 10 || performance.now() - tapStart.time > 360)) {
@@ -250,6 +258,8 @@
 
     wrap.append(stories, counter, prevBtn, nextBtn, track, dotsRow);
     body.append(wrap);
+
+    item.moveSlide = moveSlide;
 
     const footer = makePostFooter(item, null, null);
     cardEl.append(footer.foot);

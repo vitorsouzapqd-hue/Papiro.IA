@@ -4,7 +4,7 @@
   const contracts = window.mhPapiragramContracts;
   const EXPLORE_MODES = ["browse", "saved", "errors", "light_review"];
   const ANALYTICS_PERIODS = [7, 30, 90, 365];
-  const CARD_COLUMNS = "id,card_type,status,discipline_id,primary_node_id,secondary_node_ids,difficulty_tier,content_payload,created_at,concept_key";
+  const CARD_COLUMNS = "id,card_type,status,discipline_id,primary_node_id,secondary_node_ids,difficulty_tier,content_payload,created_at,concept_key,legal_refs";
   const LEADERBOARD_COLUMNS = "league_id,user_id,display_name,avatar_url,weekly_xp,tier_level,is_private,equipped_frame,equipped_title,equipped_badge";
   const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -396,6 +396,37 @@
     }, signal, expectedUserId);
   }
 
+  async function getFocusCatalogCounts({ signal } = {}) {
+    const result = await rpc("get_focus_catalog_counts", {}, signal);
+    if (!result?.success) return { success: false, counts: [] };
+    return { success: true, counts: Array.isArray(result.counts) ? result.counts : [] };
+  }
+
+  async function searchFocusCards({ query = "", nodeId = null, limit = 40, offset = 0, signal } = {}) {
+    const cleanQuery = String(query || "").trim();
+    const cleanNodeId = optionalId(nodeId, "nodeId");
+    const safeLimit = Math.min(Math.max(1, Number(limit) || 40), 60);
+    const safeOffset = Math.max(0, Number(offset) || 0);
+    const result = await rpc("search_focus_cards", {
+      p_query: cleanQuery,
+      p_node_id: cleanNodeId,
+      p_limit: safeLimit,
+      p_offset: safeOffset
+    }, signal);
+    if (!result?.success) {
+      return { success: false, items: [], cards: [], has_more: false, error: result?.error || null };
+    }
+    const items = (Array.isArray(result.items) ? result.items : []).map(card =>
+      contracts.normalizeApprovedCard({ ...card, status: "aprovado" })
+    );
+    return {
+      success: true,
+      items,
+      cards: items,
+      has_more: Boolean(result.has_more)
+    };
+  }
+
   function getForYouQueue({ limit = 10, excludeIds = [], signal } = {}) {
     return rpc("get_for_you_queue", {
       p_limit: limit,
@@ -499,6 +530,41 @@
     }).then(data => Array.isArray(data) ? data : []);
   }
 
+  async function getApprovedCardById(cardId) {
+    if (!UUID.test(String(cardId || ""))) return null;
+    const data = await publicRequest("feed_cards", {
+      query: {
+        select: CARD_COLUMNS,
+        id: "eq." + cardId,
+        status: "eq.aprovado",
+        limit: "1"
+      }
+    });
+    const raw = Array.isArray(data) ? data[0] : null;
+    return raw ? contracts.normalizeApprovedCard({ ...raw, status: "aprovado" }) : null;
+  }
+
+  async function listNextChallengeQuestion({ disciplineId = null, nodeId = null, excludeId = null } = {}) {
+    const query = {
+      select: CARD_COLUMNS,
+      card_type: "eq.question",
+      status: "eq.aprovado",
+      limit: "10"
+    };
+    if (nodeId && UUID.test(String(nodeId))) query.primary_node_id = "eq." + nodeId;
+    else if (disciplineId && UUID.test(String(disciplineId))) query.discipline_id = "eq." + disciplineId;
+    if (excludeId && UUID.test(String(excludeId))) query.id = "neq." + excludeId;
+    let data = await publicRequest("feed_cards", { query }).catch(() => []);
+    if ((!Array.isArray(data) || !data.length) && query.primary_node_id && disciplineId && UUID.test(String(disciplineId))) {
+      delete query.primary_node_id;
+      query.discipline_id = "eq." + disciplineId;
+      data = await publicRequest("feed_cards", { query }).catch(() => []);
+    }
+    if (!Array.isArray(data) || !data.length) return null;
+    const chosen = data[Math.floor(Math.random() * data.length)];
+    return chosen ? contracts.normalizeApprovedCard({ ...chosen, status: "aprovado" }) : null;
+  }
+
   window.mhPapiragramApi = Object.freeze({
     getProfile,
     ensureProfile,
@@ -522,6 +588,8 @@
     getOnboardingSequence,
     getExploreFeed,
     getForYouQueue,
+    getFocusCatalogCounts,
+    searchFocusCards,
     getSandwichPair,
     getUserAnalyticsDashboard,
     getUserAnalyticsSnapshot,
@@ -539,6 +607,8 @@
     upsertNodeFsrs,
     setCardSaved,
     submitCardReport,
-    listResolvedCardReports
+    listResolvedCardReports,
+    getApprovedCardById,
+    listNextChallengeQuestion
   });
 })();

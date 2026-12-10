@@ -29,6 +29,7 @@
   <script src="core/papiragram-core.js" defer></script>
   <script src="core/papiragram-api.js" defer></script>
   <script src="core/papiragram-reports.js" defer></script>
+  <script src="core/papiragram-sync.js" defer></script>
   <script src="core/papiragram-offline-queue.js" defer></script>
   <script src="core/papiragram-ui.js?v=2" defer></script>
   <script src="core/papiragram-test-bank.js" defer></script>
@@ -84,6 +85,16 @@
         <p id="pg-progress-status" class="pg-subpage-status" role="status">Buscando suas estatísticas…</p>
         <p class="pg-offline-notice" data-pg-offline-status role="status" hidden></p>
         <div id="pg-progress-content"></div>
+        <section id="pg-backup-section" class="pg-progress-card pg-backup-card" aria-label="Dados e Backup">
+          <h2>Dados e Backup</h2>
+          <p class="pg-backup-copy">Exporte ou restaure seu ciclo, metas, recordes e progresso local em formato portátil.</p>
+          <div class="pg-backup-actions">
+            <button type="button" class="pg-pill-btn" id="pg-backup-export">Exportar progresso (.json)</button>
+            <button type="button" class="pg-pill-btn" id="pg-backup-import-btn">Importar backup (.json)</button>
+            <input type="file" id="pg-backup-import-input" accept="application/json,.json" hidden>
+          </div>
+          <p id="pg-backup-status" class="pg-backup-status" role="status"></p>
+        </section>
       </main>
     </div>
   </div>

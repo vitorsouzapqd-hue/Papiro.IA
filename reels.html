@@ -44,6 +44,7 @@
   <script src="core/papiragram-core.js" defer></script>
   <script src="core/papiragram-api.js" defer></script>
   <script src="core/papiragram-reports.js" defer></script>
+  <script src="core/papiragram-sync.js" defer></script>
   <script src="core/papiragram-offline-queue.js" defer></script>
   <script src="core/papiragram-analytics.js" defer></script>
   <script src="core/papiragram-study.js" defer></script>
@@ -250,6 +251,30 @@
       </div>
       <div id="pg-filter-body" class="pg-sheet-body pg-filter-body" tabindex="0"></div>
       <div id="pg-filter-footer" class="pg-filter-footer"></div>
+    </div>
+  </div>
+  <div id="pg-search-backdrop" class="pg-sheet-backdrop pg-search-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pg-search-title">
+    <div class="pg-sheet pg-search-sheet">
+      <div class="pg-sheet-head">
+        <div>
+          <h2 id="pg-search-title" class="pg-sheet-title">Buscar assunto ou lei</h2>
+          <p class="pg-filter-sub">Entre no Modo Foco por tópico, artigo, lei ou palavra-chave.</p>
+        </div>
+        <button id="btn-pg-search-close" type="button" class="ig-icon-btn" aria-label="Fechar busca">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="pg-search-sticky">
+        <div class="pg-filter-search">
+          <span class="pg-filter-search-ico" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </span>
+          <input id="pg-search-input" type="search" class="pg-filter-search-input" placeholder="Ex: art. 5º, 8.112, 14.133, súmula, crase..." autocomplete="off" />
+          <button id="pg-search-clear" type="button" class="pg-filter-search-clear" aria-label="Limpar busca" hidden>×</button>
+        </div>
+        <div id="pg-search-suggestions" class="pg-search-suggestions" aria-label="Sugestões rápidas"></div>
+      </div>
+      <div id="pg-search-body" class="pg-sheet-body pg-search-body" tabindex="0"></div>
     </div>
   </div>
 

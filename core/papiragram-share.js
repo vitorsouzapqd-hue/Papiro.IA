@@ -904,10 +904,70 @@
     }
   }
 
+  function normalizeSenderHit(value) {
+    if (value === true || value === "1" || value === 1) return "1";
+    if (value === false || value === "0" || value === 0) return "0";
+    return null;
+  }
+
+  function buildChallengeUrl({ cardId, senderHit = null, loc = root.location } = {}) {
+    const cleanId = encodeURIComponent(String(cardId || ""));
+    const hit = normalizeSenderHit(senderHit);
+    const protocol = String(loc?.protocol || "");
+    const hostname = String(loc?.hostname || "");
+    const origin = String(loc?.origin || "");
+    const isLocal = !origin || origin === "null" || protocol === "file:" ||
+      ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+
+    if (!isLocal) {
+      return `${origin}/d/${cleanId}${hit !== null ? "?sender_hit=" + hit : ""}`;
+    }
+    const params = new URLSearchParams({ card: String(cardId || ""), desafio: "1" });
+    if (hit !== null) params.set("sender_hit", hit);
+    const prefix = /^https?:$/i.test(protocol) && origin && origin !== "null" ? origin + "/" : "";
+    return `${prefix}reels.html?${params.toString()}`;
+  }
+
+  function buildChallengeShareText({ disciplineName = "", senderHit = null, scoreboardText = "" } = {}) {
+    const hit = normalizeSenderHit(senderHit);
+    const subject = disciplineName ? " de " + disciplineName : "";
+    if (scoreboardText) return `${scoreboardText} Te devolvi um desafio${subject} no Papiragram:`;
+    if (hit === "1") return `Acertei essa questão${subject} no Papiragram! Duvido você acertar também:`;
+    if (hit === "0") return `Caí nessa pegadinha${subject} no Papiragram. Será que você escapa?`;
+    return `Te desafio a resolver essa questão${subject} no Papiragram:`;
+  }
+
+  async function shareChallengeLink({ card, disciplineName = "", senderHit = null, scoreboardText = "", showStatus } = {}) {
+    if (!card?.id) return { shared: false, mode: "invalid" };
+    const url = buildChallengeUrl({ cardId: card.id, senderHit });
+    const text = buildChallengeShareText({ disciplineName, senderHit, scoreboardText });
+    if (root.navigator?.share) {
+      try {
+        await root.navigator.share({ title: "Desafio · Papiragram", text, url });
+        if (showStatus) showStatus("Desafio enviado!");
+        return { shared: true, mode: "native", url };
+      } catch (err) {
+        if (err?.name === "AbortError") return { shared: false, mode: "aborted", url };
+      }
+    }
+    try {
+      if (root.navigator?.clipboard?.writeText) {
+        await root.navigator.clipboard.writeText(url);
+        if (showStatus) showStatus("Link do desafio copiado! Cole no WhatsApp para enviar");
+        return { shared: true, mode: "clipboard", url };
+      }
+    } catch (_) {}
+    if (showStatus) showStatus("Copie este link de desafio: " + url);
+    return { shared: false, mode: "fallback", url };
+  }
+
   const shareModule = Object.freeze({
     extractShareContent,
     renderCardCanvas,
-    shareCardAsPng
+    shareCardAsPng,
+    buildChallengeUrl,
+    buildChallengeShareText,
+    shareChallengeLink
   });
 
   if (typeof module === "object" && module.exports) {

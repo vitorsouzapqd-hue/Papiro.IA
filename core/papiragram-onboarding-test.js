@@ -210,6 +210,7 @@
   function seedShowcaseSession() {
     profile = {
       user_id: id(5), display_name: "Você · QAP", is_pro: true,
+      active_exam_template_id: exams[0].id, career_group: "policial",
       lifetime_questions_count: 68, trial_questions_limit: 10,
       streak_count: 6, coins: 340, total_xp: 480, weekly_xp: 260,
       daily_goal: 15, freeze_fragments: 2, streak_freeze_count: 1,
@@ -423,27 +424,31 @@
       questions_answered: Number(h.questions_answered || 0),
       questions_correct: Math.round(Number(h.questions_answered || 0) * 0.78)
     }));
-    const disciplines = (dash.discipline_radar || []).map(d => ({
-      discipline_id: d.discipline_id,
-      name: d.name,
-      total_cards: 18,
-      topics: taxonomyNodes
-        .filter(n => n.parent_id === d.discipline_id)
-        .slice(0, 4)
-        .map((n, idx) => ({
-          node_id: n.id,
-          title: n.name,
-          priority_tier: idx === 0 ? "P1" : "P2",
-          proficiency_level: idx === 0 ? "consolidacao" : "descoberta",
-          attempts: idx === 0 ? 10 : 3,
-          distinct_days: idx === 0 ? 2 : 1,
-          unique_seen: idx === 0 ? 6 : 3,
-          total_cards: 9,
-          recent_accuracy_pct: d.accuracy_pct || 75,
-          is_at_risk: (d.accuracy_pct || 75) < 65,
-          needs_review: false
-        }))
-    }));
+    const disciplines = (dash.discipline_radar || []).map(d => {
+      const discId = d.id || d.discipline_id;
+      return {
+        id: discId,
+        discipline_id: discId,
+        name: d.name,
+        total_cards: 18,
+        topics: taxonomyNodes
+          .filter(n => n.parent_id === discId)
+          .slice(0, 4)
+          .map((n, idx) => ({
+            node_id: n.id,
+            title: n.name,
+            priority_tier: idx === 0 ? "P1" : "P2",
+            proficiency_level: idx === 0 ? "consolidacao" : "descoberta",
+            attempts: idx === 0 ? 10 : 3,
+            distinct_days: idx === 0 ? 2 : 1,
+            unique_seen: idx === 0 ? 6 : 3,
+            total_cards: 9,
+            recent_accuracy_pct: d.accuracy_pct || 75,
+            is_at_risk: (d.accuracy_pct || 75) < 65,
+            needs_review: false
+          }))
+      };
+    });
     return {
       success: true,
       edital_overview: {
@@ -521,6 +526,28 @@
         (!cardType || card.card_type === cardType) &&
         (!difficultyTier || card.difficulty_tier === difficultyTier));
       return filtered.slice(offset, offset + limit);
+    },
+    getFocusCatalogCounts: async () => {
+      const map = new Map();
+      for (const card of proCards) {
+        const ids = new Set([card.primary_node_id, ...(card.secondary_node_ids || [])].filter(Boolean));
+        for (const nid of ids) {
+          const entry = map.get(nid) || { node_id: nid, card_count: 0, question_count: 0 };
+          entry.card_count += 1;
+          if (card.card_type === "question") entry.question_count += 1;
+          map.set(nid, entry);
+        }
+      }
+      return { success: true, counts: [...map.values()] };
+    },
+    searchFocusCards: async ({ query = "", nodeId = null, limit = 40, offset = 0 } = {}) => {
+      const topicMap = new Map(taxonomyNodes.map(n => [n.id, n]));
+      const filterFn = window.Papiragram?.feedEngine?.filterCardsByFocus;
+      const pool = typeof filterFn === "function"
+        ? filterFn(proCards, { nodeId, query, topicMap })
+        : proCards.filter(c => !nodeId || c.primary_node_id === nodeId);
+      const items = pool.slice(offset, offset + limit);
+      return { success: true, items, cards: items, has_more: offset + limit < pool.length };
     },
     listForYouQuestionsSince: async since => interactions.filter(row =>
       row.feed_source === "for_you" && row.is_correct != null && (!since || row.answered_at >= since)),
@@ -668,7 +695,17 @@
       return { success: true, ...record };
     },
     getMockExamHistory: async () => [],
-    getMockExamReport: async () => ({ success: false })
+    getMockExamReport: async () => ({ success: false }),
+    getApprovedCardById: async cardId => {
+      const allCards = [...proCards, ...(onboardingSteps.flatMap(s => [s.card, s.reinforcement_card, s.bonus_card]).filter(Boolean))];
+      return allCards.find(c => c.id === cardId) || null;
+    },
+    listNextChallengeQuestion: async ({ disciplineId = null, nodeId = null, excludeId = null } = {}) => {
+      const pool = proCards.filter(c => c.card_type === "question" && c.id !== excludeId);
+      const exact = pool.filter(c => (nodeId && c.primary_node_id === nodeId) || (disciplineId && c.discipline_id === disciplineId));
+      const list = exact.length ? exact : pool;
+      return list.length ? list[Math.floor(Math.random() * list.length)] : null;
+    }
   });
 
   window.Papiragram = Object.assign(window.Papiragram || {}, { api: window.mhPapiragramApi });
