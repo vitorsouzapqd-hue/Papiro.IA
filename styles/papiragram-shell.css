@@ -1054,6 +1054,14 @@ body.is-guest-challenge .pg-feed-dropdown,
   border: 0;
 }
 
+.pg-explore-view > .pg-native-search {
+  margin-bottom: 0;
+}
+
+.pg-explore-view > .pg-native-results-list:empty {
+  display: none;
+}
+
 .pg-native-search-ico {
   display: grid;
   place-items: center;
@@ -2387,7 +2395,9 @@ button.pg-profile-avatar-lg {
   min-height: 0;
 }
 
-.pg-gam-sheet .pg-section-divider {
+.pg-gam-sheet .pg-section-divider,
+.pg-profile-view .pg-section-divider,
+.pg-explore-view .pg-section-divider {
   height: 1px;
   border: 0;
   background: var(--pg-native-divider-line);
