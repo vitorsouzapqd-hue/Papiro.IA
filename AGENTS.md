@@ -8,16 +8,19 @@ Projeto estático offline-first (HTML/CSS/JS puros, sem build) para estudo ativo
 - `caderno-erros.html`: Lista e treino focado de erros/chutes salvos.
 - `simulado.html`: Montador de simulados multi-assunto.
 - `painel.html`: Painel consolidado de evolução e pontos fracos.
+- `reels.html`: **Papiragram** (feed oficial, login, onboarding em 3 passos, trilha inicial, e treino do acervo via `?acervo=1`).
+- `progresso.html`, `loja.html`, `ligas.html`: Telas satélite do Papiragram.
 - `core/bateria-engine.js`: Engine única das baterias (`window.mhInitBateria`).
 - `core/mapa-engine.js`: Engine única dos mapas mentais (`window.mhInitMapa`).
 - `core/estudos-runtime.js`: Camada de `localStorage` (`mh-estudos-*`), toast e backup.
 - `core/sync.js` + `core/sync-config.js`: Sincronização opcional com Supabase (sem SDK). Config vazia = só local. Passo a passo em `docs/supabase.md`.
+- `core/papiragram-*.js`: Módulos do Papiragram (`api`, `contracts`, `official`, `study`, `ui`, `paywall`, `checkout`, `economy`, `leagues`, `progress`, `analytics`, `feed`, `onboarding-test`).
 - `core/catalog.js`: Catálogo central (`window.ESTUDOS_CATALOG`), consumido por `index.html`, `simulado.html`, `painel.html` e `check-catalog.py`.
 - `materias/<Materia>/<Assunto>/`: Páginas de conteúdo (`bateria-XX-*.html`, `mapa-mental-*.html`) e materiais-base opcionais em `fontes/` (`*.pdf`, `*.indice.md`).
 - `metodologia/`: Módulos didáticos e templates HTML (leia apenas o necessário pelo roteamento abaixo).
-- `design-system/`: `tokens.css`, `componentes.css`, `REGRAS.md`, `fonts/`, `icons/lucide.min.js`, `tools/`.
+- `design-system/`: `tokens.css`, `componentes.css`, `papiragram-*.css`, `REGRAS.md`, `PADRAO-PAPIRAGRAM.md`, `CHECKLIST.md`, `fonts/`, `icons/lucide.min.js`, `tools/`.
 
-## Roteamento pedagógico (leia só o módulo necessário)
+## Roteamento pedagógico e de UI (leia só o módulo necessário)
 
 Interprete a intenção natural do usuário sem exigir comandos técnicos (ele não precisa falar "GrillMe" nem "Extrair o Caldo"):
 
@@ -28,6 +31,9 @@ Interprete a intenção natural do usuário sem exigir comandos técnicos (ele n
 3. **Gerar Mapa Mental interativo (`HTML`):**
    - Leia `metodologia/padrao-mapas.md`, `metodologia/perfil-bancas.md` e `metodologia/mapa-mental-template.html`.
 4. **Qualquer conteúdo novo (mapas, baterias, carrosséis, posts):** além do módulo acima, leia sempre `metodologia/padrao-formatacao-escaneavel.md`.
+5. **Criar ou alterar telas, fluxos, cards, onboarding ou modais do Papiragram (`reels.html`, `core/papiragram-*.js`, `progresso.html`, `loja.html`, `ligas.html`):**
+   - Leia obrigatoriamente `docs/METODOLOGIA-PAPIRAGRAM.md`, `docs/METODOLOGIA-CARROSSEIS.md`, `especifica_o_completa_papiragram.md`, `design-system/REGRAS.md` e `design-system/PADRAO-PAPIRAGRAM.md` antes de editar. Reutilize a moldura `.ig-app > .ig-frame`, os componentes `.ig-*`/`.pg-*` e os helpers em `core/papiragram-ui.js` e `core/motion.js` em vez de criar estruturas visuais paralelas. Nunca faça cálculos oficiais de economia/progresso no cliente em produção nem misture métricas do Papiragram com o acervo offline (`user_state`).
+   - **Regra obrigatória de carrosséis (`docs/METODOLOGIA-CARROSSEIS.md`):** todo carrossel do Papiragram deve ter de **5 a 7 telas**, seguir um dos **7 arquétipos** (`versus`, `exceptions`, `trap_autopsy`, `process_flow`, `numbers_map`, `case_law`, `mnemonic_deep`) e usar layouts estruturados (`cover`, `standard`, `comparison`, `example`, `summary`) sem furos de conteúdo.
 
 ## Regras de arquitetura e prevenção de bugs
 
@@ -44,12 +50,13 @@ Interprete a intenção natural do usuário sem exigir comandos técnicos (ele n
 3. **Padrão de baterias**:
    - Nomes de arquivo: `bateria-XX-treino-rapido-N.html`, `bateria-XX-nivel-banca-N.html`, `bateria-XX-revisao-completa-N.html`.
    - Equilibrar distribuição de gabaritos (A–E e Certo/Errado) para evitar viés.
-4. **Design System (sem exceções)**:
-   - Use apenas tokens `var(--...)` de `design-system/tokens.css` e classes `mh-` de `design-system/componentes.css`.
+4. **Design System e Reutilização de Telas (sem exceções)**:
+   - Use apenas tokens `var(--...)` de `design-system/tokens.css` e classes existentes (`mh-` em `design-system/componentes.css` no Acervo/Gestão, e `--ig-*` / `.ig-*` / `.pg-*` descritos em `design-system/PADRAO-PAPIRAGRAM.md` no Papiragram).
+   - Nunca invente layouts paralelos quando já existir componente reutilizável (`.ig-frame`, `.ig-topbar`, `.ig-empty-card`, `.ig-card`, `.ig-post-head`, `.ig-post-foot`, `.pg-setup`, `.pg-paywall`) ou helper (`window.mhPapiragramUi`, `window.mhMotion`).
    - Nunca use cores soltas (`#hex`, `rgb()`, `hsl()`), fontes externas ou `font-family` literal.
    - Suporte obrigatório a `data-theme="light"` e `data-theme="dark"` no `<html>`.
    - **Formatos PT-BR.** Milhar com ponto (`1.200`), decimal com vírgula (`1,40`), datas `dd/mm`.
-- **Sem travessões (`—`) em textos corridos:** use vírgula, ponto ou parênteses nas explicações e telas.
+   - **Sem travessões (`—`) em textos corridos:** use vírgula, ponto ou parênteses nas explicações e telas.
 5. **Teclado e modais**:
    - Atalhos globais de `keydown` devem ignorar eventos quando o foco estiver em `INPUT`, `TEXTAREA` ou `SELECT`.
 6. **Persistência**:
@@ -73,3 +80,5 @@ python design-system/tools/check-design-system.py .
 python design-system/tools/check-bateria.py .
 python design-system/tools/check-catalog.py .
 ```
+
+- **Não abrir navegador para testar automaticamente**: após validar os scripts acima, entregue a alteração para o próprio usuário testar no navegador (só use a subagent `browser` se o usuário pedir explicitamente).

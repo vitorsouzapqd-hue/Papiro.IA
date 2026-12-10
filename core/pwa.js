@@ -2,6 +2,12 @@
   "use strict";
 
   if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+  if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+      regs.forEach(function (reg) { reg.unregister(); });
+    }).catch(function () {});
+    return;
+  }
   var scriptUrl = new URL(document.currentScript.src);
   var base = new URL("../", scriptUrl);
   var installEvent;

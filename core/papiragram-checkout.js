@@ -19,7 +19,7 @@
   }
 
   async function start(plan) {
-    if (window.PAPIRAGRAM_LOCAL_ONBOARDING) throw new Error("O checkout está desativado no teste de onboarding.");
+    if (window.PAPIRAGRAM_LOCAL_ONBOARDING) return { simulated: true, plan };
     const session = await window.mhSync.getAccessSession();
     window.location.assign(checkoutUrl(plan, session).href);
   }

@@ -93,11 +93,46 @@
   });
 
   if (!store) return;
+  window.mhPapiragramUi.bindSubpageChrome?.();
   const list = store.querySelector("#pg-store-list");
   const status = store.querySelector("#pg-store-status");
   const balance = store.querySelector("#pg-store-balance");
   let items = [];
   let inventory = [];
+
+  function itemIcon(category, code) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "20");
+    svg.setAttribute("height", "20");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    const paths = code === "streak_freeze" || category === "protecao"
+      ? [["path", { d: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" }]]
+      : code === "double_xp_15m" || category === "boost"
+      ? [["path", { d: "M13 2 3 14h9l-1 8 10-12h-9l1-8z" }]]
+      : code === "frame_gold"
+      ? [["circle", { cx: "12", cy: "12", r: "9" }], ["circle", { cx: "12", cy: "10", r: "3" }], ["path", { d: "M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662" }]]
+      : [["circle", { cx: "12", cy: "8", r: "6" }], ["path", { d: "M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" }]];
+    for (const [tag, attrs] of paths) {
+      const node = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      svg.append(node);
+    }
+    return svg;
+  }
+
+  function categoryLabel(category) {
+    if (category === "protecao") return "Proteção";
+    if (category === "boost") return "Bônus";
+    if (category === "cosmetico") return "Cosmético";
+    return category || "Item";
+  }
 
   async function refresh() {
     const [latest, records, catalog] = await Promise.all([api.getProfile(), api.listInventory(), api.listStoreItems()]);
@@ -110,25 +145,70 @@
 
   function render() {
     balance.textContent = format(profile.coins) + " moedas";
+    const hint = store.querySelector(".pg-balance-hint");
+    if (hint) {
+      const shields = format(profile.streak_freeze_count || 0);
+      hint.textContent = shields + (Number(profile.streak_freeze_count) === 1 ? " escudo ativo" : " escudos ativos") + " · Ganhe moedas abrindo o Cofre após seus lotes.";
+    }
     list.replaceChildren();
-    if (!items.length) list.append(element("p", "A loja está sem itens disponíveis."));
-    for (const item of items) {
-      const owned = inventory.filter(row => row.item_id === item.id);
-      const quantity = owned.reduce((sum, row) => sum + row.quantity, 0);
-      const equipped = owned.some(row => row.is_equipped);
-      const tile = element("article", null, "pg-community-card");
-      tile.append(element("h2", item.name), element("p", item.description),
-        element("p", format(quantity) + " no inventário" + (item.max_quantity == null ? "" : " · Limite " + format(item.max_quantity))));
-      if (quantity > 0 && ["moldura", "titulo"].includes(item.slot)) {
-        const equip = button(equipped ? "Equipado" : "Equipar", () => act(item, "equip"));
-        equip.disabled = equipped || busy;
-        tile.append(equip);
+    if (!items.length) {
+      list.append(element("p", "A loja está sem itens disponíveis."));
+      return;
+    }
+
+    const groups = [
+      { title: "Proteções e Boosts", rows: items.filter(it => it.category !== "cosmetico") },
+      { title: "Visual nas Ligas", rows: items.filter(it => it.category === "cosmetico") }
+    ].filter(g => g.rows.length);
+
+    for (const grp of groups) {
+      list.append(element("h2", grp.title, "pg-store-section-lbl"));
+      const card = element("div", null, "pg-store-list-card");
+      for (const item of grp.rows) {
+        const owned = inventory.filter(row => row.item_id === item.id);
+        const quantity = owned.reduce((sum, row) => sum + row.quantity, 0);
+        const equipped = owned.some(row => row.is_equipped);
+        const row = element("article", null, "pg-store-row");
+
+        const head = element("div", null, "pg-store-head");
+        const icoBox = element("span", null, "pg-store-ico");
+        if (item.category) icoBox.dataset.cat = item.category;
+        icoBox.append(itemIcon(item.category, item.code));
+
+        const titleWrap = element("div", null, "pg-store-title-wrap");
+        const titleRow = element("div", null, "pg-store-title-row");
+        titleRow.append(element("h2", item.name));
+        if (equipped) titleRow.append(element("span", "Em uso", "pg-challenge-pill is-open"));
+        titleWrap.append(titleRow, element("p", item.description, "pg-store-desc"));
+        head.append(icoBox, titleWrap);
+
+        const foot = element("div", null, "pg-store-foot");
+        const maxQty = item.max_quantity != null ? item.max_quantity : 0;
+        const stockText = maxQty > 0 ? ("Mochila: " + format(quantity) + "/" + format(maxQty)) : (format(quantity) + " na mochila");
+        foot.append(element("span", stockText, "pg-store-stock"));
+
+        const actions = element("div", null, "pg-store-actions");
+        if (quantity > 0 && ["moldura", "titulo", "frame", "title"].includes(item.slot)) {
+          const equip = element("button", equipped ? "Equipado" : "Equipar", "pg-pill-btn");
+          equip.type = "button";
+          equip.disabled = equipped || busy;
+          equip.addEventListener("click", () => act(item, "equip"));
+          actions.append(equip);
+        }
+        const noCoins = Number(profile.coins || 0) < Number(item.price_coins || 0);
+        const maxed = item.max_quantity != null && quantity >= item.max_quantity;
+        const buyLabel = maxed ? "Máximo" : noCoins ? format(item.price_coins) + " moedas" : format(item.price_coins) + " moedas";
+        const buy = element("button", buyLabel, "ig-demo-btn");
+        buy.type = "button";
+        buy.disabled = busy || maxed || noCoins;
+        buy.addEventListener("click", () => act(item, "buy"));
+        actions.append(buy);
+        foot.append(actions);
+
+        row.append(head, foot);
+        card.append(row);
       }
-      const buy = button("Comprar por " + format(item.price_coins) + " moedas", () => act(item, "buy"), true);
-      buy.disabled = busy || (item.max_quantity != null && quantity >= item.max_quantity);
-      if (buy.disabled && !busy) buy.textContent = "Limite do inventário atingido";
-      tile.append(buy);
-      list.append(tile);
+      list.append(card);
     }
   }
 
@@ -159,9 +239,19 @@
     status.textContent = "Buscando a loja…";
     try { await refresh(); status.textContent = ""; }
     catch (error) {
-      status.textContent = error.code === "AUTH_REQUIRED" ? "Entre na conta para abrir a loja." : (error.message || "A loja não abriu.");
-      list.replaceChildren(button(error.code === "AUTH_REQUIRED" ? "Entrar na conta" : "Tentar de novo",
-        error.code === "AUTH_REQUIRED" ? window.mhSync.openPanel : start, true));
+      status.textContent = "";
+      const auth = error.code === "AUTH_REQUIRED";
+      const empty = element("section", null, "pg-empty-panel");
+      const ring = element("div", null, "pg-empty-panel-ring");
+      const inner = element("div", null, "pg-empty-panel-in");
+      inner.append(itemIcon("boost", "double_xp_15m"));
+      ring.append(inner);
+      const cta = element("button", auth ? "Entrar na conta" : "Tentar de novo", "ig-demo-btn");
+      cta.type = "button";
+      cta.addEventListener("click", auth ? window.mhSync.openPanel : start);
+      empty.append(ring, element("h2", auth ? "Entre para abrir a Loja" : "A loja não carregou"),
+        element("p", auth ? "Suas moedas, escudos e itens equipados ficam salvos na sua conta." : (error.message || "Tente novamente em alguns segundos.")), cta);
+      list.replaceChildren(empty);
     }
   }
 

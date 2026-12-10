@@ -3,17 +3,17 @@
 @font-face { font-family: "Grand Hotel"; src: url("fonts/grand-hotel-latin.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 :root, [data-theme="light"] {
   color-scheme: light;
-  --surface-page: #f3f0e7;
-  --surface-card: #faf8f2;
+  --surface-page: #ebe7dc;
+  --surface-card: #fcfbf7;
   --surface-field: #ffffff;
-  --surface-muted: #e7e3d8;
-  --surface-muted-hover: #d9d4c5;
+  --surface-muted: #e1ddd0;
+  --surface-muted-hover: #d4cfc0;
   --surface-row-hover: #f5f2ea;
   --surface-strong: #171a1f;
   --surface-info: #e1e7fd;
   --surface-danger: #f3ddd9;
   --surface-danger-hover: #f6e1dd;
-  --border-subtle: #dad5c7;
+  --border-subtle: #d4cfc0;
   --border-control: #858683;
   --text-primary: #171a1f;
   --text-secondary: #4d5057;
@@ -54,11 +54,11 @@
   --shadow-drawer: -12px 0 32px rgba(23, 26, 31, 0.14);
   --shadow-sheet: 0 -12px 32px rgba(23, 26, 31, 0.14);
   --shadow-toast: 0 8px 24px rgba(23, 26, 31, 0.25);
-  --ig-canvas: #fafafa;
+  --ig-canvas: #e7e9ee;
   --ig-card: #ffffff;
-  --ig-surface: #f2f3f5;
-  --ig-surface-hover: #eaecef;
-  --ig-border: #dbdbdb;
+  --ig-surface: #f2f4f7;
+  --ig-surface-hover: #e4e7ec;
+  --ig-border: #d0d5dd;
   --ig-text: #0f1419;
   --ig-text-muted: #65676b;
   --ig-like: #ff3040;
@@ -93,21 +93,30 @@
   --ig-ach-c10: #65a30d;
   --ig-ach-c11: #0891b2;
   --ig-ach-c12: #be185d;
+  --pg-avatar-grad-0: linear-gradient(135deg, #2b4ef0 0%, #0095f6 100%);
+  --pg-avatar-grad-1: linear-gradient(135deg, #167a48 0%, #0e8a99 100%);
+  --pg-avatar-grad-2: linear-gradient(135deg, #b82820 0%, #f56040 100%);
+  --pg-avatar-grad-3: linear-gradient(135deg, #6b35c4 0%, #c13584 100%);
+  --pg-avatar-grad-4: linear-gradient(135deg, #b35a00 0%, #e88e14 100%);
+  --pg-avatar-grad-5: linear-gradient(135deg, #0b5d8f 0%, #18a4bc 100%);
+  --pg-avatar-pat-1: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.14) 0 4px, transparent 4px 8px);
+  --pg-avatar-pat-2: radial-gradient(circle at 28% 28%, rgba(255, 255, 255, 0.22) 0 2px, transparent 2.5px), radial-gradient(circle at 74% 72%, rgba(255, 255, 255, 0.22) 0 2px, transparent 2.5px);
+  --pg-avatar-pat-3: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.12) 0 3px, transparent 3px 9px);
 }
 /* Tema escuro: Aluno e Profissional. Manual com data-theme="dark" no <html>; automático pelo sistema (só no Aluno) quando o <html> não tem data-theme. */
 [data-theme="dark"] {
   color-scheme: dark;
-  --surface-page: #14161a;
-  --surface-card: #1c1f25;
-  --surface-field: #23272e;
-  --surface-muted: #2a2e36;
-  --surface-muted-hover: #343944;
-  --surface-row-hover: #1f2329;
+  --surface-page: #0f1115;
+  --surface-card: #1a1d24;
+  --surface-field: #242832;
+  --surface-muted: #282d38;
+  --surface-muted-hover: #333947;
+  --surface-row-hover: #1f232b;
   --surface-strong: #f3f0e7;
   --surface-info: #1f2a52;
   --surface-danger: #3a1f1c;
   --surface-danger-hover: #44251f;
-  --border-subtle: #2c3038;
+  --border-subtle: #2e333f;
   --border-control: #7b7f86;
   --text-primary: #f3f0e7;
   --text-secondary: #b4b2aa;
@@ -145,11 +154,11 @@
   --study-forbid: #f0a39b;
   --study-trick: #c6a4f8;
   --study-extra: #6ed4e0;
-  --ig-canvas: #000000;
-  --ig-card: #121212;
-  --ig-surface: #1e1e22;
-  --ig-surface-hover: #26262a;
-  --ig-border: #262626;
+  --ig-canvas: #090a0d;
+  --ig-card: #16181d;
+  --ig-surface: #22252d;
+  --ig-surface-hover: #2b2f3a;
+  --ig-border: #2e323c;
   --ig-text: #f5f5f5;
   --ig-text-muted: #a8a8a8;
   --ig-like: #ff3040;
@@ -162,7 +171,7 @@
   --ig-on-grad: #ffffff;
   --ig-pill-dark: rgba(255, 255, 255, 0.14);
   --ig-scrim: rgba(15, 20, 25, 0.72);
-  --ig-editorial-bg: #16181d;
+  --ig-editorial-bg: #1c1f26;
   --ig-poll-fill: rgba(0, 149, 246, 0.22);
   --ig-bronze: #e09662;
   --ig-silver: #b9c3d1;
@@ -184,6 +193,15 @@
   --ig-ach-c10: #65a30d;
   --ig-ach-c11: #0891b2;
   --ig-ach-c12: #be185d;
+  --pg-avatar-grad-0: linear-gradient(135deg, #2b4ef0 0%, #0095f6 100%);
+  --pg-avatar-grad-1: linear-gradient(135deg, #167a48 0%, #0e8a99 100%);
+  --pg-avatar-grad-2: linear-gradient(135deg, #b82820 0%, #f56040 100%);
+  --pg-avatar-grad-3: linear-gradient(135deg, #6b35c4 0%, #c13584 100%);
+  --pg-avatar-grad-4: linear-gradient(135deg, #b35a00 0%, #e88e14 100%);
+  --pg-avatar-grad-5: linear-gradient(135deg, #0b5d8f 0%, #18a4bc 100%);
+  --pg-avatar-pat-1: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.14) 0 4px, transparent 4px 8px);
+  --pg-avatar-pat-2: radial-gradient(circle at 28% 28%, rgba(255, 255, 255, 0.22) 0 2px, transparent 2.5px), radial-gradient(circle at 74% 72%, rgba(255, 255, 255, 0.22) 0 2px, transparent 2.5px);
+  --pg-avatar-pat-3: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.12) 0 3px, transparent 3px 9px);
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme]) .mh-aluno {
@@ -241,17 +259,17 @@
 /* Landing: sempre clara, mesmo com data-theme="dark" no <html>. */
 .mh-landing {
   color-scheme: light;
-  --surface-page: #f3f0e7;
-  --surface-card: #faf8f2;
+  --surface-page: #ebe7dc;
+  --surface-card: #fcfbf7;
   --surface-field: #ffffff;
-  --surface-muted: #e7e3d8;
-  --surface-muted-hover: #d9d4c5;
+  --surface-muted: #e1ddd0;
+  --surface-muted-hover: #d4cfc0;
   --surface-row-hover: #f5f2ea;
   --surface-strong: #171a1f;
   --surface-info: #e1e7fd;
   --surface-danger: #f3ddd9;
   --surface-danger-hover: #f6e1dd;
-  --border-subtle: #dad5c7;
+  --border-subtle: #d4cfc0;
   --border-control: #858683;
   --text-primary: #171a1f;
   --text-secondary: #4d5057;

@@ -4,9 +4,10 @@ Base visual derivada do sistema Método Híbrido (HTML/CSS puros com tokens), ap
 
 ## Arquivos presentes
 
-- `tokens.css` / `tokens.json`: tokens de cor, tipografia, espaçamento, raio e sombra (`light` e `dark`).
+- `tokens.css` / `tokens.json`: tokens de cor (Acervo `--surface-*` e Papiragram `--ig-*`), tipografia, espaçamento, raio e sombra (`light` e `dark`).
 - `componentes.css`: classes `mh-` oficiais do sistema.
-- `REGRAS.md` e `CHECKLIST.md`: princípios visuais e conferência de acessibilidade/tema.
-- `fonts/`: fonte Inter local (`inter-latin-wght-normal.woff2`).
+- `papiragram-feed.css`, `papiragram-onboarding.css`, `papiragram-community.css`, `papiragram-progress.css`: estilos do ecossistema Papiragram.
+- `REGRAS.md`, `PADRAO-PAPIRAGRAM.md` e `CHECKLIST.md`: princípios visuais, guia de criação de telas/componentes do Papiragram e conferência de acessibilidade/tema.
+- `fonts/`: fontes locais Inter (`inter-latin-wght-normal.woff2`) e Grand Hotel (`grand-hotel-latin.woff2` para `.ig-wordmark-font`).
 - `icons/lucide.min.js`: ícones SVG locais.
 - `tools/`: validadores automáticos (`check-design-system.py`, `check-bateria.py`, `check-catalog.py`).

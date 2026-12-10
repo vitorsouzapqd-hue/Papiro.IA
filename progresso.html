@@ -9,40 +9,68 @@
   <link rel="stylesheet" href="design-system/tokens.css?v=7">
   <link rel="stylesheet" href="design-system/componentes.css?v=7">
   <link rel="stylesheet" href="design-system/papiragram-feed.css">
-  <link rel="stylesheet" href="design-system/papiragram-community.css">
-  <link rel="stylesheet" href="design-system/papiragram-progress.css">
+  <link rel="stylesheet" href="design-system/papiragram-community.css?v=2">
+  <link rel="stylesheet" href="design-system/papiragram-progress.css?v=2">
   <script>
     const theme = localStorage.getItem("mh-estudos-theme");
     if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+    (() => {
+      const local = location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+      if (local && new URLSearchParams(location.search).get("teste-onboarding") === "1") {
+        window.ESTUDOS_SYNC_CONFIG = {};
+        window.PAPIRAGRAM_LOCAL_ONBOARDING = true;
+      }
+    })();
   </script>
   <script src="core/estudos-runtime.js?v=2" defer></script>
   <script src="core/sync-config.js" defer></script>
   <script src="core/sync.js?v=5" defer></script>
   <script src="core/papiragram-contracts.js" defer></script>
   <script src="core/papiragram-api.js" defer></script>
-  <script src="core/papiragram-ui.js" defer></script>
+  <script src="core/papiragram-ui.js?v=2" defer></script>
+  <script src="core/papiragram-test-bank.js" defer></script>
+  <script src="core/papiragram-onboarding-test.js" defer></script>
   <script src="core/papiragram-checkout-config.js" defer></script>
   <script src="core/papiragram-checkout.js" defer></script>
   <script src="core/papiragram-paywall.js" defer></script>
   <script src="core/papiragram-analytics.js" defer></script>
   <script src="core/papiragram-progress.js" defer></script>
+  <script src="design-system/motion/motion.min.js" defer></script>
+  <script src="core/motion.js" defer></script>
   <script src="core/mobile-nav.js?v=2" defer></script>
   <script src="core/pwa.js" defer></script>
 </head>
-<body class="mh-pro">
-  <main class="pg-community pg-progress" id="pg-progress">
-    <nav class="pg-community-nav" aria-label="Papiragram">
-      <a class="mh-btn mh-btn--quiet" href="reels.html">Para Você</a>
-      <a class="mh-btn mh-btn--quiet" href="loja.html">Loja</a>
-      <a class="mh-btn mh-btn--quiet" href="ligas.html">Ligas</a>
-      <a class="mh-btn mh-btn--quiet" href="progresso.html" aria-current="page">Progresso</a>
-    </nav>
-    <header class="pg-progress-header">
-      <h1>Seu progresso</h1>
-      <button type="button" class="mh-btn mh-btn--secondary" id="pg-share-progress" hidden>Compartilhar evolução</button>
-    </header>
-    <div id="pg-progress-status" role="status">Buscando suas estatísticas…</div>
-    <div id="pg-progress-content"></div>
-  </main>
+<body class="pg-subpage-body">
+  <div class="pg-subpage-app">
+    <div class="pg-subpage-frame">
+      <header class="ig-topbar pg-subpage-topbar">
+        <a class="ig-icon-btn pg-subpage-back" href="reels.html" aria-label="Voltar ao Papiragram" title="Voltar ao Papiragram">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+        </a>
+        <div class="ig-brand">
+          <span class="ig-brand__word ig-wordmark-font">Papiragram</span>
+        </div>
+        <div class="ig-top-right">
+          <button id="pg-subpage-theme" type="button" class="ig-icon-btn" aria-pressed="true" aria-label="Alternar tema"></button>
+        </div>
+      </header>
+      <nav class="pg-subpage-tabs pg-community-nav" aria-label="Seções do Papiragram">
+        <a class="pg-subpage-tab" href="progresso.html" aria-current="page">Progresso</a>
+        <a class="pg-subpage-tab" href="loja.html">Loja</a>
+        <a class="pg-subpage-tab" href="ligas.html">Ligas</a>
+      </nav>
+      <main class="pg-subpage-scroll pg-progress" id="pg-progress">
+        <header class="pg-subpage-intro">
+          <div class="pg-subpage-intro-copy">
+            <h1>Raio-X de Estudos <span class="pg-soon-pill">Em breve</span></h1>
+            <p class="pg-subpage-sub">Sua constância nos últimos 60 dias, evolução e pontos do edital que pedem revisão.</p>
+          </div>
+          <button type="button" class="pg-pill-btn" id="pg-share-progress" hidden>Compartilhar</button>
+        </header>
+        <p id="pg-progress-status" class="pg-subpage-status" role="status">Buscando suas estatísticas…</p>
+        <div id="pg-progress-content"></div>
+      </main>
+    </div>
+  </div>
 </body>
 </html>

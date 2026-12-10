@@ -5,6 +5,10 @@
   const CARD_TYPES = Object.freeze(["question", "carousel", "short_post", "poll", "photo_post"]);
   const DIFFICULTY_TIERS = Object.freeze(["letra_lei", "lei_seca_modificada", "cebraspe", "fgv", "fcc_outras"]);
   const FEED_SOURCES = Object.freeze(["for_you", "explore", "weekend_challenge"]);
+  const CAROUSEL_ARCHETYPES = Object.freeze([
+    "versus", "exceptions", "trap_autopsy", "process_flow", "numbers_map", "case_law", "mnemonic_deep"
+  ]);
+  const CAROUSEL_LAYOUTS = Object.freeze(["cover", "standard", "comparison", "example", "summary"]);
   const QUESTION_FORMATS = ["certo_errado", "multipla_escolha"];
   const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -85,19 +89,75 @@
     };
   }
 
+  function textList(value, field) {
+    return list(value, field).map(function (item) { return text(item, field + "[]"); });
+  }
+
+  function normalizeCarouselSide(side, field) {
+    const obj = object(side, field);
+    return {
+      title: text(obj.title ?? "", field + ".title"),
+      items: textList(obj.items ?? [], field + ".items")
+    };
+  }
+
   function normalizeCarousel(payload) {
-    const slides = list(payload.slides, "slides").map(function (slide) {
+    const archetype = payload.archetype == null ? null : text(payload.archetype, "archetype");
+    if (archetype !== null && !CAROUSEL_ARCHETYPES.includes(archetype)) throw invalid("archetype");
+
+    const rawSlides = list(payload.slides, "slides");
+    const slides = rawSlides.map(function (slide, idx) {
       object(slide, "slides");
-      return {
-        ordem: integer(slide.ordem, "slides.ordem", 0),
-        titulo: text(slide.titulo, "slides.titulo"),
-        corpo: text(slide.corpo, "slides.corpo")
+      const ordem = slide.ordem == null ? idx : integer(slide.ordem, "slides.ordem", 0);
+      const layout = slide.layout == null ? "standard" : text(slide.layout, "slides.layout");
+      if (!CAROUSEL_LAYOUTS.includes(layout)) throw invalid("slides.layout");
+
+      const heading = text(slide.heading ?? slide.titulo ?? "", "slides.heading");
+      const body = text(slide.body ?? slide.corpo ?? "", "slides.body");
+      const out = {
+        ordem,
+        layout,
+        heading,
+        body,
+        titulo: heading,
+        corpo: body
       };
+
+      if (slide.badge != null) out.badge = text(slide.badge, "slides.badge");
+      if (slide.highlight != null) out.highlight = text(slide.highlight, "slides.highlight");
+      if (slide.footer_hint != null) out.footer_hint = text(slide.footer_hint, "slides.footer_hint");
+      if (slide.bullets != null) out.bullets = textList(slide.bullets, "slides.bullets");
+      if (slide.callout != null) {
+        const callout = object(slide.callout, "slides.callout");
+        out.callout = {
+          type: text(callout.type ?? "law", "slides.callout.type"),
+          text: text(callout.text, "slides.callout.text")
+        };
+      }
+      if (layout === "comparison" || slide.left != null || slide.right != null) {
+        out.left = normalizeCarouselSide(slide.left ?? { title: "", items: [] }, "slides.left");
+        out.right = normalizeCarouselSide(slide.right ?? { title: "", items: [] }, "slides.right");
+      }
+      if (slide.statement != null) out.statement = text(slide.statement, "slides.statement");
+      if (slide.verdict != null) out.verdict = text(slide.verdict, "slides.verdict");
+      if (slide.reason != null) out.reason = text(slide.reason, "slides.reason");
+      if (slide.cta_label != null) out.cta_label = text(slide.cta_label, "slides.cta_label");
+      return out;
     }).sort(function (left, right) { return left.ordem - right.ordem; });
+
     if (!slides.length || new Set(slides.map(function (slide) { return slide.ordem; })).size !== slides.length) {
       throw invalid("slides.ordem");
     }
-    return { titulo: text(payload.titulo, "titulo"), handle: text(payload.handle, "handle"), slides };
+    const titulo = text(payload.titulo ?? payload.title ?? "", "titulo");
+    return {
+      archetype,
+      title: text(payload.title ?? payload.titulo ?? "", "title"),
+      titulo,
+      subtitle: text(payload.subtitle ?? "", "subtitle"),
+      legal_basis: text(payload.legal_basis ?? "", "legal_basis"),
+      handle: text(payload.handle ?? "@papiro.oficial", "handle"),
+      slides
+    };
   }
 
   function normalizeShortPost(payload) {
@@ -121,14 +181,21 @@
   }
 
   function normalizePhotoPost(payload) {
-    let image;
-    try { image = new URL(text(payload.image_url, "image_url")); }
-    catch (error) { throw invalid("image_url"); }
-    if (image.protocol !== "https:" || image.username || image.password) throw invalid("image_url");
+    const raw = text(payload.image_url, "image_url").trim();
+    let imageHref;
+    if (/^assets\/reels\/[a-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(raw)) {
+      imageHref = raw;
+    } else {
+      let image;
+      try { image = new URL(raw); }
+      catch (error) { throw invalid("image_url"); }
+      if (image.protocol !== "https:" || image.username || image.password) throw invalid("image_url");
+      imageHref = image.href;
+    }
     return {
       handle: text(payload.handle, "handle"),
       titulo: text(payload.titulo, "titulo"),
-      image_url: image.href,
+      image_url: imageHref,
       legenda: text(payload.legenda, "legenda"),
       tag: text(payload.tag ?? "", "tag")
     };
@@ -231,6 +298,8 @@
   }
 
   window.mhPapiragramContracts = Object.freeze({
+    CAROUSEL_ARCHETYPES,
+    CAROUSEL_LAYOUTS,
     isCardStatus,
     isCardType,
     isDifficultyTier,

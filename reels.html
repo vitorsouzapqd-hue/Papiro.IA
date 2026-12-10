@@ -46,12 +46,14 @@
   <script src="core/papiragram-api.js" defer></script>
   <script src="core/papiragram-analytics.js" defer></script>
   <script src="core/papiragram-study.js" defer></script>
-  <script src="core/papiragram-ui.js" defer></script>
+  <script src="core/papiragram-ui.js?v=2" defer></script>
+  <script src="core/papiragram-test-bank.js" defer></script>
   <script src="core/papiragram-onboarding-test.js" defer></script>
   <script src="core/papiragram-checkout-config.js" defer></script>
   <script src="core/papiragram-checkout.js" defer></script>
   <script src="core/papiragram-paywall.js" defer></script>
   <script src="core/papiragram-economy.js" defer></script>
+  <script src="core/papiragram-achievements.js" defer></script>
   <script src="core/papiragram-official.js" defer></script>
   <style>
     html, body {
@@ -452,6 +454,31 @@
       font-size: 12px;
       font-weight: 800;
       color: var(--ig-text);
+      overflow: hidden;
+    }
+    .ig-avatar-inner[data-avatar-tone],
+    .ig-story__inner[data-avatar-tone] {
+      color: var(--ig-on-grad);
+      text-shadow: 0 1px 2px var(--overlay);
+      letter-spacing: 0.02em;
+    }
+    .ig-story[aria-pressed="true"] .ig-story__inner[data-avatar-tone] {
+      color: var(--ig-on-grad);
+    }
+    .ig-avatar-inner[data-avatar-tone="0"], .ig-story__inner[data-avatar-tone="0"] { --pg-av-bg: var(--pg-avatar-grad-0); background: var(--pg-av-bg); }
+    .ig-avatar-inner[data-avatar-tone="1"], .ig-story__inner[data-avatar-tone="1"] { --pg-av-bg: var(--pg-avatar-grad-1); background: var(--pg-av-bg); }
+    .ig-avatar-inner[data-avatar-tone="2"], .ig-story__inner[data-avatar-tone="2"] { --pg-av-bg: var(--pg-avatar-grad-2); background: var(--pg-av-bg); }
+    .ig-avatar-inner[data-avatar-tone="3"], .ig-story__inner[data-avatar-tone="3"] { --pg-av-bg: var(--pg-avatar-grad-3); background: var(--pg-av-bg); }
+    .ig-avatar-inner[data-avatar-tone="4"], .ig-story__inner[data-avatar-tone="4"] { --pg-av-bg: var(--pg-avatar-grad-4); background: var(--pg-av-bg); }
+    .ig-avatar-inner[data-avatar-tone="5"], .ig-story__inner[data-avatar-tone="5"] { --pg-av-bg: var(--pg-avatar-grad-5); background: var(--pg-av-bg); }
+    .ig-avatar-inner[data-avatar-pattern="1"], .ig-story__inner[data-avatar-pattern="1"] {
+      background-image: var(--pg-avatar-pat-1), var(--pg-av-bg);
+    }
+    .ig-avatar-inner[data-avatar-pattern="2"], .ig-story__inner[data-avatar-pattern="2"] {
+      background-image: var(--pg-avatar-pat-2), var(--pg-av-bg);
+    }
+    .ig-avatar-inner[data-avatar-pattern="3"], .ig-story__inner[data-avatar-pattern="3"] {
+      background-image: var(--pg-avatar-pat-3), var(--pg-av-bg);
     }
 
     .ig-author-meta {
@@ -525,7 +552,27 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+    }
+    .ig-prompt-badges {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-width: 0;
+    }
+    .ig-real-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-info);
+      color: var(--text-info);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
     }
     .ig-prompt-tag {
       font-size: 11px;
@@ -949,7 +996,8 @@
       background: var(--ig-editorial-bg);
       color: var(--ig-text);
       text-align: left;
-      padding: 24px 20px;
+      padding: 28px 22px;
+      gap: 12px;
     }
     .ig-car-cover-tag {
       display: inline-block;
@@ -969,26 +1017,26 @@
       height: 3px;
       border-radius: var(--radius-pill);
       background: var(--ig-verified);
-      margin-top: 4px;
+      margin-top: 2px;
     }
     .ig-car-cover-title {
-      margin: 2px 0 0;
-      font-size: 24px;
-      line-height: 1.22;
+      margin: 0;
+      font-size: 25px;
+      line-height: 1.2;
       font-weight: 800;
       letter-spacing: -0.02em;
       color: var(--ig-text);
     }
     .ig-car-cover-sub {
       margin: 0;
-      font-size: 14px;
-      line-height: 1.48;
+      font-size: 14.5px;
+      line-height: 1.5;
       color: var(--ig-text-muted);
     }
     .ig-car-cover-hint {
-      margin-top: auto;
+      margin-top: 8px;
       align-self: flex-start;
-      padding: 5px 11px;
+      padding: 6px 12px;
       border-radius: var(--radius-pill);
       background: var(--ig-card);
       border: 1px solid var(--ig-border);
@@ -1057,6 +1105,141 @@
       font-size: 12px;
       font-weight: 600;
       line-height: 1.4;
+    }
+
+    .ig-car-stories {
+      position: absolute;
+      top: 8px;
+      left: 12px;
+      right: 54px;
+      z-index: 5;
+      display: flex;
+      gap: 4px;
+      pointer-events: none;
+    }
+    .ig-car-seg {
+      flex: 1;
+      height: 3px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-border);
+      transition: background-color 0.2s ease;
+    }
+    .ig-car-seg.is-done {
+      background: var(--ig-text-muted);
+    }
+    .ig-car-seg.is-active {
+      background: var(--ig-verified);
+    }
+    .ig-car-legal {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-surface);
+      border: 1px solid var(--ig-border);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ig-text-muted);
+    }
+    .ig-car-bullets {
+      margin: 0;
+      padding-left: 16px;
+      display: grid;
+      gap: 8px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ig-text);
+    }
+    .ig-car-bullets li strong {
+      color: var(--ig-text);
+      font-weight: 800;
+    }
+    .ig-car-vs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .ig-car-vs-col {
+      display: grid;
+      align-content: start;
+      gap: 6px;
+      padding: 10px;
+      border-radius: var(--radius-md);
+      background: var(--ig-surface);
+      border: 1px solid var(--ig-border);
+    }
+    .ig-car-vs-col.is-left { border-top: 3px solid var(--ig-verified); }
+    .ig-car-vs-col.is-right { border-top: 3px solid var(--ig-gold); }
+    .ig-car-vs-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--ig-text);
+    }
+    .ig-car-vs-list {
+      margin: 0;
+      padding-left: 14px;
+      display: grid;
+      gap: 5px;
+      font-size: 12px;
+      line-height: 1.38;
+      color: var(--ig-text-muted);
+    }
+    .ig-car-example {
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--ig-surface);
+      border: 1px solid var(--ig-border);
+    }
+    .ig-car-statement {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      font-style: italic;
+      color: var(--ig-text);
+    }
+    .ig-car-verdict {
+      justify-self: start;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .ig-car-verdict.is-ok {
+      background: var(--surface-success);
+      color: var(--text-success);
+    }
+    .ig-car-verdict.is-err {
+      background: var(--surface-danger);
+      color: var(--text-danger);
+    }
+    .ig-car-reason {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--ig-text-muted);
+    }
+    .ig-car-callout {
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.42;
+    }
+    .ig-car-callout.is-law {
+      background: var(--surface-info);
+      color: var(--ig-verified);
+    }
+    .ig-car-callout.is-trap {
+      background: var(--surface-danger);
+      color: var(--text-danger);
+    }
+    .ig-car-summary-cta {
+      margin-top: 4px;
+      width: 100%;
     }
 
     .ig-car-dots {
@@ -1136,6 +1319,14 @@
     .ig-act-btn.is-liked svg { fill: var(--ig-like); stroke: var(--ig-like); }
     .ig-act-btn.is-saved { color: var(--ig-verified); }
     .ig-act-btn.is-saved svg { fill: var(--ig-verified); stroke: var(--ig-verified); }
+    .ig-act-count {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ig-text-muted);
+    }
+    .ig-act-btn.is-liked .ig-act-count { color: var(--ig-like); }
+    .ig-act-btn.is-saved .ig-act-count { color: var(--ig-verified); }
 
     /* Empty / demo card */
     .ig-empty-wrap {
@@ -1360,6 +1551,16 @@
       gap: var(--space-5);
       overscroll-behavior: contain;
     }
+    .pg-sheet-footer {
+      display: flex;
+      justify-content: stretch;
+      padding-top: var(--space-2);
+    }
+    .pg-sheet-footer .mh-btn {
+      width: 100%;
+      justify-content: center;
+      text-decoration: none;
+    }
     @media (min-width: 640px) {
       .pg-sheet-backdrop { align-items: center; }
       .pg-sheet-head, .pg-sheet-body { padding-inline: var(--space-5); }
@@ -1512,19 +1713,132 @@
     }
     .pg-fam-pending {
       margin-top: var(--space-3);
-      border-top: 1px solid var(--ig-border);
     }
     .pg-fam-pending summary {
-      display: list-item;
-      padding: var(--space-3) var(--space-1);
-      color: var(--text-action);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      padding: 11px 14px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--ig-border);
+      background: var(--ig-surface);
+      color: var(--ig-text);
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 700;
       cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .pg-fam-pending summary::-webkit-details-marker {
+      display: none;
+    }
+    .pg-fam-pending summary:hover {
+      background: var(--ig-surface-hover);
+    }
+    .pg-fam-pending summary svg {
+      color: var(--ig-text-muted);
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
+    }
+    .pg-fam-pending[open] summary svg {
+      transform: rotate(180deg);
     }
     .pg-fam-pending[open] .pg-pending-show,
     .pg-fam-pending:not([open]) .pg-pending-hide { display: none; }
-    .pg-fam-pending .pg-fam-list { margin-top: 0; }
+    .pg-fam-pending .pg-fam-list { margin-top: var(--space-2); }
+    .pg-level-card {
+      padding: var(--space-4);
+      border-radius: var(--radius-xl);
+      background: var(--ig-surface);
+      border: 1px solid var(--ig-border);
+      display: grid;
+      gap: var(--space-3);
+      margin-bottom: var(--space-3);
+    }
+    .pg-level-head {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+    .pg-level-badge {
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-verified);
+      color: var(--ig-on-grad);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pg-level-copy {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+    .pg-level-copy strong {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ig-text);
+    }
+    .pg-level-copy span {
+      font-size: 12px;
+      color: var(--ig-text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .pg-level-ladder summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      background: var(--ig-card);
+      border: 1px solid var(--ig-border);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ig-text);
+      cursor: pointer;
+      list-style: none;
+    }
+    .pg-level-ladder summary::-webkit-details-marker { display: none; }
+    .pg-level-ladder summary svg { color: var(--ig-text-muted); transition: transform 0.2s ease; }
+    .pg-level-ladder[open] summary svg { transform: rotate(180deg); }
+    .pg-level-list {
+      display: grid;
+      gap: 4px;
+      margin-top: var(--space-2);
+    }
+    .pg-level-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: var(--ig-text-muted);
+    }
+    .pg-level-row.is-now {
+      background: var(--surface-info);
+      color: var(--ig-text);
+      font-weight: 700;
+    }
+    .pg-level-row.is-done {
+      color: var(--text-success);
+    }
+    .pg-level-num {
+      font-weight: 800;
+      min-width: 38px;
+    }
+    .pg-level-name {
+      flex: 1;
+      min-width: 0;
+    }
+    .pg-level-req {
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+    }
     .pg-fam-card {
       padding: var(--space-3) 0;
       border-top: 1px solid var(--ig-border);
@@ -1535,6 +1849,7 @@
     .ig-ach-medal {
       width: 38px;
       height: 38px;
+      margin-top: 1px;
       border-radius: var(--radius-pill);
       display: grid;
       place-items: center;
@@ -1542,6 +1857,12 @@
       background: var(--ig-card);
       border: 1px solid var(--ig-border);
       flex-shrink: 0;
+    }
+    .ig-ach-medal[data-tier] {
+      border-color: transparent;
+    }
+    .ig-ach-medal svg {
+      display: block;
     }
     .ig-ach-medal.is-locked {
       background: var(--ig-card);
@@ -1595,17 +1916,18 @@
     .pg-tier-dot {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      padding: 2px 7px 2px 5px;
+      gap: 4px;
+      padding: 3px 8px 3px 6px;
       border-radius: var(--radius-pill);
       font-size: 10px;
+      line-height: 1.1;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       background: var(--ig-card);
       border: 1px solid var(--ig-border);
       color: var(--ig-text-muted);
     }
-    .pg-tier-dot svg { width: 11px; height: 11px; flex-shrink: 0; }
+    .pg-tier-dot svg { width: 11px; height: 11px; display: block; flex-shrink: 0; }
     .pg-tier-dot.is-open {
       background: var(--fam);
       border-color: transparent;
@@ -1659,33 +1981,45 @@
   </style>
 </head>
 <body class="mh-pro">
-  <div id="papiragram-official" class="pg-official" hidden>
-    <header class="pg-official-header">
-      <div class="pg-official-bar">
-        <a class="mh-btn mh-btn--quiet" href="index.html">Acervo</a>
-        <strong class="ig-wordmark-font">Papiragram</strong>
-        <a class="mh-btn mh-btn--quiet" href="reels.html?acervo=1">Treino do Acervo</a>
+  <div class="ig-app" id="papiragram-official" hidden>
+    <div class="ig-frame pg-official-frame">
+      <header class="ig-topbar pg-official-header">
+        <a class="ig-icon-btn" href="index.html" aria-label="Voltar ao Acervo" title="Voltar ao Acervo">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+        </a>
+        <div class="ig-brand">
+          <span class="ig-brand__word ig-wordmark-font">Papiragram</span>
+        </div>
+        <div id="pg-official-hud" class="ig-top-right"></div>
+      </header>
+      <div class="pg-official-subbar">
+        <div class="pg-official-tabs" role="tablist" aria-label="Modos do feed">
+          <button type="button" class="pg-feed-tab" data-feed="for_you" aria-pressed="true" disabled>Para Você</button>
+          <button type="button" class="pg-feed-tab" data-feed="explore" aria-pressed="false" disabled>Feed Personalizado</button>
+        </div>
       </div>
-      <div class="pg-official-bar" aria-label="Modos do feed">
-        <button type="button" class="mh-btn mh-btn--quiet" data-feed="for_you" aria-pressed="true" disabled>Para Você</button>
-        <button type="button" class="mh-btn mh-btn--quiet" data-feed="explore" aria-pressed="false" disabled>Explorar</button>
-        <button type="button" class="mh-btn mh-btn--quiet" id="pg-official-roulette" hidden>Roleta</button>
+      <div id="pg-official-stories" class="ig-stories" aria-label="Matérias e Salvos" hidden></div>
+      <div id="pg-onboarding-progress" class="pg-onboarding-progress" hidden aria-label="Progresso do lote inicial">
+        <span class="pg-onboarding-progress__label"></span>
+        <div class="pg-onboarding-progress__track"><span class="pg-onboarding-progress__fill"></span></div>
       </div>
-      <p id="pg-official-hud" class="pg-official-meta"></p>
-      <div class="pg-official-links" aria-label="Economia e ligas">
-        <a class="mh-btn mh-btn--quiet" href="progresso.html">Progresso</a>
-        <a class="mh-btn mh-btn--quiet" href="loja.html">Loja</a>
-        <a class="mh-btn mh-btn--quiet" href="ligas.html">Ligas</a>
-        <button type="button" class="mh-btn mh-btn--secondary" id="pg-vault" hidden>Abrir Cofre</button>
-        <span id="pg-xp-boost" class="pg-official-meta" hidden></span>
-      </div>
-      <p id="pg-vault-status" role="status"></p>
-      <div id="pg-official-controls"></div>
-    </header>
-    <main aria-label="Feed do Papiragram" tabindex="0">
-      <article class="pg-official-card"><p>Buscando seu plano de estudo…</p></article>
-    </main>
-    <p id="pg-official-status" role="status" aria-live="polite"></p>
+      <div id="pg-official-controls" class="pg-official-controls"></div>
+      <main id="pg-official-stage" class="ig-stage pg-official-stage" aria-label="Feed do Papiragram" tabindex="0">
+        <div id="pg-official-combo" class="ig-combo-banner" aria-live="polite"></div>
+        <button id="pg-official-ach-banner" type="button" class="ig-ach-banner" aria-live="polite" hidden></button>
+        <div id="pg-official-deck" class="ig-deck">
+          <div class="ig-empty-wrap">
+            <div class="ig-empty-card">
+              <div class="ig-empty-ring"><div class="ig-empty-ring-in">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              </div></div>
+              <p class="pg-loading-copy">Buscando seu plano de estudo…</p>
+            </div>
+          </div>
+        </div>
+      </main>
+      <p id="pg-official-status" class="pg-official-toast" role="status" aria-live="polite"></p>
+    </div>
   </div>
   <div class="ig-app" id="papiragram-acervo" hidden>
     <div id="ig-frame" class="ig-frame">
@@ -1728,17 +2062,91 @@
 
         <div id="ig-deck" class="ig-deck"></div>
       </main>
-      <div id="pg-sheet-backdrop" class="pg-sheet-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pg-sheet-title">
-        <div class="pg-sheet">
-          <div class="pg-sheet-head">
-          <h2 id="pg-sheet-title" class="pg-sheet-title">Ofensiva e Conquistas</h2>
-            <button id="btn-pg-sheet-close" type="button" class="ig-icon-btn" aria-label="Fechar">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-            </button>
-          </div>
-          <div id="pg-sheet-body" class="pg-sheet-body" tabindex="0"></div>
-        </div>
+    </div>
+  </div>
+  <div id="pg-sheet-backdrop" class="pg-sheet-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pg-sheet-title">
+    <div class="pg-sheet">
+      <div class="pg-sheet-head">
+        <h2 id="pg-sheet-title" class="pg-sheet-title">Ofensiva e Conquistas</h2>
+        <button id="btn-pg-sheet-close" type="button" class="ig-icon-btn" aria-label="Fechar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
+      <div id="pg-sheet-body" class="pg-sheet-body" tabindex="0"></div>
+    </div>
+  </div>
+  <div id="pg-hub-backdrop" class="pg-sheet-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pg-hub-title">
+    <div class="pg-sheet">
+      <div class="pg-sheet-head">
+        <h2 id="pg-hub-title" class="pg-sheet-title">Seu espaço no Papiragram</h2>
+        <button id="btn-pg-hub-close" type="button" class="ig-icon-btn" aria-label="Fechar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="pg-sheet-body pg-hub-body">
+        <div class="pg-hub-perks">
+          <button type="button" class="pg-nav-pill pg-nav-pill--vault" id="pg-vault" hidden>Abrir Cofre</button>
+          <span id="pg-xp-boost" class="pg-nav-pill pg-nav-pill--boost" hidden></span>
+          <p id="pg-vault-status" class="pg-vault-banner" role="status"></p>
+        </div>
+        <nav class="pg-hub-grid" aria-label="Atalhos do Papiragram">
+          <a class="pg-hub-card" href="progresso.html">
+            <span class="pg-hub-ico pg-hub-ico--blue" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+            </span>
+            <span class="pg-hub-copy">
+              <strong>Progresso <span class="pg-hub-soon">Em breve</span></strong>
+              <span>Raio-X do edital, frequência de 60 dias e gargalos</span>
+            </span>
+            <svg class="pg-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </a>
+          <a class="pg-hub-card" href="loja.html">
+            <span class="pg-hub-ico pg-hub-ico--gold" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            </span>
+            <span class="pg-hub-copy">
+              <strong>Loja <span class="pg-hub-soon">Em breve</span></strong>
+              <span>Troque moedas por escudos, turbo 2x XP e molduras</span>
+            </span>
+            <svg class="pg-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </a>
+          <a class="pg-hub-card" href="ligas.html">
+            <span class="pg-hub-ico pg-hub-ico--purple" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            </span>
+            <span class="pg-hub-copy">
+              <strong>Ligas Mensais <span class="pg-hub-soon">Em breve</span></strong>
+              <span>Ranking da temporada e desafio de fim de semana</span>
+            </span>
+            <svg class="pg-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </a>
+          <a class="pg-hub-card pg-hub-card--subtle" href="reels.html?acervo=1">
+            <span class="pg-hub-ico" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            </span>
+            <span class="pg-hub-copy">
+              <strong>Treino livre do Acervo</strong>
+              <span>Questões soltas das suas baterias locais</span>
+            </span>
+            <svg class="pg-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </a>
+        </nav>
+      </div>
+    </div>
+  </div>
+  <div id="pg-filter-backdrop" class="pg-sheet-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pg-filter-title">
+    <div class="pg-sheet pg-filter-sheet">
+      <div class="pg-sheet-head">
+        <div>
+          <h2 id="pg-filter-title" class="pg-sheet-title">Montar meu feed</h2>
+          <p class="pg-filter-sub">Combine várias matérias, tópicos e estilos no mesmo fluxo.</p>
+        </div>
+        <button id="btn-pg-filter-close" type="button" class="ig-icon-btn" aria-label="Fechar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div id="pg-filter-body" class="pg-sheet-body pg-filter-body" tabindex="0"></div>
+      <div id="pg-filter-footer" class="pg-filter-footer"></div>
     </div>
   </div>
 
@@ -1791,51 +2199,6 @@
       var ICO_TROPHY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
       var ICO_FLAME = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M14.2 2.1c.3 3.1 1.9 5 3.7 7.2 1.5 1.9 2.6 3.7 2.6 6.1a8.5 8.5 0 0 1-17 0c0-2.6 1.1-5 3.3-7.1-.2 2 .5 3.2 1.4 3.9.3-3.6 2.4-7 6-10.1Zm-2 10.4c-2.4 2-3.7 3.5-3.7 5.3a3.5 3.5 0 0 0 7 0c0-1.3-.6-2.5-1.5-3.5-.2 1.1-.7 1.9-1.4 2.3.2-1.7 0-2.8-.4-4.1Z"/></svg>';
       elSessionPill.insertAdjacentHTML("afterbegin", ICO_FLAME);
-      var ICO_SHIELD = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>';
-
-      function achSvg(paths) {
-        return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + "</svg>";
-      }
-      var ACH_ICONS = {
-        flame: ICO_FLAME,
-        sprout: achSvg('<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>'),
-        calendar: achSvg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/>'),
-        zap: achSvg('<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>'),
-        award: achSvg('<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>'),
-        crown: achSvg('<path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7z"/><path d="M5 20h14"/>'),
-        gem: achSvg('<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M11 3 8 9l4 12 4-12-3-6"/><path d="M2 9h20"/>'),
-        rocket: achSvg('<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>'),
-        mountain: achSvg('<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>'),
-        star: achSvg('<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>'),
-        trend: achSvg('<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>'),
-        pencil: achSvg('<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>'),
-        book: achSvg('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>'),
-        bulb: achSvg('<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>'),
-        list: achSvg('<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>'),
-        pie: achSvg('<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>'),
-        refresh: achSvg('<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/>'),
-        sparkles: achSvg('<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/>'),
-        folder: achSvg('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>'),
-        archive: achSvg('<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>'),
-        lock: achSvg('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'),
-        thumb: achSvg('<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>'),
-        eye: achSvg('<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'),
-        target: achSvg('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'),
-        swipe: achSvg('<path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/>'),
-        check: achSvg('<circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/>'),
-        poll: achSvg('<path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/>'),
-        crosshair: achSvg('<circle cx="12" cy="12" r="9"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/>'),
-        dice: achSvg('<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/>'),
-        bookmark: achSvg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>'),
-        heart: achSvg('<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'),
-        layers: achSvg('<path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>'),
-        moon: achSvg('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'),
-        sun: achSvg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>'),
-        utensils: achSvg('<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>')
-      };
-      function achIcon(name) {
-        return ACH_ICONS[name] || ICO_TROPHY;
-      }
 
       var PHOTO_POSTS = [
         {
@@ -2158,442 +2521,29 @@
         return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
       }
 
-      var pgMeta;
-      var pgMetaSnapshot;
-
-      function loadPgMeta() {
-        pgMetaSnapshot = window.mhSync.readPapiragramMeta();
-        pgMeta = JSON.parse(JSON.stringify(pgMetaSnapshot));
-      }
-
-      function savePgMeta() {
-        try {
-          pgMetaSnapshot = window.mhSync.writePapiragramMeta(pgMetaSnapshot, pgMeta);
-          pgMeta = JSON.parse(JSON.stringify(pgMetaSnapshot));
-        } catch (e) {
-          window.mhEstudosShowToast("Não consegui salvar o progresso do Papiragram.");
-        }
-      }
-
-      loadPgMeta();
-
-      function isDayComplete(k) {
-        return (Number(pgMeta.days[k]) || 0) >= PG_DAILY_GOAL || Boolean(pgMeta.shieldedDays[k]);
-      }
-
-      function protectPreviousDay() {
-        var yestDate = new Date();
-        yestDate.setDate(yestDate.getDate() - 1);
-        var yestKey = isoDay(yestDate);
-
-        if (!isDayComplete(yestKey) && pgMeta.shields > 0) {
-          var twoBack = new Date(yestDate);
-          twoBack.setDate(twoBack.getDate() - 1);
-          if (isDayComplete(isoDay(twoBack))) {
-            pgMeta.shieldedDays[yestKey] = true;
-            pgMeta.shields = Math.max(0, pgMeta.shields - 1);
-          }
-        }
-
-      }
-
-      function computePgStreak() {
-        var today = isoDay();
-
-        var streak = 0;
-        var cursor = new Date();
-        if (!isDayComplete(today)) {
-          cursor.setDate(cursor.getDate() - 1);
-        }
-        for (var i = 0; i < 365; i++) {
-          var k = isoDay(cursor);
-          if (isDayComplete(k)) {
-            streak += 1;
-            cursor.setDate(cursor.getDate() - 1);
-          } else {
-            break;
-          }
-        }
-        return streak;
-      }
-
-      var PG_FAMILIES = [
-        { id: "streak", name: "Tá Pago", desc: "Dias seguidos sem deixar a chama apagar (10 ações/dia)", stat: "streak", unit: "dias", icon: "flame",
-          tiers: [
-            { target: 1, label: "1 dia", tier: "bronze" },
-            { target: 3, label: "3 dias", tier: "bronze" },
-            { target: 7, label: "7 dias", tier: "silver" },
-            { target: 14, label: "14 dias", tier: "silver" },
-            { target: 21, label: "21 dias", tier: "gold" },
-            { target: 30, label: "30 dias", tier: "gold" },
-            { target: 60, label: "60 dias", tier: "diamond" }
-          ]
-        },
-        { id: "swipes", name: "Polegar de Aço", desc: "Cards deslizados enquanto o concorrente via dancinha", stat: "swipes", unit: "cards", icon: "swipe",
-          tiers: [
-            { target: 10, label: "10", tier: "bronze" },
-            { target: 25, label: "25", tier: "bronze" },
-            { target: 50, label: "50", tier: "silver" },
-            { target: 100, label: "100", tier: "silver" },
-            { target: 250, label: "250", tier: "gold" },
-            { target: 500, label: "500", tier: "gold" },
-            { target: 1000, label: "1.000", tier: "diamond" }
-          ]
-        },
-        { id: "questions", name: "Mão na Massa", desc: "Questões matadas na fila sem nem parecer estudo", stat: "questions", unit: "Q", icon: "check",
-          tiers: [
-            { target: 5, label: "5Q", tier: "bronze" },
-            { target: 15, label: "15Q", tier: "bronze" },
-            { target: 30, label: "30Q", tier: "silver" },
-            { target: 60, label: "60Q", tier: "silver" },
-            { target: 120, label: "120Q", tier: "gold" },
-            { target: 250, label: "250Q", tier: "gold" },
-            { target: 500, label: "500Q", tier: "diamond" }
-          ]
-        },
-        { id: "polls", name: "Pitaco Certeiro", desc: "Enquetes respondidas no Papiragram", stat: "polls", unit: "enquetes", icon: "poll",
-          tiers: [
-            { target: 1, label: "1", tier: "bronze" },
-            { target: 5, label: "5", tier: "bronze" },
-            { target: 12, label: "12", tier: "silver" },
-            { target: 25, label: "25", tier: "gold" },
-            { target: 50, label: "50", tier: "diamond" }
-          ]
-        },
-        { id: "combo", name: "Sem Piedade", desc: "Sequência de acertos no seco, sem errar nenhuma", stat: "bestCombo", unit: "seguidas", icon: "crosshair",
-          tiers: [
-            { target: 3, label: "3x", tier: "bronze" },
-            { target: 5, label: "5x", tier: "silver" },
-            { target: 8, label: "8x", tier: "silver" },
-            { target: 12, label: "12x", tier: "gold" },
-            { target: 20, label: "20x", tier: "diamond" }
-          ]
-        },
-        { id: "roulettes", name: "Viciado na Roleta", desc: "Giros de roleta caçando assunto novo", stat: "roulettes", unit: "giros", icon: "dice",
-          tiers: [
-            { target: 1, label: "1", tier: "bronze" },
-            { target: 5, label: "5", tier: "bronze" },
-            { target: 15, label: "15", tier: "silver" },
-            { target: 35, label: "35", tier: "gold" },
-            { target: 75, label: "75", tier: "diamond" }
-          ]
-        },
-        { id: "saves", name: "Pasta Secreta", desc: "Posts guardados nos Salvos pra não dar mole depois", stat: "saves", unit: "salvos", icon: "bookmark",
-          tiers: [
-            { target: 1, label: "1", tier: "bronze" },
-            { target: 5, label: "5", tier: "bronze" },
-            { target: 12, label: "12", tier: "silver" },
-            { target: 25, label: "25", tier: "gold" },
-            { target: 50, label: "50", tier: "diamond" }
-          ]
-        },
-        { id: "likes", name: "Só no Coraçãozão", desc: "Curtidas e duplos toques distribuídos no feed", stat: "likes", unit: "curtidas", icon: "heart",
-          tiers: [
-            { target: 5, label: "5", tier: "bronze" },
-            { target: 15, label: "15", tier: "silver" },
-            { target: 40, label: "40", tier: "silver" },
-            { target: 100, label: "100", tier: "gold" },
-            { target: 250, label: "250", tier: "diamond" }
-          ]
-        },
-        { id: "carousels", name: "Lê Até o Fim", desc: "Carrosséis passados até o último card sem preguiça", stat: "carousels", unit: "carrosséis", icon: "layers",
-          tiers: [
-            { target: 1, label: "1", tier: "bronze" },
-            { target: 5, label: "5", tier: "silver" },
-            { target: 15, label: "15", tier: "gold" },
-            { target: 35, label: "35", tier: "diamond" }
-          ]
-        },
-        { id: "hours", name: "Fora de Hora", desc: "Concorrente roncando e você aqui papirando no feed", stat: "hours", unit: "turnos", icon: "moon",
-          tiers: [
-            { target: 1, statKey: "dawn", customTitle: "Coruja da Madrugada (00h–05h)", label: "Madrugada", tier: "gold", icon: "moon", fam: "dawn" },
-            { target: 1, statKey: "morning", customTitle: "Antes do Café (05h–07h30)", label: "Alvorada", tier: "silver", icon: "sun", fam: "morning" },
-            { target: 1, statKey: "lunch", customTitle: "Papiro do Almoço (11h30–14h)", label: "Almoço", tier: "bronze", icon: "utensils", fam: "lunch" }
-          ]
-        }
-      ];
-
-      var PG_TIER_ICONS = {
-        streak: ["sprout", "flame", "calendar", "zap", "award", "crown", "gem"],
-        swipes: ["swipe", "rocket", "trend", "mountain", "star", "award", "gem"],
-        questions: ["check", "pencil", "book", "bulb", "target", "trophy", "crown"],
-        polls: ["poll", "list", "pie", "trend", "trophy"],
-        combo: ["crosshair", "zap", "flame", "crown", "gem"],
-        roulettes: ["dice", "refresh", "sparkles", "star", "trophy"],
-        saves: ["bookmark", "folder", "archive", "lock", "gem"],
-        likes: ["heart", "thumb", "sparkles", "flame", "crown"],
-        carousels: ["layers", "eye", "book", "trophy"]
-      };
-      PG_FAMILIES.forEach(function (fam, fi) {
-        fam.tiers.forEach(function (t, ti) {
-          if (!t.icon) {
-            var list = PG_TIER_ICONS[fam.id] || [];
-            t.icon = list[ti] || fam.icon;
-          }
-          t.fam = "c" + (((fi * 7 + ti * 5) % 12) + 1);
-        });
+      var achEngine = window.mhPapiragramAchievements.create({
+        bannerEl: elAchBanner,
+        sheetBackdropEl: elSheetBackdrop,
+        sheetBodyEl: elSheetBody,
+        sheetCloseEl: elSheetClose,
+        skipMeta: function () { return usingDemoMode; },
+        onMetaChange: updateSessionHud
       });
-
-      var TIER_NAMES = { bronze: "Bronze", silver: "Prata", gold: "Ouro", diamond: "Diamante" };
-      var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
-
-      var achQueue = [];
-      var achBusy = false;
-      function showNextAchBanner() {
-        if (achBusy || !achQueue.length || !elAchBanner) return;
-        achBusy = true;
-        var genericToast = document.getElementById("mh-estudos-toast");
-        if (genericToast) genericToast.hidden = true;
-        var item = achQueue.shift();
-        elAchBanner.setAttribute("data-tier", item.tier);
-        elAchBanner.setAttribute("data-fam", item.fam || "c1");
-        elAchBanner.innerHTML =
-          '<span class="ig-ach-badge" aria-hidden="true">' + achIcon(item.icon) + "</span>" +
-          '<span class="ig-ach-meta">' +
-            '<span class="ig-ach-title">' + item.title + "</span>" +
-            '<span class="ig-ach-sub">' + item.sub + "</span>" +
-          "</span>" +
-          '<span class="ig-ach-pill">' + (TIER_NAMES[item.tier] || "Medalha") + "</span>";
-        elAchBanner.hidden = false;
-        void elAchBanner.offsetWidth;
-        elAchBanner.classList.add("is-show");
-        haptic([16, 26, 20]);
-
-        setTimeout(function () {
-          elAchBanner.classList.remove("is-show");
-          setTimeout(function () {
-            elAchBanner.hidden = true;
-            achBusy = false;
-            showNextAchBanner();
-          }, 260);
-        }, 3200);
-      }
-
-      function enqueueAch(item) {
-        achQueue.push(item);
-        showNextAchBanner();
-      }
-
-      function evaluateAchievements(silent) {
-        var streak = computePgStreak();
-        var newlyUnlocked = [];
-        var changed = false;
-        PG_FAMILIES.forEach(function (fam) {
-          fam.tiers.forEach(function (t, ti) {
-            var achId = fam.id + "_" + (t.statKey || t.target);
-            if (pgMeta.unlocked[achId]) return;
-            var val = t.statKey
-              ? (Number(pgMeta.stats[t.statKey]) || 0)
-              : (fam.stat === "streak" ? streak : (Number(pgMeta.stats[fam.stat]) || 0));
-            if (val >= t.target) {
-              pgMeta.unlocked[achId] = Date.now();
-              changed = true;
-              if (!silent) {
-                newlyUnlocked.push({
-                  id: achId,
-                  tier: t.tier,
-                  icon: t.icon || fam.icon,
-                  fam: t.fam || fam.id,
-                  title: t.customTitle || (fam.name + " " + (ROMAN[ti] || (ti + 1))),
-                  sub: fam.desc + " (" + t.label + ")"
-                });
-              }
-            }
-          });
-        });
-        if (changed) savePgMeta();
-        newlyUnlocked.forEach(enqueueAch);
-      }
-
-      function checkTimeOfDayTag() {
-        var now = new Date();
-        var mins = now.getHours() * 60 + now.getMinutes();
-        if (mins < 300) pgMeta.stats.dawn = 1;
-        if (mins >= 300 && mins <= 450) pgMeta.stats.morning = 1;
-        if (mins >= 690 && mins <= 840) pgMeta.stats.lunch = 1;
-      }
-
-      function rewardStreak() {
-        var weeks = Math.floor(computePgStreak() / 7);
-        if (weeks <= pgMeta.rewardedWeeks) return false;
-        pgMeta.rewardedWeeks = weeks;
-        pgMeta.shields = Math.min(2, pgMeta.shields + 1);
-        return true;
-      }
-
+      var pgMeta = achEngine.getMeta();
+      function computePgStreak() { return achEngine.computeStreak(); }
       function pgRecordAction(statKey, amount) {
-        if (usingDemoMode) return;
-        loadPgMeta();
-        checkTimeOfDayTag();
-        protectPreviousDay();
-        var inc = typeof amount === "number" ? amount : 1;
-        var today = isoDay();
-        var prevToday = Number(pgMeta.days[today]) || 0;
-        var nextToday = prevToday + inc;
-        pgMeta.days[today] = nextToday;
-        if (statKey === "questions") {
-          pgMeta.questionsByDay[today] = (pgMeta.questionsByDay[today] || 0) + inc;
-        }
-
-        if (statKey) pgMeta.stats[statKey] = (Number(pgMeta.stats[statKey]) || 0) + inc;
-        if (sessionStreak > (pgMeta.stats.bestCombo || 0)) pgMeta.stats.bestCombo = sessionStreak;
-
-        if (prevToday < PG_DAILY_GOAL && nextToday >= PG_DAILY_GOAL) {
-          var newStreak = computePgStreak();
-          rewardStreak();
-          enqueueAch({
-            tier: "gold",
-            icon: "flame",
-            fam: "c1",
-            title: "Ofensiva salva! (" + newStreak + (newStreak === 1 ? " dia)" : " dias)"),
-            sub: "10 hoje. Dava pra estar no Instagram, mas você papirou."
-          });
-        }
-
-        savePgMeta();
-        evaluateAchievements(false);
-        updateSessionHud();
+        achEngine.recordAction(statKey, amount, { bestCombo: sessionStreak });
+        pgMeta = achEngine.getMeta();
       }
-
-      function renderProfileSheet() {
-        var today = isoDay();
-        var todayCount = Number(pgMeta.days[today]) || 0;
-        var pct = Math.min(100, Math.round((todayCount / PG_DAILY_GOAL) * 100));
-        var goalText = todayCount >= PG_DAILY_GOAL
-          ? "Meta batida · " + todayCount + " interações"
-          : todayCount + " de " + PG_DAILY_GOAL + " interações";
-        var streak = computePgStreak();
-        var unlockedTotal = 0;
-        var pendingTotal = 0;
-
-        // Semana atual (Seg .. Dom)
-        var now = new Date();
-        var dow = (now.getDay() + 6) % 7; // 0=Seg .. 6=Dom
-        var labels = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
-        var weekHtml = labels.map(function (lbl, idx) {
-          var d = new Date(now);
-          d.setDate(now.getDate() - dow + idx);
-          var k = isoDay(d);
-          var done = (Number(pgMeta.days[k]) || 0) >= PG_DAILY_GOAL;
-          var shielded = !done && Boolean(pgMeta.shieldedDays[k]);
-          var isToday = k === today;
-          var cls = "pg-week-dot" + (done ? " is-done" : (shielded ? " is-shield" : "")) + (isToday ? " is-today" : "");
-          var inner = done ? ICO_FLAME : (shielded ? ICO_SHIELD : "");
-          var status = done ? "meta batida" : (shielded ? "protegido por escudo" : "sem meta batida");
-          return '<div class="pg-week-day"' + (isToday ? ' aria-current="date"' : "") +
-            '><span>' + lbl + '</span><span class="' + cls + '" role="img" aria-label="' + status + '">' + inner + "</span></div>";
-        }).join("");
-
-        function renderFamily(fam, tiers, progress) {
-          var best = progress ? null : tiers[tiers.length - 1];
-          var medalClass = "ig-ach-medal" + (best ? "" : " is-locked");
-          var medalAttrs = best ? (' data-tier="' + best.tier + '" data-fam="' + best.fam + '"') : "";
-          var pills = tiers.map(function (tier) {
-            return '<span class="pg-tier-dot' + (best ? " is-open" : "") + '" data-fam="' + tier.fam + '">' +
-              achIcon(tier.icon) + "<span>" + tier.label + "</span></span>";
-          }).join("");
-          return '<div class="pg-fam-card">' +
-            '<span class="' + medalClass + '"' + medalAttrs + ">" + achIcon(best ? best.icon : fam.icon) + "</span>" +
-            '<div class="pg-fam-main">' +
-              '<div class="pg-fam-top"><span>' + fam.name + '</span><span class="pg-fam-count">' +
-                (progress ? progress.current + " / " + progress.target : tiers.length + " de " + fam.tiers.length) + "</span></div>" +
-              '<div class="pg-fam-desc">' + fam.desc + "</div>" +
-              (progress ? '<div class="pg-fam-bar" aria-hidden="true"><span style="width:' + progress.percent + '%"></span></div>' : "") +
-              '<div class="pg-fam-tiers">' + pills + "</div>" +
-            "</div></div>";
-        }
-
-        var earnedFamilies = [];
-        var pendingFamilies = [];
-        PG_FAMILIES.forEach(function (fam) {
-          var earned = [];
-          var pending = [];
-          fam.tiers.forEach(function (tier) {
-            var id = fam.id + "_" + (tier.statKey || tier.target);
-            (pgMeta.unlocked[id] ? earned : pending).push(tier);
-          });
-          unlockedTotal += earned.length;
-          pendingTotal += pending.length;
-          if (earned.length) earnedFamilies.push(renderFamily(fam, earned));
-          if (pending.length) {
-            var target = fam.stat === "hours" ? fam.tiers.length : pending[0].target;
-            var current = fam.stat === "streak" ? streak : (fam.stat === "hours" ? earned.length : Number(pgMeta.stats[fam.stat]) || 0);
-            var percent = Math.min(100, Math.round(current * 100 / target));
-            pendingFamilies.push(renderFamily(fam, pending, { current: current, target: target, percent: percent }));
-          }
-        });
-        var earnedHtml = earnedFamilies.length ? earnedFamilies.join("") :
-          '<p class="pg-fam-empty">Nenhuma conquista liberada ainda. Dá uma olhada nas metas abaixo.</p>';
-        var pendingHtml = pendingTotal ?
-          '<details class="pg-fam-pending"><summary>' +
-            '<span class="pg-pending-show">Ver conquistas que faltam (' + pendingTotal + ')</span>' +
-            '<span class="pg-pending-hide">Ocultar conquistas que faltam</span>' +
-          '</summary><div class="pg-fam-list">' + pendingFamilies.join("") + "</div></details>" : "";
-
-        elSheetBody.innerHTML =
-          '<div class="pg-streak-card">' +
-            '<div class="pg-streak-top">' +
-              '<div class="pg-streak-big">' +
-                '<span class="pg-flame-badge' + (todayCount >= PG_DAILY_GOAL ? " is-lit" : "") + '">' + ICO_FLAME + "</span>" +
-                "<div>" +
-                  '<div class="pg-streak-num">' + streak + (streak === 1 ? " dia de ofensiva" : " dias de ofensiva") + "</div>" +
-                  '<div class="pg-streak-sub">Nesta sessão: ' + sessionHits + "/" + sessionAnswered + " acertos</div>" +
-                "</div>" +
-              "</div>" +
-              '<span class="pg-shield-pill" title="Ganha 1 escudo a cada 7 dias seguidos (máx. 2)">' + ICO_SHIELD +
-                "<span>" + (pgMeta.shields || 0) + " de 2 escudos</span></span>" +
-            "</div>" +
-            '<div class="pg-goal">' +
-              '<div class="pg-goal-copy"><strong>Meta de hoje</strong><span>' + goalText + "</span></div>" +
-              '<div class="pg-progress-track" role="progressbar" aria-label="Meta de hoje" aria-valuemax="' + PG_DAILY_GOAL +
-                '" aria-valuenow="' + Math.min(todayCount, PG_DAILY_GOAL) + '"><div class="pg-progress-fill" style="width:' + pct + '%"></div></div>' +
-            "</div>" +
-            '<div class="pg-week-grid" role="group" aria-label="Semana atual">' + weekHtml + "</div>" +
-          "</div>" +
-          '<section class="pg-fam-section" aria-labelledby="pg-fam-title">' +
-            '<div class="pg-fam-head"><h3 id="pg-fam-title">Conquistas</h3><span>' + unlockedTotal + " de " + (unlockedTotal + pendingTotal) + " liberadas</span></div>" +
-            '<div class="pg-fam-list">' + earnedHtml + "</div>" + pendingHtml +
-          "</section>";
-      }
-
-      var profileTrigger;
       function openProfileSheet(event) {
-        profileTrigger = event.currentTarget;
-        renderProfileSheet();
-        elSheetBackdrop.hidden = false;
-        elSheetBody.scrollTop = 0;
-        elSheetClose.focus();
+        achEngine.openSheet({
+          triggerEl: event && event.currentTarget,
+          sessionHits: sessionHits,
+          sessionAnswered: sessionAnswered
+        });
       }
-      function closeProfileSheet() {
-        elSheetBackdrop.hidden = true;
-        (profileTrigger && !profileTrigger.hidden ? profileTrigger : elSessionPill).focus();
-      }
-
-      elSheetBackdrop.addEventListener("keydown", function (event) {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          closeProfileSheet();
-        }
-        if (event.key === "Tab") {
-          var last = elSheetBody.querySelector("summary") || elSheetBody;
-          if (event.shiftKey && document.activeElement === elSheetClose) {
-            event.preventDefault();
-            last.focus();
-          } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            elSheetClose.focus();
-          }
-        }
-      });
-
       if (elSessionPill) elSessionPill.addEventListener("click", openProfileSheet);
       if (elAchBanner) elAchBanner.addEventListener("click", openProfileSheet);
-      if (elSheetClose) elSheetClose.addEventListener("click", closeProfileSheet);
-      if (elSheetBackdrop) {
-        elSheetBackdrop.addEventListener("click", function (e) {
-          if (e.target === elSheetBackdrop) closeProfileSheet();
-        });
-      }
 
       var comboTimer = null;
       function triggerComboBanner(streak) {
@@ -2923,25 +2873,16 @@
           }
         }
         if (!event || event.type !== "storage" || !event.key || event.key === PG_META_KEY) {
-          var previousMeta = JSON.stringify(pgMetaSnapshot);
-          loadPgMeta();
-          if (!usingDemoMode) {
-            if (rewardStreak()) savePgMeta();
-            evaluateAchievements(true);
-          }
+          var wasOpen = elSheetBackdrop && !elSheetBackdrop.hidden;
+          pgMeta = achEngine.getMeta();
+          if (!usingDemoMode) achEngine.evaluate(true);
           updateSessionHud();
-          if (!elSheetBackdrop.hidden && JSON.stringify(pgMetaSnapshot) !== previousMeta) {
-            var scroll = elSheetBody.scrollTop;
-            var pending = elSheetBody.querySelector(".pg-fam-pending");
-            var wasExpanded = Boolean(pending && pending.open);
-            var hadFocus = elSheetBody.contains(document.activeElement);
-            renderProfileSheet();
-            pending = elSheetBody.querySelector(".pg-fam-pending");
-            if (pending && wasExpanded) pending.open = true;
-            elSheetBody.scrollTop = scroll;
-            if (hadFocus && !elSheetBody.contains(document.activeElement)) {
-              (pending ? pending.querySelector("summary") : elSheetBody).focus({ preventScroll: true });
-            }
+          if (wasOpen) {
+            achEngine.openSheet({
+              triggerEl: elSessionPill,
+              sessionHits: sessionHits,
+              sessionAnswered: sessionAnswered
+            });
           }
         }
         if (!event || event.type !== "storage" || !event.key || event.key === SAVED_STORAGE_KEY) {
@@ -3675,6 +3616,18 @@
         var wrap = document.createElement("div");
         wrap.className = "ig-car-wrap";
 
+        var stories = document.createElement("div");
+        stories.className = "ig-car-stories";
+        stories.setAttribute("aria-hidden", "true");
+        var segEls = [];
+        slides.forEach(function (_, si) {
+          var seg = document.createElement("span");
+          seg.className = "ig-car-seg" + (si < curSlideIdx ? " is-done" : si === curSlideIdx ? " is-active" : "");
+          stories.appendChild(seg);
+          segEls.push(seg);
+        });
+        wrap.appendChild(stories);
+
         var counter = document.createElement("span");
         counter.className = "ig-car-counter";
         counter.textContent = (curSlideIdx + 1) + "/" + total;
@@ -3733,6 +3686,10 @@
           if (pos !== st.carIndex) {
             st.carIndex = pos;
             counter.textContent = (pos + 1) + "/" + total;
+            segEls.forEach(function (s, si) {
+              s.classList.toggle("is-done", si < pos);
+              s.classList.toggle("is-active", si === pos);
+            });
             dotEls.forEach(function (d, di) { d.classList.toggle("is-active", di === pos); });
             if (pos === total - 1 && !st.carFinished) {
               st.carFinished = true;
@@ -3740,6 +3697,25 @@
             }
           }
         }, { passive: true });
+
+        var tapStart = null;
+        track.addEventListener("pointerdown", function (ev) {
+          if (ev.button && ev.button !== 0) return;
+          tapStart = { x: ev.clientX, y: ev.clientY, t: performance.now() };
+        });
+        track.addEventListener("click", function (ev) {
+          if (ev.target && ev.target.closest && ev.target.closest("button, a, input, select, textarea")) return;
+          if (tapStart && (Math.abs(ev.clientX - tapStart.x) > 10 || Math.abs(ev.clientY - tapStart.y) > 10 || performance.now() - tapStart.t > 360)) {
+            tapStart = null;
+            return;
+          }
+          tapStart = null;
+          var rect = track.getBoundingClientRect();
+          if (!rect.width) return;
+          var delta = ((ev.clientX - rect.left) / rect.width) <= 0.25 ? -1 : 1;
+          var target = Math.max(0, Math.min(total - 1, (st.carIndex || 0) + delta));
+          track.scrollTo({ left: target * track.clientWidth, behavior: "smooth" });
+        });
 
         if (curSlideIdx > 0) {
           requestAnimationFrame(function () {

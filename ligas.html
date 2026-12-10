@@ -9,10 +9,17 @@
   <link rel="stylesheet" href="design-system/tokens.css?v=7">
   <link rel="stylesheet" href="design-system/componentes.css?v=7">
   <link rel="stylesheet" href="design-system/papiragram-feed.css">
-  <link rel="stylesheet" href="design-system/papiragram-community.css">
+  <link rel="stylesheet" href="design-system/papiragram-community.css?v=2">
   <script>
     const theme = localStorage.getItem("mh-estudos-theme");
     if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+    (() => {
+      const local = location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+      if (local && new URLSearchParams(location.search).get("teste-onboarding") === "1") {
+        window.ESTUDOS_SYNC_CONFIG = {};
+        window.PAPIRAGRAM_LOCAL_ONBOARDING = true;
+      }
+    })();
   </script>
   <script src="core/estudos-runtime.js?v=2" defer></script>
   <script src="core/sync-config.js" defer></script>
@@ -20,29 +27,56 @@
   <script src="core/papiragram-contracts.js" defer></script>
   <script src="core/papiragram-api.js" defer></script>
   <script src="core/papiragram-analytics.js" defer></script>
-  <script src="core/papiragram-ui.js" defer></script>
+  <script src="core/papiragram-ui.js?v=2" defer></script>
+  <script src="core/papiragram-test-bank.js" defer></script>
+  <script src="core/papiragram-onboarding-test.js" defer></script>
   <script src="core/papiragram-checkout-config.js" defer></script>
   <script src="core/papiragram-checkout.js" defer></script>
   <script src="core/papiragram-paywall.js" defer></script>
   <script src="core/papiragram-leagues.js" defer></script>
+  <script src="design-system/motion/motion.min.js" defer></script>
+  <script src="core/motion.js" defer></script>
   <script src="core/mobile-nav.js?v=2" defer></script>
   <script src="core/pwa.js" defer></script>
 </head>
-<body class="mh-pro">
-  <main id="pg-leagues" class="pg-community">
-    <nav class="pg-community-nav" aria-label="Papiragram">
-      <a class="mh-btn mh-btn--quiet" href="reels.html">Para Você</a>
-      <a class="mh-btn mh-btn--quiet" href="loja.html">Loja</a>
-      <a class="mh-btn mh-btn--quiet" href="ligas.html" aria-current="page">Ligas</a>
-      <a class="mh-btn mh-btn--quiet" href="progresso.html">Progresso</a>
-    </nav>
-    <header><h1>Ligas Mensais com Ranking</h1><p>O ciclo fecha no último dia do mês.</p></header>
-    <label class="pg-official-field">Liga
-      <select id="pg-league-picker" class="mh-input" disabled></select>
-    </label>
-    <p id="pg-league-status" role="status"></p>
-    <section id="pg-league-ranking" aria-label="Classificação"></section>
-    <section id="pg-weekend-challenge" class="pg-community-card" aria-label="Desafio de fim de semana"></section>
-  </main>
+<body class="pg-subpage-body">
+  <div class="pg-subpage-app">
+    <div class="pg-subpage-frame">
+      <header class="ig-topbar pg-subpage-topbar">
+        <a class="ig-icon-btn pg-subpage-back" href="reels.html" aria-label="Voltar ao Papiragram" title="Voltar ao Papiragram">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+        </a>
+        <div class="ig-brand">
+          <span class="ig-brand__word ig-wordmark-font">Papiragram</span>
+        </div>
+        <div class="ig-top-right">
+          <button id="pg-subpage-theme" type="button" class="ig-icon-btn" aria-pressed="true" aria-label="Alternar tema"></button>
+        </div>
+      </header>
+      <nav class="pg-subpage-tabs pg-community-nav" aria-label="Seções do Papiragram">
+        <a class="pg-subpage-tab" href="progresso.html">Progresso</a>
+        <a class="pg-subpage-tab" href="loja.html">Loja</a>
+        <a class="pg-subpage-tab" href="ligas.html" aria-current="page">Ligas</a>
+      </nav>
+      <main id="pg-leagues" class="pg-subpage-scroll">
+        <header class="pg-subpage-intro">
+          <div class="pg-subpage-intro-copy">
+            <h1>Ligas Mensais <span class="pg-soon-pill">Em breve</span></h1>
+            <p class="pg-subpage-sub">Some XP durante o mês para subir de divisão e encare o desafio extra de fim de semana.</p>
+          </div>
+        </header>
+        <section class="pg-league-top-card" aria-label="Divisão e resumo">
+          <div class="pg-select-wrap">
+            <select id="pg-league-picker" aria-label="Divisão atual" disabled></select>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div id="pg-season-strip" class="pg-season-strip"></div>
+        </section>
+        <p id="pg-league-status" class="pg-subpage-status" role="status"></p>
+        <section id="pg-league-ranking" aria-label="Classificação"></section>
+        <section id="pg-weekend-challenge" class="pg-community-card pg-challenge-card" aria-label="Desafio de fim de semana"></section>
+      </main>
+    </div>
+  </div>
 </body>
 </html>
