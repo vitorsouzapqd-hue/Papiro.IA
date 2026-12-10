@@ -159,14 +159,13 @@
   rouletteBtn.title = "Girar roleta";
   rouletteBtn.append(ICONS.dice());
 
-  const hubBtn = element("button", null, "ig-icon-btn pg-hub-btn");
+  const hubBtn = element("button", "Menu", "ig-icon-btn pg-hub-btn");
   hubBtn.type = "button";
   hubBtn.id = "pg-official-hub-btn";
   hubBtn.setAttribute("aria-label", "Abrir menu do Papiragram");
   hubBtn.setAttribute("aria-haspopup", "dialog");
   hubBtn.setAttribute("aria-controls", "pg-hub-backdrop");
   hubBtn.title = "Menu do Papiragram";
-  hubBtn.append(ICONS.grid());
 
   function syncHubLinks() {
     if (!hubBackdrop) return;

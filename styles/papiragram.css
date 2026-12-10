@@ -5029,6 +5029,14 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   height: 15px;
 }
 
+.pg-hud-tools .ig-icon-btn.pg-hub-btn {
+  width: auto;
+  padding-inline: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ig-text);
+}
+
 .pg-hud-tools .ig-icon-btn:hover {
   background: var(--ig-surface-hover);
   color: var(--ig-text);
