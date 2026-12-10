@@ -2725,10 +2725,6 @@ html, body {
   display: block;
 }
 
-.pg-cycle-backdrop {
-  z-index: 60;
-}
-
 .pg-cycle-sheet {
   max-height: min(88dvh, 680px);
   display: flex;
@@ -2738,6 +2734,7 @@ html, body {
 .pg-cycle-body {
   display: flex;
   flex-direction: column;
+  min-height: 0;
   gap: 12px;
   overflow-y: auto;
 }
@@ -2877,6 +2874,7 @@ html, body {
 }
 
 .pg-cycle-foot {
+  flex-shrink: 0;
   padding: 12px 16px;
   border-top: 1px solid var(--ig-border);
 }

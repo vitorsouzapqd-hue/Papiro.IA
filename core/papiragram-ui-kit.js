@@ -342,7 +342,7 @@
     const existing = doc.getElementById("pg-cycle-backdrop");
     if (existing) existing.remove();
 
-    const backdrop = element("div", null, "pg-sheet-backdrop pg-cycle-backdrop");
+    const backdrop = element("div", null, "pg-sheet-backdrop");
     backdrop.id = "pg-cycle-backdrop";
     backdrop.setAttribute("role", "dialog");
     backdrop.setAttribute("aria-modal", "true");

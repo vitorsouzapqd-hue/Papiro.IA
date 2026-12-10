@@ -217,17 +217,10 @@
 
   function renderTopicMasteryPill(topicStats) {
     const analytics = root.Papiragram?.analytics;
-    const bar = el("span", null, "pg-topic-mastery-bar");
-    const fill = el("span");
-    const value = pct(analytics?.getNextLevelProgress(topicStats));
-    fill.style.inlineSize = value + "%";
-    bar.append(fill);
     const pill = el("span", null, "pg-topic-mastery-pill");
     const hint = analytics?.getNextLevelHint(topicStats);
     if (hint) pill.title = hint;
-    bar.setAttribute("role", "img");
-    bar.setAttribute("aria-label", "Avanço rumo ao próximo nível " + percent(value));
-    pill.append(renderProficiencyBadge(topicStats?.proficiency_level, { showLabel: true, size: 15 }), bar);
+    pill.append(renderProficiencyBadge(topicStats?.proficiency_level, { showLabel: true, size: 15 }));
     return pill;
   }
 

@@ -996,6 +996,8 @@
         state.exhausted = !result.pagination.has_more;
       }
       await advance({ reshuffle: false, animate: false });
+      // O primeiro card encerra o estado visual de login ou configuração.
+      renderStories();
     }
 
     async function startRecovery(filters, size) {

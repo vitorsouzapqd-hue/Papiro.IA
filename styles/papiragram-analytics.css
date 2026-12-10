@@ -313,25 +313,8 @@
   padding: 2px 5px;
   font-size: inherit;
 }
-.pg-topic-mastery-bar {
-  display: block;
-  inline-size: var(--space-5);
-  block-size: var(--space-1);
-  overflow: hidden;
-  background: var(--ig-surface-hover);
-  border-radius: var(--radius-pill);
-}
-.pg-topic-mastery-bar > span {
-  display: block;
-  block-size: 100%;
-  background: var(--ig-verified);
-  border-radius: inherit;
-  transition: inline-size var(--duration-fast) var(--easing-standard);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .pg-analytics-gauge-fill { animation: none; }
-  .pg-topic-mastery-bar > span { transition: none; }
 }
 
 /* Caderno de Erros dentro do palco oficial. */
