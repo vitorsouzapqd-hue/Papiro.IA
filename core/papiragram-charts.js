@@ -11,8 +11,6 @@
   const points = value => (n(value) > 0 ? "+" : "") + format(value, 1) + " pp";
   const isoDate = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
   const dayLabel = value => isoDate(value) ? value.slice(8, 10) + "/" + value.slice(5, 7) : "";
-  const levelKeys = ["novo", "descoberta", "consolidacao", "dominado", "perito"];
-  const levelLabels = ["Novo", "Descoberta", "Consolidação", "Dominado", "Perito"];
   const ns = "http://www.w3.org/2000/svg";
   let gradientId = 0;
 
@@ -28,8 +26,9 @@
   }
 
   function renderProficiencyBadge(level, { showLabel = false, size = 20 } = {}) {
-    const index = Math.max(0, levelKeys.indexOf(level));
-    const label = levelLabels[index];
+    const stages = root.Papiragram.analytics.PROFICIENCY_CONFIG.stages;
+    const index = Math.max(0, stages.findIndex(stage => stage.id === level));
+    const { id, label } = stages[index];
     const dimension = restrict(size, 12, 56);
     const bars = [6, 10, 14, 18].map((height, step) => svg("rect", {
       x: 2 + step * 5.5, y: 21 - height, width: 3.5, height, rx: 1,
@@ -38,7 +37,7 @@
     const icon = chart("0 0 24 24", label,
       { width: dimension, height: dimension, class: "pg-proficiency-icon" }, ...bars);
     const badge = el("span", null, "pg-proficiency-badge");
-    badge.dataset.level = levelKeys[index];
+    badge.dataset.level = id;
     badge.append(icon);
     if (showLabel) {
       icon.setAttribute("aria-hidden", "true");

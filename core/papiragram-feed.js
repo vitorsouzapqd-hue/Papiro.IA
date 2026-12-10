@@ -24,6 +24,7 @@
     let searchAbort = null;
     let searchOpenQuery = "";
     let activeSearchRunner = null;
+    let disposeFilterModal = null;
 
     function hasCustomFilters() {
       return Boolean(
@@ -233,8 +234,10 @@
 
     function closeFilterModal() {
       const { filterBackdrop } = ctx.dom;
-      if (!filterBackdrop) return;
+      if (!filterBackdrop || filterBackdrop.hidden) return;
       filterBackdrop.hidden = true;
+      disposeFilterModal?.();
+      disposeFilterModal = null;
     }
 
     function normSearch(value) {
@@ -255,11 +258,7 @@
     }
 
     function renderProficiencyPill(nodeId) {
-      const level = topicProficiencyLevel(nodeId);
-      const badge = root.Papiragram?.charts?.renderProficiencyBadge?.(level, { showLabel: true, size: 14 });
-      if (badge) return badge;
-      const labels = { novo: "Novo", descoberta: "Descoberta", consolidacao: "Consolidação", dominado: "Dominado", perito: "Perito" };
-      return element("span", labels[level] || "Novo", "pg-search-prof-fallback");
+      return root.Papiragram.charts.renderProficiencyBadge(topicProficiencyLevel(nodeId), { showLabel: true, size: 14 });
     }
 
     function seedCountsFromSnapshot() {
@@ -648,18 +647,24 @@
     function openFilterModal() {
       const { filterBackdrop, filterBody, filterFooter, filterCloseBtn } = ctx.dom;
       const profile = ctx.getProfile();
-      if (!filterBackdrop || !filterBody || !filterFooter || !state.planLoaded) return;
+      if (!filterBackdrop?.hidden || !filterBody || !filterFooter || !state.planLoaded) return;
       if (!profile?.is_pro) return ctx.block("PRO_REQUIRED");
+      const opener = root.document.activeElement;
+      const controller = new AbortController();
 
       const allCatalog = (typeof study.allTopics === "function" ? study.allTopics() : study.topics()) || [];
       const topicMeta = new Map(allCatalog.map(t => [t.node_id, t]));
       let draftMode = state.page.mode || "browse";
       let draftTier = state.page.difficultyTier || "";
       let searchQuery = "";
-      const selectedNodes = new Set(state.page.nodeIds || (state.page.nodeId ? [state.page.nodeId] : []));
-      const initialDiscs = new Set(state.page.disciplineIds || (state.page.disciplineId ? [state.page.disciplineId] : []));
-      for (const dId of initialDiscs) {
-        allCatalog.filter(t => t.discipline_id === dId).forEach(t => selectedNodes.add(t.node_id));
+      const selectedNodes = new Set(state.page.nodeIds);
+      if (state.page.nodeId) selectedNodes.add(state.page.nodeId);
+      if (!selectedNodes.size) {
+        const initialDiscs = new Set(state.page.disciplineIds);
+        if (state.page.disciplineId) initialDiscs.add(state.page.disciplineId);
+        for (const topic of allCatalog) {
+          if (initialDiscs.has(topic.discipline_id)) selectedNodes.add(topic.node_id);
+        }
       }
       const expandedDiscs = new Set();
       for (const nid of selectedNodes) {
@@ -690,28 +695,72 @@
       for (const topic of allCatalog) topicsByDiscipline.get(topic.discipline_id).push(topic);
       const rendered = new Map();
       let searchFrame = null;
+      const cancelPendingSearch = () => {
+        if (searchFrame === null) return;
+        root.cancelAnimationFrame(searchFrame);
+        searchFrame = null;
+      };
+      disposeFilterModal = () => {
+        controller.abort();
+        cancelPendingSearch();
+        if (opener?.isConnected) opener.focus({ preventScroll: true });
+      };
       const modeBtns = new Map();
       const tierBtns = new Map();
       filterBody.replaceChildren();
 
-      const buildPills = (titleText, entries, onPick, mapRef, helpMap) => {
-        const sec = element("section", null, "pg-filter-sec");
-        const head = element("div", null, "pg-filter-sec-head");
-        head.append(element("h3", titleText, "pg-filter-sec-title"));
+      const proficiencyByNode = new Map();
+      const addProficiency = disciplines => {
+        for (const disc of disciplines) {
+          for (const topic of disc.topics || []) {
+            if (topic.proficiency_level && !proficiencyByNode.has(topic.node_id)) {
+              proficiencyByNode.set(topic.node_id, topic.proficiency_level);
+            }
+          }
+        }
+      };
+      addProficiency(analytics.getSnapshot()?.disciplines || []);
+      const { stages } = analytics.PROFICIENCY_CONFIG;
+      const renderTopicBadge = (slot, nodeId) => {
+        const level = proficiencyByNode.get(nodeId);
+        const hasBadge = stages.some((stage, index) => index > 0 && stage.id === level);
+        slot.hidden = !hasBadge;
+        slot.replaceChildren(...(hasBadge
+          ? [root.Papiragram.charts.renderProficiencyBadge(level, { showLabel: true, size: 15 })]
+          : []));
+      };
+      const buildCheck = size => {
+        const circle = element("span", null, "pg-nf-check is-" + size);
+        circle.setAttribute("aria-hidden", "true");
+        const mark = element("span", null, "pg-nf-check-mark");
+        circle.append(mark);
+        return circle;
+      };
+      const setCheckState = (btn, circle, state) => {
+        circle.dataset.state = state;
+        btn.setAttribute("aria-checked", state === "all" ? "true" : (state === "some" ? "mixed" : "false"));
+      };
+
+      const buildPills = (titleText, entries, onPick, mapRef, helpMap, helpId) => {
+        const sec = element("section", null, "pg-nf-sec");
+        const head = element("div", null, "pg-nf-sec-head");
+        head.append(element("h3", titleText, "pg-nf-sec-title"));
         let helpBox = null;
         if (helpMap) {
-          const helpBtn = element("button", "?", "pg-filter-help-btn");
+          const helpBtn = element("button", "?", "pg-nf-help");
           helpBtn.type = "button";
           helpBtn.setAttribute("aria-expanded", "false");
+          helpBtn.setAttribute("aria-controls", helpId);
           helpBtn.setAttribute("aria-label", "Entender as opções de " + titleText);
           helpBtn.title = "O que significa cada opção?";
 
-          helpBox = element("div", null, "pg-filter-help-box");
+          helpBox = element("div", null, "pg-nf-help-box");
+          helpBox.id = helpId;
           helpBox.hidden = true;
           for (const [val, label] of entries) {
             const desc = helpMap[val];
             if (!desc) continue;
-            const item = element("p", null, "pg-filter-help-item");
+            const item = element("p", null, "pg-nf-help-item");
             item.append(element("strong", label + ": "), document.createTextNode(desc));
             helpBox.append(item);
           }
@@ -723,9 +772,9 @@
           });
           head.append(helpBtn);
         }
-        const row = element("div", null, "pg-filter-pills");
+        const row = element("div", null, "pg-nf-chips");
         for (const [val, label] of entries) {
-          const pill = element("button", label, "pg-filter-pill");
+          const pill = element("button", label, "pg-nf-chip");
           pill.type = "button";
           pill.addEventListener("click", () => onPick(val));
           mapRef.set(val, pill);
@@ -736,34 +785,40 @@
         return sec;
       };
 
-      const modeSec = buildPills("Tipo de conteúdo", Object.entries(modes), val => { draftMode = val; syncOptionPills(); }, modeBtns, modeHelp);
-      const tierSec = buildPills("Estilo de cobrança", tiers, val => { draftTier = val; syncOptionPills(); }, tierBtns, tierHelp);
+      const modeSec = buildPills("Tipo de conteúdo", Object.entries(modes), val => { draftMode = val; syncOptionPills(); }, modeBtns, modeHelp, "pg-nf-mode-help");
+      const tierSec = buildPills("Estilo de cobrança", tiers, val => { draftTier = val; syncOptionPills(); }, tierBtns, tierHelp, "pg-nf-tier-help");
 
-      const discSec = element("section", null, "pg-filter-sec");
-      const discHead = element("div", null, "pg-filter-sec-head");
-      discHead.append(element("h3", "Matérias e Tópicos", "pg-filter-sec-title"));
-      const toggleAll = element("button", "", "pg-filter-clear-link");
-      toggleAll.type = "button";
-      discHead.append(toggleAll);
+      const discSec = element("section", null, "pg-nf-sec pg-nf-sec-disc");
+      const discHead = element("div", null, "pg-nf-sec-head");
+      discHead.append(element("h3", "Matérias e tópicos", "pg-nf-sec-title"));
 
-      const searchWrap = element("div", null, "pg-filter-search");
-      const searchIco = element("span", null, "pg-filter-search-ico");
+      const searchWrap = element("div", null, "pg-native-search pg-nf-search");
+      const searchIco = element("span", null, "pg-native-search-ico");
+      searchIco.setAttribute("aria-hidden", "true");
       searchIco.append(ICONS.search());
-      const searchInput = element("input", null, "pg-filter-search-input");
+      const searchInput = element("input", null, "pg-native-search-input");
       searchInput.type = "search";
-      searchInput.placeholder = "Buscar matéria ou tópico...";
-      const searchClear = element("button", "×", "pg-filter-search-clear");
+      searchInput.placeholder = "Buscar matéria ou tópico";
+      searchInput.autocomplete = "off";
+      searchInput.setAttribute("aria-label", "Buscar matéria ou tópico");
+      const searchClear = element("button", "×", "pg-native-search-clear");
       searchClear.type = "button";
+      searchClear.setAttribute("aria-label", "Limpar busca");
       searchClear.hidden = true;
       searchWrap.append(searchIco, searchInput, searchClear);
 
-      const discList = element("div", null, "pg-filter-disc-list");
+      const discList = element("div", null, "pg-nf-disc-list");
       discSec.append(discHead, searchWrap, discList);
-      filterBody.append(modeSec, tierSec, discSec);
+      const mkDivider = () => {
+        const d = element("div", null, "pg-section-divider");
+        d.setAttribute("aria-hidden", "true");
+        return d;
+      };
+      filterBody.append(modeSec, mkDivider(), tierSec, mkDivider(), discSec);
 
-      const clearBtn = element("button", "Limpar", "mh-btn mh-btn--quiet");
+      const clearBtn = element("button", "Limpar", "pg-nf-clear");
       clearBtn.type = "button";
-      const applyBtn = element("button", "", "ig-demo-btn");
+      const applyBtn = element("button", "", "pg-nf-apply");
       applyBtn.type = "button";
       filterFooter.replaceChildren(clearBtn, applyBtn);
 
@@ -772,20 +827,19 @@
         tierBtns.forEach((pill, val) => pill.setAttribute("aria-pressed", String(draftTier === val)));
       };
       const syncActions = () => {
-        toggleAll.textContent = selectedNodes.size ? "Limpar seleção (" + number(selectedNodes.size) + ")" : "Selecionar tudo";
-        applyBtn.textContent = selectedNodes.size
-          ? "Montar feed (" + number(selectedNodes.size) + (selectedNodes.size === 1 ? " tópico)" : " tópicos)")
-          : "Aplicar ao feed";
+        const count = selectedNodes.size;
+        applyBtn.textContent = "Montar feed (" + number(count) + (count === 1 ? " tópico)" : " tópicos)");
       };
 
-      const renderDiscList = (onlyDiscipline = null) => {
+      const renderDiscList = (onlyDiscipline = null, focusSelector = null) => {
         if (!onlyDiscipline) { discList.replaceChildren(); rendered.clear(); }
         const q = norm(searchQuery);
-        searchClear.hidden = !q;
+        searchClear.hidden = !searchQuery;
         let renderedGroups = 0;
 
         for (const dId of onlyDiscipline ? [onlyDiscipline] : discIds) {
-          const dName = study.node(dId)?.name || "Disciplina";
+          const dNode = study.node(dId);
+          const dName = dNode?.name || "Disciplina";
           const dTopics = topicsByDiscipline.get(dId);
           const discMatches = q ? norm(dName).includes(q) : false;
           const matching = q ? dTopics.filter(r => norm(study.node(r.node_id)?.name).includes(q)) : dTopics;
@@ -793,74 +847,101 @@
           if (q && !visible.length) continue;
 
           renderedGroups += 1;
-          const pickedCount = dTopics.filter(t => selectedNodes.has(t.node_id)).length;
-          const allPicked = dTopics.length > 0 && pickedCount === dTopics.length;
           const isOpen = Boolean(q) || expandedDiscs.has(dId);
+          const topicListId = "pg-nf-topics-" + dId;
 
-          const card = element("div", null, "pg-filter-disc" + (pickedCount ? " has-selected" : "") + (isOpen ? " is-open" : ""));
-          const head = element("div", null, "pg-filter-disc-head");
-          const toggleBtn = element("button", null, "pg-filter-disc-toggle");
+          const group = element("div", null, "pg-nf-disc" + (isOpen ? " is-open" : ""));
+          const row = element("div", null, "pg-nf-disc-row");
+          const toggleBtn = element("button", null, "pg-nf-disc-main");
           toggleBtn.type = "button";
+          toggleBtn.disabled = Boolean(q);
           toggleBtn.setAttribute("aria-expanded", String(isOpen));
-          const av = element("span", disciplineInitials(dName), "pg-filter-disc-av");
-          applyAvatarStyle(av, dName);
-          const meta = element("span", null, "pg-filter-disc-meta");
-          meta.append(
-            element("span", dName, "pg-filter-disc-title"),
-            element("span", pickedCount ? number(pickedCount) + " de " + number(dTopics.length) + " selecionados" : number(dTopics.length) + (dTopics.length === 1 ? " tópico" : " tópicos"), "pg-filter-disc-count")
-          );
-          const chev = element("span", null, "pg-filter-disc-chev");
-          chev.append(ICONS.chevronDown());
-          toggleBtn.append(av, meta, chev);
+          toggleBtn.setAttribute("aria-controls", topicListId);
+          const av = element("span", disciplineInitials(dName), "ig-avatar-inner pg-nf-disc-av");
+          av.setAttribute("aria-hidden", "true");
+          applyDisciplineAvatar(av, dNode?.slug || dName, dName, dNode?.avatar_url);
+          const meta = element("span", null, "pg-nf-disc-meta");
+          const countLabel = element("span", null, "pg-nf-disc-count");
+          meta.append(element("span", dName, "pg-nf-disc-title"), countLabel);
+          const chevron = element("span", null, "pg-nf-chev");
+          chevron.setAttribute("aria-hidden", "true");
+          chevron.append(ICONS.chevronDown());
+          toggleBtn.append(av, meta, chevron);
           toggleBtn.addEventListener("click", () => {
-            if (q) return;
             if (expandedDiscs.has(dId)) expandedDiscs.delete(dId);
             else expandedDiscs.add(dId);
-            renderDiscList(dId);
+            renderDiscList(dId, ".pg-nf-disc-main");
           });
 
-          const allBtn = element("button", allPicked ? "Tudo (" + number(dTopics.length) + ")" : (pickedCount ? number(pickedCount) + "/" + number(dTopics.length) : "Toda a matéria"), "pg-filter-disc-all");
-          allBtn.type = "button";
-          allBtn.setAttribute("aria-pressed", String(allPicked));
-          allBtn.addEventListener("click", () => {
-            if (allPicked) dTopics.forEach(t => selectedNodes.delete(t.node_id));
-            else { dTopics.forEach(t => selectedNodes.add(t.node_id)); expandedDiscs.add(dId); }
-            renderDiscList(dId);
+          const discCheck = element("button", null, "pg-nf-disc-check");
+          discCheck.type = "button";
+          discCheck.setAttribute("role", "checkbox");
+          discCheck.setAttribute("aria-label", "Selecionar toda a matéria " + dName);
+          const discCircle = buildCheck("lg");
+          discCheck.append(discCircle);
+          const syncDiscipline = () => {
+            const picked = dTopics.filter(topic => selectedNodes.has(topic.node_id)).length;
+            const total = number(dTopics.length);
+            countLabel.textContent = picked
+              ? number(picked) + " de " + total + " selecionados"
+              : total + (dTopics.length === 1 ? " tópico" : " tópicos");
+            setCheckState(discCheck, discCircle, picked === dTopics.length ? "all" : (picked ? "some" : "none"));
+          };
+          syncDiscipline();
+          discCheck.addEventListener("click", () => {
+            if (discCheck.getAttribute("aria-checked") === "true") {
+              dTopics.forEach(topic => selectedNodes.delete(topic.node_id));
+            } else {
+              dTopics.forEach(topic => selectedNodes.add(topic.node_id));
+              expandedDiscs.add(dId);
+            }
+            renderDiscList(dId, ".pg-nf-disc-check");
             syncActions();
           });
-          head.append(toggleBtn, allBtn);
-          card.append(head);
 
+          row.append(toggleBtn, discCheck);
+          group.append(row);
+
+          const topicList = element("div", null, "pg-nf-topic-list");
+          topicList.id = topicListId;
+          topicList.hidden = !isOpen;
           if (isOpen) {
-            const topicGrid = element("div", null, "pg-filter-topic-grid");
-            for (const row of visible) {
-              const tName = study.node(row.node_id)?.name || "Tópico";
-              const memory = study.memory(row.node_id);
-              const statusLbl = memory?.needs_sandwich_reinforcement ? "Ponto Crítico"
-                : memory?.focus_state === "mastered" ? "Consolidado" : memory?.reps ? "Em Fixação" : "";
-              const chip = element("button", null, "pg-topic-chip");
-              chip.type = "button";
-              chip.setAttribute("aria-pressed", String(selectedNodes.has(row.node_id)));
-              chip.append(element("span", tName));
-              if (statusLbl) chip.append(element("span", statusLbl, "pg-topic-chip-tag"));
-              chip.addEventListener("click", () => {
-                if (selectedNodes.has(row.node_id)) selectedNodes.delete(row.node_id);
-                else selectedNodes.add(row.node_id);
-                renderDiscList(dId);
+            for (const topicRow of visible) {
+              const nodeId = topicRow.node_id;
+              const tName = study.node(nodeId)?.name || "Tópico";
+              const trow = element("button", null, "pg-nf-topic");
+              trow.type = "button";
+              trow.setAttribute("role", "checkbox");
+              trow.setAttribute("aria-label", tName);
+              const circle = buildCheck("sm");
+              setCheckState(trow, circle, selectedNodes.has(nodeId) ? "all" : "none");
+              trow.addEventListener("click", () => {
+                const wasSelected = selectedNodes.has(nodeId);
+                if (wasSelected) selectedNodes.delete(nodeId);
+                else selectedNodes.add(nodeId);
+                setCheckState(trow, circle, wasSelected ? "none" : "all");
+                syncDiscipline();
                 syncActions();
               });
-              topicGrid.append(chip);
+              const badgeSlot = element("span");
+              badgeSlot.id = "pg-nf-proficiency-" + nodeId;
+              badgeSlot.dataset.proficiencyNode = nodeId;
+              trow.setAttribute("aria-describedby", badgeSlot.id);
+              renderTopicBadge(badgeSlot, nodeId);
+              trow.append(circle, element("span", tName, "pg-nf-topic-name"), badgeSlot);
+              topicList.append(trow);
             }
-            card.append(topicGrid);
           }
+          group.append(topicList);
           const previous = rendered.get(dId);
-          if (previous) previous.replaceWith(card);
-          else discList.append(card);
-          rendered.set(dId, card);
+          if (previous) previous.replaceWith(group);
+          else discList.append(group);
+          rendered.set(dId, group);
+          if (focusSelector) group.querySelector(focusSelector)?.focus({ preventScroll: true });
         }
 
         if (!renderedGroups) {
-          const empty = element("div", null, "pg-filter-empty");
+          const empty = element("div", null, "pg-nf-empty");
           empty.append(element("p", q ? "Nenhuma matéria ou tópico encontrado para \"" + searchQuery.trim() + "\"." : "Nenhuma matéria disponível."));
           discList.append(empty);
         }
@@ -868,18 +949,16 @@
 
       searchInput.addEventListener("input", () => {
         searchQuery = searchInput.value;
-        if (searchFrame !== null) root.cancelAnimationFrame(searchFrame);
+        cancelPendingSearch();
         searchFrame = root.requestAnimationFrame(() => { searchFrame = null; renderDiscList(); });
       });
-      searchClear.addEventListener("click", () => { searchQuery = ""; searchInput.value = ""; renderDiscList(); searchInput.focus(); });
-      toggleAll.addEventListener("click", () => {
-        if (selectedNodes.size) selectedNodes.clear();
-        else allCatalog.forEach(t => selectedNodes.add(t.node_id));
-        renderDiscList();
-        syncActions();
-      });
+      const clearSearch = () => {
+        cancelPendingSearch();
+        searchInput.value = searchQuery = "";
+      };
+      searchClear.addEventListener("click", () => { clearSearch(); renderDiscList(); searchInput.focus(); });
       clearBtn.addEventListener("click", () => {
-        draftMode = "browse"; draftTier = ""; searchQuery = ""; searchInput.value = "";
+        draftMode = "browse"; draftTier = ""; clearSearch();
         selectedNodes.clear(); expandedDiscs.clear();
         syncOptionPills(); renderDiscList(); syncActions();
       });
@@ -888,7 +967,7 @@
         const discIdsSel = [...new Set(nodeIds.map(nid => topicMeta.get(nid)?.discipline_id).filter(Boolean))];
         state.page = {
           mode: draftMode,
-          disciplineId: discIdsSel.length === 1 && nodeIds.length === allCatalog.filter(t => t.discipline_id === discIdsSel[0]).length ? discIdsSel[0] : null,
+          disciplineId: discIdsSel.length === 1 && nodeIds.length === topicsByDiscipline.get(discIdsSel[0]).length ? discIdsSel[0] : null,
           nodeId: nodeIds.length === 1 ? nodeIds[0] : null,
           disciplineIds: discIdsSel,
           nodeIds,
@@ -904,7 +983,29 @@
       renderDiscList();
       syncActions();
       filterBackdrop.hidden = false;
+      filterBody.scrollTop = 0;
       filterCloseBtn?.focus();
+
+      filterBackdrop.addEventListener("keydown", event => {
+        if (event.key !== "Tab") return;
+        if ((event.shiftKey && event.target === filterCloseBtn) || (!event.shiftKey && event.target === applyBtn)) {
+          event.preventDefault();
+          (event.shiftKey ? applyBtn : filterCloseBtn)?.focus();
+        }
+      }, { signal: controller.signal });
+
+      if (allCatalog.some(topic => !proficiencyByNode.has(topic.node_id))) {
+        analytics.loadTopicProgress({
+          templateId: profile.active_exam_template_id,
+          signal: controller.signal
+        }).then(disciplines => {
+          if (controller.signal.aborted) return;
+          addProficiency(disciplines);
+          for (const slot of discList.querySelectorAll("[data-proficiency-node]")) {
+            renderTopicBadge(slot, slot.dataset.proficiencyNode);
+          }
+        }).catch(() => {});
+      }
     }
 
     async function loadFeed(source, { pendingChallenge = null } = {}) {

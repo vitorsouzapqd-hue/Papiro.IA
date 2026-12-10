@@ -1,6 +1,7 @@
 "use strict";
 
-// A publicação substitui RELEASE por um manifesto com hashes e URLs da mesma versão.
+// O build preenche RELEASE com um ID calculado a partir dos arquivos publicados.
+// O pré-cache usa os mesmos hashes de JS e CSS das URLs nos HTMLs do pacote.
 const RELEASE = null;
 const BASE = new URL("./", self.location.href);
 const PREFIX = "papiro-ia-shell-";
