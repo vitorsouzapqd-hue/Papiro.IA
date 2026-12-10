@@ -301,6 +301,16 @@
   flex: 0 0 auto;
 }
 .pg-topic-mastery-slot[hidden] { display: none; }
+a.pg-topic-mastery-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--ig-text);
+  text-decoration: none;
+  cursor: pointer;
+}
 .pg-topic-mastery-pill {
   display: flex;
   align-items: center;

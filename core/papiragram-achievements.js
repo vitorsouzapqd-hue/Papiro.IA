@@ -554,7 +554,9 @@
           domEl("span", "Nível " + fmt(lvl.level) + " → Nível " + fmt(data.nextLevelTarget)),
           domEl("span", "Faltam " + fmt(data.nextLevelRemaining) + " XP")
         );
-        hero.append(top, track, legendRow);
+        const progressLink = domEl("a", "Ver progresso por assunto", "pg-pill-btn");
+        progressLink.href = view.progressHref || "progresso.html";
+        hero.append(top, track, legendRow, progressLink);
         blocks.push(hero);
 
         const div1 = domEl("div", null, "pg-section-divider");

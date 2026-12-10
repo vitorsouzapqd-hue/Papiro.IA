@@ -844,7 +844,11 @@
       pg.analytics?.load().catch(() => {});
     }
     if (pendingChallenge) return feedCtrl.loadFeed("for_you", { pendingChallenge });
-    if (!profile.active_exam_template_id) {
+    const params = new URLSearchParams(location.search);
+    const node = params.get("node");
+    const focusNodeId = params.get("foco") === "1" && /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(node || "")
+      ? node.toLowerCase() : null;
+    if (!profile.active_exam_template_id && !focusNodeId) {
       state.planLoaded = false;
       return onbMod.setup();
     }
@@ -874,7 +878,7 @@
       const label = study.node(targetNodeId)?.name || "Assunto";
       return feedCtrl.enterFocusMode({ nodeId: targetNodeId, label });
     }
-    await feedCtrl.loadFeed(state.feedSource);
+    await feedCtrl.loadFeed(focusNodeId ? "for_you" : state.feedSource, { focusNodeId });
   }
 
   pg.__shellBridge = {

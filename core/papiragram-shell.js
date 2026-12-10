@@ -1016,7 +1016,21 @@
   sync();
 
   doc.addEventListener("papiragram:profile-ready", sync);
-  doc.addEventListener("mh-auth-changed", sync);
+  doc.addEventListener("mh-auth-changed", event => {
+    if (event.detail?.signedIn) {
+      if (isProgressoPage) {
+        root.location.replace(buildTabUrl("feed", root.location.href));
+        return;
+      }
+      activeTab = "feed";
+      const url = new URL(root.location.href);
+      if (url.searchParams.has("tab")) {
+        url.searchParams.delete("tab");
+        root.history.replaceState(root.history.state, "", url.pathname + url.search + url.hash);
+      }
+    }
+    sync();
+  });
   doc.addEventListener("visibilitychange", () => {
     if (doc.visibilityState === "visible") refreshAccountPhoto(true);
   });

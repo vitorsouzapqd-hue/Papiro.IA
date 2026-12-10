@@ -1,5 +1,7 @@
 # Progresso por Assunto
 
+Após o login, o shell abre o Feed. O endereço do Feed conserva os parâmetros de assunto e desafio que motivaram a entrada.
+
 `progresso.html` segue estritamente o **Padrão Visual Nativo** definido em `docs/padrao-visual-telas.md` (`.pg-native-page`, superfície plana contínua *edge-to-edge*, sem caixas pesadas empilhadas).
 
 ## Cabeçalho e navegação

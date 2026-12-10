@@ -22,8 +22,7 @@
       const pg = root.Papiragram;
       const stats = pg?.analytics?.getTopicStats(slot.dataset.nodeId);
       const pill = stats && pg.charts?.renderTopicMasteryPill(stats);
-      slot.hidden = !pill;
-      slot.replaceChildren(...(pill ? [pill] : []));
+      slot.replaceChildren(pill || element("span", "Ver progresso"));
     }
 
     root.addEventListener?.("papiragram:analytics-updated", () => {
@@ -103,10 +102,12 @@
 
       const status = element("div", null, "pg-card-status");
       if (!item.visitorChallenge) {
-        const hasMastery = Boolean(item.card.primary_node_id && ["question", "carousel"].includes(item.card.card_type));
+        const hasMastery = Boolean(item.card.primary_node_id && ["question", "carousel", "flashcard"].includes(item.card.card_type));
         if (hasMastery && !item.step) {
-          const mastery = element("div", null, "pg-topic-mastery-slot");
+          const mastery = element("a", null, "pg-topic-mastery-slot");
           mastery.dataset.nodeId = item.card.primary_node_id;
+          mastery.href = "progresso.html?" + new URLSearchParams({ discipline: item.card.discipline_id || "", node: item.card.primary_node_id });
+          mastery.setAttribute("aria-label", "Ver progresso por assunto" + (meta.caption ? " ? " + meta.caption : ""));
           updateMastery(mastery);
           status.append(mastery);
         }

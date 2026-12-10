@@ -87,7 +87,7 @@
       root.localStorage?.setItem(SESSION_KEY, JSON.stringify(payload));
       root.localStorage?.removeItem(AUTHERR_KEY);
     } catch (_) {}
-    root.document?.dispatchEvent(new CustomEvent("mh-auth-changed"));
+    root.document?.dispatchEvent(new CustomEvent("mh-auth-changed", { detail: { signedIn: true } }));
     return true;
   }
 

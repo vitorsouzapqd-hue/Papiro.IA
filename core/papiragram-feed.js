@@ -362,14 +362,14 @@
       if (searchBackdrop) searchBackdrop.hidden = true;
     }
 
-    async function enterFocusMode({ nodeId = null, query = "", label = "", priorityCardId = null, prefetchedCards = [] } = {}) {
+    async function configureFocus({ nodeId = null, query = "", label = "", priorityCardId = null, prefetchedCards = [] } = {}) {
       const cleanNodeId = nodeId || null;
       const cleanQuery = String(query || "").trim();
       if (!cleanNodeId && !cleanQuery) return;
-      const node = cleanNodeId ? study.node(cleanNodeId) : null;
-      const finalLabel = String(label || node?.title || node?.name || cleanQuery).trim();
       const { nodeMap } = await ensureTaxonomyCatalog();
       state.focus = {
+      const node = cleanNodeId ? nodeMap.get(cleanNodeId) : null;
+      const finalLabel = String(label || node?.title || node?.name || cleanQuery || "Assunto").trim();
         type: cleanNodeId ? "node" : "query",
         nodeId: cleanNodeId,
         query: cleanQuery,
@@ -386,12 +386,22 @@
         topicMap: nodeMap
       });
       closeSearchDrawer();
+    }
+
+    async function enterFocusMode(options) {
+      await configureFocus(options);
       await switchFeed("for_you");
     }
 
     async function clearFocusMode() {
       if (!state.focus) return;
       state.focus = null;
+      const url = new URL(root.location.href);
+      if (url.searchParams.get("foco") === "1") {
+        url.searchParams.delete("node");
+        url.searchParams.delete("foco");
+        root.history.replaceState(root.history.state, "", url.pathname + url.search + url.hash);
+      }
       adaptive.setFocusFilter?.(null);
       await switchFeed("for_you");
     }
@@ -1008,9 +1018,10 @@
       }
     }
 
-    async function loadFeed(source, { pendingChallenge = null } = {}) {
+    async function loadFeed(source, { pendingChallenge = null, focusNodeId = null } = {}) {
       feedRevision++;
       adaptive.setContext(ctx.getProfile());
+      if (focusNodeId) await configureFocus({ nodeId: focusNodeId });
       adaptive.setActiveDisciplines?.(activeCycleIds());
       adaptive.resetCadence();
       sessionHistory.clear();
