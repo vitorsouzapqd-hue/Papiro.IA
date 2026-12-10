@@ -96,7 +96,16 @@
       ["path", { d: "m17 2 4 4-4 4" }], ["path", { d: "M3 11v-1a4 4 0 0 1 4-4h14" }],
       ["path", { d: "m7 22-4-4 4-4" }], ["path", { d: "M21 13v1a4 4 0 0 1-4 4H3" }]
     ], { width: 14, height: 14 }),
-    check: () => svgEl("0 0 24 24", [["path", { d: "M20 6 9 17l-5-5" }]])
+    check: () => svgEl("0 0 24 24", [["path", { d: "M20 6 9 17l-5-5" }]]),
+    close: () => svgEl("0 0 24 24", [["path", { d: "M18 6 6 18" }], ["path", { d: "m6 6 12 12" }]], { width: 18, height: 18 }),
+    link: () => svgEl("0 0 24 24", [
+      ["path", { d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" }],
+      ["path", { d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" }]
+    ], { width: 20, height: 20 }),
+    camera: () => svgEl("0 0 24 24", [
+      ["path", { d: "M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" }],
+      ["circle", { cx: 12, cy: 13, r: 3 }]
+    ], { width: 20, height: 20 })
   };
 
   function setupIcon(name, className) {

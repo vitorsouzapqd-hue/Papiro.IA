@@ -139,6 +139,15 @@
       submit.disabled = true;
       status.textContent = "";
       try {
+        if (!window.PAPIRAGRAM_LOCAL_ONBOARDING) {
+          const session = await window.mhSync?.getAccessSession?.().catch(() => null);
+          if (!session?.userId) {
+            status.textContent = "Crie sua conta em segundos para liberar sua assinatura e salvar o progresso.";
+            submit.disabled = false;
+            window.mhSync?.openPanel?.();
+            return;
+          }
+        }
         const res = await checkout.start(selected.id);
         if (res?.simulated) simulateLocalActivation();
       } catch (error) {

@@ -4339,9 +4339,31 @@ html, body {
 
 /* Modal de Compartilhamento (Desafiar Amigo + Stories) */
 .pg-share-sheet {
+  width: 100%;
+  max-width: 440px;
   max-height: min(90dvh, 660px);
   display: flex;
   flex-direction: column;
+}
+
+.pg-sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--ig-text-muted);
+  opacity: 0.35;
+  margin: 10px auto 0;
+  flex-shrink: 0;
+}
+
+.pg-share-head {
+  padding-top: var(--space-2);
+}
+
+.pg-share-close {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
 }
 
 .pg-share-sheet-body {
@@ -4355,8 +4377,8 @@ html, body {
 .pg-share-preview {
   display: grid;
   gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--radius-xl);
+  padding: 14px;
+  border-radius: 14px;
   border: 1px solid var(--ig-border);
   background: var(--ig-surface);
 }
@@ -4371,12 +4393,12 @@ html, body {
 .pg-share-preview-av {
   position: relative;
   overflow: hidden;
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--radius-pill);
   display: grid;
   place-items: center;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   color: var(--ig-on-grad);
   background: var(--pg-avatar-grad-0);
@@ -4398,7 +4420,7 @@ html, body {
 }
 
 .pg-share-preview-disc {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 800;
   color: var(--ig-text);
   white-space: nowrap;
@@ -4416,40 +4438,13 @@ html, body {
 
 .pg-share-preview-stem {
   margin: 0;
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--ig-text);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-
-.pg-share-preview-pill {
-  justify-self: start;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  font-size: 11px;
-  font-weight: 800;
-  border: 1px solid var(--ig-border);
-}
-
-.pg-share-preview-pill.is-hit {
-  background: var(--surface-success);
-  color: var(--text-success);
-  border-color: var(--text-success);
-}
-
-.pg-share-preview-pill.is-miss {
-  background: var(--surface-danger);
-  color: var(--text-danger);
-  border-color: var(--text-danger);
-}
-
-.pg-share-preview-pill.is-neutral {
-  background: var(--surface-info);
-  color: var(--text-info);
-  border-color: var(--ig-verified);
 }
 
 .pg-share-switch-row {
@@ -4458,17 +4453,47 @@ html, body {
   justify-content: space-between;
   gap: 10px;
   min-height: 44px;
-  padding: 8px 12px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--ig-border);
-  background: var(--ig-surface);
+  padding-top: 10px;
+  border-top: 1px solid var(--ig-border);
   cursor: pointer;
+}
+
+.pg-share-switch-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .pg-share-switch-lbl {
   font-size: 12.5px;
   font-weight: 700;
   color: var(--ig-text);
+}
+
+.pg-share-result-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 800;
+  transition: opacity 0.16s ease;
+}
+
+.pg-share-result-badge.is-hit {
+  background: var(--surface-success);
+  color: var(--text-success);
+}
+
+.pg-share-result-badge.is-miss {
+  background: var(--pg-gold-soft);
+  color: var(--ig-gold);
+}
+
+.pg-share-result-badge.is-muted {
+  opacity: 0.45;
 }
 
 .pg-share-switch-input {
@@ -4509,98 +4534,145 @@ html, body {
 
 .pg-share-primary-btn {
   width: 100%;
-  min-height: 54px;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ig-verified);
+  color: var(--ig-on-grad);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.pg-share-primary-btn:hover {
+  filter: brightness(1.06);
+}
+
+.pg-share-primary-btn:active {
+  transform: scale(0.985);
+}
+
+.pg-share-primary-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ig-on-grad) 18%, transparent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.pg-share-primary-ico svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ig-on-grad);
+}
+
+.pg-share-primary-copy {
   display: grid;
   gap: 2px;
-  text-align: left;
-  padding: 11px 14px;
-  justify-items: start;
+  min-width: 0;
 }
 
 .pg-share-btn-title {
-  font-size: 13.5px;
-  font-weight: 800;
-  line-height: 1.25;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .pg-share-btn-sub {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   opacity: 0.9;
   line-height: 1.3;
 }
 
-.pg-share-link-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px 6px 12px;
-  border-radius: var(--radius-lg);
+.pg-share-actions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pg-share-quick-card {
+  width: 100%;
+  min-height: 76px;
+  padding: 12px 10px;
+  border-radius: 14px;
   border: 1px solid var(--ig-border);
   background: var(--ig-surface);
-}
-
-.pg-share-link-text {
-  flex: 1;
-  min-width: 0;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--ig-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pg-share-copy-btn {
-  flex-shrink: 0;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--ig-border);
-  background: var(--ig-card);
   color: var(--ig-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-align: center;
   font: inherit;
-  font-size: 12px;
-  font-weight: 800;
   cursor: pointer;
   touch-action: manipulation;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease, color 0.14s ease;
 }
 
-.pg-share-copy-btn.is-copied {
+.pg-share-quick-card:hover {
+  background: var(--ig-surface-hover);
+}
+
+.pg-share-quick-card:active {
+  transform: scale(0.97);
+}
+
+.pg-share-quick-ico {
+  display: grid;
+  place-items: center;
+  color: var(--ig-text);
+}
+
+.pg-share-quick-ico svg {
+  width: 20px;
+  height: 20px;
+}
+
+.pg-share-quick-lbl {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.pg-share-quick-card.is-copied {
   border-color: var(--text-success);
   color: var(--text-success);
   background: var(--surface-success);
 }
 
-.pg-share-stories-card {
-  width: 100%;
-  min-height: 52px;
-  display: grid;
-  gap: 2px;
-  text-align: left;
-  padding: 11px 14px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--ig-border);
-  background: var(--ig-surface);
-  color: var(--ig-text);
-  font: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.pg-share-stories-card:hover {
-  background: var(--ig-surface-hover);
+.pg-share-quick-card.is-copied .pg-share-quick-ico {
+  color: var(--text-success);
 }
 
 /* Tela de Convidado (Funil 1 + 3 + Assinatura) */
+body.is-guest-challenge .pg-official-subbar,
+body.is-guest-challenge .pg-daily-goal-bar,
+body.is-guest-challenge #pg-official-stories,
+body.is-guest-challenge .mh-mobile-nav,
+body.is-guest-challenge .pg-topic-mastery-slot,
+body.is-guest-challenge .ig-free-pill,
+body.is-guest-challenge .ig-card:not(.is-resolved) .ig-post-foot,
 #papiragram-official.is-guest-challenge .pg-official-subbar,
 #papiragram-official.is-guest-challenge .pg-daily-goal-bar,
-#papiragram-official.is-guest-challenge #pg-official-stories {
+#papiragram-official.is-guest-challenge #pg-official-stories,
+#papiragram-official.is-guest-challenge .pg-topic-mastery-slot,
+#papiragram-official.is-guest-challenge .ig-free-pill,
+#papiragram-official.is-guest-challenge .ig-card:not(.is-resolved) .ig-post-foot {
   display: none;
 }
 
 .pg-guest-badge {
-  padding: 4px 10px;
+  padding: 5px 10px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--ig-verified);
   background: var(--surface-info);
@@ -4610,12 +4682,33 @@ html, body {
   white-space: nowrap;
 }
 
+.pg-guest-exit-btn {
+  min-height: 30px;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--ig-border);
+  background: var(--ig-surface);
+  color: var(--ig-text-muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pg-guest-exit-btn:hover {
+  background: var(--ig-surface-hover);
+  color: var(--ig-text);
+}
+
 .pg-guest-progress-bar {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 6px 12px;
+  gap: 5px;
+  padding: 7px 14px 8px;
   background: var(--surface-info);
+  border-bottom: 1px solid var(--ig-border);
 }
 
 .pg-guest-progress-txt {
@@ -4623,6 +4716,22 @@ html, body {
   font-weight: 800;
   color: var(--text-info);
   text-align: center;
+}
+
+.pg-guest-progress-track {
+  width: min(240px, 100%);
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ig-verified) 22%, transparent);
+  overflow: hidden;
+}
+
+.pg-guest-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--ig-verified);
+  transition: width 0.25s ease;
 }
 
 .pg-challenge-continue-btn {

@@ -58,16 +58,24 @@
   const requestedCard = feedParams.get("card")?.toLowerCase();
   const hasRequestedCard = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(requestedCard || "");
   let requestedChallenge = hasRequestedCard || feedParams.get("desafio") === "1";
+  let requestedGuestPreview = feedParams.get("guest_preview") === "1";
   const requestedSenderHit = feedParams.get("sender_hit") === "1" ? "1" : feedParams.get("sender_hit") === "0" ? "0" : null;
+
+  function setGuestChallengeBodyClass(active) {
+    document.body.classList.toggle("is-guest-challenge", Boolean(active));
+    app.classList.toggle("is-guest-challenge", Boolean(active));
+  }
 
   function cleanChallengeUrl() {
     requestedChallenge = false;
+    requestedGuestPreview = false;
     try {
       const url = new URL(location.href);
-      if (!url.searchParams.has("card") && !url.searchParams.has("desafio") && !url.searchParams.has("sender_hit")) return;
+      if (!url.searchParams.has("card") && !url.searchParams.has("desafio") && !url.searchParams.has("sender_hit") && !url.searchParams.has("guest_preview")) return;
       url.searchParams.delete("card");
       url.searchParams.delete("desafio");
       url.searchParams.delete("sender_hit");
+      url.searchParams.delete("guest_preview");
       window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     } catch (_) {}
   }
@@ -296,10 +304,23 @@
 
   function updateHUD() {
     if (profile && pg.state?.setProfile) pg.state.setProfile(profile);
-    const guestChallenge = app.classList.contains("is-guest-challenge") && !profile;
-    if (guestChallenge) {
-      const guestBadge = element("span", "Desafio enviado por um amigo", "pg-guest-badge");
-      hud.replaceChildren(guestBadge, themeBtn);
+    const guestChallenge = document.body.classList.contains("is-guest-challenge") || app.classList.contains("is-guest-challenge");
+    if (guestChallenge && !profile) {
+      const guestBadge = element("span", "Modo Convidado", "pg-guest-badge");
+      const hudNodes = [guestBadge];
+      if (guestSession?.isPreview || requestedGuestPreview) {
+        const exitBtn = element("button", "Sair do modo convidado", "pg-guest-exit-btn");
+        exitBtn.type = "button";
+        exitBtn.addEventListener("click", () => {
+          saveGuestSession(null);
+          cleanChallengeUrl();
+          setGuestChallengeBodyClass(false);
+          start();
+        });
+        hudNodes.push(exitBtn);
+      }
+      hudNodes.push(themeBtn);
+      hud.replaceChildren(...hudNodes);
       if (progressBar) progressBar.hidden = true;
       return;
     }
@@ -944,10 +965,26 @@
   }
 
   function saveGuestSession(data) {
-    guestSession = data;
+    if (!data) {
+      guestSession = null;
+      try { sessionStorage.removeItem(GUEST_SESSION_KEY); } catch (_) {}
+      return;
+    }
+    const cardIds = [data.initialCard?.id, ...(data.questions || []).map(q => q?.id)].filter(Boolean);
+    const normalized = {
+      ...data,
+      etapa: data.stage || data.etapa || "challenge",
+      stage: data.stage || data.etapa || "challenge",
+      cardIds,
+      indiceAtual: Number(data.index ?? data.indiceAtual ?? 0),
+      index: Number(data.index ?? data.indiceAtual ?? 0),
+      acertos: Array.isArray(data.answers) ? data.answers.filter(a => a?.isCorrect).length : 0,
+      materia: data.subjectLabel || data.materia || "Concursos",
+      subjectLabel: data.subjectLabel || data.materia || "Concursos"
+    };
+    guestSession = normalized;
     try {
-      if (data) sessionStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(data));
-      else sessionStorage.removeItem(GUEST_SESSION_KEY);
+      sessionStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(normalized));
     } catch (_) {}
   }
 
@@ -965,11 +1002,17 @@
       return;
     }
     const idx = Math.min(guestSession.index + 1, guestSession.questions.length);
-    const total = guestSession.questions.length;
-    const discipline = state.current.card._disciplineName || guestSession.initialCard._disciplineName || guestSession.subjectLabel;
+    const total = Math.max(1, guestSession.questions.length);
+    const discipline = state.current?.card?._disciplineName || guestSession.initialCard?._disciplineName || guestSession.subjectLabel;
+    const pct = Math.min(100, Math.round((idx / total) * 100));
     const strip = element("div", null, "pg-guest-progress-bar");
+    const track = element("div", null, "pg-guest-progress-track");
+    const fill = element("span", null, "pg-guest-progress-fill");
+    fill.style.width = pct + "%";
+    track.append(fill);
     strip.append(
-      element("span", "Degustação · Questão " + number(idx) + " de " + number(total) + " · " + discipline, "pg-guest-progress-txt")
+      element("span", "Degustação · Questão " + number(idx) + " de " + number(total) + " · " + discipline, "pg-guest-progress-txt"),
+      track
     );
     controls.replaceChildren(strip);
   }
@@ -1028,7 +1071,7 @@
       guestSession.stage = "finish";
       saveGuestSession(guestSession);
     }
-    app.classList.add("is-guest-challenge");
+    setGuestChallengeBodyClass(true);
     app.classList.remove("is-auth", "is-setting-up");
     controls.replaceChildren();
     storiesBar.hidden = true;
@@ -1042,9 +1085,23 @@
     const benefits = [
       "Salvar seu progresso e histórico de acertos",
       "Liberar as 21 matérias completas do edital",
-      "Caderno de Erros automático e Simulados"
+      "Caderno de Erros automático com revisões",
+      "Sprint 60s e modos de treino rápido"
     ];
-    const primaryBtn = button("Criar conta e salvar meu progresso", window.mhSync.openPanel, true);
+    const primaryBtn = button("Assinar o Papiragram e salvar progresso", () => {
+      const ev = new CustomEvent("papiragram:access-blocked", {
+        cancelable: true,
+        detail: {
+          code: "TRIAL_LIMIT_REACHED",
+          feedSource: "guest_challenge",
+          calibration: { total, correct: hits, reinforced: 0, recovered: 0 }
+        }
+      });
+      document.dispatchEvent(ev);
+      if (!document.querySelector("dialog.pg-paywall[open]")) {
+        window.mhSync?.openPanel?.();
+      }
+    }, true);
 
     const loginBtn = button("Já tenho conta · Entrar", () => {
       if (window.PAPIRAGRAM_LOCAL_ONBOARDING) renderAuthGate();
@@ -1113,9 +1170,16 @@
   }
 
   async function resolveIncomingChallenge() {
-    if (!hasRequestedCard) return null;
-    const card = await api.getApprovedCardById(requestedCard);
-    return card?.card_type === "question" ? { card, challenge: { senderHit: requestedSenderHit } } : null;
+    if (hasRequestedCard) {
+      const card = await api.getApprovedCardById(requestedCard);
+      return card?.card_type === "question" ? { card, challenge: { senderHit: requestedSenderHit } } : null;
+    }
+    if (requestedChallenge) {
+      const fallback = await api.listGuestMiniSeriesQuestions?.({ limit: 1 }).catch(() => []);
+      const card = Array.isArray(fallback) ? fallback[0] : null;
+      return card?.card_type === "question" ? { card, challenge: { senderHit: requestedSenderHit } } : null;
+    }
+    return null;
   }
 
   function unavailableChallenge() {
@@ -1123,18 +1187,18 @@
       button("Tentar de novo", start, true));
   }
 
-  async function openGuestChallenge(restoredGuest) {
+  async function openGuestChallenge(restoredGuest, { isPreview = false } = {}) {
     profile = null;
     closeNotebook();
     closeExam();
     controls.replaceChildren();
     storiesBar.hidden = true;
-    app.classList.add("is-guest-challenge");
+    setGuestChallengeBodyClass(true);
     app.classList.remove("is-auth", "is-setting-up");
     updateHUD();
 
     if (restoredGuest) {
-      guestSession = restoredGuest;
+      saveGuestSession({ ...restoredGuest, isPreview: Boolean(isPreview || restoredGuest.isPreview) });
     } else {
       const entry = await resolveIncomingChallenge();
       if (!entry) return unavailableChallenge();
@@ -1145,9 +1209,11 @@
         subjectLabel: guestSubjectName(entry.card),
         questions: [],
         index: 0,
-        answers: []
+        answers: [],
+        isPreview: Boolean(isPreview)
       });
     }
+    updateHUD();
     if (guestSession.stage === "finish") return renderGuestConversionScreen();
     if (guestSession.stage === "mini_series" && guestSession.questions?.[guestSession.index]) {
       return showGuestSeriesQuestion();
@@ -1166,8 +1232,11 @@
     const restoredGuest = hasDifferentCard ? null : savedGuest;
     const challengeMode = requestedChallenge || Boolean(restoredGuest);
     try {
-      if (challengeMode && !await window.mhSync.getAccessSession()) {
-        await openGuestChallenge(restoredGuest);
+      const session = await window.mhSync?.getAccessSession?.().catch(() => null);
+      const useGuestFlow = (challengeMode && (!session || requestedGuestPreview)) ||
+        (!requestedChallenge && restoredGuest && (!session || restoredGuest.isPreview));
+      if (useGuestFlow) {
+        await openGuestChallenge(restoredGuest, { isPreview: Boolean(session && (requestedGuestPreview || restoredGuest?.isPreview)) });
         return;
       }
       profile = await api.ensureProfile();
@@ -1176,7 +1245,7 @@
       }
       const answeredAsGuest = restoredGuest?.answers.some(answer => answer.cardId === restoredGuest.initialCard.id);
       const challengeEntry = requestedChallenge && !answeredAsGuest ? await resolveIncomingChallenge() : null;
-      app.classList.remove("is-guest-challenge");
+      setGuestChallengeBodyClass(false);
       saveGuestSession(null);
       updateHUD();
       document.dispatchEvent(new CustomEvent("papiragram:profile-ready", { detail: profile }));
@@ -1188,7 +1257,7 @@
     } catch (error) {
       if (!challengeMode && (error.code === "AUTH_REQUIRED" || error.code === "SUPABASE_UNCONFIGURED")) {
         profile = null;
-        app.classList.remove("is-guest-challenge");
+        setGuestChallengeBodyClass(false);
         renderAuthGate();
       } else {
         panel("O Papiragram não abriu", network, button("Tentar de novo", start, true));

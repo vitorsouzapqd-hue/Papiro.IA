@@ -809,21 +809,24 @@
 
     ctx.font = "700 21px Inter, system-ui, sans-serif";
     const ctaW = Math.min(bodyW * 0.42, ctx.measureText(data.ctaText).width + 36);
+    const ctaH = 42;
     const ctaX = headX + bodyW - ctaW;
-    const ctaY = footY + 34;
+    const footerTextY = footY + 112;
+    const ctaY = footerTextY - ctaH;
+    const footerTextW = ctaX - headX - 20;
 
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
     ctx.font = "400 " + BRAND_SIZE + "px " + pal.brandFont;
     ctx.fillStyle = pal.text;
-    ctx.fillText("Papiragram", headX, footY + 75, ctaX - headX - 20);
+    ctx.fillText("Papiragram", headX, footY + 75, footerTextW);
 
     ctx.font = "500 21px Inter, system-ui, sans-serif";
     ctx.fillStyle = pal.muted;
-    ctx.fillText("Troque seu tempo de tela pela sua aprovação.", headX, footY + 112, bodyW);
+    ctx.fillText("Troque seu tempo de tela pela sua aprovação.", headX, footerTextY, footerTextW);
 
     ctx.font = "700 21px Inter, system-ui, sans-serif";
-    drawRoundedRect(ctx, ctaX, ctaY, ctaW, 42, 21);
+    drawRoundedRect(ctx, ctaX, ctaY, ctaW, ctaH, ctaH / 2);
     ctx.fillStyle = pal.surface;
     ctx.fill();
     ctx.strokeStyle = pal.border;
@@ -832,7 +835,7 @@
     ctx.fillStyle = pal.accentA;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(data.ctaText, ctaX + ctaW / 2, ctaY + 22, ctaW - 24);
+    ctx.fillText(data.ctaText, ctaX + ctaW / 2, ctaY + ctaH / 2, ctaW - 24);
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
 
@@ -1007,19 +1010,24 @@
     backdrop.id = "pg-share-choice-backdrop";
     backdrop.setAttribute("role", "dialog");
     backdrop.setAttribute("aria-modal", "true");
-    backdrop.setAttribute("aria-label", "Compartilhar desafio ou Stories");
+    backdrop.setAttribute("aria-label", "Desafiar e compartilhar");
 
     const sheet = el("div", null, "pg-sheet pg-share-sheet");
-    const head = el("div", null, "pg-sheet-head");
+    const handle = el("div", null, "pg-sheet-handle");
+    handle.setAttribute("aria-hidden", "true");
+
+    const head = el("div", null, "pg-sheet-head pg-share-head");
     const title = el("h2", "Desafiar e compartilhar", "pg-sheet-title");
-    const closeBtn = el("button", "✕", "ig-icon-btn pg-gam-close");
+    const closeBtn = el("button", null, "ig-icon-btn pg-share-close");
     closeBtn.type = "button";
     closeBtn.setAttribute("aria-label", "Fechar compartilhamento");
+    if (uiKit?.ICONS?.close) closeBtn.append(uiKit.ICONS.close());
+    else closeBtn.textContent = "✕";
     head.append(title, closeBtn);
 
     const body = el("div", null, "pg-sheet-body pg-share-sheet-body");
 
-    // 1. Cartao de Previa do Desafio
+    // 1. Cartao de Previa Compacto (sem falso botao azul)
     const preview = el("div", null, "pg-share-preview");
     const prevTop = el("div", null, "pg-share-preview-top");
     const av = el("span", uiKit?.disciplineInitials?.(disciplineName || "Papiro") || "PI", "pg-share-preview-av");
@@ -1041,21 +1049,9 @@
       ""
     ).replace(/\*\*/g, "").replace(/`/g, "").replace(/\s+/g, " ").trim();
     const stem = el("p", rawStem || "Questão selecionada no Papiragram.", "pg-share-preview-stem");
+    preview.append(prevTop, stem);
 
-    let perfText = "Questão selecionada para desafio";
-    let perfCls = "is-neutral";
-    if (item?.resolved && item?.correct === true) {
-      perfText = "Você acertou · Desafie alguém a acertar também";
-      perfCls = "is-hit";
-    } else if (item?.resolved && item?.correct === false) {
-      perfText = "Pegadinha de prova · Veja se um amigo escapa";
-      perfCls = "is-miss";
-    }
-    const perfPill = el("span", perfText, "pg-share-preview-pill " + perfCls);
-    preview.append(prevTop, stem, perfPill);
-    body.append(preview);
-
-    // 2. Switch "Mostrar meu resultado no desafio"
+    // Switch opcional (somente quando o usuario ja respondeu o card)
     let showResult = Boolean(item?.resolved);
     const currentSenderHit = () => (showResult && item?.resolved ? Boolean(item.correct) : null);
     const computeUrl = () => buildChallengeUrl({
@@ -1065,35 +1061,40 @@
       senderHit: currentSenderHit()
     });
 
-    const linkCodeEl = el("span", "", "pg-share-link-text");
-    const syncLinkDisplay = () => {
-      const full = computeUrl();
-      linkCodeEl.textContent = full.replace(/^https?:\/\//i, "");
-      linkCodeEl.title = full;
-    };
-
     if (item?.resolved) {
       const switchRow = el("label", null, "pg-share-switch-row");
-      const switchCopy = el("span", "Mostrar meu resultado no desafio", "pg-share-switch-lbl");
+      const switchMeta = el("span", null, "pg-share-switch-meta");
+      switchMeta.append(el("span", "Mostrar meu resultado no desafio", "pg-share-switch-lbl"));
+      const badgeCls = item.correct ? "is-hit" : "is-miss";
+      const badgeText = item.correct ? "Você acertou" : "Você errou";
+      const resultBadge = el("span", badgeText, "pg-share-result-badge " + badgeCls);
+      switchMeta.append(resultBadge);
+
       const switchInput = el("input", null, "pg-share-switch-input");
       switchInput.type = "checkbox";
       switchInput.checked = showResult;
       const switchTrack = el("span", null, "pg-share-switch-track");
       switchInput.addEventListener("change", () => {
         showResult = switchInput.checked;
-        syncLinkDisplay();
+        resultBadge.classList.toggle("is-muted", !showResult);
       });
-      switchRow.append(switchCopy, switchInput, switchTrack);
-      body.append(switchRow);
+      switchRow.append(switchMeta, switchInput, switchTrack);
+      preview.append(switchRow);
     }
+    body.append(preview);
 
-    // 3. Botao Primario "Desafiar um amigo"
-    const challengeBtn = el("button", null, "pg-btn-3d pg-share-primary-btn");
+    // 2. Botao Principal Vibrante "Desafiar um amigo"
+    const challengeBtn = el("button", null, "pg-share-primary-btn");
     challengeBtn.type = "button";
-    challengeBtn.append(
+    const sendIco = el("span", null, "pg-share-primary-ico");
+    sendIco.setAttribute("aria-hidden", "true");
+    if (uiKit?.ICONS?.send) sendIco.append(uiKit.ICONS.send());
+    const challengeCopy = el("span", null, "pg-share-primary-copy");
+    challengeCopy.append(
       el("strong", "Desafiar um amigo", "pg-share-btn-title"),
-      el("span", "Seu amigo abre e responde exatamente esta mesma questão", "pg-share-btn-sub")
+      el("span", "Enviar link direto desta questão", "pg-share-btn-sub")
     );
+    challengeBtn.append(sendIco, challengeCopy);
     challengeBtn.addEventListener("click", async () => {
       const res = await shareChallengeLink({
         card,
@@ -1105,43 +1106,68 @@
       if (res?.shared) close();
     });
 
-    // 4. Barra de Link Amigavel
-    const linkBar = el("div", null, "pg-share-link-bar");
-    const copyBtn = el("button", "Copiar", "pg-share-copy-btn");
-    copyBtn.type = "button";
-    let copyTimer = null;
-    copyBtn.addEventListener("click", async () => {
-      const full = computeUrl();
-      try {
-        await root.navigator?.clipboard?.writeText(full);
-        copyBtn.textContent = "✓ Copiado";
-        copyBtn.classList.add("is-copied");
-        clearTimeout(copyTimer);
-        copyTimer = setTimeout(() => {
-          copyBtn.textContent = "Copiar";
-          copyBtn.classList.remove("is-copied");
-        }, 2000);
-      } catch (_) {
-        if (showStatus) showStatus("Link: " + full);
-      }
-    });
-    syncLinkDisplay();
-    linkBar.append(linkCodeEl, copyBtn);
+    // 3. Grade Inferior de 2 Colunas (Stories + Copiar link)
+    const actionsGrid = el("div", null, "pg-share-actions-grid");
 
-    // 5. Card Secundario "Compartilhar nos Stories"
-    const storiesBtn = el("button", null, "pg-share-stories-card");
+    const storiesBtn = el("button", null, "pg-share-quick-card");
     storiesBtn.type = "button";
-    storiesBtn.append(
-      el("strong", "Compartilhar nos Stories", "pg-share-btn-title"),
-      el("span", "Gera a arte vertical 1080×1920 para postar no Instagram", "pg-share-btn-sub")
-    );
+    const storiesIco = el("span", null, "pg-share-quick-ico");
+    storiesIco.setAttribute("aria-hidden", "true");
+    if (uiKit?.ICONS?.camera) storiesIco.append(uiKit.ICONS.camera());
+    storiesBtn.append(storiesIco, el("span", "Compartilhar nos Stories", "pg-share-quick-lbl"));
     storiesBtn.addEventListener("click", () => {
       close();
       if (typeof onSharePng === "function") onSharePng();
     });
 
-    body.append(challengeBtn, linkBar, storiesBtn);
-    sheet.append(head, body);
+    const copyBtn = el("button", null, "pg-share-quick-card");
+    copyBtn.type = "button";
+    const copyIco = el("span", null, "pg-share-quick-ico");
+    copyIco.setAttribute("aria-hidden", "true");
+    const copyLbl = el("span", "Copiar link", "pg-share-quick-lbl");
+    const setCopyVisual = copied => {
+      copyIco.replaceChildren();
+      if (copied && uiKit?.ICONS?.check) copyIco.append(uiKit.ICONS.check());
+      else if (uiKit?.ICONS?.link) copyIco.append(uiKit.ICONS.link());
+      copyLbl.textContent = copied ? "Link copiado!" : "Copiar link";
+      copyBtn.classList.toggle("is-copied", Boolean(copied));
+    };
+    setCopyVisual(false);
+    copyBtn.append(copyIco, copyLbl);
+
+    let copyTimer = null;
+    copyBtn.addEventListener("click", async () => {
+      const full = computeUrl();
+      let copied = false;
+      try {
+        if (root.navigator?.clipboard?.writeText) {
+          await root.navigator.clipboard.writeText(full);
+          copied = true;
+        }
+      } catch (_) {}
+      if (!copied && doc.execCommand) {
+        const tmp = doc.createElement("textarea");
+        tmp.value = full;
+        tmp.setAttribute("readonly", "");
+        tmp.style.position = "fixed";
+        tmp.style.opacity = "0";
+        doc.body.append(tmp);
+        tmp.select();
+        try { copied = doc.execCommand("copy"); } catch (_) {}
+        tmp.remove();
+      }
+      if (copied) {
+        setCopyVisual(true);
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => setCopyVisual(false), 2000);
+      } else if (showStatus) {
+        showStatus("Link: " + full);
+      }
+    });
+
+    actionsGrid.append(storiesBtn, copyBtn);
+    body.append(challengeBtn, actionsGrid);
+    sheet.append(handle, head, body);
     backdrop.append(sheet);
     doc.body.append(backdrop);
 

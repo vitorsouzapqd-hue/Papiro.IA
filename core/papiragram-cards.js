@@ -102,16 +102,18 @@
       author.append(handleRow, element("span", meta.caption, "ig-sub-caption"));
 
       const status = element("div", null, "pg-card-status");
-      const hasMastery = Boolean(item.card.primary_node_id && ["question", "carousel"].includes(item.card.card_type));
-      const needsContextPill = Boolean(item.step || item.bonus || item.sandwich || !hasMastery);
-      if (needsContextPill) {
-        status.append(element("span", meta.pill, "ig-free-pill"));
-      }
-      if (hasMastery && !item.step) {
-        const mastery = element("div", null, "pg-topic-mastery-slot");
-        mastery.dataset.nodeId = item.card.primary_node_id;
-        updateMastery(mastery);
-        status.append(mastery);
+      if (!item.visitorChallenge) {
+        const hasMastery = Boolean(item.card.primary_node_id && ["question", "carousel"].includes(item.card.card_type));
+        const needsContextPill = Boolean(item.step || item.bonus || item.sandwich || !hasMastery);
+        if (needsContextPill) {
+          status.append(element("span", meta.pill, "ig-free-pill"));
+        }
+        if (hasMastery && !item.step) {
+          const mastery = element("div", null, "pg-topic-mastery-slot");
+          mastery.dataset.nodeId = item.card.primary_node_id;
+          updateMastery(mastery);
+          status.append(mastery);
+        }
       }
       if (item.errorEntry) {
         const progress = element("span", null, "pg-notebook-progress");
@@ -242,9 +244,11 @@
       else {
         // A failed lookup must not prevent an idempotent Save while offline.
         syncSave(false);
-        ctx.api.listSavedCards({ cardId: item.card.id, limit: 1 })
-          .then(rows => { if (ctx.getCurrent() === item && saveRevision === 0) syncSave(rows.length > 0); })
-          .catch(() => {});
+        if (!item.visitorChallenge && userId) {
+          ctx.api.listSavedCards({ cardId: item.card.id, limit: 1 })
+            .then(rows => { if (ctx.getCurrent() === item && saveRevision === 0) syncSave(rows.length > 0); })
+            .catch(() => {});
+        }
       }
       saveBtn.addEventListener("click", () => {
         if (ctx.isBusy()) return;
@@ -327,6 +331,7 @@
       const rightSlot = element("div");
       let scrolledToComment = false;
       function syncFooter() {
+        foot.hidden = Boolean(item.visitorChallenge && !item.resolved);
         if (item.resolved) {
           if (item.visitorChallenge || item.challenge) rightSlot.replaceChildren();
           else rightSlot.replaceChildren(makeScrollTip(item));
@@ -380,7 +385,7 @@
       if (topicTag) promptRow.append(element("span", topicTag, "ig-topic-pill"));
       wrap.append(promptRow);
 
-      if (item.challenge && !item.visitorChallenge) {
+      if (item.challenge && item.guestStage !== "mini_series") {
         const sHit = item.challenge.senderHit;
         const bannerCopy = sHit === "1"
           ? "Desafio recebido · Quem enviou acertou esta. E você?"
@@ -572,7 +577,7 @@
             const isLast = (Number(item.guestIndex || 0) + 1) >= Number(item.guestTotal || 3);
             const nextBtn = element(
               "button",
-              isLast ? "Ver meu resultado" : "Próxima questão (" + number(Number(item.guestIndex || 0) + 2) + "/" + number(item.guestTotal || 3) + ")",
+              isLast ? "Ver meu resultado" : "Próxima questão",
               "ig-demo-btn"
             );
             nextBtn.type = "button";
@@ -793,6 +798,13 @@
         case "short_post": likeBtn = renderShortPost(cardEl, body, item); break;
         case "photo_post": likeBtn = renderPhoto(cardEl, body, item); break;
       }
+
+      const baseSync = item.syncUI;
+      item.syncUI = () => {
+        cardEl.classList.toggle("is-resolved", Boolean(item.resolved));
+        if (typeof baseSync === "function") baseSync();
+      };
+      cardEl.classList.toggle("is-resolved", Boolean(item.resolved));
 
       attachDoubleTap(body, item, likeBtn, heartBurst);
       slide.append(cardEl);
