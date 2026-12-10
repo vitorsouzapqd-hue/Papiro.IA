@@ -7,10 +7,10 @@
 
   async function all(fetchPage) {
     const rows = [];
-    for (let offset = 0; ; offset += 500) {
-      const page = await fetchPage({ limit: 500, offset });
+    for (let offset = 0; ; offset += 100) {
+      const page = await fetchPage({ limit: 100, offset });
       rows.push(...page);
-      if (page.length < 500) return rows;
+      if (page.length < 100) return rows;
     }
   }
 
