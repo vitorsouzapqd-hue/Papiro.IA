@@ -101,14 +101,12 @@
       author.append(handleRow, element("span", meta.caption, "ig-sub-caption"));
 
       const status = element("div", null, "pg-card-status");
-      status.append(element("span", meta.pill, "ig-free-pill"));
-      const complexity = item.card.card_type === "question" && !item.step
-        ? (typeof require === "function" ? require("./papiragram-feed-engine.js") : root.Papiragram?.feedEngine)?.getQuestionComplexity?.(item.card)
-        : 0;
-      if (complexity === 1) {
-        status.append(element("span", "Fixação rápida", "pg-rhythm-tag"));
+      const hasMastery = Boolean(item.card.primary_node_id && ["question", "carousel"].includes(item.card.card_type));
+      const needsContextPill = Boolean(item.step || item.bonus || item.sandwich || !hasMastery);
+      if (needsContextPill) {
+        status.append(element("span", meta.pill, "ig-free-pill"));
       }
-      if (item.card.primary_node_id && ["question", "carousel"].includes(item.card.card_type)) {
+      if (hasMastery && !item.step) {
         const mastery = element("div", null, "pg-topic-mastery-slot");
         mastery.dataset.nodeId = item.card.primary_node_id;
         updateMastery(mastery);

@@ -457,7 +457,7 @@
     min-inline-size: 0;
     padding-block-end: max(var(--space-8), env(safe-area-inset-bottom, 0px));
   }
-  .ig-frame :is(button, a[class], select),
+  .ig-frame > :not(.ig-topbar) :is(button, a[class], select),
   .pg-subpage-frame :is(button, a[class], select),
   .pg-sheet-backdrop :is(button, a[class]),
   .pg-paywall :is(button, a[class]),
@@ -466,7 +466,7 @@
     min-block-size: var(--control-md);
   }
   .ig-topbar .ig-top-right, .ig-actions-left { gap: var(--space-1); }
-  #papiragram-official .ig-top-right { max-inline-size: 74%; flex-wrap: wrap; justify-content: flex-end; }
+  #papiragram-official .ig-top-right { flex-wrap: nowrap; max-inline-size: none; justify-content: flex-end; }
   .pg-sheet-backdrop { padding-block-end: max(var(--space-3), env(safe-area-inset-bottom, 0px)); }
   .ig-post-foot, .ig-actions-left { flex-wrap: wrap; min-inline-size: 0; }
   .ig-post-foot > :last-child { min-inline-size: 0; }

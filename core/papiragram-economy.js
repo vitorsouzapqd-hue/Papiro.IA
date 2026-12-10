@@ -42,27 +42,11 @@
   });
 
   async function checkVault() {
-    if (!vault || !profile) return;
-    vaultDirty = true;
-    if (checkingVault) return;
-    checkingVault = true;
-    try {
-      while (vaultDirty) {
-        vaultDirty = false;
-        const today = localDate();
-        if (profile.last_vault_opened_date === today) { vault.hidden = true; continue; }
-        const since = new Date(Date.now() - 27 * 3600000);
-        let count = 0;
-        for (let offset = 0; count < 30; offset += 100) {
-          const rows = await api.listForYouQuestionsSince(since, { offset });
-          count += rows.filter(row => localDate(undefined, new Date(row.answered_at)) === today).length;
-          if (rows.length < 100) break;
-        }
-        vault.hidden = count < 30;
-        if (count >= 30 && !rewardStatus.textContent) rewardStatus.textContent = "Três lotes na conta. Abre o cofre antes que o fiscal passe.";
-      }
-    } catch (error) { /* A próxima resposta ou retorno à tela tenta de novo. */ }
-    finally { checkingVault = false; }
+    if (vault) vault.hidden = true;
+    if (rewardStatus) {
+      rewardStatus.textContent = "";
+      rewardStatus.hidden = true;
+    }
   }
 
   vault?.addEventListener("click", async () => {
@@ -157,48 +141,12 @@
   }
 
   function renderVaultMeter() {
-    if (!vaultLbl || !vaultPct || !vaultFill || !profile) return;
-    const today = localDate();
-    const opened = profile.last_vault_opened_date === today;
-    const count = opened ? 30 : Math.min(30, vaultCount);
-    const pct = Math.round((count / 30) * 100);
-    if (opened) {
-      vaultLbl.textContent = "Cofre do Papiro aberto hoje (30/30)";
-      vaultPct.textContent = "100%";
-      vaultFill.className = "pg-meter-fill is-ok";
-    } else if (count >= 30) {
-      vaultLbl.textContent = "Cofre liberado · abra no topo do feed!";
-      vaultPct.textContent = "100%";
-      vaultFill.className = "pg-meter-fill is-ok";
-    } else {
-      const missing = 30 - count;
-      vaultLbl.textContent = "Faltam " + format(missing) + (missing === 1 ? " questão" : " questões") + " no Para Você para abrir o Cofre diário";
-      vaultPct.textContent = format(count) + "/30";
-      vaultFill.className = "pg-meter-fill is-warn";
-    }
-    vaultFill.style.width = pct + "%";
-    vaultTrack?.setAttribute("aria-valuenow", String(count));
+    const meter = store?.querySelector("#pg-vault-meter");
+    if (meter) meter.hidden = true;
   }
 
   async function updateVaultMeter() {
-    if (!profile || !vaultLbl) return;
-    const today = localDate();
-    if (profile.last_vault_opened_date === today) {
-      vaultCount = 30;
-      renderVaultMeter();
-      return;
-    }
-    try {
-      const since = new Date(Date.now() - 27 * 3600000);
-      let count = 0;
-      for (let offset = 0; count < 30; offset += 100) {
-        const rows = await api.listForYouQuestionsSince(since, { offset });
-        count += rows.filter(row => localDate(undefined, new Date(row.answered_at)) === today).length;
-        if (rows.length < 100) break;
-      }
-      vaultCount = Math.min(30, count);
-      renderVaultMeter();
-    } catch { renderVaultMeter(); }
+    renderVaultMeter();
   }
 
   function buildPreviewCard(cosmetics) {

@@ -139,8 +139,7 @@
 
   function syncHubLinks() {
     if (!hubBackdrop) return;
-    const vaultEl = document.getElementById("pg-vault");
-    hubBtn.classList.toggle("has-alert", Boolean(vaultEl && !vaultEl.hidden));
+    hubBtn.classList.remove("has-alert");
     if (window.PAPIRAGRAM_LOCAL_ONBOARDING) {
       hubBackdrop.querySelectorAll("a.pg-hub-card").forEach(link => {
         const rawHref = link.getAttribute("href") || "";
