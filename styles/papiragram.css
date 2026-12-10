@@ -5706,10 +5706,26 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   height: 16px;
 }
 
-/* Stories nativos 64px com anel gradiente e badge + em Meu Ciclo */
+/* Topo e Stories sem linhas divisórias + Card edge-to-edge */
+#papiragram-official .pg-official-header {
+  border-bottom: 0;
+}
+
 #papiragram-official #pg-official-stories {
-  padding: 10px 12px 9px;
+  padding: 10px 12px 10px;
   gap: 12px;
+  border-bottom: 0;
+}
+
+#papiragram-official .pg-official-stage .ig-slide {
+  padding: 0;
+}
+
+#papiragram-official .pg-official-stage .ig-card {
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
 }
 
 #papiragram-official .pg-story-ring {
@@ -5777,20 +5793,20 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
-/* Dock Inferior Flutuante em Pilula */
+/* Dock Inferior Flutuante em Pilula (Glass Effect 90%) */
 .pg-dock {
   position: fixed;
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
-  width: min(340px, calc(100vw - 32px));
+  width: min(420px, 90vw);
   height: 60px;
   padding: 4px 6px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--ig-border);
-  background: color-mix(in srgb, var(--ig-card) 82%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid color-mix(in srgb, var(--ig-text) 14%, transparent);
+  background: color-mix(in srgb, var(--ig-card) 58%, transparent);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
   box-shadow: var(--shadow-sheet);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -5840,13 +5856,14 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 .pg-dock-ico {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
 }
 
 .pg-dock-ico svg {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.4;
 }
 
 .pg-dock-lbl {
