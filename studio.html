@@ -2,13 +2,16 @@
 <html lang="pt-BR" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Studio Editorial · Papiragram</title>
   <link rel="icon" type="image/png" sizes="256x256" href="icons/icon-256.png">
   <link rel="stylesheet" href="design-system/tokens.css?v=8">
   <link rel="stylesheet" href="design-system/componentes.css?v=7">
   <link rel="stylesheet" href="design-system/papiragram-onboarding.css">
-  <link rel="stylesheet" href="styles/papiragram.css">
+  <link rel="stylesheet" href="styles/papiragram.css?v=158">
   <link rel="stylesheet" href="styles/papiragram-studio.css">
   <script>
     const theme = localStorage.getItem("mh-estudos-theme");
@@ -23,9 +26,10 @@
   <script src="core/papiragram-carousel.js" defer></script>
   <script src="core/papiragram-cards.js" defer></script>
   <script src="core/papiragram-studio.js" defer></script>
-  <script src="core/pwa.js" defer></script>
+  <script src="core/pwa.js?v=2" defer></script>
+  <link rel="stylesheet" href="styles/pwa-viewport.css?v=1">
 </head>
-<body class="pg-studio-body">
+<body data-pwa-document class="pg-studio-body">
   <main class="pg-studio-wrap" id="pg-studio" hidden>
     <header class="pg-studio-head">
       <div>

@@ -21,12 +21,19 @@ O Papiragram e o Acervo compartilham o worker na raiz do domínio. No iOS em mod
 - No `controllerchange`, a página compara sua versão com a do worker. A recarga acontece no primeiro plano e respeita uma trava de **10 segundos** por aba, salva em `sessionStorage`. Se o armazenamento estiver bloqueado, a recarga automática fica desabilitada para evitar loops.
 - **Perfil → Sua conta → Verificar atualizações** mostra a versão da página e força a checagem. Se o worker já estiver atualizado e a página estiver na versão anterior, o mesmo fluxo de recarga é acionado. Uma checagem sem rede informa que a versão não pôde ser verificada.
 
+## Viewport e safe area
+
+- As páginas do app usam `width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover` e as metatags standalone com barra de status `black-translucent`.
+- Use `width: 100%` e `box-sizing: border-box` nos frames e wrappers. Evite `100vw` em cabeçalhos, cards e modais. A folha compartilhada `styles/pwa-viewport.css` contém o overflow horizontal, respeita os recortes laterais e mantém campos de formulário em pelo menos 16px no mobile.
+- No Papiragram, o cabeçalho usa fundo opaco e reserva `env(safe-area-inset-top)` dentro da sua altura. O Acervo reserva o topo no documento. Modais podem reservar o mesmo espaço na moldura externa, sem somar a margem ao cabeçalho. O dock mantém a distância do indicador de início com `env(safe-area-inset-bottom)`.
+- Na abertura standalone, `core/pwa.js` reposiciona a janela na origem e trata gestos de pinça. A interceptação deixa livre a rolagem com um dedo. Conserve o mesmo arquivo compartilhado em todas as páginas.
+
 ## Checklist obrigatório de deploy
 
 1. Para cada alteração em `.html`, `.css` ou `core/*.js`, gere o pacote e confirme a mudança do identificador em `dist/sw.js` e dos `?v=` dos assets alterados em `dist/`. Os hashes são gerados pelo build. Evite publicar HTML de uma revisão com assets de outra.
 2. Rode os cinco validadores estáticos e o teste unitário de atualização previsto em `AGENTS.md`.
 3. No deploy, confira os cabeçalhos da raiz, de `/reels.html`, de `/sw.js` e dos dois manifestos. Confira também que um asset com o novo `?v=` retorna HTTP 200.
-4. Na verificação manual, use uma instalação anterior em iOS, Android ou desktop. Volte ao app com rede, confirme a nova versão no Perfil e teste o fallback abrindo uma tela conhecida sem conexão.
+4. Na verificação manual, use uma instalação anterior em iOS, Android ou desktop. Volte ao app com rede, confirme a nova versão no Perfil e teste o fallback sem conexão. Confira Feed, Progresso e um formulário em retrato e paisagem, incluindo o recorte, o teclado e o dock.
 
 ### Foto de perfil
 

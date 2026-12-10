@@ -22,6 +22,19 @@
   }
 
   const pwa = window.PapiroPwa = { version: APP_VERSION, checkUpdate: async () => "unsupported" };
+  if (navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches) {
+    if (document.readyState === "complete") window.scrollTo(0, 0);
+    else window.addEventListener("load", () => window.scrollTo(0, 0), { once: true });
+
+    const stopZoom = event => {
+      if (event.cancelable) event.preventDefault();
+    };
+    // Não cancela a rolagem de um dedo nem a restauração do histórico.
+    document.addEventListener("gesturestart", stopZoom, { passive: false });
+    document.addEventListener("touchmove", event => {
+      if (event.touches.length > 1) stopZoom(event);
+    }, { passive: false });
+  }
   if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
   if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
     navigator.serviceWorker.getRegistrations().then(function (regs) {

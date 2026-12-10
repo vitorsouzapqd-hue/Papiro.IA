@@ -2,7 +2,10 @@
 <html lang="pt-BR" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Loja · Papiragram</title>
   <link rel="icon" type="image/png" sizes="256x256" href="icons/icon-256.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
@@ -10,7 +13,7 @@
   <link rel="stylesheet" href="design-system/tokens.css?v=8">
   <link rel="stylesheet" href="design-system/componentes.css?v=7">
   <link rel="stylesheet" href="design-system/papiragram-community.css?v=3">
-  <link rel="stylesheet" href="styles/papiragram.css">
+  <link rel="stylesheet" href="styles/papiragram.css?v=158">
   <script>
     const theme = localStorage.getItem("mh-estudos-theme");
     if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
@@ -39,7 +42,8 @@
   <script src="core/papiragram-economy.js?v=3" defer></script>
   <script src="design-system/motion/motion.min.js" defer></script>
   <script src="core/motion.js" defer></script>
-  <script src="core/pwa.js" defer></script>
+  <script src="core/pwa.js?v=2" defer></script>
+  <link rel="stylesheet" href="styles/pwa-viewport.css?v=1">
 </head>
 <body class="pg-subpage-body">
   <div class="pg-subpage-app">

@@ -487,7 +487,7 @@
           "display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:var(--radius-md);" +
           "background:var(--surface-strong);color:var(--text-on-strong);" +
           "box-shadow:var(--shadow-toast);font-size:13px;font-weight:500;" +
-          "max-width:calc(100vw - 32px);overflow:hidden;";
+          "max-width:calc(100% - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));overflow:hidden;";
         document.body.appendChild(el);
       }
       clearTimeout(toastTimer);

@@ -1,0 +1,50 @@
+:root {
+  --pwa-inset-top: env(safe-area-inset-top, 0px);
+  --pwa-inset-right: env(safe-area-inset-right, 0px);
+  --pwa-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --pwa-inset-left: env(safe-area-inset-left, 0px);
+}
+
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  box-sizing: border-box;
+  margin-inline: 0;
+  padding-inline: var(--pwa-inset-left) var(--pwa-inset-right);
+}
+
+/* Páginas sem o shell Papiragram reservam o topo no próprio documento. */
+body[data-pwa-document] {
+  padding-top: var(--pwa-inset-top);
+  padding-bottom: var(--pwa-inset-bottom);
+}
+
+body[data-pwa-document] .mh-topbar {
+  position: sticky;
+  top: var(--pwa-inset-top);
+  z-index: var(--z-sticky);
+  background: var(--surface-card);
+}
+
+body[data-pwa-document] .mh-topbar::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: var(--pwa-inset-top);
+  background: inherit;
+  pointer-events: none;
+}
+
+@media (pointer: coarse), (max-width: 760px) {
+  body :is(input, select, textarea) {
+    font-size: max(16px, 1rem) !important;
+  }
+}

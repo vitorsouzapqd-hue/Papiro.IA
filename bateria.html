@@ -2,7 +2,10 @@
 <html lang="pt-BR" data-sync-autoreload>
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Bateria · Papiro IA</title>
   <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png" />
   <link rel="icon" href="favicon.ico" />
@@ -54,9 +57,10 @@
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
   </style>
-  <script src="core/pwa.js" defer></script>
+  <script src="core/pwa.js?v=2" defer></script>
+  <link rel="stylesheet" href="styles/pwa-viewport.css?v=1">
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+<body data-pwa-document class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
   <div id="app"></div>
   <script>
     (function () {

@@ -303,9 +303,9 @@
 .pg-dock {
   position: fixed;
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  left: 50%;
+  left: calc((100% + var(--pwa-inset-left) - var(--pwa-inset-right)) / 2);
   transform: translateX(-50%);
-  width: min(420px, 90vw);
+  width: min(420px, calc(90% - var(--pwa-inset-left) - var(--pwa-inset-right)));
   height: 60px;
   padding: 4px 6px;
   border-radius: var(--radius-pill);
@@ -983,6 +983,7 @@ body.is-guest-challenge .pg-feed-dropdown,
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
   gap: 8px;
+  box-sizing: border-box;
 }
 
 .pg-native-header-title {
@@ -2001,9 +2002,11 @@ body.pg-subpage-body .pg-topic-progress,
 
 /* Bottom Sheet Nativo (.pg-sheet-dialog + Guia de Proficiencia) */
 .pg-sheet-dialog {
-  width: 100%;
+  width: calc(100% - var(--pwa-inset-left) - var(--pwa-inset-right));
   max-width: 460px;
-  max-height: 88dvh;
+  max-height: min(88dvh, calc(100dvh - var(--pwa-inset-top)));
+  inset-inline-start: var(--pwa-inset-left);
+  inset-inline-end: var(--pwa-inset-right);
   margin: auto;
   padding: 0;
   border: 1px solid var(--ig-border);
@@ -2022,7 +2025,7 @@ body.pg-subpage-body .pg-topic-progress,
 @media (max-width: 600px) {
   .pg-sheet-dialog {
     max-width: 100%;
-    margin: auto 0 0;
+    margin: auto auto 0;
     border-left: 0;
     border-right: 0;
     border-bottom: 0;
@@ -2285,9 +2288,11 @@ button.pg-profile-avatar-lg {
   display: none;
 }
 
-.pg-shell-view.pg-native-page .pg-native-header {
-  padding-top: env(safe-area-inset-top, 0px);
-  height: calc(56px + env(safe-area-inset-top, 0px));
+.pg-shell-view.pg-native-page > .pg-native-header,
+.pg-topic-progress > .pg-native-header {
+  padding-top: var(--pwa-inset-top);
+  height: calc(56px + var(--pwa-inset-top));
+  min-height: calc(56px + var(--pwa-inset-top));
 }
 
 /* Redesign Nativo do Modal XP e Niveis / Ofensivas e Conquistas */

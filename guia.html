@@ -2,7 +2,10 @@
 <html lang="pt-BR" data-theme="light">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Guia do Sistema · Papiro IA</title>
   <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png" />
   <link rel="icon" href="favicon.ico" />
@@ -72,9 +75,10 @@
     .gu-list-bullets { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.65; color: var(--text-secondary); display: flex; flex-direction: column; gap: 8px; }
     .mh-pro :is(a, button):focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
   </style>
-  <script src="core/pwa.js" defer></script>
+  <script src="core/pwa.js?v=2" defer></script>
+  <link rel="stylesheet" href="styles/pwa-viewport.css?v=1">
 </head>
-<body class="mh-pro">
+<body data-pwa-document class="mh-pro">
   <header class="mh-topbar">
     <div class="mh-topbar__in">
       <a class="mh-brand" href="index.html">
