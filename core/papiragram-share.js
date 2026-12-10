@@ -507,7 +507,7 @@
     const bottomPad = 72;
     const bodyBudget = 1560 - bodyOffset - footerH - bottomPad;
     const bodyScale = measuredBodyH > bodyBudget ? bodyBudget / measuredBodyH : 1;
-    const cardH = bodyOffset + Math.max(120, measuredBodyH * bodyScale) + bottomPad + footerH;
+    const cardH = Math.max(1350, bodyOffset + Math.max(120, measuredBodyH * bodyScale) + bottomPad + footerH);
     const cardY = Math.max(220, Math.round((canvas.height - cardH) / 2) - 20);
 
     // 3. Pílula discreta de prova social acima do card

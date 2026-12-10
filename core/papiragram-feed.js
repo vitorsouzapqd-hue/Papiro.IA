@@ -1045,7 +1045,7 @@
       } finally { ctx.setBusy(false); }
     }
 
-    async function advance({ reshuffle = false, animate = true } = {}) {
+    async function pullSingleItem({ reshuffle = false } = {}) {
       if (state.recovery && !state.pending.length && !state.exhausted) {
         state.pending = await state.recovery.nextPage();
         state.exhausted = !state.pending.length;
@@ -1117,7 +1117,7 @@
         if (result.success) {
           state.pending.push(...result.cards.map(card => ({ card })));
           state.exhausted = !result.pagination.has_more;
-        } else if (result.code === "PRO_REQUIRED") return ctx.block("PRO_REQUIRED", result);
+        } else if (result.code === "PRO_REQUIRED") return { blocked: "PRO_REQUIRED", result };
       }
 
       if (adaptiveMode) {
@@ -1135,7 +1135,81 @@
         }
       }
 
-      if (!state.pending.length) {
+      if (!state.pending.length) return { empty: true };
+
+      let picked = null;
+      if (selection) {
+        state.pending = state.pending.filter(entry => entry.card.id !== selection.card.id);
+        picked = selection;
+      } else {
+        picked = state.pending.shift();
+      }
+      picked.adaptivePosition = adaptive.shown(picked.card, adaptiveMode);
+      return { item: picked };
+    }
+
+    async function loadMoreContinuous(count = 6) {
+      const revision = feedRevision;
+      const items = [];
+      let empty = false;
+      for (let i = 0; i < count; i++) {
+        if (revision !== feedRevision) return { items: [], exhausted: true, stale: true };
+        const res = await pullSingleItem({ reshuffle: false });
+        if (res?.blocked) {
+          if (!items.length) ctx.block(res.blocked, res.result);
+          empty = true;
+          break;
+        }
+        if (res?.empty || !res?.item) {
+          empty = true;
+          break;
+        }
+        items.push(res.item);
+        if (!state.pending.length && state.exhausted) {
+          empty = true;
+          break;
+        }
+      }
+      return { items, exhausted: empty || state.exhausted };
+    }
+
+    async function advance({ reshuffle = false, animate = true } = {}) {
+      const useContinuous = Boolean(
+        !state.onboarding &&
+        !state.current?.visitorChallenge &&
+        !state.current?.challenge &&
+        typeof ctx.renderContinuousBatch === "function"
+      );
+
+      if (useContinuous && !animate) {
+        const revision = feedRevision;
+        const batch = [];
+        const targetCount = 6;
+        let blocked = null;
+        for (let i = 0; i < targetCount; i++) {
+          if (revision !== feedRevision) return;
+          const res = await pullSingleItem({ reshuffle: i === 0 ? reshuffle : false });
+          if (res?.blocked) { blocked = res; break; }
+          if (res?.empty || !res?.item) break;
+          batch.push(res.item);
+        }
+        if (blocked && !batch.length) return ctx.block(blocked.blocked, blocked.result);
+        if (batch.length) {
+          state.current = batch[0];
+          if (state.recovery) {
+            state.recovery.shown += batch.length;
+            ctx.renderRecovery(state.recovery);
+          }
+          batch.forEach(entry => sessionHistory.push(entry));
+          ctx.renderContinuousBatch(batch, { reset: true, exhausted: batch.length < targetCount && state.exhausted });
+          return;
+        }
+      }
+
+      const res = await pullSingleItem({ reshuffle });
+      if (res?.blocked) return ctx.block(res.blocked, res.result);
+
+      if (res?.empty || !res?.item) {
         state.current = null;
         if (state.focus) {
           const label = state.focus.label;
@@ -1180,11 +1254,7 @@
         return;
       }
 
-      if (selection) {
-        state.pending = state.pending.filter(entry => entry.card.id !== selection.card.id);
-        state.current = selection;
-      } else state.current = state.pending.shift();
-      state.current.adaptivePosition = adaptive.shown(state.current.card, adaptiveMode);
+      state.current = res.item;
       if (state.recovery) {
         state.recovery.shown++;
         ctx.renderRecovery(state.recovery);
@@ -1217,15 +1287,26 @@
           adaptive.inject(state.pending, item.card, candidate);
         }
       }
+      if (ctx.isContinuousMode?.()) {
+        const idx = state.pending.findIndex(entry => entry.reinforces === item.card.id);
+        if (idx >= 0) {
+          const [reinforcementItem] = state.pending.splice(idx, 1);
+          reinforcementItem.adaptivePosition = adaptive.shown(reinforcementItem.card, true);
+          ctx.onReinforcementInjected?.(item, reinforcementItem);
+        }
+      }
     }
 
     function reinforcementRead(item) {
-      if (state.current === item && state.feedSource === "for_you" && !state.onboarding) adaptive.readReinforcement(item);
+      if ((state.current === item || ctx.isContinuousMode?.()) && state.feedSource === "for_you" && !state.onboarding) {
+        adaptive.readReinforcement(item);
+      }
     }
 
-    function complete(optionId = null) {
-      const item = state.current;
+    function complete(optionId = null, btn = null, targetItem = null) {
+      const item = targetItem || state.current;
       if (!item || item.resolved || item.submitting || inFlightSubmit || ctx.isBusy()) return;
+      state.current = item;
       item.submitting = true;
 
       const card = item.card;
@@ -1490,6 +1571,7 @@
       openCycle,
       openSavedMode,
       loadFeed,
+      loadMoreContinuous,
       showCurrentCard: ctx.showCurrentCard,
       startRecovery,
       switchFeed,

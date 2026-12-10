@@ -104,10 +104,6 @@
       const status = element("div", null, "pg-card-status");
       if (!item.visitorChallenge) {
         const hasMastery = Boolean(item.card.primary_node_id && ["question", "carousel"].includes(item.card.card_type));
-        const needsContextPill = Boolean(item.step || item.bonus || item.sandwich || !hasMastery);
-        if (needsContextPill) {
-          status.append(element("span", meta.pill, "ig-free-pill"));
-        }
         if (hasMastery && !item.step) {
           const mastery = element("div", null, "pg-topic-mastery-slot");
           mastery.dataset.nodeId = item.card.primary_node_id;
@@ -420,7 +416,7 @@
           uiKit.appendHighlightedText(optTxt, option.texto);
           btn.append(element("span", LETTERS[idx] || String(idx + 1), "ig-opt__let"), optTxt);
         }
-        btn.addEventListener("click", () => ctx.onComplete(option.id, btn));
+        btn.addEventListener("click", () => ctx.onComplete(option.id, btn, item));
         optsEl.append(btn);
         return { btn, option };
       });
@@ -428,7 +424,7 @@
         if (item.resolved || idx < 0 || idx >= buttons.length) return false;
         const entry = buttons[idx];
         if (!entry || entry.btn.disabled) return false;
-        ctx.onComplete(entry.option.id, entry.btn);
+        ctx.onComplete(entry.option.id, entry.btn, item);
         return true;
       };
       item.chooseBinary = isCerto => {
@@ -437,7 +433,7 @@
           ? /^(certo|verdadeiro|c)$/i.test(String(option.texto || option.id).trim())
           : /^(errado|falso|e)$/i.test(String(option.texto || option.id).trim()));
         if (!target || target.btn.disabled) return false;
-        ctx.onComplete(target.option.id, target.btn);
+        ctx.onComplete(target.option.id, target.btn, item);
         return true;
       };
       wrap.append(optsEl);
@@ -520,7 +516,7 @@
             boardWrap.append(returnBtn);
             const continueBtn = element("button", "Continuar no meu feed", "ig-demo-btn pg-challenge-continue-btn");
             continueBtn.type = "button";
-            continueBtn.addEventListener("click", () => ctx.onAdvance?.());
+            continueBtn.addEventListener("click", () => ctx.onAdvance?.(item));
             boardWrap.append(continueBtn);
           }
           commentEl.append(boardWrap);
@@ -664,7 +660,7 @@
         const bar = element("span", null, "ig-poll-bar");
         bar.setAttribute("aria-hidden", "true");
         btn.append(bar, element("span", option.texto, "ig-poll-lbl"), element("span", "", "ig-poll-pct"));
-        btn.addEventListener("click", () => ctx.onComplete(option.id, btn));
+        btn.addEventListener("click", () => ctx.onComplete(option.id, btn, item));
         optsEl.append(btn);
         return { btn, bar, pct: btn.lastChild, option };
       });
@@ -724,7 +720,7 @@
       const readBtn = element("button", item.resolved ? "Leitura concluída" : "Marcar como lido", "ig-demo-btn");
       readBtn.type = "button";
       readBtn.disabled = item.resolved;
-      readBtn.addEventListener("click", () => ctx.onComplete());
+      readBtn.addEventListener("click", () => ctx.onComplete(null, null, item));
       actionsRow.append(readBtn);
 
       box.append(top, textEl, meta, stats, actionsRow);
@@ -733,7 +729,7 @@
 
       const footer = makePostFooter(item, null, null);
       cardEl.append(footer.foot);
-      item.onSavedChange = saved => { if (saved && !item.resolved) ctx.onComplete(); };
+      item.onSavedChange = saved => { if (saved && !item.resolved) ctx.onComplete(null, null, item); };
       item.syncUI = () => {
         readBtn.disabled = item.resolved;
         readBtn.textContent = item.resolved ? "Leitura concluída" : "Marcar como lido";
@@ -759,7 +755,7 @@
       finishBtn.type = "button";
       finishBtn.style.marginTop = "10px";
       finishBtn.disabled = item.resolved;
-      finishBtn.addEventListener("click", () => ctx.onComplete());
+      finishBtn.addEventListener("click", () => ctx.onComplete(null, null, item));
       caption.append(finishBtn);
 
       body.append(photoBox, caption);
@@ -773,8 +769,69 @@
       return footer.likeBtn;
     }
 
+    function renderFlashcard(cardEl, body, item) {
+      const payload = item.card.content_payload || {};
+      const frontText = payload.front || payload.question || payload.headline || payload.text || "";
+      const backText = payload.back || payload.answer || payload.explanation || "";
+      const tagRow = element("div", null, "ig-prompt-row");
+      const pill = element("span", "Flashcard · Memorização", "ig-prompt-tag");
+      const timerBadge = element("span", "10s", "ig-topic-pill");
+      tagRow.append(pill, timerBadge);
+
+      const prompt = element("div", null, "ig-question-text");
+      appendRichText(prompt, frontText);
+
+      const answerBox = element("div", null, "ig-comment");
+      answerBox.hidden = true;
+      appendRichText(answerBox, backText);
+
+      const revealBtn = button("Revelar resposta", () => {
+        answerBox.hidden = false;
+        revealBtn.hidden = true;
+        timerCtrl?.complete();
+        timerBadge.textContent = "Concluído";
+        ctx.onComplete(null, null, item);
+      }, true);
+
+      body.append(tagRow, prompt, answerBox, revealBtn);
+      const footer = makePostFooter(item, null, null);
+      cardEl.append(footer.foot);
+
+      const timerCtrl = root.Papiragram?.feedEngine?.createVisibilityTimerController?.({
+        threshold: 0.6,
+        durationSeconds: 10,
+        onTick: sec => { timerBadge.textContent = sec > 0 ? sec + "s" : "Tempo esgotado"; },
+        onExpire: () => {
+          answerBox.hidden = false;
+          revealBtn.hidden = true;
+          timerBadge.textContent = "Tempo esgotado";
+          ctx.onComplete(null, null, item);
+        }
+      }) || null;
+
+      if (timerCtrl && !item.resolved) {
+        ctx.observeFlashcardTimer?.(cardEl, timerCtrl);
+      } else if (item.resolved) {
+        answerBox.hidden = false;
+        revealBtn.hidden = true;
+        timerBadge.textContent = "Concluído";
+      }
+
+      item.syncUI = () => {
+        if (item.resolved) {
+          answerBox.hidden = false;
+          revealBtn.hidden = true;
+          timerCtrl?.complete();
+        }
+        footer.syncFooter();
+      };
+
+      return footer.likeBtn;
+    }
+
     function renderCard(item) {
       const slide = element("div", null, "ig-slide");
+      if (item?.card?.id) slide.dataset.cardId = item.card.id;
       const cardEl = element("article", null, "ig-card");
       cardEl.append(makeCardHeader(item));
 
@@ -792,8 +849,8 @@
         case "carousel":
           likeBtn = carouselMod.renderCarousel(cardEl, body, item, {
             ICONS, number, makePostFooter,
-            onComplete: () => ctx.onComplete(),
-            onAdvance: () => ctx.onAdvance(),
+            onComplete: () => ctx.onComplete(null, null, item),
+            onAdvance: () => ctx.onAdvance(item),
             onReinforcementRead: () => ctx.onReinforcementRead?.(item),
             getCurrent: ctx.getCurrent,
             hasPending: ctx.hasPending
@@ -801,6 +858,7 @@
           break;
         case "short_post": likeBtn = renderShortPost(cardEl, body, item); break;
         case "photo_post": likeBtn = renderPhoto(cardEl, body, item); break;
+        case "flashcard": likeBtn = renderFlashcard(cardEl, body, item); break;
       }
 
       const baseSync = item.syncUI;

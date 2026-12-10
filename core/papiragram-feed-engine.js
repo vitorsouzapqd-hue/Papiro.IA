@@ -606,10 +606,131 @@
     return Boolean(closestBlocked || Number(movedPx) > 12 || isHorizontalLock);
   }
 
+  function shouldUseContinuousFeed({
+    isGuestChallenge = false,
+    onboarding = false,
+    isAuth = false,
+    isSettingUp = false,
+    isChallengeCard = false,
+    isEmpty = false
+  } = {}) {
+    return !Boolean(isGuestChallenge || onboarding || isAuth || isSettingUp || isChallengeCard || isEmpty);
+  }
+
+  function createContinuousBatchTracker({ initialSize = 6, pageSize = 6 } = {}) {
+    const mountedIds = new Set();
+    return {
+      initialSize: Math.max(6, Math.min(8, Number(initialSize) || 6)),
+      pageSize: Math.max(1, Number(pageSize) || 6),
+      filterNewItems(items = []) {
+        const accepted = [];
+        for (const item of items) {
+          const id = item?.card?.id || item?.id || null;
+          if (!id || mountedIds.has(id)) continue;
+          mountedIds.add(id);
+          accepted.push(item);
+        }
+        return accepted;
+      },
+      has(id) { return Boolean(id && mountedIds.has(id)); },
+      add(id) { if (id) mountedIds.add(id); },
+      reset() { mountedIds.clear(); },
+      size() { return mountedIds.size; }
+    };
+  }
+
+  function createVisibilityTimerController({
+    threshold = 0.6,
+    durationSeconds = 10,
+    onTick = null,
+    onExpire = null,
+    onStateChange = null,
+    autoTick = true
+  } = {}) {
+    let remaining = Math.max(1, Number(durationSeconds) || 10);
+    let ratio = 0;
+    let running = false;
+    let completed = false;
+    let timerId = null;
+
+    const notifyState = () => {
+      onStateChange?.({ remaining, running, completed, ratio });
+    };
+
+    const stopInterval = () => {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    };
+
+    const step = (seconds = 1) => {
+      if (!running || completed) return false;
+      remaining = Math.max(0, remaining - Math.max(0, Number(seconds) || 0));
+      onTick?.(remaining);
+      if (remaining <= 0) {
+        running = false;
+        completed = true;
+        stopInterval();
+        onExpire?.();
+      }
+      notifyState();
+      return true;
+    };
+
+    const start = () => {
+      if (running || completed) return;
+      running = true;
+      if (autoTick && timerId === null) {
+        timerId = setInterval(() => step(1), 1000);
+      }
+      notifyState();
+    };
+
+    const pause = () => {
+      if (!running) return;
+      running = false;
+      stopInterval();
+      notifyState();
+    };
+
+    const setVisibilityRatio = nextRatio => {
+      ratio = Number(nextRatio) || 0;
+      if (completed) { pause(); return false; }
+      if (ratio >= threshold) {
+        start();
+        return true;
+      }
+      pause();
+      return false;
+    };
+
+    const complete = () => {
+      completed = true;
+      pause();
+    };
+
+    const destroy = () => {
+      stopInterval();
+      running = false;
+    };
+
+    return {
+      setVisibilityRatio,
+      step,
+      start,
+      pause,
+      complete,
+      destroy,
+      getState: () => ({ remaining, running, completed, ratio })
+    };
+  }
+
   const engine = Object.freeze({
     getQuestionComplexity, isLightCard, complexityBonus, selectNextWithCadence,
     normalizeSearchText, compactSearchToken, extractCardSearchText, cardMatchesNode, matchesSearchTerm, filterCardsByFocus,
     createSessionHistory, canActivatePullToRefresh, shouldIgnoreDoubleTap, DOUBLE_TAP_IGNORE_SELECTOR,
+    shouldUseContinuousFeed, createContinuousBatchTracker, createVisibilityTimerController,
     scoreCard, rankCards, findReinforcement, injectReinforcement, createAdaptiveQueue, createExplorePager
   });
   if (typeof module === "object" && module.exports) module.exports = engine;

@@ -5718,14 +5718,52 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 }
 
 #papiragram-official .pg-official-stage .ig-slide {
-  padding: 0;
+  padding: 0 0 24px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+
+#papiragram-official .pg-official-stage .ig-slide::-webkit-scrollbar {
+  display: none;
 }
 
 #papiragram-official .pg-official-stage .ig-card {
-  border-radius: 0;
-  border-left: 0;
-  border-right: 0;
-  border-bottom: 0;
+  flex: 0 0 auto;
+  width: calc(100% - 20px);
+  max-width: 460px;
+  height: auto;
+  min-height: clamp(460px, 125vw, 560px);
+  max-height: none;
+  margin: 12px auto;
+  border-radius: 18px;
+  border: 1px solid var(--ig-border);
+  background: var(--ig-card);
+  box-shadow: var(--ig-card-shadow);
+  justify-content: flex-start;
+  overflow: hidden;
+}
+
+#papiragram-official .pg-official-stage .ig-post-body {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: visible;
+}
+
+#papiragram-official .pg-official-stage .ig-post-body.ig-post-body--media {
+  justify-content: stretch;
+  overflow: hidden;
+}
+
+#papiragram-official .pg-official-stage .ig-post-foot {
+  flex-shrink: 0;
+  padding: 12px 16px;
+  border-top: 1px solid var(--ig-border);
+  background: var(--ig-card);
 }
 
 #papiragram-official .pg-story-ring {
@@ -5780,9 +5818,60 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   text-align: center;
 }
 
-/* Folga inferior para nao esconder acoes atras do dock flutuante */
-#papiragram-official:not(.is-guest-challenge):not(.is-auth):not(.is-setting-up) .ig-post-foot {
-  padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+/* Folga inferior no container rolavel para nao esconder acoes atras do dock flutuante */
+#papiragram-official:not(.is-guest-challenge):not(.is-auth):not(.is-setting-up):not(.is-continuous-feed) .pg-official-stage .ig-slide {
+  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Feed Continuo Real: rolagem vertical nativa sem travamento por slide */
+#papiragram-official.is-continuous-feed .pg-official-stage {
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+
+#papiragram-official.is-continuous-feed .pg-official-stage::-webkit-scrollbar {
+  display: none;
+}
+
+#papiragram-official.is-continuous-feed .pg-official-stage .ig-deck {
+  height: auto;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 12px 0 calc(96px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+
+#papiragram-official.is-continuous-feed .pg-official-stage .ig-slide {
+  position: relative;
+  inset: auto;
+  flex: 0 0 auto;
+  overflow: visible;
+  padding: 0;
+  background: transparent;
+}
+
+#papiragram-official.is-continuous-feed .pg-official-stage .ig-card {
+  margin: 0 auto;
+}
+
+.pg-feed-sentinel {
+  width: 100%;
+  height: 1px;
+  flex: 0 0 auto;
+  pointer-events: none;
+}
+
+.pg-feed-end-note {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ig-text-muted);
+  padding: 8px 16px 4px;
 }
 
 #papiragram-official:not(.is-guest-challenge):not(.is-auth):not(.is-setting-up) .ig-empty-wrap {
@@ -5793,7 +5882,7 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
-/* Dock Inferior Flutuante em Pilula (Glass Effect 90%) */
+/* Dock Inferior Flutuante em Pilula (Glassmorphism Real) */
 .pg-dock {
   position: fixed;
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
@@ -5803,16 +5892,22 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   height: 60px;
   padding: 4px 6px;
   border-radius: var(--radius-pill);
-  border: 1px solid color-mix(in srgb, var(--ig-text) 14%, transparent);
-  background: color-mix(in srgb, var(--ig-card) 58%, transparent);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  box-shadow: var(--shadow-sheet);
+  border: 1px solid var(--pg-dock-border);
+  background: var(--pg-dock-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: var(--pg-dock-shadow);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   align-items: center;
   z-index: 65;
   box-sizing: border-box;
+}
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .pg-dock {
+    background: var(--pg-dock-bg-fallback);
+  }
 }
 
 .pg-dock[hidden] {
@@ -5845,7 +5940,7 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 
 .pg-dock-item.is-active {
   color: var(--ig-text);
-  background: color-mix(in srgb, var(--ig-text) 8%, transparent);
+  background: var(--pg-dock-active-bg);
 }
 
 .pg-dock-pill {
@@ -6608,6 +6703,129 @@ body.is-guest-challenge .pg-feed-dropdown,
   padding: 14px 18px 20px;
   display: grid;
   gap: 10px;
+}
+
+#papiragram-official .pg-official-header .ig-top-right {
+  gap: 12px;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+#papiragram-official .pg-official-header .ig-daily-count,
+#papiragram-official .pg-official-header .ig-streak-pill,
+#papiragram-official .pg-official-header .pg-hud-stat {
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 6px;
+  gap: 5px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ig-text);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+#papiragram-official .pg-official-header .ig-daily-count:hover,
+#papiragram-official .pg-official-header .ig-streak-pill:hover,
+#papiragram-official .pg-official-header .pg-hud-stat:hover {
+  background: transparent;
+  opacity: 0.78;
+}
+
+#papiragram-official .pg-official-header .ig-daily-count:active,
+#papiragram-official .pg-official-header .ig-streak-pill:active,
+#papiragram-official .pg-official-header .pg-hud-stat:active {
+  transform: scale(0.95);
+}
+
+#papiragram-official .pg-official-header .ig-daily-count svg,
+#papiragram-official .pg-official-header .ig-streak-pill svg,
+#papiragram-official .pg-official-header .pg-hud-stat svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+#papiragram-official .pg-official-header .ig-daily-count.is-xp svg {
+  color: var(--ig-gold);
+}
+
+#papiragram-official .pg-official-header .ig-streak-pill svg {
+  color: var(--ig-text-muted);
+}
+
+#papiragram-official .pg-official-header .ig-streak-pill.is-lit svg {
+  color: var(--ig-accent-orange);
+}
+
+#papiragram-official .pg-official-header .ig-streak-pill.is-lives svg {
+  color: var(--ig-like);
+}
+
+@keyframes pg-hud-pulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+#papiragram-official .pg-official-header .pg-hud-stat.is-pulsing {
+  animation: pg-hud-pulse 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #papiragram-official .pg-official-header .pg-hud-stat.is-pulsing {
+    animation: none;
+  }
+}
+
+@media (max-width: 400px) {
+  #papiragram-official .pg-official-header .ig-top-right {
+    gap: 10px;
+  }
+  #papiragram-official .pg-official-header .ig-daily-count,
+  #papiragram-official .pg-official-header .ig-streak-pill,
+  #papiragram-official .pg-official-header .pg-hud-stat {
+    padding-inline: 5px;
+    font-size: 13.5px;
+  }
+}
+
+#papiragram-official .pg-official-header .pg-xp-mini {
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
+
+.pg-xp-mini-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1;
+}
+
+.pg-xp-mini-track {
+  width: 100%;
+  min-width: 48px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ig-gold) 24%, var(--ig-border));
+  overflow: hidden;
+  display: block;
+}
+
+.pg-xp-mini-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--ig-tier-gold-bg);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .pg-topic-guide li {

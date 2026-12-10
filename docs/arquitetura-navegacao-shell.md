@@ -14,10 +14,11 @@ O cabeçalho superior (`.ig-topbar.pg-official-header`) possui **linha única** 
     - **`Para você`** (algoritmo adaptativo guiado por proficiência e ciclo);
     - **`Feed Personalizado`** (foco estrito em filtros manuais / matérias escolhidas).
   - A opção ativa exibe um ícone de check (`✓`). Fechado ao tocar fora, ao selecionar ou pressionar `Escape`.
-- **Canto Superior Direito (ultracompacto):**
-  - Pílula de **Nível / XP** (`.pg-xp-chip` com barra de progresso até o próximo nível; abre o modal unificado na aba `XP e Níveis`).
-  - Pílula de **Ofensiva** (`.ig-streak-pill`, `🔥 N`; abre o modal unificado na aba `Ofensivas e Conquistas`).
-  - Quando não-Pro, exibe também a pílula compacta de vidas.
+- **Canto Superior Direito (sem caixas — ícone + número limpos):**
+  - Indicador minimalista de **Nível** (`⚡ Nv. X`, sem borda nem fundo de pílula; abre o modal unificado na aba `XP e Níveis`, onde fica a barra detalhada de progresso).
+  - Indicador minimalista de **Ofensiva** (`🔥 N`, sem borda nem fundo de pílula; abre o modal unificado na aba `Ofensivas e Conquistas`).
+  - Quando não-Pro, exibe também o indicador compacto de vidas no mesmo padrão limpo.
+  - Ambos possuem área de toque `>= 44×44px`, `tabular-nums`, pulso discreto ao ganhar XP/ofensiva e ocultação automática em `body.is-guest-challenge`.
   - **Proibido no topo:** botão solto de alternar tema, botão de grade/hub ou barra secundária de 4 abas (`Para Você / Feed Personalizado / Erros / Simulado`). A troca de tema passa a viver em **Perfil → Configurações**.
 
 ---
@@ -37,20 +38,43 @@ A faixa horizontal de Stories é exibida exclusivamente na rota **`Feed`** quand
 
 Renderizado e gerenciado por `core/papiragram-shell.js` em `reels.html` e `progresso.html`:
 
-- **Posicionamento e Geometria:**
+- **Posicionamento, Geometria e Glassmorphism Real:**
   - `position: fixed;`
   - `bottom: calc(12px + env(safe-area-inset-bottom, 0px));`
   - `left: 50%; transform: translateX(-50%);`
-  - `width: min(340px, calc(100vw - 32px));`
+  - `width: min(420px, 90vw);`
   - `height: 60px; border-radius: var(--radius-pill);`
-  - Fundo translúcido com `backdrop-filter: blur(18px)`, borda `1px solid var(--ig-border)` e sombra elevada nos temas `light` e `dark`.
+  - Vidro translúcido real com `-webkit-backdrop-filter: blur(22px) saturate(180%)` e `backdrop-filter: blur(22px) saturate(180%)` (com fallback opaco `0.92` via `@supports not (...)`).
+  - Tokens dedicados em `design-system/tokens.css`:
+    - `light`: fundo `--pg-dock-bg` (`rgba(255, 255, 255, 0.54)`), borda luminosa `--pg-dock-border` (`rgba(255, 255, 255, 0.72)`), sombra reduzida com brilho interno superior `--pg-dock-shadow` e pílula ativa translúcida `--pg-dock-active-bg` (`rgba(15, 23, 42, 0.08)`).
+    - `dark`: fundo `--pg-dock-bg` (`rgba(20, 24, 33, 0.54)`), borda sutil `--pg-dock-border` (`rgba(255, 255, 255, 0.14)`), sombra suave com brilho interno `--pg-dock-shadow` e pílula ativa translúcida `--pg-dock-active-bg` (`rgba(255, 255, 255, 0.12)`).
 - **4 Rotas Principais (`grid-template-columns: repeat(4, 1fr)`, área de toque `>= 44×44px`):**
   1. **`Feed`** (ícone Casa) → ativa a visão de feed em `reels.html` (limpando `?tab=...`).
   2. **`Progresso`** (ícone Gráfico) → navega para `progresso.html` (ou mantém ativa quando já estiver nela).
   3. **`Explorar`** (ícone Lupa) → ativa a visão de tela cheia **`Explorar`** (`?tab=explorar`) sem perder a posição/estado do feed em memória.
   4. **`Perfil`** (ícone Avatar / iniciais do usuário) → ativa a visão de tela cheia **`Perfil`** (`?tab=perfil`).
 - **Safe Area e Folga de Rolagem:**
-  - Containers de rolagem dos cards (`.ig-post-foot` / `.pg-empty-wrap`) e subpáginas (`.pg-subpage-scroll`) aplicam `padding-bottom` suficiente (`calc(84px + env(safe-area-inset-bottom, 0px))`) para que nenhum botão ou último item fique encoberto pela pílula flutuante.
+  - O container do feed contínuo (`#pg-official-deck`) e as subpáginas (`.pg-subpage-scroll`) aplicam `padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px))` para que o último card nunca fique encoberto pela pílula flutuante.
+
+---
+
+## 3.1 Feed Contínuo Real (Prévia Natural do Próximo Card)
+
+No modo de feed normal (usuário autenticado / navegação livre), `#pg-official-stage` e `#pg-official-deck` operam em **rolagem vertical contínua nativa** (`.is-continuous-feed`):
+
+- **Fluxo Vertical sem Travamento:**
+  - Sem `height: 100vh`/`100dvh` forçado nos wrappers de cada card e sem `scroll-snap-type: y mandatory`.
+  - `#pg-official-deck` usa `display: flex; flex-direction: column; gap: 14px;` sobre o fundo contrastante (`--ig-canvas`).
+  - Cada card (`.ig-card`) é uma peça única destacada (`min-height: clamp(460px, 125vw, 560px); height: auto; border-radius: 18px;`), permitindo que em questões curtas a ponta superior do próximo card apareça naturalmente na base da tela passando por trás da pílula de vidro, e que questões longas cresçam livremente sem rolagem interna presa.
+- **Paginação Infinita em Lotes (`IntersectionObserver`):**
+  - Carga inicial de `6` a `8` cards sem duplicação de `card.id` no DOM (`mountedIds`).
+  - Sentinela ao fim do deck (`rootMargin: '400px 0px'`) anexa automaticamente os próximos `6` cards antes do fim da rolagem.
+  - Troca de matéria nos Stories, alternância `Para você` / `Feed Personalizado`, entrada/saída do `Modo Foco` ou *Pull-to-Refresh* no topo (`scrollTop <= 0`) limpam o container, resetam os ponteiros de lote e retornam ao topo.
+- **Proteção do Timer de `10s` em Flashcards (`card_type = 'flashcard'`):**
+  - `IntersectionObserver` dedicado (`threshold: [0.2, 0.6]`) acompanha cada flashcard visível.
+  - O timer regressivo de `10s` só inicia ou retoma quando o card atinge `>= 60%` de visibilidade na viewport, pausando automaticamente se o usuário rolar para fora antes de revelar a resposta.
+- **Blindagem do Modo Convidado (`body.is-guest-challenge`):**
+  - O funil de convidado (`1 + 3 + Assinatura`) permanece travado etapa a etapa, sem acesso à rolagem livre do feed contínuo aberto antes de responder cada questão.
 
 ---
 

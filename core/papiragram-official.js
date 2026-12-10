@@ -326,7 +326,7 @@
     const pct = Math.max(0, Math.min(100, Number(lvlInfo?.pct || 0)));
     const title = "Nível " + number(lvl) + " · " + number(totalXp) + " XP · Faltam " + number(remaining) + " XP para o Nível " + number(lvl + 1) + " · Abrir XP e Níveis";
 
-    const pill = element("button", null, "ig-daily-count is-xp pg-xp-chip");
+    const pill = element("button", null, "ig-daily-count is-xp pg-hud-stat pg-xp-mini");
     pill.type = "button";
     pill.setAttribute("aria-haspopup", "dialog");
     pill.setAttribute("aria-controls", "pg-sheet-backdrop");
@@ -334,26 +334,16 @@
     pill.setAttribute("aria-label", title);
     pill.addEventListener("click", () => openOfficialSheet(pill, "xp"));
 
-    const badge = element("span", null, "pg-xp-chip__badge");
-    badge.setAttribute("aria-hidden", "true");
-    badge.append(ICONS.zap());
+    const top = element("span", null, "pg-xp-mini-top");
+    top.append(ICONS.zap(), element("span", "Nv. " + number(lvl)));
 
-    const body = element("span", null, "pg-xp-chip__body");
-    const row = element("span", null, "pg-xp-chip__row");
-    row.append(
-      element("strong", "Nv. " + number(lvl), "pg-xp-chip__lvl"),
-      document.createTextNode(" "),
-      element("span", number(totalXp) + " XP", "pg-xp-chip__xp")
-    );
-
-    const track = element("span", null, "pg-xp-chip__track");
+    const track = element("span", null, "pg-xp-mini-track");
     track.setAttribute("aria-hidden", "true");
-    const fill = element("span", null, "pg-xp-chip__fill");
-    fill.style.width = (pct === 0 ? 0 : Math.max(6, pct)) + "%";
+    const fill = element("span", null, "pg-xp-mini-fill");
+    fill.style.width = (pct === 0 ? 0 : Math.max(8, pct)) + "%";
     track.append(fill);
 
-    body.append(row, track);
-    pill.append(badge, body);
+    pill.append(top, track);
     return pill;
   }
 
@@ -373,6 +363,8 @@
 
   let achEngine = null;
   let lastKnownLevel = null;
+  let lastRenderedXp = null;
+  let lastRenderedStreak = null;
   let levelUpBackdrop = null;
 
   function showLevelUpModal(lvlInfo) {
@@ -487,7 +479,12 @@
       const totalXp = Number(profile.total_xp || 0);
       const lvlInfo = pg.levelFromXp ? pg.levelFromXp(totalXp) : { level: 1, phase: "Fase de Entrada", xp: totalXp, pct: 0, remaining: 150 };
       const lvl = lvlInfo.level;
-      items.push(makeXpChip(lvlInfo));
+      const xpChip = makeXpChip(lvlInfo);
+      if (lastRenderedXp !== null && totalXp > lastRenderedXp) {
+        xpChip.classList.add("is-pulsing");
+      }
+      lastRenderedXp = totalXp;
+      items.push(xpChip);
       if (lastKnownLevel === null) {
         lastKnownLevel = lvl;
       } else if (lvl > lastKnownLevel) {
@@ -499,11 +496,16 @@
     if (!profile.is_pro) {
       const rawLives = Number(profile.lives_count ?? 5);
       const lives = number(rawLives);
-      items.push(makeHudPill("ig-icon-btn ig-streak-pill is-lives" + (rawLives <= 0 ? " is-empty" : ""), ICONS.heartSolid(), lives, lives + " vidas restantes", openOfficialSheet));
+      items.push(makeHudPill("ig-icon-btn ig-streak-pill pg-hud-stat is-lives" + (rawLives <= 0 ? " is-empty" : ""), ICONS.heartSolid(), lives, lives + " vidas restantes", openOfficialSheet));
     }
 
     const streakCount = Math.max(Number(profile.streak_count) || 0, achEngine ? achEngine.computeStreak() : 0);
-    items.push(makeHudPill("ig-icon-btn ig-streak-pill" + (streakCount > 0 ? " is-lit" : ""), ICONS.flame(), number(streakCount), number(streakCount) + " dias de ofensiva", pill => openOfficialSheet(pill, "streak")));
+    const streakPill = makeHudPill("ig-icon-btn ig-streak-pill pg-hud-stat" + (streakCount > 0 ? " is-lit" : ""), ICONS.flame(), number(streakCount), number(streakCount) + " dias de ofensiva", pill => openOfficialSheet(pill, "streak"));
+    if (lastRenderedStreak !== null && streakCount > lastRenderedStreak) {
+      streakPill.classList.add("is-pulsing");
+    }
+    lastRenderedStreak = streakCount;
+    items.push(streakPill);
 
     hud.replaceChildren(...items);
     pg.shell?.sync?.();
@@ -542,11 +544,13 @@
 
   function panel(title, message, action, extraActions = []) {
     app.classList.remove("is-setting-up", "is-auth");
+    setContinuousMode(false);
     return renderEmptyState({ title, copy: message, actions: [action, ...extraActions].filter(Boolean) });
   }
 
   function block(code, result = {}) {
     app.classList.remove("is-setting-up", "is-auth");
+    setContinuousMode(false);
     const message = result.error || locks[code];
     const extra = [];
     const copyMap = {
@@ -614,13 +618,125 @@
     busy = true;
     try {
       state.pending = [];
-      await feedCtrl.advance({ reshuffle: true, animate: true });
+      await feedCtrl.advance({ reshuffle: true, animate: false });
       showToast(toastMsg, "info", 2400);
     } catch (_) {
       showStatus(network);
     } finally { busy = false; }
   }
   rouletteBtn.addEventListener("click", () => triggerRouletteShuffle());
+
+  const continuousTracker = pg.feedEngine?.createContinuousBatchTracker
+    ? pg.feedEngine.createContinuousBatchTracker({ initialSize: 6, pageSize: 6 })
+    : { filterNewItems: items => items, has: () => false, add: () => {}, reset: () => {}, size: () => 0 };
+  let continuousModeActive = false;
+  let continuousExhausted = false;
+  let loadingContinuousBatch = false;
+  let continuousSentinelObserver = null;
+  let flashcardVisibilityObserver = null;
+  const flashcardTimers = new WeakMap();
+
+  function cleanupContinuousObservers() {
+    continuousSentinelObserver?.disconnect();
+    continuousSentinelObserver = null;
+    flashcardVisibilityObserver?.disconnect();
+    flashcardVisibilityObserver = null;
+    continuousTracker.reset();
+  }
+
+  function setContinuousMode(enabled) {
+    continuousModeActive = Boolean(enabled);
+    app.classList.toggle("is-continuous-feed", continuousModeActive);
+    if (!continuousModeActive) {
+      cleanupContinuousObservers();
+      continuousExhausted = false;
+      loadingContinuousBatch = false;
+    }
+  }
+
+  function observeFlashcardTimer(cardEl, timerCtrl) {
+    if (!cardEl || !timerCtrl) return;
+    flashcardTimers.set(cardEl, timerCtrl);
+    if (!flashcardVisibilityObserver && typeof IntersectionObserver === "function") {
+      flashcardVisibilityObserver = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          const ctrl = flashcardTimers.get(entry.target);
+          if (ctrl) ctrl.setVisibilityRatio(entry.intersectionRatio);
+        }
+      }, { root: stage, threshold: [0.2, 0.6] });
+    }
+    flashcardVisibilityObserver?.observe(cardEl);
+  }
+
+  async function appendMoreContinuous() {
+    if (loadingContinuousBatch || continuousExhausted || !continuousModeActive) return;
+    loadingContinuousBatch = true;
+    try {
+      const res = await feedCtrl.loadMoreContinuous?.(6);
+      if (res && !res.stale && continuousModeActive) {
+        continuousExhausted = Boolean(res.exhausted);
+        renderContinuousBatch(res.items || [], { reset: false, exhausted: continuousExhausted });
+      }
+    } catch (_) {
+      // Silencioso para não interromper a inércia de rolagem; nova interseção pode tentar novamente
+    } finally {
+      loadingContinuousBatch = false;
+    }
+  }
+
+  function renderContinuousBatch(items = [], { reset = false, exhausted = false } = {}) {
+    app.classList.remove("is-setting-up", "is-auth");
+    setContinuousMode(true);
+    if (reset) {
+      continuousTracker.reset();
+      deck.replaceChildren();
+      stage.scrollTop = 0;
+      continuousExhausted = Boolean(exhausted);
+    } else {
+      continuousExhausted = Boolean(exhausted);
+    }
+    deck.querySelectorAll(".pg-feed-sentinel, .pg-feed-end-note").forEach(node => node.remove());
+
+    const freshItems = continuousTracker.filterNewItems(items);
+    for (const item of freshItems) {
+      const slide = cardsMod.renderCard(item);
+      deck.append(slide);
+    }
+
+    if (continuousExhausted) {
+      if (deck.querySelector(".ig-slide")) {
+        deck.append(element("div", "Você chegou ao fim deste recorte por agora.", "pg-feed-end-note"));
+      }
+    } else {
+      const sentinel = element("div", null, "pg-feed-sentinel");
+      sentinel.setAttribute("aria-hidden", "true");
+      deck.append(sentinel);
+      if (typeof IntersectionObserver === "function") {
+        continuousSentinelObserver?.disconnect();
+        continuousSentinelObserver = new IntersectionObserver(entries => {
+          if (entries.some(entry => entry.isIntersecting)) {
+            appendMoreContinuous();
+          }
+        }, { root: stage, rootMargin: "400px 0px" });
+        continuousSentinelObserver.observe(sentinel);
+      }
+    }
+    updateHUD();
+  }
+
+  function scrollContinuousCard(delta) {
+    const slides = [...deck.querySelectorAll(".ig-slide")];
+    if (!slides.length) return;
+    const stageTop = stage.getBoundingClientRect().top;
+    let activeIdx = 0;
+    let minDist = Infinity;
+    slides.forEach((s, idx) => {
+      const d = Math.abs(s.getBoundingClientRect().top - stageTop - 12);
+      if (d < minDist) { minDist = d; activeIdx = idx; }
+    });
+    const nextIdx = Math.max(0, Math.min(slides.length - 1, activeIdx + delta));
+    slides[nextIdx]?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   const onbMod = pg.onboarding.createOnboarding({
     api, all, app, deck, tabs,
@@ -643,9 +759,10 @@
     isBusy: () => busy,
     setBusy: v => { busy = v; },
     showStatus,
-    onComplete: (optId, btn) => feedCtrl.complete(optId, btn),
-    onAdvance: () => feedCtrl.next(),
+    onComplete: (optId, btn, targetItem) => feedCtrl.complete(optId, btn, targetItem),
+    onAdvance: () => (continuousModeActive ? scrollContinuousCard(1) : feedCtrl.next()),
     onReinforcementRead: item => feedCtrl.reinforcementRead(item),
+    observeFlashcardTimer,
     onVisitorSetup: () => openVisitorSetup(),
     onStartGuestMiniSeries: (item, btn) => startGuestMiniSeries(item, btn)
   });
@@ -688,11 +805,25 @@
     },
     showCurrentCard: ({ animate = true, direction = "up" } = {}) => {
       app.classList.remove("is-setting-up", "is-auth");
+      setContinuousMode(false);
       if (!state.current) return;
       const slide = cardsMod.renderCard(state.current);
       if (animate) animateTransition(slide, direction);
       else deck.replaceChildren(slide);
       updateHUD();
+    },
+    isContinuousMode: () => continuousModeActive,
+    renderContinuousBatch,
+    onReinforcementInjected: (parentItem, reinforcementItem) => {
+      if (!continuousModeActive || !reinforcementItem?.card?.id) return;
+      if (continuousTracker.has(reinforcementItem.card.id)) return;
+      continuousTracker.add(reinforcementItem.card.id);
+      const slide = cardsMod.renderCard(reinforcementItem);
+      const anchor = parentItem?.card?.id
+        ? [...deck.querySelectorAll(".ig-slide")].find(s => s.dataset.cardId === parentItem.card.id)
+        : null;
+      if (anchor) anchor.after(slide);
+      else deck.append(slide);
     }
   });
   const notebook = pg.notebook.create({
@@ -865,7 +996,7 @@
       reel.classList.remove("is-spinning", "is-locked");
       strip.style.transform = "";
     });
-    const slide = deck.querySelector(".ig-slide");
+    const slide = continuousModeActive ? deck : deck.querySelector(".ig-slide");
     if (slide) {
       slide.style.transition = "transform 0.22s ease";
       slide.style.transform = "";
@@ -882,7 +1013,7 @@
     slotDrawer.style.height = SLOT_THRESHOLD + "px";
     slotDrawer.style.opacity = "1";
     slotLabel.textContent = "Embaralhando ciclo…";
-    const slide = deck.querySelector(".ig-slide");
+    const slide = continuousModeActive ? deck : deck.querySelector(".ig-slide");
     if (slide) {
       slide.style.transition = "transform 0.18s ease";
       slide.style.transform = "translate3d(0, " + SLOT_THRESHOLD + "px, 0)";
@@ -914,14 +1045,22 @@
     }
   }
 
+  function getScrollableContainer() {
+    const slide = continuousModeActive ? deck : deck.querySelector(".ig-slide");
+    if (slide && slide.scrollHeight > slide.clientHeight + 2) return slide;
+    const body = slide?.querySelector(".ig-post-body");
+    if (body && body.scrollHeight > body.clientHeight + 2) return body;
+    return slide || body || null;
+  }
+
   function isBodyAtTop() {
-    const body = deck.querySelector(".ig-slide .ig-post-body");
-    return !body || body.scrollTop <= 0;
+    const el = getScrollableContainer();
+    return !el || el.scrollTop <= 0;
   }
 
   function isBodyAtBottom() {
-    const body = deck.querySelector(".ig-slide .ig-post-body");
-    return !body || (body.scrollTop + body.clientHeight >= body.scrollHeight - 4);
+    const el = getScrollableContainer();
+    return !el || (el.scrollTop + el.clientHeight >= el.scrollHeight - 4);
   }
 
   function isGuestMiniSwipeUnlocked() {
@@ -960,14 +1099,29 @@
         drag = null;
         return;
       }
-      if (isGuestMiniSwipeUnlocked()) {
+      if (continuousModeActive) {
+        if (dy <= 0 || stage.scrollTop > 2) { drag = null; return; }
+        const canPull = pg.feedEngine?.canActivatePullToRefresh
+          ? pg.feedEngine.canActivatePullToRefresh({
+              onboarding: state.onboarding,
+              feedSource: state.feedSource,
+              canGoBack: false,
+              bodyScrollTop: stage.scrollTop,
+              hasOverlay: hasOpenOverlay(),
+              isHorizontalLock: Date.now() < (pg.__carouselAxisLockUntil || 0)
+            })
+          : (!state.onboarding && state.feedSource === "for_you" && stage.scrollTop <= 0);
+        if (!canPull) { drag = null; return; }
+        drag.locked = true;
+        drag.mode = "pull";
+      } else if (isGuestMiniSwipeUnlocked()) {
         if (dy >= 0 || !isBodyAtBottom()) { drag = null; return; }
         drag.locked = true;
         drag.mode = "next";
       } else {
         if (dy > 0 && !isBodyAtTop()) { drag = null; return; }
         drag.locked = true;
-        const bodyScrollTop = deck.querySelector(".ig-slide .ig-post-body")?.scrollTop || 0;
+        const bodyScrollTop = getScrollableContainer()?.scrollTop || 0;
         const canPull = pg.feedEngine?.canActivatePullToRefresh
           ? pg.feedEngine.canActivatePullToRefresh({
               onboarding: state.onboarding,
@@ -985,7 +1139,7 @@
       }
     }
     drag.dy = dy;
-    const slide = deck.querySelector(".ig-slide");
+    const slide = continuousModeActive ? deck : deck.querySelector(".ig-slide");
     if (drag.mode === "next" && dy < 0 && slide) {
       slide.style.transition = "none";
       slide.style.transform = "translate3d(0, " + Math.round(dy * 0.45) + "px, 0)";
@@ -1012,7 +1166,7 @@
     const { dy, locked, mode } = drag;
     drag = null;
     if (!locked) return;
-    const slide = deck.querySelector(".ig-slide");
+    const slide = continuousModeActive ? deck : deck.querySelector(".ig-slide");
     if (mode === "next" && dy <= -65) { feedCtrl.next(); return; }
     if (mode === "prev" && dy >= 65) { feedCtrl.prev(); return; }
     if (mode === "pull") {
@@ -1028,6 +1182,7 @@
 
   let wheelLockUntil = 0;
   stage.addEventListener("wheel", e => {
+    if (continuousModeActive) return;
     if (!state.current || busy || animating || slotSpinning) return;
     const now = Date.now();
     if (now < wheelLockUntil) return;
@@ -1049,10 +1204,12 @@
     const lower = key.toLowerCase();
     if (key === "ArrowDown" || lower === "j") {
       event.preventDefault();
-      feedCtrl.next();
+      if (continuousModeActive) scrollContinuousCard(1);
+      else feedCtrl.next();
     } else if (key === "ArrowUp" || lower === "k") {
       event.preventDefault();
-      feedCtrl.prev();
+      if (continuousModeActive) scrollContinuousCard(-1);
+      else feedCtrl.prev();
     } else if (key === "ArrowLeft") {
       if (typeof state.current.moveSlide === "function") {
         event.preventDefault();
