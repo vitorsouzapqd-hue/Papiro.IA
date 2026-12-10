@@ -189,6 +189,12 @@
     if (account) load({ force: true }).catch(() => {});
   }
 
+  async function loadTopicProgress({ templateId, signal } = {}) {
+    const snapshot = await root.mhPapiragramApi.getUserAnalyticsSnapshot({ templateId, includeCatalog: true, signal });
+    if (!Array.isArray(snapshot?.disciplines)) throw new Error("Progresso por assunto indisponível.");
+    return snapshot.disciplines;
+  }
+
   function applyErrorNotebook(summary) {
     if (!summary || !baseline) return;
     baseline = { ...baseline, retention: { ...baseline.retention, error_notebook: summary } };
@@ -564,7 +570,7 @@
 
   const api = Object.freeze({
     levels, classify, getNextLevelHint, getNextLevelProgress, getFilteredSeries, getTopicStats, getPromotions,
-    load, setContext, recordLocalAttempt, refresh, applyErrorNotebook, observeQuestion, finishResponse, recordCarousel,
+    load, loadTopicProgress, setContext, recordLocalAttempt, refresh, applyErrorNotebook, observeQuestion, finishResponse, recordCarousel,
     afterCarousel, markCardDisputed, levelFromXp, buildGamificationData, getSnapshot: () => view
   });
   if (typeof module === "object" && module.exports) module.exports = api;

@@ -82,10 +82,10 @@ Qualquer modal ou bottom sheet sobreposto ao Papiragram deve seguir o padrão de
 - **Header sticky (`.pg-paywall-heading`)**: marca `Papiragram` + badge `.pg-paywall-pro-tag` à esquerda e botão fechar circular `.pg-paywall-close` com ícone `X` à direita (nunca botão de texto "Fechar").
 - **Footer sticky (`.pg-paywall-footer`)**: seleção de planos/ações fixada no rodapé respeitando `env(safe-area-inset-bottom)`.
 
-### 3.3 Páginas satélite (`progresso.html`, `loja.html`, `ligas.html`): CONGELADAS ("Em breve")
+### 3.3 Páginas satélite (`progresso.html`, `loja.html`, `ligas.html`)
 
 > [!NOTE]
-> **Status congelado (09/12/2026):** O redesign e o polimento visual das páginas `progresso.html`, `loja.html` e `ligas.html` estão **congelados** para serem retomados em uma etapa futura. Os atalhos na Central do Papiragram (`reels.html`, classe `.pg-hub-soon`) e os cabeçalhos dessas três páginas (`.pg-soon-pill`) devem exibir a sinalização **"Em breve"** enquanto permanecerem nesse estado.
+> **Status congelado (09/12/2026):** Loja e Ligas mantêm a sinalização **"Em breve"** onde ela se aplica. Progresso por Assunto usa o shell satélite, com cabeçalho fixo, resumo do ciclo e acordeões conforme [o contrato da tela](../docs/arquitetura-progresso.md).
 
 Carregam na ordem: `tokens.css`, `componentes.css`, `papiragram-community.css` e `styles/papiragram.css`. Usam `.pg-subpage-frame` (`max-width: 520px`, cards internos `max-width: 480px`) com navegação `.pg-subpage-tabs` e `.pg-subpage-intro`. Quando disparam o paywall, `papiragram-paywall.js` funciona de forma autônoma sem depender dos estilos de `reels.html`.
 

@@ -57,6 +57,8 @@ O domínio de cada tópico folha (`node_id`) pelo aluno é medido em **5 estági
 * **`is_at_risk`:** `>= 5` tentativas no tópico e taxa de acerto recente `< 65%`.
 * **`needs_review`:** tópico em estágio `dominado` ou `perito` sem prática há `14 dias` (P1), `21 dias` (P2) ou `30 dias` (P3).
 
+A tela [Progresso por Assunto](arquitetura-progresso.md) apresenta os cinco estágios por matéria do ciclo ativo. A pílula do card abre `progresso.html?discipline=<uuid>&node=<uuid>`. A linha do assunto abre `reels.html?node=<uuid>&foco=1` para treinar nesse recorte.
+
 ---
 
 ## 5. Progressão Adaptativa do Feed e Cadência Anti-Fadiga

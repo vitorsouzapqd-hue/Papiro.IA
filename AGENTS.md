@@ -12,6 +12,7 @@ Projeto estático offline-first (HTML/CSS/JS puros, sem build) para estudo ativo
 - **Ecossistema Papiragram:**
   - `reels.html`: Feed oficial, login, onboarding em 4 etapas, trilha inicial e modo acervo (`?acervo=1`).
   - `progresso.html`, `loja.html`, `ligas.html`: Telas satélite do Papiragram (shell mobile `480px`).
+  - `progresso.html?discipline=<uuid>&node=<uuid>`: Progresso por Assunto no ciclo ativo. Cada linha abre `reels.html?node=<uuid>&foco=1`. Dados e navegação em `docs/arquitetura-progresso.md`.
   - `studio.html`: Painel editorial administrativo (protegido por `is_papiragram_admin()`).
   - `styles/papiragram.css` + `styles/papiragram-studio.css`: Folha unificada do feed/satélites/cards e do Studio.
   - `core/papiragram-*.js`: Módulos coesos de domínio (ordem obrigatória de carregamento detalhada em `docs/ARQUITETURA-ESCALA-PAPIRAGRAM.md`: `contracts` -> `core` -> `api` -> `analytics`/`study`/`ui`/`test-bank`/`onboarding-test`/`checkout*`/`paywall`/`economy`/`leagues`/`achievements`/`ui-kit`/`carousel`/`onboarding`/`cards`/`feed`/`acervo`/`official`).
