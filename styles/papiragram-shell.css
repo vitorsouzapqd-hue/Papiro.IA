@@ -1467,12 +1467,7 @@ body.pg-subpage-body .pg-topic-progress,
   padding: 0;
   border: 0;
   border-radius: 0;
-  border-bottom: 1px solid var(--ig-border);
   background: var(--pg-native-bg);
-}
-
-.pg-topic-discipline:last-child {
-  border-bottom: 0;
 }
 
 .pg-topic-discipline-head {
