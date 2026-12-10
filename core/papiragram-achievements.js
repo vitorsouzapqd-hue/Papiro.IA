@@ -12,6 +12,65 @@
     return { level: 1, xp: val, currentXp: val, nextLevelXp: 150, floorXp: 0, nextXp: 150, remaining: Math.max(0, 150 - val), stepXp: 150, pct: 0, phase: "Fase de Entrada", phaseDesc: "", phases: [] };
   }
 
+  function svgFromPaths(paths, { width = 18, height = 18, fill = "none" } = {}) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", String(width));
+    svg.setAttribute("height", String(height));
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    if (fill === "currentColor") {
+      svg.setAttribute("fill", "currentColor");
+    } else {
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "2");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+    }
+    for (const [tag, attrs] of paths) {
+      const child = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs)) child.setAttribute(k, String(v));
+      svg.append(child);
+    }
+    return svg;
+  }
+
+  const GAM_ICON_DEFS = {
+    flame: { fill: "currentColor", paths: [["path", { "fill-rule": "evenodd", d: "M14.2 2.1c.3 3.1 1.9 5 3.7 7.2 1.5 1.9 2.6 3.7 2.6 6.1a8.5 8.5 0 0 1-17 0c0-2.6 1.1-5 3.3-7.1-.2 2 .5 3.2 1.4 3.9.3-3.6 2.4-7 6-10.1Zm-2 10.4c-2.4 2-3.7 3.5-3.7 5.3a3.5 3.5 0 0 0 7 0c0-1.3-.6-2.5-1.5-3.5-.2 1.1-.7 1.9-1.4 2.3.2-1.7 0-2.8-.4-4.1Z" }]] },
+    shield: { paths: [["path", { d: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" }]] },
+    sprout: { paths: [["path", { d: "M7 20h10" }], ["path", { d: "M10 20c5.5-2.5.8-6.4 3-10" }], ["path", { d: "M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z" }], ["path", { d: "M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z" }]] },
+    crown: { paths: [["path", { d: "m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7z" }], ["path", { d: "M5 20h14" }]] },
+    zap: { paths: [["path", { d: "M13 2 3 14h9l-1 8 10-12h-9l1-8z" }]] },
+    award: { paths: [["circle", { cx: 12, cy: 8, r: 6 }], ["path", { d: "M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" }]] },
+    star: { paths: [["path", { d: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z" }]] },
+    bookmark: { paths: [["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" }]] }
+  };
+
+  function gamIconNode(name, size = 18) {
+    const def = GAM_ICON_DEFS[name] || GAM_ICON_DEFS.award;
+    return svgFromPaths(def.paths, { width: size, height: size, fill: def.fill || "none" });
+  }
+
+  function domEl(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = String(text);
+    if (className) node.className = className;
+    return node;
+  }
+
+  function readSprintBest(userId) {
+    try {
+      const candidates = [
+        userId ? localStorage.getItem("mh-estudos-papiragram-sprint-best-v1-" + userId) : null,
+        localStorage.getItem("mh-estudos-papiragram-sprint-best-v1")
+      ];
+      return Math.max(0, ...candidates.map(v => Number(v) || 0));
+    } catch (_) {
+      return 0;
+    }
+  }
+
   function achSvg(paths) {
     return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + "</svg>";
   }
@@ -379,149 +438,223 @@
     function renderSheet(view = {}) {
       if (!sheetBodyEl) return;
       loadMeta();
-      const today = isoDay();
-      const todayCount = Number(pgMeta.days[today]) || 0;
-      const pct = Math.min(100, Math.round((todayCount / PG_DAILY_GOAL) * 100));
-      const goalText = todayCount >= PG_DAILY_GOAL
-        ? "Meta batida · " + todayCount + " interações"
-        : todayCount + " de " + PG_DAILY_GOAL + " interações";
-      const streak = Math.max(computeStreak(), Number(view.remoteStreak) || 0);
-      const sessionHits = Number(view.sessionHits) || 0;
-      const sessionAnswered = Number(view.sessionAnswered) || 0;
-      let unlockedTotal = 0;
-      let pendingTotal = 0;
+      const activeTab = view.tab === "xp" ? "xp" : "streak";
+      const contracts = window.mhPapiragramContracts || {};
+      const analytics = window.Papiragram?.analytics;
+      const charts = window.Papiragram?.charts;
+      const snapshot = view.snapshot || analytics?.getSnapshot?.() || null;
+      const profile = view.profile || window.Papiragram?.state?.getProfile?.() || null;
+      const totalXp = view.totalXp != null ? Number(view.totalXp) : Number(profile?.total_xp ?? snapshot?.summary?.total_xp ?? 0);
+      const streak = Math.max(computeStreak(), Number(view.remoteStreak ?? profile?.streak_count) || 0);
+      const sprintBest = readSprintBest(profile?.user_id);
+      const curatorCount = Number(window.Papiragram?.reports?.getCuratorSummary?.()?.fixedCount || 0);
+      const dailyGoal = Number(window.Papiragram?.celebrations?.getDailyGoalState?.()?.target || PG_DAILY_GOAL) || PG_DAILY_GOAL;
 
-      const now = new Date();
-      const dow = (now.getDay() + 6) % 7;
-      const labels = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
-      const weekHtml = labels.map((lbl, idx) => {
-        const d = new Date(now);
-        d.setDate(now.getDate() - dow + idx);
-        const k = isoDay(d);
-        const done = (Number(pgMeta.days[k]) || 0) >= PG_DAILY_GOAL;
-        const shielded = !done && Boolean(pgMeta.shieldedDays[k]);
-        const isToday = k === today;
-        const cls = "pg-week-dot" + (done ? " is-done" : (shielded ? " is-shield" : "")) + (isToday ? " is-today" : "");
-        const inner = done ? ICO_FLAME : (shielded ? ICO_SHIELD : "");
-        const status = done ? "meta batida" : (shielded ? "protegido por escudo" : "sem meta batida");
-        return '<div class="pg-week-day"' + (isToday ? ' aria-current="date"' : "") +
-          '><span>' + lbl + '</span><span class="' + cls + '" role="img" aria-label="' + status + '">' + inner + "</span></div>";
-      }).join("");
+      const data = typeof analytics?.buildGamificationData === "function"
+        ? analytics.buildGamificationData({
+            profile: { ...(profile || {}), total_xp: totalXp, streak_count: streak },
+            snapshot,
+            meta: pgMeta,
+            sprintBest,
+            curatorCount,
+            dailyGoal,
+            streak
+          })
+        : {
+            xp: totalXp,
+            levelInfo: computeLevel(totalXp),
+            nextLevelRemaining: computeLevel(totalXp).remaining,
+            nextLevelTarget: computeLevel(totalXp).level + 1,
+            streak,
+            bestStreak: streak,
+            todayCount: Number(pgMeta.days[isoDay()]) || 0,
+            dailyGoal,
+            remainingToday: Math.max(0, dailyGoal - (Number(pgMeta.days[isoDay()]) || 0)),
+            todayGuaranteed: (Number(pgMeta.days[isoDay()]) || 0) >= dailyGoal,
+            weekDays: [],
+            achievements: []
+          };
 
-      function renderFamily(fam, tiers, progress) {
-        const best = progress ? null : tiers[tiers.length - 1];
-        const medalClass = "ig-ach-medal" + (best ? "" : " is-locked");
-        const medalAttrs = best ? (' data-tier="' + best.tier + '" data-fam="' + best.fam + '"') : "";
-        const pills = tiers.map(tier =>
-          '<span class="pg-tier-dot' + (best ? " is-open" : "") + '" data-fam="' + tier.fam + '">' +
-            achIcon(tier.icon) + "<span>" + tier.label + "</span></span>"
-        ).join("");
-        return '<div class="pg-fam-card">' +
-          '<span class="' + medalClass + '"' + medalAttrs + ">" + achIcon(best ? best.icon : fam.icon) + "</span>" +
-          '<div class="pg-fam-main">' +
-            '<div class="pg-fam-top"><span>' + fam.name + '</span><span class="pg-fam-count">' +
-              (progress ? progress.current + " / " + progress.target : tiers.length + " de " + fam.tiers.length) + "</span></div>" +
-            '<div class="pg-fam-desc">' + fam.desc + "</div>" +
-            (progress ? '<div class="pg-fam-bar" aria-hidden="true"><span style="width:' + progress.percent + '%"></span></div>' : "") +
-            '<div class="pg-fam-tiers">' + pills + "</div>" +
-          "</div></div>";
-      }
+      const sheetEl = sheetBackdropEl?.querySelector(".pg-sheet");
+      const headEl = sheetEl?.querySelector(".pg-sheet-head");
+      const titleEl = document.getElementById("pg-sheet-title");
+      if (sheetEl) sheetEl.classList.add("pg-gam-sheet");
+      if (sheetCloseEl) sheetCloseEl.classList.add("pg-gam-close");
+      if (titleEl) titleEl.textContent = activeTab === "xp" ? "XP e Níveis" : "Ofensivas e Conquistas";
 
-      const earnedFamilies = [];
-      const pendingFamilies = [];
-      PG_FAMILIES.forEach(fam => {
-        const earned = [];
-        const pending = [];
-        fam.tiers.forEach(tier => {
-          const id = fam.id + "_" + (tier.statKey || tier.target);
-          (pgMeta.unlocked[id] ? earned : pending).push(tier);
-        });
-        unlockedTotal += earned.length;
-        pendingTotal += pending.length;
-        if (earned.length) earnedFamilies.push(renderFamily(fam, earned));
-        if (pending.length) {
-          const target = fam.stat === "hours" ? fam.tiers.length : pending[0].target;
-          const current = fam.stat === "streak" ? streak : (fam.stat === "hours" ? earned.length : Number(pgMeta.stats[fam.stat]) || 0);
-          const percent = Math.min(100, Math.round(current * 100 / target));
-          pendingFamilies.push(renderFamily(fam, pending, { current, target, percent }));
+      if (sheetEl && headEl) {
+        let tablist = sheetEl.querySelector(".pg-gam-tabs");
+        if (!tablist) {
+          tablist = domEl("div", null, "pg-gam-tabs");
+          tablist.setAttribute("role", "tablist");
+          tablist.setAttribute("aria-label", "Seções de progresso");
+          const tabXp = domEl("button", "XP e Níveis", "pg-gam-tab");
+          tabXp.type = "button";
+          tabXp.setAttribute("role", "tab");
+          tabXp.dataset.gamTab = "xp";
+          const tabStreak = domEl("button", "Ofensivas e Conquistas", "pg-gam-tab");
+          tabStreak.type = "button";
+          tabStreak.dataset.gamTab = "streak";
+          tablist.append(tabXp, tabStreak);
+          headEl.insertAdjacentElement("afterend", tablist);
         }
-      });
-
-      const earnedHtml = earnedFamilies.length ? earnedFamilies.join("") :
-        '<p class="pg-fam-empty">Nenhuma conquista liberada ainda. Dá uma olhada nas metas abaixo.</p>';
-      const pendingHtml = pendingTotal ?
-        '<details class="pg-fam-pending"><summary>' +
-          '<span class="pg-pending-show">Ver conquistas que faltam (' + pendingTotal + ')</span>' +
-          '<span class="pg-pending-hide">Ocultar conquistas que faltam</span>' +
-          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
-        '</summary><div class="pg-fam-list">' + pendingFamilies.join("") + "</div></details>" : "";
-
-      const progressLinkHtml = view.progressHref
-        ? '<div class="pg-sheet-footer"><a class="mh-btn mh-btn--primary" href="' + view.progressHref + '">Ver estatísticas de longo prazo</a></div>'
-        : "";
-
-      let levelHtml = "";
-      if (view.totalXp != null) {
-        const lvl = computeLevel(view.totalXp);
-        const xpFmt = n => Number(n || 0).toLocaleString("pt-BR");
-        const nextCopy = "Faltam " + xpFmt(lvl.remaining) + " XP para o Nível " + (lvl.level + 1);
-        const phaseRows = (lvl.phases || []).map((p, idx) => {
-          const isNow = p.name === lvl.phase;
-          const curIdx = (lvl.phases || []).findIndex(ph => ph.name === lvl.phase);
-          const state = idx < curIdx ? "is-done" : (isNow ? "is-now" : "is-locked");
-          return '<div class="pg-level-row ' + state + '">' +
-            '<span class="pg-level-name">' + p.name + "</span>" +
-            '<span class="pg-level-req">' + p.desc + "</span>" +
-          "</div>";
-        }).join("");
-        levelHtml =
-          '<section class="pg-level-card" aria-label="Nível geral do aluno">' +
-            '<div class="pg-level-head">' +
-              '<span class="pg-level-badge">Nível ' + lvl.level + "</span>" +
-              '<div class="pg-level-copy">' +
-                "<strong>" + lvl.phase + "</strong>" +
-                "<span>" + xpFmt(lvl.xp) + " XP acumulados (permanente)</span>" +
-              "</div>" +
-            "</div>" +
-            '<div class="pg-goal">' +
-              '<div class="pg-goal-copy"><span>' + nextCopy + '</span><strong>' + lvl.pct + "%</strong></div>" +
-              '<div class="pg-progress-track" role="progressbar" aria-label="Progresso de nível" aria-valuemax="100" aria-valuenow="' + lvl.pct + '">' +
-                '<div class="pg-progress-fill" style="width:' + lvl.pct + '%"></div>' +
-              "</div>" +
-            "</div>" +
-            '<details class="pg-level-ladder"><summary>' +
-              '<span>Ver fases de evolução (' + (lvl.phases || []).length + ")</span>" +
-              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
-            '</summary><div class="pg-level-list">' + phaseRows + "</div></details>" +
-          "</section>";
+        const buttons = [...tablist.querySelectorAll("[data-gam-tab]")];
+        buttons.forEach(btn => {
+          const isSel = btn.dataset.gamTab === activeTab;
+          btn.setAttribute("aria-selected", String(isSel));
+          btn.classList.toggle("is-active", isSel);
+          btn.onclick = () => {
+            if (btn.dataset.gamTab === activeTab) return;
+            renderSheet({ ...view, tab: btn.dataset.gamTab });
+            sheetBodyEl.scrollTop = 0;
+          };
+        });
       }
 
-      sheetBodyEl.innerHTML =
-        levelHtml +
-        '<div class="pg-streak-card">' +
-          '<div class="pg-streak-top">' +
-            '<div class="pg-streak-big">' +
-              '<span class="pg-flame-badge' + (todayCount >= PG_DAILY_GOAL ? " is-lit" : "") + '">' + ICO_FLAME + "</span>" +
-              "<div>" +
-                '<div class="pg-streak-num">' + streak + (streak === 1 ? " dia de ofensiva" : " dias de ofensiva") + "</div>" +
-                '<div class="pg-streak-sub">Nesta sessão: ' + sessionHits + "/" + sessionAnswered + " acertos</div>" +
-              "</div>" +
-            "</div>" +
-            '<span class="pg-shield-pill" title="Ganha 1 escudo a cada 7 dias seguidos (máx. 2)">' + ICO_SHIELD +
-              "<span>" + (pgMeta.shields || 0) + " de 2 escudos</span></span>" +
-          "</div>" +
-          '<div class="pg-goal">' +
-            '<div class="pg-goal-copy"><strong>Meta de hoje</strong><span>' + goalText + "</span></div>" +
-            '<div class="pg-progress-track" role="progressbar" aria-label="Meta de hoje" aria-valuemax="' + PG_DAILY_GOAL +
-              '" aria-valuenow="' + Math.min(todayCount, PG_DAILY_GOAL) + '"><div class="pg-progress-fill" style="width:' + pct + '%"></div></div>' +
-          "</div>" +
-          '<div class="pg-week-grid" role="group" aria-label="Semana atual">' + weekHtml + "</div>" +
-        "</div>" +
-        '<section class="pg-fam-section" aria-labelledby="pg-fam-title">' +
-          '<div class="pg-fam-head"><h3 id="pg-fam-title">Conquistas</h3><span>' + unlockedTotal + " de " + (unlockedTotal + pendingTotal) + " liberadas</span></div>" +
-          '<div class="pg-fam-list">' + earnedHtml + "</div>" + pendingHtml +
-        "</section>" +
-        progressLinkHtml;
+      const fmt = n => Number(n || 0).toLocaleString("pt-BR");
+      const blocks = [];
+
+      if (activeTab === "xp") {
+        const lvl = data.levelInfo;
+        const hero = domEl("section", null, "pg-gam-card pg-gam-hero");
+        hero.setAttribute("aria-label", "Patamar atual de XP");
+        const top = domEl("div", null, "pg-gam-hero-top");
+        const left = domEl("div", null, "pg-gam-hero-left");
+        left.append(
+          domEl("span", "Nível " + fmt(lvl.level), "pg-gam-lvl-badge"),
+          domEl("span", lvl.phase || "Fase de Entrada", "pg-gam-phase-lbl")
+        );
+        top.append(left, domEl("strong", fmt(data.xp) + " XP", "pg-gam-xp-total"));
+
+        const track = domEl("div", null, "pg-gam-bar-track");
+        track.setAttribute("role", "progressbar");
+        track.setAttribute("aria-label", "Progresso no nível atual");
+        track.setAttribute("aria-valuemin", "0");
+        track.setAttribute("aria-valuemax", "100");
+        track.setAttribute("aria-valuenow", String(lvl.pct));
+        const fill = domEl("span", null, "pg-gam-bar-fill");
+        fill.style.width = lvl.pct + "%";
+        track.append(fill);
+
+        const foot = domEl("p", "Faltam " + fmt(data.nextLevelRemaining) + " XP para o Nível " + fmt(data.nextLevelTarget), "pg-gam-hero-foot");
+        hero.append(top, track, foot);
+        blocks.push(hero);
+
+        const xpCard = domEl("section", null, "pg-gam-card");
+        xpCard.append(domEl("h3", "Como Ganhar XP", "pg-gam-card-title"));
+        const xpList = domEl("div", null, "pg-gam-xp-list");
+        const rewards = contracts.XP_REWARDS || [
+          { label: "Fixação Rápida (Nível 1)", xp: 10 },
+          { label: "Atenção e Pegadinha (Nível 2)", xp: 20 },
+          { label: "Caso Concreto (Nível 3)", xp: 35 },
+          { label: "Bônus (Treino do Dia, Sprint 60s ou Curadoria)", xp: 50 }
+        ];
+        for (const r of rewards) {
+          const row = domEl("div", null, "pg-gam-xp-row");
+          row.append(
+            domEl("span", r.label, "pg-gam-xp-label"),
+            domEl("span", "+" + fmt(r.xp) + " XP", "pg-gam-xp-pill")
+          );
+          xpList.append(row);
+        }
+        xpCard.append(xpList);
+        blocks.push(xpCard);
+
+        const profCard = domEl("section", null, "pg-gam-card");
+        profCard.append(domEl("h3", "Escala de Proficiência por Assunto", "pg-gam-card-title"));
+        const profList = domEl("div", null, "pg-gam-prof-list");
+        const criteria = contracts.PROFICIENCY_CRITERIA || [
+          { id: "novo", label: "Novo", summary: "Assunto ainda não iniciado (0 cards)" },
+          { id: "descoberta", label: "Descoberta", summary: ">= 1 card respondido" },
+          { id: "consolidacao", label: "Consolidação", summary: ">= 8 cards em >= 2 dias" },
+          { id: "dominado", label: "Dominado", summary: ">= 20 cards, >= 3 dias, >= 75%" },
+          { id: "perito", label: "Perito", summary: ">= 35 cards, >= 5 dias, >= 85%" }
+        ];
+        for (const item of criteria) {
+          const row = domEl("div", null, "pg-gam-prof-row");
+          const icon = charts?.renderProficiencyBadge?.(item.id, { showLabel: false, size: 18 })
+            || domEl("span", item.label.slice(0, 1), "pg-gam-prof-dot");
+          const copy = domEl("div", null, "pg-gam-prof-copy");
+          copy.append(domEl("strong", item.label), domEl("span", item.summary));
+          row.append(icon, copy);
+          profList.append(row);
+        }
+        profCard.append(profList);
+        blocks.push(profCard);
+      } else {
+        const streakHero = domEl("section", null, "pg-gam-card pg-gam-streak-hero");
+        const top = domEl("div", null, "pg-gam-streak-top");
+        const left = domEl("div", null, "pg-gam-streak-left");
+        const flameBox = domEl("span", null, "pg-gam-flame" + (data.streak > 0 ? " is-lit" : ""));
+        flameBox.append(gamIconNode("flame", 22));
+        const countLabel = fmt(data.streak) + (data.streak === 1 ? " dia seguido" : " dias seguidos");
+        left.append(flameBox, domEl("strong", countLabel, "pg-gam-streak-count"));
+        top.append(left, domEl("span", "Recorde: " + fmt(data.bestStreak) + "d", "pg-gam-record-pill"));
+
+        const statusStrip = domEl(
+          "div",
+          data.todayGuaranteed
+            ? "✓ Ofensiva de hoje garantida"
+            : (data.remainingToday === 1
+                ? "Falta 1 card hoje para garantir sua ofensiva"
+                : "Faltam " + fmt(data.remainingToday) + " cards hoje para garantir sua ofensiva"),
+          "pg-gam-day-status " + (data.todayGuaranteed ? "is-ok" : "is-pending")
+        );
+        streakHero.append(top, statusStrip);
+        blocks.push(streakHero);
+
+        const weekCard = domEl("section", null, "pg-gam-card pg-gam-week-card");
+        weekCard.append(domEl("h3", "Semana atual", "pg-gam-card-title"));
+        const weekGrid = domEl("div", null, "pg-gam-week-grid");
+        weekGrid.setAttribute("role", "group");
+        weekGrid.setAttribute("aria-label", "Tracker semanal");
+        for (const day of data.weekDays) {
+          const col = domEl("div", null, "pg-gam-week-col");
+          if (day.isToday) col.setAttribute("aria-current", "date");
+          const dotCls = "pg-gam-week-dot" +
+            (day.done ? " is-done" : (day.shielded ? " is-shield" : "")) +
+            (day.isToday ? " is-today" : "") +
+            (day.isFuture ? " is-future" : "");
+          const dot = domEl("span", null, dotCls);
+          dot.setAttribute("role", "img");
+          dot.setAttribute("aria-label", day.fullLabel + ": " + (day.done ? "concluído" : (day.shielded ? "protegido" : (day.isToday ? "pendente hoje" : "inativo"))));
+          if (day.done) dot.append(gamIconNode("flame", 15));
+          else if (day.shielded) dot.append(gamIconNode("shield", 14));
+          col.append(domEl("span", day.shortLabel, "pg-gam-week-lbl"), dot);
+          weekGrid.append(col);
+        }
+        weekCard.append(weekGrid);
+        blocks.push(weekCard);
+
+        const achSec = domEl("section", null, "pg-gam-ach-sec");
+        const unlockedN = data.achievements.filter(a => a.unlocked).length;
+        const achHead = domEl("div", null, "pg-gam-ach-head");
+        achHead.append(
+          domEl("h3", "Conquistas", "pg-gam-card-title"),
+          domEl("span", fmt(unlockedN) + " de " + fmt(data.achievements.length), "pg-gam-ach-summary")
+        );
+        const grid = domEl("div", null, "pg-gam-ach-grid");
+        for (const ach of data.achievements) {
+          const card = domEl("div", null, "pg-gam-ach-card" + (ach.unlocked ? " is-unlocked" : ""));
+          const topRow = domEl("div", null, "pg-gam-ach-top");
+          const ico = domEl("span", null, "pg-gam-ach-ico");
+          ico.append(gamIconNode(ach.icon, 16));
+          topRow.append(ico, domEl("span", fmt(ach.clamped) + "/" + fmt(ach.target), "pg-gam-ach-ratio"));
+          const title = domEl("strong", ach.title, "pg-gam-ach-title");
+          const desc = domEl("span", ach.desc, "pg-gam-ach-desc");
+          const bar = domEl("div", null, "pg-gam-ach-bar");
+          const barFill = domEl("span");
+          barFill.style.width = ach.pct + "%";
+          bar.append(barFill);
+          card.append(topRow, title, desc, bar);
+          grid.append(card);
+        }
+        achSec.append(achHead, grid);
+        blocks.push(achSec);
+      }
+
+      sheetBodyEl.classList.add("pg-gam-body");
+      sheetBodyEl.replaceChildren(...blocks);
     }
 
     function openSheet(view = {}) {

@@ -212,12 +212,14 @@
       user_id: id(5), display_name: "Você · QAP", is_pro: true,
       active_exam_template_id: exams[0].id, career_group: "policial",
       lifetime_questions_count: 68, trial_questions_limit: 10,
-      streak_count: 6, coins: 340, total_xp: 480, weekly_xp: 260,
+      streak_count: 6, best_streak: 12, coins: 340, total_xp: 480, weekly_xp: 260,
       daily_goal: 15, freeze_fragments: 2, streak_freeze_count: 1,
       double_xp_until: null, last_vault_opened_date: null,
       equipped_frame: null, equipped_title: "title_concurseiro_raiz", equipped_badge: "Mão na Massa",
       unlocked_badges: ["Tá Pago I", "Mão na Massa II", "Sem Piedade II", "Pasta Secreta I", "Alvorada"]
     };
+    saved.clear();
+    proCards.slice(0, 4).forEach(c => { if (c?.id) saved.add(c.id); });
     const T = testBank.topics || {};
     const D = testBank.disciplines || {};
     nodeFsrs = [
@@ -424,7 +426,7 @@
       questions_answered: Number(h.questions_answered || 0),
       questions_correct: Math.round(Number(h.questions_answered || 0) * 0.78)
     }));
-    const disciplines = (dash.discipline_radar || []).map(d => {
+    const disciplines = (dash.discipline_radar || []).map((d, dIdx) => {
       const discId = d.id || d.discipline_id;
       return {
         id: discId,
@@ -438,29 +440,40 @@
             node_id: n.id,
             title: n.name,
             priority_tier: idx === 0 ? "P1" : "P2",
-            proficiency_level: idx === 0 ? "consolidacao" : "descoberta",
-            attempts: idx === 0 ? 10 : 3,
-            distinct_days: idx === 0 ? 2 : 1,
+            proficiency_level: dIdx === 0 && idx === 0 ? "dominado" : (idx === 0 ? "consolidacao" : "descoberta"),
+            attempts: dIdx === 0 && idx === 0 ? 18 : (idx === 0 ? 10 : 3),
+            distinct_days: dIdx === 0 && idx === 0 ? 3 : (idx === 0 ? 2 : 1),
             unique_seen: idx === 0 ? 6 : 3,
             total_cards: 9,
-            recent_accuracy_pct: d.accuracy_pct || 75,
+            recent_accuracy_pct: d.accuracy_pct || 82,
             is_at_risk: (d.accuracy_pct || 75) < 65,
             needs_review: false
           }))
       };
     });
+    const profCounts = { novo: 0, descoberta: 0, consolidacao: 0, dominado: 0, perito: 0 };
+    for (const d of disciplines) {
+      for (const t of d.topics) {
+        if (profCounts[t.proficiency_level] !== undefined) profCounts[t.proficiency_level] += 1;
+      }
+    }
     return {
       success: true,
       edital_overview: {
         template_id: profile?.active_exam_template_id || null,
         template_title: "Meu Ciclo de Matérias",
         total_topics: disciplines.reduce((a, d) => a + d.topics.length, 0),
-        proficiency_counts: { novo: 0, descoberta: 4, consolidacao: 2, dominado: 0, perito: 0 },
+        proficiency_counts: profCounts,
         p1_alerts: 1
       },
       summary: {
         ...dash.summary,
         total_answered: totalAnswered,
+        total_xp: profile?.total_xp || 480,
+        best_streak: profile?.best_streak || Math.max(12, dash.summary?.streak_count || 0),
+        sprint_best: 11,
+        curator_fixed_count: 1,
+        saved_count: saved.size,
         accuracy_pct: 78,
         accuracy_delta_pp: 4.5,
         active_days: dailySeries.filter(d => d.questions_answered > 0).length

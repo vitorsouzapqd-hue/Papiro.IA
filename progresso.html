@@ -43,6 +43,7 @@
   <script src="core/papiragram-share.js" defer></script>
   <script src="core/papiragram-story-templates.js" defer></script>
   <script src="core/papiragram-celebrations.js" defer></script>
+  <script src="core/papiragram-achievements.js" defer></script>
   <script src="core/papiragram-progress.js" defer></script>
   <script src="design-system/motion/motion.min.js" defer></script>
   <script src="core/motion.js" defer></script>
@@ -78,6 +79,7 @@
           </div>
           <div class="pg-subpage-intro-actions">
             <button type="button" class="pg-pill-btn pg-btn-3d-sm" id="pg-open-cycle">Meu Ciclo</button>
+            <button type="button" class="pg-pill-btn pg-btn-3d-sm" id="pg-open-gamification">XP e Conquistas</button>
             <button type="button" class="pg-pill-btn pg-btn-3d-sm" id="pg-share-progress" hidden>Compartilhar evolução</button>
           </div>
         </header>
@@ -96,6 +98,17 @@
           <p id="pg-backup-status" class="pg-backup-status" role="status"></p>
         </section>
       </main>
+    </div>
+  </div>
+  <div id="pg-sheet-backdrop" class="pg-sheet-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pg-sheet-title">
+    <div class="pg-sheet">
+      <div class="pg-sheet-head">
+        <h2 id="pg-sheet-title" class="pg-sheet-title">XP e Níveis</h2>
+        <button id="btn-pg-sheet-close" type="button" class="ig-icon-btn" aria-label="Fechar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div id="pg-sheet-body" class="pg-sheet-body" tabindex="0"></div>
     </div>
   </div>
 </body>

@@ -231,10 +231,13 @@
     pg.uiKit?.playFeedbackSound?.(true);
     closeBtn.focus();
   }
-  function openOfficialSheet(triggerEl) {
+  function openOfficialSheet(triggerEl, tab = "streak") {
     if (!achEngine) return;
     achEngine.openSheet({
       triggerEl,
+      tab,
+      profile,
+      snapshot: pg.analytics?.getSnapshot?.() || null,
       totalXp: Number(profile?.total_xp || 0),
       sessionHits: state.batch.correct,
       sessionAnswered: state.batch.questions,
@@ -250,7 +253,7 @@
     skipMeta: () => false,
     onMetaChange: () => { if (profile) updateHUD(); }
   }) : null;
-  if (achBanner) achBanner.addEventListener("click", () => openOfficialSheet(achBanner));
+  if (achBanner) achBanner.addEventListener("click", () => openOfficialSheet(achBanner, "streak"));
 
   function updateHUD() {
     if (profile && pg.state?.setProfile) pg.state.setProfile(profile);
@@ -279,7 +282,7 @@
       const totalXp = Number(profile.total_xp || 0);
       const lvlInfo = pg.levelFromXp ? pg.levelFromXp(totalXp) : { level: 1, phase: "Fase de Entrada", xp: totalXp };
       const lvl = lvlInfo.level;
-      items.push(makeHudPill("ig-daily-count is-xp", ICONS.zap(), "Nv. " + number(lvl) + " · " + number(totalXp) + " XP", "Nível " + number(lvl) + " · Abrir evolução", openOfficialSheet));
+      items.push(makeHudPill("ig-daily-count is-xp", ICONS.zap(), "Nv. " + number(lvl) + " · " + number(totalXp) + " XP", "Nível " + number(lvl) + " · Abrir XP e Níveis", pill => openOfficialSheet(pill, "xp")));
       if (lastKnownLevel === null) {
         lastKnownLevel = lvl;
       } else if (lvl > lastKnownLevel) {
@@ -295,7 +298,7 @@
     }
 
     const streakCount = Math.max(Number(profile.streak_count) || 0, achEngine ? achEngine.computeStreak() : 0);
-    items.push(makeHudPill("ig-icon-btn ig-streak-pill" + (streakCount > 0 ? " is-lit" : ""), ICONS.flame(), number(streakCount), number(streakCount) + " dias de ofensiva", openOfficialSheet));
+    items.push(makeHudPill("ig-icon-btn ig-streak-pill" + (streakCount > 0 ? " is-lit" : ""), ICONS.flame(), number(streakCount), number(streakCount) + " dias de ofensiva", pill => openOfficialSheet(pill, "streak")));
 
     rouletteBtn.hidden = !state.planLoaded || state.onboarding || state.feedSource !== "for_you" || !profile.is_pro || studyCycle;
     if (!rouletteBtn.hidden) items.push(rouletteBtn);
@@ -824,9 +827,6 @@
         event.preventDefault();
         state.current.toggleSave();
       }
-    } else if (key === "/" && state.planLoaded && !state.onboarding) {
-      event.preventDefault();
-      feedCtrl.openSearchDrawer();
     }
   });
 
@@ -955,14 +955,7 @@
     });
     cycleBtn.className = "pg-daily-goal-target";
     cycleBtn.title = "Alternar meta diária (10, 15 ou 25 cards)";
-    const focusSearchBtn = element("button", null, "pg-search-trigger");
-    focusSearchBtn.type = "button";
-    focusSearchBtn.id = "pg-official-search-btn";
-    focusSearchBtn.setAttribute("aria-label", "Buscar assunto ou lei");
-    focusSearchBtn.title = "Buscar assunto ou lei";
-    focusSearchBtn.append(ICONS.search(), element("span", "Buscar assunto ou lei", "pg-search-trigger__text"));
-    focusSearchBtn.addEventListener("click", () => feedCtrl.openSearchDrawer());
-    bar.append(info, track, cycleBtn, focusSearchBtn);
+    bar.append(info, track, cycleBtn);
     subbar.insertAdjacentElement("afterend", bar);
 
     function syncGoalBar(goalState) {
@@ -976,7 +969,6 @@
       fill.style.width = g.pct + "%";
       bar.classList.toggle("is-done", g.reached);
       cycleBtn.textContent = "Meta " + number(g.target);
-      focusSearchBtn.hidden = !state.planLoaded;
     }
     syncGoalBar();
     pg.state?.on?.("daily-goal:changed", syncGoalBar);

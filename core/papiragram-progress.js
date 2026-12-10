@@ -14,6 +14,7 @@
   const examTitle = document.getElementById("pg-analytics-exam");
   const share = document.getElementById("pg-share-progress");
   const openCycleBtn = document.getElementById("pg-open-cycle");
+  const openGamificationBtn = document.getElementById("pg-open-gamification");
   const soundBtn = document.getElementById("pg-sound-toggle");
   const dailyGoalPanel = document.getElementById("pg-daily-goal-panel");
   const celebs = root.Papiragram.celebrations;
@@ -353,6 +354,27 @@
       if (snapshot?.summary.total_answered > 0) performanceBlocks.replaceChildren(...renderPerformance(snapshot));
     });
     periodGroup.append(control);
+  }
+
+  const achEngine = root.mhPapiragramAchievements ? root.mhPapiragramAchievements.create({
+    sheetBackdropEl: document.getElementById("pg-sheet-backdrop"),
+    sheetBodyEl: document.getElementById("pg-sheet-body"),
+    sheetCloseEl: document.getElementById("btn-pg-sheet-close"),
+    skipMeta: () => true
+  }) : null;
+
+  if (openGamificationBtn && achEngine) {
+    openGamificationBtn.addEventListener("click", () => {
+      const prof = root.Papiragram.state?.getProfile?.() || null;
+      achEngine.openSheet({
+        triggerEl: openGamificationBtn,
+        tab: "xp",
+        profile: prof,
+        snapshot,
+        totalXp: Number(prof?.total_xp ?? snapshot?.summary?.total_xp ?? 0),
+        remoteStreak: Number(prof?.streak_count ?? snapshot?.summary?.streak_count ?? 0)
+      });
+    });
   }
 
   share.addEventListener("click", shareSnapshot);

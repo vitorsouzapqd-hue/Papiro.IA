@@ -139,30 +139,6 @@
         });
       }
 
-      const moreWrap = element("div", null, "pg-card-more-wrap");
-      const moreBtn = element("button", "•••", "pg-card-more-btn");
-      moreBtn.type = "button";
-      moreBtn.setAttribute("aria-label", "Mais opções do card");
-      moreBtn.setAttribute("aria-expanded", "false");
-      const moreMenu = element("div", null, "pg-card-more-menu");
-      moreMenu.hidden = true;
-      const reportOpt = element("button", "Sinalizar problema no card", "pg-card-more-item");
-      reportOpt.type = "button";
-      reportOpt.addEventListener("click", () => {
-        moreMenu.hidden = true;
-        moreBtn.setAttribute("aria-expanded", "false");
-        triggerReportFlow();
-      });
-      moreMenu.append(reportOpt);
-      moreBtn.addEventListener("click", e => {
-        e.stopPropagation();
-        const open = moreMenu.hidden;
-        moreMenu.hidden = !open;
-        moreBtn.setAttribute("aria-expanded", String(open));
-      });
-      moreWrap.append(moreBtn, moreMenu);
-      status.append(moreWrap);
-
       item.openReport = triggerReportFlow;
 
       head.append(ring, author, status);
@@ -246,7 +222,7 @@
       const saveBtn = element("button", null, "ig-act-btn");
       saveBtn.type = "button";
       const saveCountEl = element("span", number(baseCounts.saves + (item.saved ? 1 : 0)), "ig-act-count");
-      saveBtn.append(ICONS.bookmark(), saveCountEl, element("kbd", "F", "pg-kbd-hint"));
+      saveBtn.append(ICONS.bookmark(), saveCountEl);
       item.toggleSave = () => saveBtn.click();
       function syncSave(saved) {
         item.saved = saved;
@@ -355,13 +331,7 @@
             : item.card.card_type === "question" ? "Toque na resposta"
             : item.card.card_type === "poll" ? "Vote na enquete"
             : "Leia e conclua";
-          const hintWrap = element("span", null, "pg-foot-hint-wrap");
-          hintWrap.append(element("span", hint, "pg-foot-hint"));
-          const kbdNote = item.card.card_type === "carousel" ? "← → · ↑ ↓"
-            : item.card.card_type === "question" ? "1–4 / C·E · ↑ ↓"
-            : "↑ ↓";
-          hintWrap.append(element("kbd", kbdNote, "pg-kbd-hint pg-kbd-hint--foot"));
-          rightSlot.replaceChildren(hintWrap);
+          rightSlot.replaceChildren(element("span", hint, "pg-foot-hint"));
         }
         if (commentScrollTarget && item.resolved && !scrolledToComment) {
           scrolledToComment = true;
