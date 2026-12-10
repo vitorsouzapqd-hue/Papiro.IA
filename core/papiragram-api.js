@@ -452,6 +452,53 @@
     });
   }
 
+  async function publicRequest(path, { query, body, method, prefer, extraHeaders = {} } = {}) {
+    const config = window.ESTUDOS_SYNC_CONFIG || {};
+    if (!config.url || !config.anonKey) throw apiError("Supabase não configurado.", "SUPABASE_UNCONFIGURED");
+    const session = await window.mhSync?.getAccessSession?.().catch(() => null);
+    const url = new URL("/rest/v1/" + path, config.url);
+    if (query) url.search = new URLSearchParams(query).toString();
+    const token = session?.accessToken || config.anonKey;
+    const headers = { apikey: config.anonKey, Authorization: "Bearer " + token, Accept: "application/json", ...extraHeaders };
+    if (prefer) headers.Prefer = prefer;
+    const options = { headers, cache: "no-store", method };
+    if (body !== undefined) {
+      options.method = method || "POST";
+      options.body = JSON.stringify(body);
+      headers["Content-Type"] = "application/json";
+    }
+    const response = await fetch(url, options);
+    if (response.ok) {
+      if (response.status === 204 || prefer?.includes("return=minimal")) return null;
+      return response.json().catch(() => null);
+    }
+    const error = await response.json().catch(() => null);
+    throw apiError(error?.message || "O Supabase respondeu com HTTP " + response.status + ".", error?.code, response.status);
+  }
+
+  function submitCardReport(record) {
+    return publicRequest("card_reports", {
+      method: "POST",
+      body: [record],
+      prefer: "return=minimal",
+      extraHeaders: record?.reporter_key ? { "x-reporter-key": String(record.reporter_key) } : {}
+    });
+  }
+
+  function listResolvedCardReports({ reporterKey } = {}) {
+    if (!reporterKey) return Promise.resolve([]);
+    return publicRequest("card_reports", {
+      query: {
+        select: "id,card_id,reason,status,resolution_note,resolved_at",
+        reporter_key: "eq." + reporterKey,
+        status: "in.(corrigido,anulado)",
+        order: "resolved_at.desc",
+        limit: "50"
+      },
+      extraHeaders: { "x-reporter-key": String(reporterKey) }
+    }).then(data => Array.isArray(data) ? data : []);
+  }
+
   window.mhPapiragramApi = Object.freeze({
     getProfile,
     ensureProfile,
@@ -490,6 +537,8 @@
     setCareerGroup,
     addActiveNodes,
     upsertNodeFsrs,
-    setCardSaved
+    setCardSaved,
+    submitCardReport,
+    listResolvedCardReports
   });
 })();

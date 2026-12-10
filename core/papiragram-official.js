@@ -366,15 +366,22 @@
     notify();
   }
 
-  function animateTransition(nextSlide) {
+  function animateTransition(nextSlide, direction = "up") {
     const prevSlide = deck.querySelector(".ig-slide");
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (!prevSlide?.animate || reduced) { deck.replaceChildren(nextSlide); return; }
     animating = true;
     deck.append(nextSlide);
+    const down = direction === "down";
     const timing = { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" };
-    const leaving = prevSlide.animate([{ transform: prevSlide.style.transform || "translateY(0)" }, { transform: "translateY(-100%)" }], timing);
-    const entering = nextSlide.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], timing);
+    const leaving = prevSlide.animate(
+      [{ transform: prevSlide.style.transform || "translateY(0)" }, { transform: down ? "translateY(100%)" : "translateY(-100%)" }],
+      timing
+    );
+    const entering = nextSlide.animate(
+      [{ transform: down ? "translateY(-100%)" : "translateY(100%)" }, { transform: "translateY(0)" }],
+      timing
+    );
     const clean = () => {
       leaving.cancel();
       entering.cancel();
@@ -449,11 +456,11 @@
       strip.append(text, back);
       controls.replaceChildren(strip);
     },
-    showCurrentCard: ({ animate = true } = {}) => {
+    showCurrentCard: ({ animate = true, direction = "up" } = {}) => {
       app.classList.remove("is-setting-up", "is-auth");
       if (!state.current) return;
       const slide = cardsMod.renderCard(state.current);
-      if (animate) animateTransition(slide);
+      if (animate) animateTransition(slide, direction);
       else deck.replaceChildren(slide);
       updateHUD();
     }
@@ -542,11 +549,113 @@
     await feedCtrl.loadFeed(state.feedSource);
   }
 
+  // Gaveta Pull-to-Refresh estilo Caca-Niquel
+  const SLOT_THRESHOLD = 72;
+  const SLOT_MAX_PULL = 110;
+  const slotDrawer = element("div", null, "pg-slot-drawer");
+  slotDrawer.setAttribute("aria-hidden", "true");
+  const slotReelsWrap = element("div", null, "pg-slot-reels");
+  const slotLabel = element("span", "Puxe para embaralhar", "pg-slot-label");
+  const slotStrips = [
+    ["DC", "LP", "DA", "DP", "PP", "RL", "DC", "LP"],
+    ["CG", "DT", "AD", "PC", "DC", "LP", "CG", "DT"],
+    ["⚡", "🎠", "🎯", "⚡", "🎠", "🎯", "⚡", "🎠"]
+  ].map(symbols => {
+    const reel = element("div", null, "pg-slot-reel");
+    const strip = element("div", null, "pg-slot-strip");
+    symbols.forEach(sym => strip.append(element("span", sym, "pg-slot-item")));
+    reel.append(strip);
+    slotReelsWrap.append(reel);
+    return { reel, strip };
+  });
+  slotDrawer.append(slotReelsWrap, slotLabel);
+  stage.insertBefore(slotDrawer, deck);
+
+  let slotSpinning = false;
+  function setSlotPull(visualDy) {
+    const clamped = Math.max(0, Math.min(SLOT_MAX_PULL, visualDy));
+    const ready = clamped >= SLOT_THRESHOLD;
+    slotDrawer.classList.toggle("is-open", clamped > 0);
+    slotDrawer.classList.toggle("is-ready", ready);
+    slotDrawer.style.height = clamped + "px";
+    slotDrawer.style.opacity = String(Math.min(1, clamped / 44));
+    const progress = Math.min(1, clamped / SLOT_THRESHOLD);
+    slotStrips.forEach(({ strip, reel }, idx) => {
+      reel.classList.remove("is-spinning", "is-locked");
+      const offset = Math.round(progress * (90 + idx * 36));
+      strip.style.transform = "translate3d(0, -" + offset + "px, 0)";
+    });
+    if (!slotSpinning) slotLabel.textContent = ready ? "Solte para girar!" : "Puxe para embaralhar";
+  }
+
+  function resetSlotDrawer() {
+    slotSpinning = false;
+    slotDrawer.classList.remove("is-open", "is-ready", "is-spinning");
+    slotDrawer.style.height = "0px";
+    slotDrawer.style.opacity = "0";
+    slotStrips.forEach(({ reel, strip }) => {
+      reel.classList.remove("is-spinning", "is-locked");
+      strip.style.transform = "";
+    });
+    const slide = deck.querySelector(".ig-slide");
+    if (slide) {
+      slide.style.transition = "transform 0.22s ease";
+      slide.style.transform = "";
+    }
+  }
+
+  async function runSlotRefresh() {
+    if (slotSpinning || busy || animating) { resetSlotDrawer(); return; }
+    slotSpinning = true;
+    const celebs = pg.celebrations;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    slotDrawer.classList.add("is-open", "is-spinning");
+    slotDrawer.classList.remove("is-ready");
+    slotDrawer.style.height = SLOT_THRESHOLD + "px";
+    slotDrawer.style.opacity = "1";
+    slotLabel.textContent = "Embaralhando ciclo…";
+    const slide = deck.querySelector(".ig-slide");
+    if (slide) {
+      slide.style.transition = "transform 0.18s ease";
+      slide.style.transform = "translate3d(0, " + SLOT_THRESHOLD + "px, 0)";
+    }
+
+    let tickTimer = null;
+    if (!reduced) {
+      slotStrips.forEach(({ reel }) => reel.classList.add("is-spinning"));
+      tickTimer = setInterval(() => celebs?.playSlotTick?.(), 75);
+      const lockAt = (idx, ms) => new Promise(resolve => setTimeout(() => {
+        const { reel, strip } = slotStrips[idx];
+        reel.classList.remove("is-spinning");
+        reel.classList.add("is-locked");
+        strip.style.transform = "translate3d(0, -" + ((idx * 2 + 1) * 32) + "px, 0)";
+        celebs?.playSlotLock?.(idx);
+        resolve();
+      }, ms));
+      await Promise.all([lockAt(0, 250), lockAt(1, 420), lockAt(2, 600)]);
+      if (tickTimer) clearInterval(tickTimer);
+    } else {
+      celebs?.playSlotLock?.(2);
+    }
+
+    await new Promise(resolve => setTimeout(resolve, reduced ? 80 : 60));
+    try {
+      await triggerRouletteShuffle("Novo giro no ciclo!");
+    } finally {
+      resetSlotDrawer();
+    }
+  }
+
+  function isBodyAtTop() {
+    const body = deck.querySelector(".ig-slide .ig-post-body");
+    return !body || body.scrollTop <= 0;
+  }
+
   let drag = null;
   stage.addEventListener("pointerdown", e => {
     if (e.button && e.button !== 0) return;
-    if (e.target.closest("button, a, input, select, textarea, .ig-car-track") || !state.current || animating || busy) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dy: 0, locked: false };
+    if (e.target.closest("button, a, input, select, textarea, .ig-car-track") || !state.current || animating || busy || slotSpinning) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dy: 0, locked: false, mode: null, crossed: false };
   });
   stage.addEventListener("pointermove", e => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -555,24 +664,68 @@
     if (!drag.locked) {
       if (Math.hypot(dx, dy) < 10) return;
       if (Math.abs(dx) > Math.abs(dy)) { drag = null; return; }
+      if (dy > 0 && !isBodyAtTop()) { drag = null; return; }
       drag.locked = true;
+      if (dy < 0) drag.mode = "next";
+      else if (feedCtrl.canGoBack?.()) drag.mode = "prev";
+      else if (!state.onboarding && state.feedSource === "for_you") drag.mode = "pull";
+      else { drag = null; return; }
     }
     drag.dy = dy;
     const slide = deck.querySelector(".ig-slide");
-    if (slide && dy < 0) slide.style.transform = "translate3d(0, " + Math.round(dy * 0.45) + "px, 0)";
+    if (drag.mode === "next" && dy < 0 && slide) {
+      slide.style.transition = "none";
+      slide.style.transform = "translate3d(0, " + Math.round(dy * 0.45) + "px, 0)";
+    } else if (drag.mode === "prev" && dy > 0 && slide) {
+      slide.style.transition = "none";
+      slide.style.transform = "translate3d(0, " + Math.round(dy * 0.45) + "px, 0)";
+    } else if (drag.mode === "pull" && dy > 0) {
+      const visualDy = Math.min(SLOT_MAX_PULL, Math.round(dy * 0.45));
+      if (visualDy >= SLOT_THRESHOLD && !drag.crossed) {
+        drag.crossed = true;
+        pg.celebrations?.vibrateSlotThreshold?.();
+      } else if (visualDy < SLOT_THRESHOLD) {
+        drag.crossed = false;
+      }
+      setSlotPull(visualDy);
+      if (slide) {
+        slide.style.transition = "none";
+        slide.style.transform = "translate3d(0, " + visualDy + "px, 0)";
+      }
+    }
   });
   const endDrag = () => {
     if (!drag) return;
-    const dy = drag.dy;
-    const locked = drag.locked;
+    const { dy, locked, mode } = drag;
     drag = null;
     if (!locked) return;
     const slide = deck.querySelector(".ig-slide");
-    if (dy <= -65) { feedCtrl.next(); return; }
+    if (mode === "next" && dy <= -65) { feedCtrl.next(); return; }
+    if (mode === "prev" && dy >= 65) { feedCtrl.prev(); return; }
+    if (mode === "pull") {
+      const visualDy = Math.min(SLOT_MAX_PULL, Math.round(dy * 0.45));
+      if (visualDy >= SLOT_THRESHOLD) { runSlotRefresh(); return; }
+      resetSlotDrawer();
+      return;
+    }
     if (slide) { slide.style.transition = "transform 0.18s ease"; slide.style.transform = ""; }
   };
   stage.addEventListener("pointerup", endDrag);
   stage.addEventListener("pointercancel", endDrag);
+
+  let wheelLockUntil = 0;
+  stage.addEventListener("wheel", e => {
+    if (!state.current || busy || animating || slotSpinning) return;
+    const now = Date.now();
+    if (now < wheelLockUntil) return;
+    if (e.deltaY < -42 && isBodyAtTop()) {
+      if (feedCtrl.canGoBack?.()) {
+        e.preventDefault();
+        wheelLockUntil = now + 350;
+        feedCtrl.prev();
+      }
+    }
+  }, { passive: false });
 
   window.addEventListener("keydown", event => {
     if (["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)) return;
@@ -581,6 +734,9 @@
     if (event.key === "ArrowDown" || event.key === "j") {
       event.preventDefault();
       feedCtrl.next();
+    } else if (event.key === "ArrowUp" || event.key === "k") {
+      event.preventDefault();
+      feedCtrl.prev();
     }
   });
 
@@ -600,6 +756,8 @@
       }
       updateHUD();
       document.dispatchEvent(new CustomEvent("papiragram:profile-ready", { detail: profile }));
+      pg.reports?.flushOutbox?.(api);
+      pg.reports?.syncAndPurgeResolved?.({ api, userId: profile.user_id });
       await openFeed();
     } catch (error) {
       if (error.code === "AUTH_REQUIRED" || error.code === "SUPABASE_UNCONFIGURED") {
@@ -634,17 +792,63 @@
   document.addEventListener("mh-auth-changed", start);
   document.addEventListener("mh-auth-changed", () => { promotionNotice.hidden = true; });
   window.addEventListener("papiragram:proficiency-promoted", event => {
-    const { topic, discipline, summary } = event.detail;
+    const { topic, prevLevel, nextLevel, discipline, summary } = event.detail;
+    const celebs = pg.celebrations;
+    celebs?.celebrateLevelUp({ prevLevel, nextLevel });
     const stories = pg.storyTemplates;
     const card = stories.extractTopic(topic, discipline, summary);
+    const badge = pg.charts?.renderProficiencyBadge?.(nextLevel || topic.proficiency_level, { showLabel: false, size: 22 });
+    if (badge) badge.classList.add("is-promoted");
     const share = button("Compartilhar conquista", () => stories.share(card, showStatus));
     share.className = "pg-pill-btn";
     const close = button("×", () => { promotionNotice.hidden = true; });
     close.className = "ig-icon-btn";
     close.setAttribute("aria-label", "Fechar aviso de conquista");
-    promotionNotice.replaceChildren(element("strong", card.hero + " em " + topic.title), share, close);
+    const children = [];
+    if (badge) children.push(badge);
+    children.push(element("strong", card.hero + " em " + topic.title), share, close);
+    promotionNotice.replaceChildren(...children);
     promotionNotice.hidden = false;
   });
+
+  // Barra compacta de Meta Express Diária no topo do feed
+  (() => {
+    const celebs = pg.celebrations;
+    const subbar = app.querySelector(".pg-official-subbar");
+    if (!celebs || !subbar) return;
+    const bar = element("div", null, "pg-daily-goal-bar");
+    const info = element("span", "", "pg-daily-goal-label");
+    const track = element("div", null, "pg-daily-goal-track");
+    const fill = element("span", null, "pg-daily-goal-fill");
+    track.append(fill);
+    const cycleBtn = button("", () => {
+      const curr = celebs.getDailyGoalState().target;
+      const targets = celebs.ALLOWED_TARGETS || [10, 15, 25];
+      const next = targets[(targets.indexOf(curr) + 1) % targets.length];
+      celebs.setDailyGoalTarget(next);
+    });
+    cycleBtn.className = "pg-daily-goal-target";
+    cycleBtn.title = "Alternar meta diária (10, 15 ou 25 cards)";
+    bar.append(info, track, cycleBtn);
+    subbar.insertAdjacentElement("afterend", bar);
+
+    function syncGoalBar(goalState) {
+      const g = goalState || celebs.getDailyGoalState();
+      const hidden = !profile || app.classList.contains("is-auth") || app.classList.contains("is-setting-up") || state.onboarding;
+      bar.hidden = hidden;
+      if (hidden) return;
+      info.textContent = g.reached
+        ? number(g.count) + "/" + number(g.target) + " cards hoje · Meta batida!"
+        : number(g.count) + "/" + number(g.target) + " cards hoje · ~" + number(g.estMinutes) + " min";
+      fill.style.width = g.pct + "%";
+      bar.classList.toggle("is-done", g.reached);
+      cycleBtn.textContent = "Meta " + number(g.target);
+    }
+    syncGoalBar();
+    pg.state?.on?.("daily-goal:changed", syncGoalBar);
+    pg.state?.on?.("profile:changed", () => syncGoalBar());
+    document.addEventListener("papiragram:feed-rendered", () => syncGoalBar());
+  })();
   window.addEventListener("online", () => { if (!profile) start(); });
   window.addEventListener("papiragram:offline-settled", event => {
     const { entry, result, error, handled } = event.detail;

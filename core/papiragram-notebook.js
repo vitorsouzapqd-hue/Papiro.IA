@@ -32,6 +32,7 @@
         const entries = [];
         for (const item of page.items) {
           if (!item.card || seen.has(item.card_id)) continue;
+          if (root.Papiragram?.reports?.isCardDisputed?.(item.card_id)) continue;
           seen.add(item.card_id);
           entries.push({ card: item.card, errorEntry: item });
         }

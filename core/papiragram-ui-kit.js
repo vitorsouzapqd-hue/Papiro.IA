@@ -201,7 +201,7 @@
     ["orcamento-publico", "OP", ["afo", "administracaofinanceiraeorcamentaria", "administracaofinanceiraeorcamentariapublica"]],
     ["direito-previdenciario", "DP", ["previdenciario", "previdencia"]],
     ["direito-ambiental", "DA", ["ambiental", "direitoambientalesustentabilidade", "sustentabilidade"]],
-    ["legislacao-trt8", "T8", ["trt8", "legislacaointernatrt8", "legislacaointernadotrt8"]],
+    ["legislacao-trt8", "T8", ["trt8", "legislacaointernatrt8", "legislacaointernadotrt8", "legislacaointernatrt"]],
     ["legislacao-trt4", "T4", ["trt4", "legislacaointernatrt4", "legislacaointernadotrt4"]],
     ["redacao", "RE", ["redacaoimbativel", "provadiscursiva"]]
   ].flatMap(([slug, initials, aliases]) => {
@@ -221,15 +221,17 @@
       (words.length >= 2 ? words[0][0] + words[1][0] : name.slice(0, 2) || "PI").toUpperCase();
   }
 
-  function applyDisciplineAvatar(node, key, secondaryKey) {
+  function applyDisciplineAvatar(node, key, secondaryKey, avatarUrl) {
     applyAvatarStyle(node, key);
     const profile = disciplineAvatar(key) || disciplineAvatar(secondaryKey);
-    if (!profile) return;
+    const src = avatarUrl || profile?.path;
+    if (!src) return;
     const img = node.ownerDocument.createElement("img");
     img.alt = "";
     img.decoding = "async";
     img.addEventListener("load", () => node.replaceChildren(img), { once: true });
-    img.src = profile.path;
+    img.addEventListener("error", () => img.remove(), { once: true });
+    img.src = src;
   }
 
   function engagementFor(card) {
@@ -287,6 +289,275 @@
     setTimeout(() => pop.remove(), 820);
   }
 
+  async function openCycleModal({ api, study, analytics, profile, onSave } = {}) {
+    const doc = root.document;
+    const pg = root.Papiragram || {};
+    const cycleApi = pg.cycle;
+    if (!doc || !cycleApi || !api) return;
+
+    const existing = doc.getElementById("pg-cycle-backdrop");
+    if (existing) existing.remove();
+
+    const backdrop = element("div", null, "pg-sheet-backdrop pg-cycle-backdrop");
+    backdrop.id = "pg-cycle-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-label", "Meu Ciclo de Matérias");
+
+    const sheet = element("div", null, "pg-sheet pg-cycle-sheet");
+    const head = element("div", null, "pg-sheet-head");
+    const title = element("h2", "Meu Ciclo de Matérias", "pg-sheet-title");
+    const closeBtn = element("button", "✕", "ig-icon-btn");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Fechar ciclo");
+    head.append(title, closeBtn);
+
+    const body = element("div", null, "pg-sheet-body pg-cycle-body");
+    const subtitle = element("p", "Escolha livremente as matérias que você quer estudar agora. O feed, os Stories e o simulado seguem o seu ciclo.", "pg-cycle-sub");
+    const presetsWrap = element("div", null, "pg-cycle-presets");
+    const toolsRow = element("div", null, "pg-cycle-tools");
+    const countLbl = element("span", "Carregando matérias…", "pg-cycle-count");
+    const selectAllBtn = button("Selecionar todas", () => {
+      listEl.querySelectorAll("input[type='checkbox']").forEach(cb => { cb.checked = true; });
+      syncCount();
+    });
+    selectAllBtn.className = "pg-pill-btn";
+    const clearBtn = button("Limpar", () => {
+      listEl.querySelectorAll("input[type='checkbox']").forEach(cb => { cb.checked = false; });
+      syncCount();
+    });
+    clearBtn.className = "pg-pill-btn";
+    toolsRow.append(countLbl, selectAllBtn, clearBtn);
+
+    const listEl = element("div", null, "pg-cycle-list");
+    const footer = element("div", null, "pg-cycle-foot");
+    const saveBtn = button("Salvar meu ciclo", () => {
+      const checked = [...listEl.querySelectorAll("input[type='checkbox']:checked")].map(cb => cb.value);
+      cycleApi.setIds(checked, profile?.user_id);
+      close();
+      if (typeof onSave === "function") onSave(checked);
+    }, true);
+    saveBtn.className = "pg-btn-3d pg-cycle-save";
+    footer.append(saveBtn);
+
+    body.append(subtitle, presetsWrap, toolsRow, listEl);
+    sheet.append(head, body, footer);
+    backdrop.append(sheet);
+    doc.body.append(backdrop);
+
+    function close() { backdrop.remove(); }
+    function syncCount() {
+      const total = listEl.querySelectorAll("input[type='checkbox']").length;
+      const checked = listEl.querySelectorAll("input[type='checkbox']:checked").length;
+      countLbl.textContent = number(checked) + " de " + number(total) + " matérias ativas";
+    }
+    closeBtn.addEventListener("click", close);
+    backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });
+    backdrop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); close(); } });
+    closeBtn.focus();
+
+    try {
+      const allNodes = study?.allNodes?.() || await api.listTaxonomyNodes({ limit: 500 });
+      const nodeMap = new Map(allNodes.map(n => [n.id, n]));
+      const parents = new Set(allNodes.map(n => n.parent_id).filter(Boolean));
+      const disciplines = allNodes.filter(n => n.level === 1 && n.is_active !== false)
+        .sort((a, b) => (a.sort_order || 999) - (b.sort_order || 999) || String(a.name).localeCompare(String(b.name), "pt-BR"));
+
+      const topicCounts = new Map();
+      for (const n of allNodes) {
+        if (parents.has(n.id)) continue;
+        let cur = n;
+        while (cur?.parent_id && nodeMap.has(cur.parent_id)) cur = nodeMap.get(cur.parent_id);
+        if (cur?.id) topicCounts.set(cur.id, (topicCounts.get(cur.id) || 0) + 1);
+      }
+
+      const snap = analytics?.getSnapshot?.() || null;
+      const cardCounts = new Map();
+      const publishedIds = [];
+      for (const d of (snap?.disciplines || [])) {
+        const total = Number(d.total_cards || d.approved_cards || 0) ||
+          (d.topics || []).reduce((acc, t) => acc + Number(t.total_cards || t.approved_cards || 0), 0);
+        if (d.discipline_id) {
+          cardCounts.set(d.discipline_id, total);
+          if (total > 0 || (d.topics || []).length > 0) publishedIds.push(d.discipline_id);
+        }
+      }
+      if (!publishedIds.length && study?.topics) {
+        for (const t of study.topics()) {
+          if (t.discipline_id && !publishedIds.includes(t.discipline_id)) publishedIds.push(t.discipline_id);
+        }
+      }
+
+      const activeSet = new Set(cycleApi.resolveActiveIds(disciplines, publishedIds, profile?.user_id));
+
+      listEl.replaceChildren(...disciplines.map(disc => {
+        const row = element("label", null, "pg-cycle-item");
+        const cb = element("input");
+        cb.type = "checkbox";
+        cb.value = disc.id;
+        cb.checked = activeSet.has(disc.id);
+        cb.addEventListener("change", syncCount);
+
+        const av = element("span", disciplineInitials(disc.name), "pg-cycle-av");
+        applyDisciplineAvatar(av, disc.name, disc.slug, disc.avatar_url);
+
+        const info = element("div", null, "pg-cycle-info");
+        const nameEl = element("strong", disc.name, "pg-cycle-name");
+        const topicsN = topicCounts.get(disc.id) || 0;
+        const cardsN = cardCounts.get(disc.id) || 0;
+        const metaText = cardsN > 0
+          ? number(topicsN) + " assuntos · " + number(cardsN) + " cards"
+          : number(topicsN) + " assuntos";
+        info.append(nameEl, element("span", metaText, "pg-cycle-meta"));
+
+        const toggle = element("span", null, "pg-cycle-toggle");
+        row.append(cb, av, info, toggle);
+        return row;
+      }));
+      syncCount();
+
+      const templates = await api.listExamTemplates({ limit: 30 }).catch(() => []);
+      if (Array.isArray(templates) && templates.length) {
+        const pTitle = element("span", "Atalhos por Área / Edital", "pg-cycle-presets-title");
+        const pRow = element("div", null, "pg-cycle-presets-row");
+        templates.forEach(tpl => {
+          const chip = button(tpl.name, async () => {
+            chip.disabled = true;
+            try {
+              const links = await api.listExamTemplateNodes({ templateId: tpl.id, limit: 500 });
+              const dSet = new Set();
+              for (const link of links) {
+                let cur = nodeMap.get(link.node_id);
+                while (cur?.parent_id && nodeMap.has(cur.parent_id)) cur = nodeMap.get(cur.parent_id);
+                if (cur?.id) dSet.add(cur.id);
+              }
+              listEl.querySelectorAll("input[type='checkbox']").forEach(cb => {
+                cb.checked = dSet.has(cb.value);
+              });
+              syncCount();
+            } finally {
+              chip.disabled = false;
+            }
+          });
+          chip.className = "pg-cycle-preset-chip";
+          pRow.append(chip);
+        });
+        presetsWrap.append(pTitle, pRow);
+      }
+    } catch (_) {
+      countLbl.textContent = "Não foi possível carregar as matérias agora.";
+    }
+  }
+
+  function openReportSheet({ card, item, disciplineSlug = null, proficiencyLevel = null, profile = null, api = null, onReported = null } = {}) {
+    const doc = root.document;
+    const reports = root.Papiragram?.reports;
+    if (!doc || !reports || !card?.id) return;
+
+    const existing = doc.getElementById("pg-report-backdrop");
+    if (existing) existing.remove();
+
+    const backdrop = element("div", null, "pg-sheet-backdrop pg-report-backdrop");
+    backdrop.id = "pg-report-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-label", "Sinalizar problema no card");
+
+    const sheet = element("div", null, "pg-sheet pg-report-sheet");
+    const head = element("div", null, "pg-sheet-head");
+    const title = element("h2", "Sinalizar problema", "pg-sheet-title");
+    const closeBtn = element("button", "✕", "ig-icon-btn");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Fechar sinalização");
+    head.append(title, closeBtn);
+
+    const body = element("div", null, "pg-sheet-body pg-report-body");
+    const shortId = String(card.id).slice(0, 8);
+    const typeLabels = { question: "Questão", carousel: "Carrossel", short_post: "Post", poll: "Enquete", photo_post: "Foto" };
+    const cardRef = element("p", (typeLabels[card.card_type] || "Card") + " · #" + shortId + (disciplineSlug ? " · " + disciplineSlug : ""), "pg-report-ref");
+
+    let selectedReason = null;
+    const reasonsGrid = element("div", null, "pg-report-reasons");
+    const reasonBtns = [];
+
+    const disputeLabel = element("label", null, "pg-report-check");
+    const disputeCb = element("input");
+    disputeCb.type = "checkbox";
+    const isErrorAttempt = Boolean(item?.resolved && item?.correct === false);
+    disputeCb.checked = isErrorAttempt;
+    disputeLabel.append(disputeCb, element("span", "Desconsiderar esta tentativa nas minhas estatísticas até a revisão"));
+    disputeLabel.hidden = true;
+
+    const inputWrap = element("div", null, "pg-report-input-wrap");
+    const input = element("textarea", null, "pg-report-input");
+    input.rows = 2;
+    input.maxLength = 280;
+    input.placeholder = "Quer explicar o porquê em 1 frase? (opcional)";
+    inputWrap.append(input);
+
+    const statusMsg = element("p", "", "pg-report-status");
+    statusMsg.setAttribute("role", "status");
+
+    const footer = element("div", null, "pg-cycle-foot");
+    const sendBtn = button("Enviar sinalização", async () => {
+      if (!selectedReason) return;
+      sendBtn.disabled = true;
+      statusMsg.textContent = "Registrando sinalização…";
+      try {
+        const res = await reports.submitReport({
+          card,
+          reason: selectedReason,
+          details: input.value,
+          wasCorrect: item?.resolved ? Boolean(item.correct) : null,
+          selectedOption: item?.chosen || null,
+          proficiencyLevel,
+          disciplineSlug,
+          disputeAttempt: !disputeLabel.hidden && disputeCb.checked,
+          userId: profile?.user_id || null,
+          api
+        });
+        close();
+        if (typeof onReported === "function") onReported(res);
+      } catch (err) {
+        statusMsg.textContent = err?.message || "Não foi possível enviar agora.";
+        sendBtn.disabled = false;
+      }
+    }, true);
+    sendBtn.className = "pg-btn-3d pg-cycle-save";
+    sendBtn.disabled = true;
+    footer.append(sendBtn);
+
+    reports.REPORT_REASONS.forEach(r => {
+      const pill = button(r.label, () => {
+        selectedReason = r.id;
+        reasonBtns.forEach(b => {
+          const active = b.dataset.reason === r.id;
+          b.classList.toggle("is-selected", active);
+          b.setAttribute("aria-pressed", String(active));
+        });
+        const allowDispute = isErrorAttempt && (r.id === "gabarito_errado" || r.id === "desatualizada");
+        disputeLabel.hidden = !allowDispute;
+        sendBtn.disabled = false;
+      });
+      pill.className = "pg-report-pill";
+      pill.dataset.reason = r.id;
+      pill.setAttribute("aria-pressed", "false");
+      reasonBtns.push(pill);
+      reasonsGrid.append(pill);
+    });
+
+    body.append(cardRef, reasonsGrid, disputeLabel, inputWrap, statusMsg);
+    sheet.append(head, body, footer);
+    backdrop.append(sheet);
+    doc.body.append(backdrop);
+
+    function close() { backdrop.remove(); }
+    closeBtn.addEventListener("click", close);
+    backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });
+    backdrop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); close(); } });
+    closeBtn.focus();
+  }
+
   const uiKit = Object.freeze({
     ICONS,
     element,
@@ -304,7 +575,9 @@
     engagementFor,
     haptic,
     playFeedbackSound,
-    spawnXpPop
+    spawnXpPop,
+    openCycleModal,
+    openReportSheet
   });
 
   if (typeof module === "object" && module.exports) {

@@ -74,6 +74,13 @@
     function renderDisciplines() {
       if (!selectionSlot) return;
       const disciplines = getDisciplines();
+      if (!configuration.disciplines.size && disciplines.length) {
+        const cycleApi = root.Papiragram?.cycle;
+        const active = cycleApi
+          ? cycleApi.resolveActiveIds(disciplines, disciplines.map(d => d.id), getProfile?.()?.user_id)
+          : disciplines.map(d => d.id);
+        active.forEach(id => configuration.disciplines.add(id));
+      }
       const legend = el("legend", "Disciplinas");
       selectionSlot.replaceChildren(legend);
       for (const { id, name } of disciplines) {

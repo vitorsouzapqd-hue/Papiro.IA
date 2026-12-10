@@ -9,6 +9,10 @@
     const outbox = root.Papiragram?.offlineQueue;
     const engine = root.Papiragram?.feedEngine;
     const adaptive = engine.createAdaptiveQueue(api, analytics);
+    const sessionHistory = engine.createSessionHistory ? engine.createSessionHistory(20) : {
+      push: () => {}, back: () => null, forward: () => null, canGoBack: () => false,
+      canGoForward: () => false, isAtStart: () => true, clear: () => {}
+    };
     const modes = { browse: "Todos", saved: "Seus Salvos", light_review: "Revisão Leve" };
     let inFlightSubmit = false;
     let nextExplorePage = null;
@@ -35,6 +39,27 @@
       return first.slice(0, 10);
     }
 
+    function activeCycleIds() {
+      const cycleApi = root.Papiragram?.cycle;
+      const allNodes = study.allNodes ? study.allNodes() : [];
+      const disciplines = allNodes.filter(n => n.level === 1 && n.is_active !== false);
+      const snap = analytics?.getSnapshot?.() || null;
+      const publishedIds = [];
+      for (const d of (snap?.disciplines || [])) {
+        if (d.discipline_id && (Number(d.total_cards || d.approved_cards || 0) > 0 || (d.topics || []).length > 0)) {
+          publishedIds.push(d.discipline_id);
+        }
+      }
+      if (!publishedIds.length) {
+        for (const t of study.topics()) {
+          if (t.discipline_id && !publishedIds.includes(t.discipline_id)) publishedIds.push(t.discipline_id);
+        }
+      }
+      const fallbackList = disciplines.length ? disciplines : [...new Set(study.topics().map(t => t.discipline_id))];
+      if (!cycleApi) return fallbackList.map(d => d?.id || d).filter(Boolean);
+      return cycleApi.resolveActiveIds(fallbackList, publishedIds, ctx.getProfile()?.user_id);
+    }
+
     function renderStories() {
       const { storiesBar, subbar } = ctx.dom;
       if (!storiesBar) return;
@@ -44,24 +69,45 @@
         if (subbar) subbar.classList.remove("has-stories");
         return;
       }
-      const discIds = [...new Set(study.topics().map(t => t.discipline_id))];
+      const cycleIds = activeCycleIds();
+      const cycleSet = new Set(cycleIds);
+      const allNodeIds = study.allNodes ? study.allNodes().filter(n => n.level === 1 && n.is_active !== false).map(n => n.id) : [];
+      const baseIds = [...new Set([...allNodeIds, ...study.topics().map(t => t.discipline_id)])];
+      const discIds = cycleSet.size ? baseIds.filter(id => cycleSet.has(id)) : [];
       const items = [];
-      const addChip = (label, abbr, active, onClick, isSavedChip = false, avatarKey = null) => {
+      const addChip = (label, abbr, active, onClick, isSavedChip = false, avatarKey = null, iconEl = null, avatarUrl = null) => {
         const btn = element("button", null, "pg-story-chip" + (active ? " is-active" : ""));
         btn.type = "button";
         btn.setAttribute("aria-pressed", String(active));
         const ring = element("span", null, "pg-story-ring");
         const av = element("span", null, "pg-story-av" + (isSavedChip ? " is-saved-av" : ""));
-        if (isSavedChip) av.append(ICONS.bookmark());
+        if (iconEl) av.append(iconEl);
+        else if (isSavedChip) av.append(ICONS.bookmark());
         else {
           av.textContent = abbr;
-          if (avatarKey) applyDisciplineAvatar(av, avatarKey);
+          if (avatarKey) applyDisciplineAvatar(av, avatarKey, null, avatarUrl);
         }
         ring.append(av);
         btn.append(ring, element("span", label, "pg-story-lbl"));
         btn.addEventListener("click", onClick);
         items.push(btn);
       };
+
+      addChip("Ciclo", "", false, () => {
+        uiKit.openCycleModal?.({
+          api,
+          study,
+          analytics,
+          profile: ctx.getProfile(),
+          onSave: () => {
+            adaptive.setActiveDisciplines?.(activeCycleIds());
+            renderStories();
+            if (state.feedSource === "for_you" && !state.onboarding) {
+              switchFeed("for_you");
+            }
+          }
+        });
+      }, true, null, ICONS.grid());
 
       addChip("Mistura", "ALL", state.feedSource === "for_you", () => {
         if (state.feedSource !== "for_you") switchFeed("for_you");
@@ -75,14 +121,15 @@
       }, true);
 
       for (const dId of discIds) {
-        const dName = study.node(dId)?.name || "Matéria";
+        const dNode = study.node(dId);
+        const dName = dNode?.name || "Matéria";
         const active = state.feedSource === "explore" && state.page.mode === "browse" &&
           (state.page.disciplineId === dId || (state.page.disciplineIds?.length === 1 && state.page.disciplineIds[0] === dId));
         addChip(storyShortLabel(dName), disciplineInitials(dName), active, () => {
           if (!profile?.is_pro) return ctx.block("PRO_REQUIRED");
           state.page = { mode: "browse", disciplineId: dId, nodeId: null, disciplineIds: [dId], nodeIds: [], difficultyTier: null, limit: 20, offset: 0 };
           switchFeed("explore");
-        }, false, dName);
+        }, false, dName, null, dNode?.avatar_url);
       }
 
       storiesBar.replaceChildren(...items);
@@ -396,7 +443,9 @@
     async function loadFeed(source) {
       feedRevision++;
       adaptive.setContext(ctx.getProfile());
+      adaptive.setActiveDisciplines?.(activeCycleIds());
       adaptive.resetCadence();
+      sessionHistory.clear();
       ctx.closeNotebook?.();
       ctx.closeExam?.();
       state.feedSource = source;
@@ -590,7 +639,8 @@
         state.recovery.shown++;
         ctx.renderRecovery(state.recovery);
       }
-      ctx.showCurrentCard({ animate });
+      if (!state.onboarding && state.current) sessionHistory.push(state.current);
+      ctx.showCurrentCard({ animate, direction: "up" });
     }
 
     async function afterQuestion(item, correct, elapsedMs) {
@@ -672,10 +722,25 @@
 
       root.requestAnimationFrame?.(() => ctx.updateHUD());
 
-      // 2. Protocolo Sanduíche e FSRS em paralelo (não bloqueia a leitura da explicação)
+      // 2. Protocolo Sanduíche, feedback sensorial e FSRS em paralelo (não bloqueia a leitura da explicação)
       if (question) {
+        const celebs = root.Papiragram?.celebrations;
+        if (celebs) {
+          if (isCorrect && engine.getQuestionComplexity?.(card) === 1) {
+            celebs.playQuickHitTone();
+            celebs.vibrateQuickHit();
+          } else if (!isCorrect) {
+            celebs.vibrateError();
+          }
+          celebs.recordDailyGoalProgress(1);
+        }
         item.sandwichPromise = afterQuestion(item, isCorrect, elapsedMs).catch(() => {});
-      } else if (card.card_type === "short_post") reinforcementRead(item);
+      } else if (card.card_type === "short_post") {
+        root.Papiragram?.celebrations?.recordDailyGoalProgress(1);
+        reinforcementRead(item);
+      } else {
+        root.Papiragram?.celebrations?.recordDailyGoalProgress(1);
+      }
 
       // 3. Reconciliação silenciosa em segundo plano com o servidor (Zero Trust)
       const answer = {
@@ -768,6 +833,14 @@
     async function next() {
       const item = state.current;
       if (!item || ctx.isBusy() || ctx.isAnimating()) return;
+      if (!state.onboarding && sessionHistory.canGoForward()) {
+        const nextItem = sessionHistory.forward();
+        if (nextItem) {
+          state.current = nextItem;
+          ctx.showCurrentCard({ animate: true, direction: "up" });
+          return;
+        }
+      }
       ctx.setBusy(true);
       try {
         if (state.recovery) await item.persisted;
@@ -784,6 +857,17 @@
       } finally { ctx.setBusy(false); }
     }
 
+    function prev() {
+      const item = state.current;
+      if (!item || ctx.isBusy() || ctx.isAnimating() || state.onboarding) return false;
+      if (!sessionHistory.canGoBack()) return false;
+      const prevItem = sessionHistory.back();
+      if (!prevItem) return false;
+      state.current = prevItem;
+      ctx.showCurrentCard({ animate: true, direction: "down" });
+      return true;
+    }
+
     return {
       renderStories,
       describeExploreFilter,
@@ -796,7 +880,10 @@
       advance,
       complete,
       reinforcementRead,
-      next
+      next,
+      prev,
+      canGoBack: () => !state.onboarding && sessionHistory.canGoBack(),
+      sessionHistory
     };
   }
 

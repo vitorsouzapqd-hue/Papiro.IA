@@ -97,7 +97,15 @@
 
   function rankCards(entries, { snapshot, nextLevelProgress = () => 0, seen = new Set(),
     recentViews = new Map(), now = 0, lastDisciplines = [], validationFor = () => null,
-    consolidationStats = null } = {}) {
+    consolidationStats = null, activeDisciplineIds = null, reportedIds = null } = {}) {
+    const activeSet = activeDisciplineIds
+      ? (activeDisciplineIds instanceof Set ? activeDisciplineIds : new Set(activeDisciplineIds))
+      : null;
+    const filterByCycle = Boolean(activeSet && activeSet.size > 0);
+    const reportedSet = reportedIds
+      ? (reportedIds instanceof Set ? reportedIds : new Set(reportedIds))
+      : null;
+    const isReported = id => Boolean((reportedSet && reportedSet.has(id)) || root.Papiragram?.reports?.isCardReported?.(id));
     const topics = new Map((snapshot?.disciplines || []).flatMap(discipline => discipline.topics)
       .map(topic => [topic.node_id, topic]));
     const blind = new Map((snapshot?.blind_spots || []).map((topic, index) => [topic.node_id, index]));
@@ -106,13 +114,17 @@
     const queued = new Set();
     return entries.flatMap((entry, index) => {
       const { card } = entry;
-      if (!card?.id || seen.has(card.id) || queued.has(card.id)) return [];
+      if (!card?.id || seen.has(card.id) || queued.has(card.id) || isReported(card.id)) return [];
+      const validation = validationFor(card);
+      if (filterByCycle && !entry.reinforces && !validation?.ready &&
+        card.discipline_id && !activeSet.has(card.discipline_id)) {
+        return [];
+      }
       queued.add(card.id);
       const nodeId = card.primary_node_id;
       const topic = topics.get(nodeId);
       const history = snapshot?.client_context?.topics?.[nodeId]?.seen_ids;
       const last = Math.max(recentViews.get(card.id) || 0, Date.parse(card.last_answered_at) || 0);
-      const validation = validationFor(card);
       const result = scoreCard(card, {
         topic, blindRank: blind.get(nodeId), nextLevelProgress: topic ? nextLevelProgress(topic) : 0,
         unseen: !last && Boolean(history && !history.includes(card.id)),
@@ -177,6 +189,7 @@
     const lastDisciplines = [];
     const recentLights = [];
     const consolidationStats = new Map();
+    let activeDisciplineIds = null;
     let position = 0;
     let errors = 0;
     let dense = 0;
@@ -308,7 +321,7 @@
       if (pinned) return pinned;
       const ranked = rankCards(pending, { snapshot: analytics?.getSnapshot(),
         nextLevelProgress: analytics?.getNextLevelProgress, seen, recentViews,
-        lastDisciplines, now: Date.now(), validationFor, consolidationStats });
+        lastDisciplines, now: Date.now(), validationFor, consolidationStats, activeDisciplineIds });
       const chosen = selectNextWithCadence(ranked, { lastComplexity, recentLights, forceLight: needsBreak() });
       if (!chosen?.selected) return null;
       chosen.selected.entry.adaptiveReason = chosen.adaptiveReason;
@@ -375,7 +388,11 @@
         .then(cards => { if (validations.get(key) === rule) remember(cards); }).catch(() => {});
     }
 
-    return { setContext, seen, shown, answer, resetCadence, prepare, pick, addBreather,
+    function setActiveDisciplines(ids) {
+      activeDisciplineIds = Array.isArray(ids) ? new Set(ids) : (ids instanceof Set ? ids : null);
+    }
+
+    return { setContext, setActiveDisciplines, seen, shown, answer, resetCadence, prepare, pick, addBreather,
       withinReinforcementWindow: shownAt => position - shownAt <= 1,
       reinforceFromMemory, fetchReinforcement, readReinforcement,
       inject: (pending, origin, candidate) => injectReinforcement(pending, origin, candidate, seen) };
@@ -411,8 +428,62 @@
     };
   }
 
+  function createSessionHistory(maxSize = 20) {
+    const items = [];
+    let index = -1;
+    const cap = Math.max(2, Number(maxSize) || 20);
+
+    function push(item) {
+      if (!item) return index;
+      if (index >= 0 && items[index]?.card?.id === item.card?.id) {
+        items[index] = item;
+        return index;
+      }
+      if (index < items.length - 1) items.splice(index + 1);
+      items.push(item);
+      if (items.length > cap) items.shift();
+      index = items.length - 1;
+      return index;
+    }
+
+    function canGoBack() { return index > 0; }
+    function canGoForward() { return index >= 0 && index < items.length - 1; }
+    function isAtStart() { return index <= 0; }
+
+    function back() {
+      if (!canGoBack()) return null;
+      index--;
+      return items[index];
+    }
+
+    function forward() {
+      if (!canGoForward()) return null;
+      index++;
+      return items[index];
+    }
+
+    function clear() {
+      items.length = 0;
+      index = -1;
+    }
+
+    return {
+      push,
+      back,
+      forward,
+      canGoBack,
+      canGoForward,
+      isAtStart,
+      clear,
+      current: () => (index >= 0 ? items[index] : null),
+      size: () => items.length,
+      index: () => index
+    };
+  }
+
   const engine = Object.freeze({
     getQuestionComplexity, isLightCard, complexityBonus, selectNextWithCadence,
+    createSessionHistory,
     scoreCard, rankCards, findReinforcement, injectReinforcement, createAdaptiveQueue, createExplorePager
   });
   if (typeof module === "object" && module.exports) module.exports = engine;

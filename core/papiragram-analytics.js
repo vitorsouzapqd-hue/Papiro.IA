@@ -102,8 +102,14 @@
     const rank = level => levels.findIndex(item => item.id === level);
     return (after.disciplines || []).flatMap(d => d.topics.filter(t => {
       const prior = previous.get(t.node_id);
-      return prior && ["dominado", "perito"].includes(t.proficiency_level) && rank(prior) < rank(t.proficiency_level);
-    }).map(topic => ({ topic, discipline: d.name, summary: after.summary })));
+      return prior && rank(prior) >= 0 && rank(prior) < rank(t.proficiency_level);
+    }).map(topic => ({
+      topic,
+      prevLevel: previous.get(topic.node_id),
+      nextLevel: topic.proficiency_level,
+      discipline: d.name,
+      summary: after.summary
+    })));
   }
 
   function publish() {
@@ -135,7 +141,9 @@
   async function load({ templateId = template, force = false } = {}) {
     const initialAccount = account;
     const initialTemplate = template;
-    const session = await root.mhSync.getAccessSession();
+    const session = root.PAPIRAGRAM_LOCAL_ONBOARDING
+      ? (account ? { userId: account } : await root.mhPapiragramApi?.getProfile?.().then(p => (p?.user_id ? { userId: p.user_id } : null)).catch(() => null))
+      : await root.mhSync.getAccessSession();
     if (initialAccount !== account || initialTemplate !== template) return view;
     if (!session?.userId) {
       setContext(null);
@@ -151,7 +159,9 @@
 
     const requestedRevision = revision;
     const current = (async () => {
-      const snapshot = await root.mhPapiragramApi.getUserAnalyticsSnapshot({ templateId });
+      const snapshot = root.mhPapiragramApi.getUserAnalyticsSnapshot
+        ? await root.mhPapiragramApi.getUserAnalyticsSnapshot({ templateId })
+        : await root.mhPapiragramApi.getUserAnalyticsDashboard({ days: 84, templateId });
       if (requestedRevision !== revision) return view;
       if (!snapshot?.summary) throw new Error("Seu Painel ainda não carregou.");
       const promotions = getPromotions(baseline, snapshot);
@@ -209,6 +219,8 @@
   }
 
   function applyAttempt(snapshot, attempt) {
+    if (!snapshot || !attempt) return;
+    if (attempt.disputed || root.Papiragram?.reports?.isCardDisputed?.(attempt.card_id)) return;
     const s = snapshot.summary;
     const ctx = snapshot.client_context;
     const today = snapshot.daily_series.at(-1);
@@ -370,10 +382,21 @@
     } catch (_) {}
   }
 
+  function markCardDisputed(cardId, disputed = true) {
+    if (!cardId) return;
+    const id = String(cardId);
+    for (const entry of pending.values()) {
+      if (String(entry.attempt?.card_id) === id) {
+        entry.attempt.disputed = Boolean(disputed);
+      }
+    }
+    publish();
+  }
+
   const api = Object.freeze({
     levels, classify, getNextLevelHint, getNextLevelProgress, getFilteredSeries, getTopicStats, getPromotions,
     load, setContext, recordLocalAttempt, refresh, applyErrorNotebook, observeQuestion, finishResponse, recordCarousel,
-    afterCarousel, getSnapshot: () => view
+    afterCarousel, markCardDisputed, getSnapshot: () => view
   });
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Papiragram = Object.assign(pg, { analytics: api });

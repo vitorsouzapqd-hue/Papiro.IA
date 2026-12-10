@@ -13,6 +13,64 @@
   const periodGroup = document.getElementById("pg-analytics-periods");
   const examTitle = document.getElementById("pg-analytics-exam");
   const share = document.getElementById("pg-share-progress");
+  const openCycleBtn = document.getElementById("pg-open-cycle");
+  const soundBtn = document.getElementById("pg-sound-toggle");
+  const dailyGoalPanel = document.getElementById("pg-daily-goal-panel");
+  const celebs = root.Papiragram.celebrations;
+
+  if (soundBtn && celebs) {
+    function syncSoundBtn() {
+      const on = celebs.isSoundEnabled();
+      soundBtn.setAttribute("aria-pressed", String(on));
+      soundBtn.title = on ? "Som ativo (clique para silenciar)" : "Som silenciado (clique para ativar)";
+      soundBtn.textContent = on ? "🔊" : "🔇";
+    }
+    syncSoundBtn();
+    soundBtn.addEventListener("click", () => {
+      const on = celebs.toggleSound();
+      syncSoundBtn();
+      if (on) celebs.playQuickHitTone();
+    });
+  }
+
+  if (dailyGoalPanel && celebs) {
+    function renderDailyGoalPanel(goalState) {
+      const g = goalState || celebs.getDailyGoalState();
+      dailyGoalPanel.hidden = false;
+      const head = el("div", null, "pg-daily-goal-panel-head");
+      const title = el("strong", g.reached
+        ? "Meta Express Diária batida (" + format(g.count) + "/" + format(g.target) + ")"
+        : "Meta Express · " + format(g.count) + "/" + format(g.target) + " cards hoje (~" + format(g.estMinutes) + " min)");
+      const group = el("div", null, "pg-pill-group");
+      for (const t of celebs.ALLOWED_TARGETS) {
+        const b = ui.button(format(t), () => {
+          celebs.setDailyGoalTarget(t);
+          renderDailyGoalPanel();
+        }, g.target === t);
+        b.className = "pg-pill-btn" + (g.target === t ? " is-active" : "");
+        group.append(b);
+      }
+      head.append(title, group);
+      const track = el("div", null, "pg-daily-goal-track");
+      const fill = el("span", null, "pg-daily-goal-fill");
+      fill.style.width = g.pct + "%";
+      track.append(fill);
+      dailyGoalPanel.replaceChildren(head, track);
+    }
+    renderDailyGoalPanel();
+    root.Papiragram.state?.on?.("daily-goal:changed", renderDailyGoalPanel);
+  }
+
+  if (openCycleBtn) {
+    openCycleBtn.addEventListener("click", () => {
+      ui.openCycleModal?.({
+        api: root.Papiragram.api,
+        analytics,
+        profile: root.Papiragram.state?.getProfile?.(),
+        onSave: () => render()
+      });
+    });
+  }
   const periods = [[7, "7D", "7 dias"], [30, "30D", "30 dias"], [84, "12S", "12 semanas"]];
   const criteria = [
     "0 tentativas no tópico.",
@@ -231,7 +289,7 @@
     status.textContent = "";
     share.hidden = false;
     periodGroup.hidden = !data.summary.total_answered;
-    examTitle.textContent = data.edital_overview.template_title || "Seu edital ativo";
+    examTitle.textContent = data.edital_overview?.template_title || "Seu ciclo ativo";
     performanceBlocks = el("div", null, "pg-analytics-stack");
     if (data.summary.total_answered > 0) {
       performanceBlocks.append(...renderPerformance(data));
@@ -243,6 +301,19 @@
     content.replaceChildren(calibration, renderExam(data));
   }
 
+  function prependCuratorNotice() {
+    const summary = root.Papiragram?.reports?.getCuratorSummary?.();
+    if (!summary?.fixedCount) return;
+    const old = content.querySelector(".pg-curator-notice");
+    if (old) old.remove();
+    const box = el("div", null, "pg-curator-notice");
+    const badge = el("span", "Curador", "pg-curator-badge");
+    const n = summary.fixedCount;
+    const text = el("span", "Curadoria: " + format(n) + (n === 1 ? " questão sinalizada por você foi corrigida" : " questões sinalizadas por você foram corrigidas"));
+    box.append(badge, text);
+    content.prepend(box);
+  }
+
   function shareSnapshot() {
     if (!snapshot) return;
     const stories = root.Papiragram.storyTemplates;
@@ -252,12 +323,15 @@
   async function load() {
     if (!snapshot) status.textContent = "Buscando suas estatísticas…";
     try {
-      if (root.PAPIRAGRAM_LOCAL_ONBOARDING) {
-        status.textContent = "O Painel está disponível na sua conta do Papiragram.";
-        return;
+      const apiClient = root.PAPIRAGRAM_LOCAL_ONBOARDING ? (root.mhPapiragramApi || root.Papiragram.api) : (root.Papiragram.api || root.mhPapiragramApi);
+      const prof = root.Papiragram.state?.getProfile?.() || await apiClient?.getProfile?.();
+      if (prof?.user_id) {
+        root.Papiragram.state?.setProfile?.(prof);
+        analytics.setContext?.(prof.user_id, prof.active_exam_template_id || null);
       }
       const data = await analytics.load();
       if (data && data !== snapshot) render(data);
+      prependCuratorNotice();
     } catch (error) {
       if (error.code === "AUTH_REQUIRED" || error.code === "SUPABASE_UNCONFIGURED") {
         status.textContent = "Entre na sua conta para acompanhar o Painel.";

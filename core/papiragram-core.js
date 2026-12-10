@@ -222,6 +222,60 @@
     });
   }
 
+  const CYCLE_STORAGE_KEY = "mh-estudos-papiragram-cycle-v1";
+
+  function readCycleStorage() {
+    try {
+      const raw = root.localStorage?.getItem(CYCLE_STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function writeCycleStorage(data) {
+    try {
+      root.localStorage?.setItem(CYCLE_STORAGE_KEY, JSON.stringify(data));
+    } catch (_) {}
+  }
+
+  function cycleBucketKey(userId) {
+    return String(userId || getProfile()?.user_id || "default");
+  }
+
+  function getCycleIds(userId) {
+    const store = readCycleStorage();
+    const bucket = store[cycleBucketKey(userId)];
+    return Array.isArray(bucket?.ids) ? [...bucket.ids] : null;
+  }
+
+  function setCycleIds(ids, userId) {
+    const clean = [...new Set((Array.isArray(ids) ? ids : []).filter(Boolean).map(String))];
+    const store = readCycleStorage();
+    store[cycleBucketKey(userId)] = { ids: clean, updatedAt: Date.now() };
+    writeCycleStorage(store);
+    emit("cycle:changed", clean);
+    return clean;
+  }
+
+  function resolveActiveCycleIds(disciplines, publishedIds, userId) {
+    const allIds = (disciplines || []).map(d => d?.id || d).filter(Boolean).map(String);
+    const allSet = new Set(allIds);
+    const saved = getCycleIds(userId);
+    if (saved !== null) return saved.filter(id => allSet.has(id));
+    const pub = (publishedIds || []).filter(id => allSet.has(String(id))).map(String);
+    return pub.length ? [...new Set(pub)] : allIds;
+  }
+
+  const cycle = Object.freeze({
+    STORAGE_KEY: CYCLE_STORAGE_KEY,
+    getIds: getCycleIds,
+    setIds: setCycleIds,
+    resolveActiveIds: resolveActiveCycleIds
+  });
+
   const api = Object.freeze({
     state: Object.freeze({
       getProfile,
@@ -233,6 +287,7 @@
       invalidate,
       data: stateData
     }),
+    cycle,
     el,
     clearNode,
     appendInlineBold,

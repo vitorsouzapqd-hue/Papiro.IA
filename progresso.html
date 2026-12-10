@@ -28,6 +28,7 @@
   <script src="core/papiragram-contracts.js" defer></script>
   <script src="core/papiragram-core.js" defer></script>
   <script src="core/papiragram-api.js" defer></script>
+  <script src="core/papiragram-reports.js" defer></script>
   <script src="core/papiragram-offline-queue.js" defer></script>
   <script src="core/papiragram-ui.js?v=2" defer></script>
   <script src="core/papiragram-test-bank.js" defer></script>
@@ -40,6 +41,7 @@
   <script src="core/papiragram-ui-kit.js" defer></script>
   <script src="core/papiragram-share.js" defer></script>
   <script src="core/papiragram-story-templates.js" defer></script>
+  <script src="core/papiragram-celebrations.js" defer></script>
   <script src="core/papiragram-progress.js" defer></script>
   <script src="design-system/motion/motion.min.js" defer></script>
   <script src="core/motion.js" defer></script>
@@ -56,6 +58,7 @@
           <span class="ig-brand__word ig-wordmark-font">Papiragram</span>
         </div>
         <div class="ig-top-right">
+          <button id="pg-sound-toggle" type="button" class="ig-icon-btn pg-sound-btn" aria-pressed="true" aria-label="Alternar efeitos sonoros" title="Som dos efeitos"></button>
           <button id="pg-subpage-theme" type="button" class="ig-icon-btn" aria-pressed="true" aria-label="Alternar tema"></button>
         </div>
       </header>
@@ -72,8 +75,12 @@
             <h1 id="pg-analytics-exam">Painel de performance</h1>
             <div id="pg-analytics-periods" class="pg-pill-group pg-analytics-periods" role="group" aria-label="Período das estatísticas" hidden></div>
           </div>
-          <button type="button" class="pg-pill-btn pg-btn-3d-sm" id="pg-share-progress" hidden>Compartilhar evolução</button>
+          <div class="pg-subpage-intro-actions">
+            <button type="button" class="pg-pill-btn pg-btn-3d-sm" id="pg-open-cycle">Meu Ciclo</button>
+            <button type="button" class="pg-pill-btn pg-btn-3d-sm" id="pg-share-progress" hidden>Compartilhar evolução</button>
+          </div>
         </header>
+        <div id="pg-daily-goal-panel" class="pg-daily-goal-panel" hidden></div>
         <p id="pg-progress-status" class="pg-subpage-status" role="status">Buscando suas estatísticas…</p>
         <p class="pg-offline-notice" data-pg-offline-status role="status" hidden></p>
         <div id="pg-progress-content"></div>

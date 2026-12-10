@@ -70,3 +70,18 @@ O motor de ranqueamento do feed **Para Você** (`core/papiragram-feed-engine.js`
   1. Nunca agendar duas questões **Nível 3** consecutivas no feed principal.
   2. Em cada janela de **5 cards** no feed, garantir pelo menos **3 cards de baixo atrito** (questão Nível 1, `carousel`, `short_post` ou `poll`).
 * **Selo de Ritmo no Card:** questões classificadas como **Nível 1 (Fixação Rápida)** exibem a tag discreta **`Fixação rápida`** no cabeçalho do card.
+
+---
+
+## 6. Contestação, Quarentena Ponderada e Curadoria (`card_reports`)
+
+Para manter a qualidade editorial sem prejudicar o aluno diante de eventuais erros de gabarito ou desatualização legislativa:
+
+* **Tabela e Unicidade:** reportes ficam registrados em `public.card_reports` (`UNIQUE (card_id, reporter_key)`), com snapshot imutável do card (`card_snapshot`) e contexto da tentativa (`reporter_context`).
+* **Pesos de Credibilidade (`core/papiragram-reports.js`):**
+  * Aluno acertou a questão e mesmo assim sinalizou (`was_correct === true`): **`3.0`**;
+  * Tópico em **`dominado`** ou **`perito`**: **`2.0`**;
+  * Tópico em **`consolidacao`**: **`1.0`**;
+  * Tópico em **`novo`**, **`descoberta`** ou sem tentativa prévia: **`0.5`**.
+* **Quarentena Automática Ponderada:** o trigger `fn_evaluate_card_report_quarantine()` soma os pesos abertos nos motivos críticos (`gabarito_errado`, `desatualizada`, `enunciado_ambiguo`, `assunto_trocado`) e altera `feed_cards.status` para `'revisao'` quando `soma_pesos >= 4.00` **e** `distinct_reporters >= 2`.
+* **Proteção de Métricas e Expurgo Retroativo:** tentativas contestadas por erro de gabarito ou desatualização recebem `disputed = true` em `Papiragram.analytics` (não entram em Erros 2.0 nem reduzem a precisão/proficiência) e o card é ocultado imediatamente da sessão pelo `Papiragram.feedEngine`. Quando o reporte é resolvido como `corrigido` ou `anulado`, o app expurga o `card_id` do Caderno de Erros local e exibe o selo **Curador** no Painel.

@@ -211,6 +211,7 @@
       load, activate, nextQuestion, recordQuestion, sandwich,
       topics: () => topics,
       allTopics: () => catalogTopics,
+      allNodes: () => [...taxonomy.values()],
       node: id => taxonomy.get(id),
       memory: id => state.get(id)
     };

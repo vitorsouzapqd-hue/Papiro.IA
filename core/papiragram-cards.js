@@ -92,7 +92,8 @@
       const ring = element("span", null, "ig-avatar-ring");
       ring.setAttribute("aria-hidden", "true");
       const avatarInner = element("span", meta.initials, "ig-avatar-inner");
-      applyDisciplineAvatar(avatarInner, meta.toneKey, meta.handle);
+      const avatarUrl = item.card.discipline_id ? ctx.study.node(item.card.discipline_id)?.avatar_url : null;
+      applyDisciplineAvatar(avatarInner, meta.toneKey, meta.handle, avatarUrl);
       ring.append(avatarInner);
 
       const author = element("div", null, "ig-author-meta");
@@ -119,6 +120,51 @@
         item.syncNotebook();
         status.append(progress);
       }
+      function triggerReportFlow(onDone) {
+        const pg = root.Papiragram || {};
+        const dNode = item.card.discipline_id ? ctx.study.node(item.card.discipline_id) : null;
+        const stats = item.card.primary_node_id ? pg.analytics?.getTopicStats?.(item.card.primary_node_id) : null;
+        uiKit.openReportSheet?.({
+          card: item.card,
+          item,
+          disciplineSlug: dNode?.slug || null,
+          proficiencyLevel: stats?.proficiency_level || null,
+          profile: ctx.getProfile?.(),
+          api: ctx.api,
+          onReported: () => {
+            item.reported = true;
+            if (typeof onDone === "function") onDone();
+            item.syncUI?.();
+          }
+        });
+      }
+
+      const moreWrap = element("div", null, "pg-card-more-wrap");
+      const moreBtn = element("button", "•••", "pg-card-more-btn");
+      moreBtn.type = "button";
+      moreBtn.setAttribute("aria-label", "Mais opções do card");
+      moreBtn.setAttribute("aria-expanded", "false");
+      const moreMenu = element("div", null, "pg-card-more-menu");
+      moreMenu.hidden = true;
+      const reportOpt = element("button", "Sinalizar problema no card", "pg-card-more-item");
+      reportOpt.type = "button";
+      reportOpt.addEventListener("click", () => {
+        moreMenu.hidden = true;
+        moreBtn.setAttribute("aria-expanded", "false");
+        triggerReportFlow();
+      });
+      moreMenu.append(reportOpt);
+      moreBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        const open = moreMenu.hidden;
+        moreMenu.hidden = !open;
+        moreBtn.setAttribute("aria-expanded", String(open));
+      });
+      moreWrap.append(moreBtn, moreMenu);
+      status.append(moreWrap);
+
+      item.openReport = triggerReportFlow;
+
       head.append(ring, author, status);
       return head;
     }
@@ -419,6 +465,18 @@
           uiKit.appendHighlightedText(tipEl, tipText);
           commentEl.append(tipEl);
         }
+
+        const cFoot = element("div", null, "pg-comment-foot");
+        const isAlreadyReported = Boolean(item.reported || root.Papiragram?.reports?.isCardReported?.(item.card.id));
+        if (isAlreadyReported) {
+          cFoot.append(element("span", "✓ Sinalizado para revisão", "pg-report-sent-pill"));
+        } else {
+          const contestBtn = element("button", "Contestação · Sinalizar erro", "pg-report-link");
+          contestBtn.type = "button";
+          contestBtn.addEventListener("click", () => item.openReport?.());
+          cFoot.append(contestBtn);
+        }
+        commentEl.append(cFoot);
       }
 
       const footer = makePostFooter(item, commentBtn, commentEl);

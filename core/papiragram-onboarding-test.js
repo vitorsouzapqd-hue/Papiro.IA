@@ -415,6 +415,72 @@
     };
   }
 
+  function buildSnapshot(days = 84) {
+    const dash = buildDashboard(days);
+    const totalAnswered = Number(dash.summary?.lifetime_questions || 0);
+    const dailySeries = (dash.heatmap || []).map(h => ({
+      date: h.date,
+      questions_answered: Number(h.questions_answered || 0),
+      questions_correct: Math.round(Number(h.questions_answered || 0) * 0.78)
+    }));
+    const disciplines = (dash.discipline_radar || []).map(d => ({
+      discipline_id: d.discipline_id,
+      name: d.name,
+      total_cards: 18,
+      topics: taxonomyNodes
+        .filter(n => n.parent_id === d.discipline_id)
+        .slice(0, 4)
+        .map((n, idx) => ({
+          node_id: n.id,
+          title: n.name,
+          priority_tier: idx === 0 ? "P1" : "P2",
+          proficiency_level: idx === 0 ? "consolidacao" : "descoberta",
+          attempts: idx === 0 ? 10 : 3,
+          distinct_days: idx === 0 ? 2 : 1,
+          unique_seen: idx === 0 ? 6 : 3,
+          total_cards: 9,
+          recent_accuracy_pct: d.accuracy_pct || 75,
+          is_at_risk: (d.accuracy_pct || 75) < 65,
+          needs_review: false
+        }))
+    }));
+    return {
+      success: true,
+      edital_overview: {
+        template_id: profile?.active_exam_template_id || null,
+        template_title: "Meu Ciclo de Matérias",
+        total_topics: disciplines.reduce((a, d) => a + d.topics.length, 0),
+        proficiency_counts: { novo: 0, descoberta: 4, consolidacao: 2, dominado: 0, perito: 0 },
+        p1_alerts: 1
+      },
+      summary: {
+        ...dash.summary,
+        total_answered: totalAnswered,
+        accuracy_pct: 78,
+        accuracy_delta_pp: 4.5,
+        active_days: dailySeries.filter(d => d.questions_answered > 0).length
+      },
+      daily_series: dailySeries,
+      speed_profile: {
+        fast: { count: 12, accuracy_pct: 66 },
+        ideal: { count: 38, accuracy_pct: 84 },
+        slow: { count: 8, accuracy_pct: 62 }
+      },
+      disciplines,
+      blind_spots: disciplines.flatMap(d => d.topics).slice(0, 3),
+      retention: {
+        error_notebook: { resolved_count: 4, total_logged: 6, recovery_rate_pct: 66.7 },
+        sandwich_protocol: {
+          after_carousel_count: 8,
+          without_carousel_count: 14,
+          after_carousel_accuracy_pct: 87.5,
+          without_carousel_accuracy_pct: 71.4,
+          lift_pp: 16.1
+        }
+      }
+    };
+  }
+
   window.mhPapiragramApi = Object.freeze({
     ensureProfile: getProfile, getProfile,
     listExamTemplates: async () => exams,
@@ -509,6 +575,7 @@
       };
     },
     getUserAnalyticsDashboard: async ({ days = 30 } = {}) => buildDashboard(days),
+    getUserAnalyticsSnapshot: async ({ days = 84 } = {}) => buildSnapshot(days),
     listStoreItems: async () => storeItems,
     listInventory: async () => inventory,
     purchaseStoreItem: async code => {
@@ -558,8 +625,53 @@
         { user_id: id(967), display_name: "Rafael · PC-DF", weekly_xp: 95 + boost, is_private: false, equipped_frame: null, equipped_title: null }
       ];
       return rows.sort((a, b) => b.weekly_xp - a.weekly_xp);
-    }
+    },
+    startMockExam: async ({ mode = "edital", quantity = 10, criterion = "standard", disciplines = [] } = {}) => {
+      if (!profile) throw Object.assign(new Error("Entre no teste."), { code: "AUTH_REQUIRED" });
+      const discSet = new Set(disciplines);
+      let pool = proCards.filter(c => c.card_type === "question");
+      if (mode === "disciplines" && discSet.size) {
+        pool = pool.filter(c => discSet.has(c.discipline_id));
+      }
+      const questions = pool.slice(0, Math.min(quantity, pool.length)).map(c => ({
+        id: c.id,
+        discipline_id: c.discipline_id,
+        primary_node_id: c.primary_node_id,
+        difficulty_tier: c.difficulty_tier,
+        ...(c.content_payload || {})
+      }));
+      if (!questions.length) return { success: false, code: "NO_QUESTIONS" };
+      return {
+        success: true,
+        exam_id: id(800 + Date.now() % 1000),
+        mode,
+        criterion,
+        questions
+      };
+    },
+    finishMockExam: async ({ examId, answers = [], elapsedMs = 0, criterion = "standard" } = {}) => {
+      const scored = window.Papiragram?.examEngine?.score
+        ? window.Papiragram.examEngine.score(
+            answers.map(a => ({ is_correct: a.is_correct, blank: a.option_id == null })),
+            criterion
+          )
+        : { correct: 0, wrong: 0, blank: answers.length, net_score: 0, utilization_pct: 0 };
+      const record = {
+        id: examId || id(801),
+        mode: "edital",
+        criterion,
+        total: answers.length,
+        finished_at: new Date().toISOString(),
+        elapsed_ms: elapsedMs,
+        ...scored
+      };
+      return { success: true, ...record };
+    },
+    getMockExamHistory: async () => [],
+    getMockExamReport: async () => ({ success: false })
   });
+
+  window.Papiragram = Object.assign(window.Papiragram || {}, { api: window.mhPapiragramApi });
 
   window.mhPapiragramAnalytics = Object.freeze({
     load: days => window.mhPapiragramApi.getUserAnalyticsDashboard({ days })
