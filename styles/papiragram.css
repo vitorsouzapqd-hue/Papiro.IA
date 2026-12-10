@@ -2141,8 +2141,8 @@ html, body {
   letter-spacing: 0.04em;
   color: var(--ig-text-muted);
 }
-/* Montar meu feed */
-#pg-filter-backdrop {
+/* Seletores de feed e ciclo */
+.pg-sheet-backdrop.pg-selection-backdrop {
   align-items: flex-end;
   padding: var(--pwa-inset-top) 0 0;
 }
@@ -2158,7 +2158,7 @@ html, body {
 }
 
 @media (min-width: 640px) {
-  #pg-filter-backdrop {
+  .pg-sheet-backdrop.pg-selection-backdrop {
     align-items: center;
     padding: max(12px, var(--pwa-inset-top)) max(12px, var(--pwa-inset-right))
       max(12px, var(--pwa-inset-bottom)) max(12px, var(--pwa-inset-left));
@@ -2171,6 +2171,9 @@ html, body {
 }
 
 .pg-filter-sheet .pg-nf-head {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
   height: 50px;
   min-height: 50px;
   padding: 0 12px;
@@ -2184,9 +2187,17 @@ html, body {
   font-weight: 700;
 }
 
-.pg-filter-sheet .pg-nf-close {
+.pg-filter-sheet .pg-circle-btn.pg-nf-close {
   grid-column: 3;
   justify-self: end;
+  width: 32px;
+  height: 32px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pg-filter-sheet .pg-nf-close::after {
+  inset: -6px;
 }
 
 .pg-nf-sub {
@@ -2218,9 +2229,9 @@ html, body {
 }
 
 .pg-nf-sec-head {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 0 16px 10px;
 }
 
@@ -2233,18 +2244,17 @@ html, body {
   color: var(--ig-text);
 }
 
-.pg-nf-help {
+.pg-filter-sheet .pg-nf-help {
+  flex: 0 0 18px;
   width: 18px;
   height: 18px;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
-  border: 1.5px solid var(--ig-text-muted);
-  border-radius: var(--radius-pill);
+  border: 0;
   background: transparent;
-  color: var(--ig-text-muted);
+  color: var(--ig-text);
   font: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
   display: inline-grid;
   place-items: center;
   cursor: pointer;
@@ -2254,12 +2264,25 @@ html, body {
 .pg-nf-help::after {
   content: "";
   position: absolute;
-  inset: -13px;
+  inset: -9px;
 }
 
-.pg-nf-help[aria-expanded="true"] {
-  color: var(--ig-text);
-  border-color: var(--ig-text);
+.pg-nf-help-icon {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  box-sizing: border-box;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.55;
+}
+
+.pg-nf-help[aria-expanded="true"] .pg-nf-help-icon {
+  opacity: 1;
 }
 
 .pg-nf-help-box {
@@ -2304,6 +2327,7 @@ html, body {
   font-size: 13px;
   font-weight: 600;
   text-transform: none;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.14s ease, color 0.14s ease;
 }
@@ -2574,6 +2598,15 @@ html, body {
 
 .pg-nf-apply:active {
   transform: scale(0.98);
+}
+
+.pg-nf-apply:disabled {
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.pg-filter-body > [hidden] {
+  display: none;
 }
 
 .pg-official-stories,
@@ -3269,8 +3302,7 @@ html, body {
   flex-wrap: wrap;
 }
 
-.pg-disc-avatar > img,
-.pg-cycle-av > img {
+.pg-disc-avatar > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -3278,152 +3310,48 @@ html, body {
   display: block;
 }
 
-.pg-cycle-sheet {
-  max-height: min(88dvh, 680px);
-  display: flex;
-  flex-direction: column;
-}
-
-.pg-cycle-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  gap: 12px;
-  overflow-y: auto;
-}
-
-.pg-cycle-sub {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--ig-text-muted);
-}
-
-.pg-cycle-presets {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.pg-cycle-presets-title {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--ig-text-muted);
-}
-
-.pg-cycle-presets-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.pg-cycle-preset-chip {
-  padding: 5px 10px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--ig-border);
-  background: var(--ig-surface);
-  color: var(--ig-text);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
 .pg-cycle-tools {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--pg-hairline);
 }
 
-.pg-cycle-count {
-  margin-right: auto;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ig-text-muted);
-}
-
-.pg-cycle-list {
-  display: grid;
-  gap: 8px;
-}
-
-.pg-cycle-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--ig-border);
-  background: var(--ig-surface);
-  cursor: pointer;
-}
-
-.pg-cycle-item input[type="checkbox"] {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.pg-cycle-av {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--ig-on-grad);
-  flex-shrink: 0;
-  overflow: hidden;
-}
-
-.pg-cycle-info {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-
-.pg-cycle-name {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ig-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
+.pg-cycle-tools .pg-nf-clear {
+  min-height: 36px;
   white-space: nowrap;
 }
 
-.pg-cycle-meta {
-  font-size: 12px;
+.pg-cycle-count {
   color: var(--ig-text-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
-.pg-cycle-toggle {
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-pill);
-  border: 2px solid var(--ig-border);
-  background: var(--ig-card);
-  flex-shrink: 0;
+.pg-cycle-row {
   display: grid;
-  place-items: center;
+  grid-template-columns: 38px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--pg-hairline);
+  background: transparent;
+  color: var(--ig-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.pg-cycle-item input:checked ~ .pg-cycle-toggle {
-  border-color: var(--ig-verified);
-  background: var(--ig-verified);
-}
-
-.pg-cycle-item input:checked ~ .pg-cycle-toggle::after {
-  content: "";
-  width: 6px;
-  height: 10px;
-  border-right: 2px solid var(--ig-on-grad);
-  border-bottom: 2px solid var(--ig-on-grad);
-  transform: rotate(45deg) translate(-1px, -1px);
+.pg-cycle-row .pg-nf-disc-av {
+  width: 38px;
+  height: 38px;
+  border: 0;
 }
 
 .pg-cycle-foot {

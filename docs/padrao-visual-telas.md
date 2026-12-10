@@ -59,11 +59,13 @@ Implementados em `styles/papiragram.css` com tokens de `design-system/tokens.css
 
 ### Bottom sheets de seleção e filtros
 
-- **Moldura:** `.pg-filter-sheet` usa a superfície opaca do tema. No mobile fica colada à base, ocupa toda a largura e tem altura máxima de `92dvh`, com raio de `20px` nos cantos superiores. No desktop fica centralizada, com largura máxima de `500px`, altura máxima de `88dvh` e raio de `20px`.
-- **Cabeçalho e filtros:** use *grab handle* de `36 × 4px`, título centralizado em `.pg-native-header`, `.pg-circle-btn` para fechar e subtítulo curto. Separe os blocos com `.pg-section-divider` de `8px`. Use títulos em *sentence case*, ajuda inline de `18px` onde houver explicação e chips monocromáticos de `34px` com os tokens `--pg-nf-chip-*`.
-- **Lista:** use `.pg-native-search` com campo de pelo menos `16px` e ação de limpar a busca. Separe as matérias e os tópicos por *hairlines* de `1px`. A matéria usa o mesmo avatar de Progresso (`38px`), chevron de expansão e checkbox circular com três estados: vazio, parcial com traço e completo com marca de seleção. O checkbox da matéria controla todos os seus tópicos, mesmo com a busca ativa.
+**Montar meu feed** e **Meu ciclo de matérias** compartilham a moldura, o cabeçalho, os chips, as linhas e o rodapé do mesmo kit de seleção.
+
+- **Moldura**. `.pg-filter-sheet` usa a superfície opaca do tema. No mobile fica colada à base, ocupa toda a largura e tem altura máxima de `92dvh`, com raio de `20px` nos cantos superiores. No desktop fica centralizada, com largura máxima de `500px`, altura máxima de `88dvh` e raio de `20px`.
+- **Cabeçalho e filtros**. Use *grab handle* de `36 × 4px`, título centralizado em `.pg-native-header`, `.pg-circle-btn` de `32 × 32px` para fechar e subtítulo curto. Separe os blocos com `.pg-section-divider` de `8px`. Use títulos em *sentence case*, ajuda inline de `18px` com alvo de toque de `36px` onde houver explicação e chips monocromáticos de `34px` com os tokens `--pg-nf-chip-*`.
+- **Lista**. Separe as linhas planas por *hairlines* de `1px`. Cada matéria usa o avatar de Progresso (`38px`) e o checkbox circular de `22px`. No ciclo, a linha alterna a matéria inteira. No feed, o chevron expande os tópicos e o checkbox aceita seleção parcial, inclusive com a busca ativa.
 - **Proficiência:** use a Soft Pill `.pg-proficiency-badge` de Progresso, renderizada por `Papiragram.charts.renderProficiencyBadge` com os rótulos de `PROFICIENCY_CONFIG`. No modal de filtros, omita a pílula em tópicos no estágio `Novo`.
-- **Rodapé:** deixe a rolagem no corpo e mantenha o rodapé visível com a *hairline* superior e o recuo da área segura inferior. Em **Montar meu feed**, o rodapé concentra a ação **Limpar** e o CTA **Montar feed (N tópicos)**.
+- **Rodapé**. Deixe a rolagem no corpo e mantenha o rodapé visível com *hairline* superior e recuo da área segura inferior. Os seletores usam a ação de texto **Limpar** e o CTA monocromático `.pg-nf-apply`. Com zero seleções, o CTA fica desabilitado. No feed, o rótulo passa a ser **Selecione ao menos 1 tópico**.
 
 ---
 

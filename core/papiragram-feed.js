@@ -158,22 +158,6 @@
         items.push(btn);
       };
 
-      const openCycle = () => {
-        uiKit.openCycleModal?.({
-          api,
-          study,
-          analytics,
-          profile: ctx.getProfile(),
-          onSave: () => {
-            adaptive.setActiveDisciplines?.(activeCycleIds());
-            renderStories();
-            if (state.feedSource === "for_you" && !state.onboarding) {
-              switchFeed("for_you");
-            }
-          }
-        });
-      };
-
       addChip("Meu Ciclo", "", false, openCycle, true, null, ICONS.grid());
 
       addChip("Mistura", "ALL", state.feedSource === "for_you", () => {
@@ -740,17 +724,7 @@
           ? [root.Papiragram.charts.renderProficiencyBadge(level, { showLabel: true, size: 15 })]
           : []));
       };
-      const buildCheck = size => {
-        const circle = element("span", null, "pg-nf-check is-" + size);
-        circle.setAttribute("aria-hidden", "true");
-        const mark = element("span", null, "pg-nf-check-mark");
-        circle.append(mark);
-        return circle;
-      };
-      const setCheckState = (btn, circle, state) => {
-        circle.dataset.state = state;
-        btn.setAttribute("aria-checked", state === "all" ? "true" : (state === "some" ? "mixed" : "false"));
-      };
+      const { selectionCheck, setSelectionCheck } = uiKit;
 
       const buildPills = (titleText, entries, onPick, mapRef, helpMap, helpId) => {
         const sec = element("section", null, "pg-nf-sec");
@@ -758,7 +732,10 @@
         head.append(element("h3", titleText, "pg-nf-sec-title"));
         let helpBox = null;
         if (helpMap) {
-          const helpBtn = element("button", "?", "pg-nf-help");
+          const helpBtn = element("button", null, "pg-nf-help");
+          const helpIcon = element("span", "?", "pg-nf-help-icon");
+          helpIcon.setAttribute("aria-hidden", "true");
+          helpBtn.append(helpIcon);
           helpBtn.type = "button";
           helpBtn.setAttribute("aria-expanded", "false");
           helpBtn.setAttribute("aria-controls", helpId);
@@ -839,7 +816,10 @@
       };
       const syncActions = () => {
         const count = selectedNodes.size;
-        applyBtn.textContent = "Montar feed (" + number(count) + (count === 1 ? " tópico)" : " tópicos)");
+        applyBtn.disabled = count === 0;
+        applyBtn.textContent = count
+          ? "Montar feed (" + number(count) + (count === 1 ? " tópico)" : " tópicos)")
+          : "Selecione ao menos 1 tópico";
       };
 
       const renderDiscList = (onlyDiscipline = null, focusSelector = null) => {
@@ -888,7 +868,7 @@
           discCheck.type = "button";
           discCheck.setAttribute("role", "checkbox");
           discCheck.setAttribute("aria-label", "Selecionar toda a matéria " + dName);
-          const discCircle = buildCheck("lg");
+          const discCircle = selectionCheck("lg");
           discCheck.append(discCircle);
           const syncDiscipline = () => {
             const picked = dTopics.filter(topic => selectedNodes.has(topic.node_id)).length;
@@ -896,7 +876,7 @@
             countLabel.textContent = picked
               ? number(picked) + " de " + total + " selecionados"
               : total + (dTopics.length === 1 ? " tópico" : " tópicos");
-            setCheckState(discCheck, discCircle, picked === dTopics.length ? "all" : (picked ? "some" : "none"));
+            setSelectionCheck(discCheck, discCircle, picked === dTopics.length ? "all" : (picked ? "some" : "none"));
           };
           syncDiscipline();
           discCheck.addEventListener("click", () => {
@@ -924,13 +904,13 @@
               trow.type = "button";
               trow.setAttribute("role", "checkbox");
               trow.setAttribute("aria-label", tName);
-              const circle = buildCheck("sm");
-              setCheckState(trow, circle, selectedNodes.has(nodeId) ? "all" : "none");
+              const circle = selectionCheck("sm");
+              setSelectionCheck(trow, circle, selectedNodes.has(nodeId) ? "all" : "none");
               trow.addEventListener("click", () => {
                 const wasSelected = selectedNodes.has(nodeId);
                 if (wasSelected) selectedNodes.delete(nodeId);
                 else selectedNodes.add(nodeId);
-                setCheckState(trow, circle, wasSelected ? "none" : "all");
+                setSelectionCheck(trow, circle, wasSelected ? "none" : "all");
                 syncDiscipline();
                 syncActions();
               });
@@ -974,6 +954,7 @@
         syncOptionPills(); renderDiscList(); syncActions();
       });
       applyBtn.addEventListener("click", () => {
+        if (!selectedNodes.size) return;
         const nodeIds = [...selectedNodes];
         const discIdsSel = [...new Set(nodeIds.map(nid => topicMeta.get(nid)?.discipline_id).filter(Boolean))];
         state.page = {
@@ -999,9 +980,10 @@
 
       filterBackdrop.addEventListener("keydown", event => {
         if (event.key !== "Tab") return;
-        if ((event.shiftKey && event.target === filterCloseBtn) || (!event.shiftKey && event.target === applyBtn)) {
+        const lastButton = applyBtn.disabled ? clearBtn : applyBtn;
+        if ((event.shiftKey && event.target === filterCloseBtn) || (!event.shiftKey && event.target === lastButton)) {
           event.preventDefault();
-          (event.shiftKey ? applyBtn : filterCloseBtn)?.focus();
+          (event.shiftKey ? lastButton : filterCloseBtn)?.focus();
         }
       }, { signal: controller.signal });
 

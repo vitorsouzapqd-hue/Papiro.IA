@@ -61,7 +61,7 @@
   <script src="core/papiragram-checkout.js" defer></script>
   <script src="core/papiragram-paywall.js" defer></script>
   <script src="core/papiragram-achievements.js?v=157" defer></script>
-  <script src="core/papiragram-ui-kit.js?v=118" defer></script>
+  <script src="core/papiragram-ui-kit.js?v=162" defer></script>
   <script src="core/papiragram-auth.js?v=125" defer></script>
   <script src="core/papiragram-carousel.js" defer></script>
   <script src="core/papiragram-onboarding.js" defer></script>
@@ -74,12 +74,12 @@
   <script src="core/papiragram-notebook.js" defer></script>
   <script src="core/papiragram-exam-engine.js" defer></script>
   <script src="core/papiragram-exam.js" defer></script>
-  <script src="core/papiragram-feed.js?v=161" defer></script>
+  <script src="core/papiragram-feed.js?v=162" defer></script>
   <script src="core/papiragram-acervo.js" defer></script>
   <script src="core/papiragram-guest.js" defer></script>
   <script src="core/papiragram-official.js?v=160" defer></script>
-  <script src="core/papiragram-shell.js?v=156" defer></script>
-  <link rel="stylesheet" href="styles/papiragram.css?v=161">
+  <script src="core/papiragram-shell.js?v=162" defer></script>
+  <link rel="stylesheet" href="styles/papiragram.css?v=162">
   <link rel="stylesheet" href="styles/papiragram-shell.css?v=2">
   <link rel="stylesheet" href="styles/papiragram-analytics.css">
   <link rel="stylesheet" href="styles/pwa-viewport.css?v=1">
@@ -189,16 +189,15 @@
       <div id="pg-sheet-body" class="pg-sheet-body" tabindex="0"></div>
     </div>
   </div>
-  <div id="pg-filter-backdrop" class="pg-sheet-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pg-filter-title" aria-describedby="pg-filter-description">
+  <div id="pg-filter-backdrop" class="pg-sheet-backdrop pg-selection-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pg-filter-title" aria-describedby="pg-filter-description">
     <div class="pg-sheet pg-filter-sheet">
       <div class="pg-sheet-handle" aria-hidden="true"></div>
-      <div class="pg-sheet-head pg-native-header pg-nf-head">
-        <div class="pg-native-header-slot" aria-hidden="true"></div>
-        <h2 id="pg-filter-title" class="pg-sheet-title pg-native-header-title">Montar meu feed</h2>
+      <header class="pg-native-header pg-nf-head">
+        <h2 id="pg-filter-title" class="pg-native-header-title">Montar meu feed</h2>
         <button id="btn-pg-filter-close" type="button" class="pg-circle-btn pg-nf-close" aria-label="Fechar">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
-      </div>
+      </header>
       <p id="pg-filter-description" class="pg-nf-sub">Combine matérias, tópicos e estilos no mesmo fluxo.</p>
       <div id="pg-filter-body" class="pg-sheet-body pg-filter-body" tabindex="0"></div>
       <div id="pg-filter-footer" class="pg-filter-footer"></div>

@@ -333,163 +333,227 @@
     setTimeout(() => pop.remove(), 820);
   }
 
+  function selectionCheck(size) {
+    const circle = element("span", null, "pg-nf-check is-" + size);
+    circle.setAttribute("aria-hidden", "true");
+    circle.append(element("span", null, "pg-nf-check-mark"));
+    return circle;
+  }
+
+  function setSelectionCheck(button, circle, state) {
+    circle.dataset.state = state;
+    button.setAttribute("aria-checked", state === "all" ? "true" : state === "some" ? "mixed" : "false");
+  }
+
   async function openCycleModal({ api, study, analytics, profile, onSave } = {}) {
     const doc = root.document;
-    const pg = root.Papiragram || {};
-    const cycleApi = pg.cycle;
+    const cycleApi = root.Papiragram?.cycle;
     if (!doc || !cycleApi || !api) return;
 
     const existing = doc.getElementById("pg-cycle-backdrop");
-    if (existing) existing.remove();
+    if (existing) {
+      existing.querySelector("button")?.focus();
+      return;
+    }
 
-    const backdrop = element("div", null, "pg-sheet-backdrop");
+    const opener = doc.activeElement;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const allPages = root.mhPapiragramStudy.all;
+    const selected = new Set();
+    const rows = new Map();
+    let selectionRevision = 0;
+
+    const backdrop = element("div", null, "pg-sheet-backdrop pg-selection-backdrop");
     backdrop.id = "pg-cycle-backdrop";
     backdrop.setAttribute("role", "dialog");
     backdrop.setAttribute("aria-modal", "true");
-    backdrop.setAttribute("aria-label", "Meu Ciclo de Matérias");
+    backdrop.setAttribute("aria-labelledby", "pg-cycle-title");
+    backdrop.setAttribute("aria-describedby", "pg-cycle-description");
 
-    const sheet = element("div", null, "pg-sheet pg-cycle-sheet");
-    const head = element("div", null, "pg-sheet-head");
-    const title = element("h2", "Meu Ciclo de Matérias", "pg-sheet-title");
-    const closeBtn = element("button", "✕", "ig-icon-btn");
-    closeBtn.type = "button";
+    const sheet = element("div", null, "pg-sheet pg-filter-sheet");
+    const handle = element("div", null, "pg-sheet-handle");
+    handle.setAttribute("aria-hidden", "true");
+    const head = element("header", null, "pg-native-header pg-nf-head");
+    const title = element("h2", "Meu ciclo de matérias", "pg-native-header-title");
+    title.id = "pg-cycle-title";
+    const closeBtn = button(null, close);
+    closeBtn.className = "pg-circle-btn pg-nf-close";
     closeBtn.setAttribute("aria-label", "Fechar ciclo");
+    closeBtn.append(ICONS.close());
     head.append(title, closeBtn);
 
-    const body = element("div", null, "pg-sheet-body pg-cycle-body");
-    const subtitle = element("p", "Escolha livremente as matérias que você quer estudar agora. O feed, os Stories e o simulado seguem o seu ciclo.", "pg-cycle-sub");
-    const presetsWrap = element("div", null, "pg-cycle-presets");
-    const toolsRow = element("div", null, "pg-cycle-tools");
-    const countLbl = element("span", "Carregando matérias…", "pg-cycle-count");
-    const selectAllBtn = button("Selecionar todas", () => {
-      listEl.querySelectorAll("input[type='checkbox']").forEach(cb => { cb.checked = true; });
-      syncCount();
-    });
-    selectAllBtn.className = "pg-pill-btn";
-    const clearBtn = button("Limpar", () => {
-      listEl.querySelectorAll("input[type='checkbox']").forEach(cb => { cb.checked = false; });
-      syncCount();
-    });
-    clearBtn.className = "pg-pill-btn";
-    toolsRow.append(countLbl, selectAllBtn, clearBtn);
+    const subtitle = element("p", "Escolha as matérias ativas. O feed, os Stories e o simulado seguem o seu ciclo.", "pg-nf-sub");
+    subtitle.id = "pg-cycle-description";
+    const body = element("div", null, "pg-sheet-body pg-filter-body");
+    const presets = element("section", null, "pg-nf-sec");
+    presets.hidden = true;
+    const presetHead = element("div", null, "pg-nf-sec-head");
+    presetHead.append(element("h3", "Atalhos por área ou edital", "pg-nf-sec-title"));
+    const chips = element("div", null, "pg-nf-chips");
+    presets.append(presetHead, chips);
+    const divider = element("div", null, "pg-section-divider");
+    divider.hidden = true;
+    divider.setAttribute("aria-hidden", "true");
 
-    const listEl = element("div", null, "pg-cycle-list");
-    const footer = element("div", null, "pg-cycle-foot");
-    const saveBtn = button("Salvar meu ciclo", () => {
-      const checked = [...listEl.querySelectorAll("input[type='checkbox']:checked")].map(cb => cb.value);
-      cycleApi.setIds(checked, profile?.user_id);
+    const tools = element("div", null, "pg-cycle-tools");
+    const countLabel = element("span", "Carregando matérias…", "pg-cycle-count");
+    countLabel.setAttribute("role", "status");
+    const toggleAll = button("Selecionar todas", () => {
+      select(selected.size === rows.size ? [] : rows.keys());
+    });
+    toggleAll.className = "pg-nf-clear";
+    toggleAll.disabled = true;
+    tools.append(countLabel, toggleAll);
+
+    const list = element("div", null, "pg-nf-disc-list");
+    const footer = element("footer", null, "pg-filter-footer");
+    const clear = button("Limpar", () => select([]));
+    clear.className = "pg-nf-clear";
+    const save = button("Salvar ciclo (0 matérias)", () => {
+      if (!selected.size) return;
+      const ids = [...rows.keys()].filter(id => selected.has(id));
+      cycleApi.setIds(ids, profile?.user_id);
       close();
-      if (typeof onSave === "function") onSave(checked);
-    }, true);
-    saveBtn.className = "pg-btn-3d pg-cycle-save";
-    footer.append(saveBtn);
+      onSave?.(ids);
+    });
+    save.className = "pg-nf-apply";
+    clear.disabled = save.disabled = true;
+    footer.append(clear, save);
 
-    body.append(subtitle, presetsWrap, toolsRow, listEl);
-    sheet.append(head, body, footer);
+    body.append(presets, divider, tools, list);
+    sheet.append(handle, head, subtitle, body, footer);
     backdrop.append(sheet);
     doc.body.append(backdrop);
 
-    function close() { backdrop.remove(); }
-    function syncCount() {
-      const total = listEl.querySelectorAll("input[type='checkbox']").length;
-      const checked = listEl.querySelectorAll("input[type='checkbox']:checked").length;
-      countLbl.textContent = number(checked) + " de " + number(total) + " matérias ativas";
+    function close() {
+      controller.abort();
+      backdrop.remove();
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
     }
-    closeBtn.addEventListener("click", close);
-    backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });
-    backdrop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); close(); } });
+
+    function syncSelection() {
+      const count = selected.size;
+      const total = rows.size;
+      for (const [id, { row, circle }] of rows) {
+        setSelectionCheck(row, circle, selected.has(id) ? "all" : "none");
+      }
+      countLabel.textContent = number(count) + " de " + number(total) + (total === 1 ? " matéria ativa" : " matérias ativas");
+      toggleAll.textContent = total && count === total ? "Limpar" : "Selecionar todas";
+      toggleAll.disabled = !total;
+      clear.disabled = save.disabled = !count;
+      save.textContent = "Salvar ciclo (" + number(count) + (count === 1 ? " matéria)" : " matérias)");
+    }
+
+    function select(ids) {
+      selectionRevision++;
+      selected.clear();
+      for (const id of ids) if (rows.has(id)) selected.add(id);
+      syncSelection();
+    }
+
+    backdrop.addEventListener("click", event => { if (event.target === backdrop) close(); });
+    backdrop.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      } else if (event.key === "Tab") {
+        const buttons = [...sheet.querySelectorAll("button:not(:disabled)")].filter(btn => btn.getClientRects().length);
+        const first = buttons[0];
+        const last = buttons.at(-1);
+        if ((event.shiftKey && doc.activeElement === first) || (!event.shiftKey && doc.activeElement === last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
+      }
+    });
     closeBtn.focus();
 
     try {
-      const allNodes = study?.allNodes?.() || await api.listTaxonomyNodes({ limit: 500 });
-      const nodeMap = new Map(allNodes.map(n => [n.id, n]));
-      const parents = new Set(allNodes.map(n => n.parent_id).filter(Boolean));
-      const disciplines = allNodes.filter(n => n.level === 1 && n.is_active !== false)
-        .sort((a, b) => (a.sort_order || 999) - (b.sort_order || 999) || String(a.name).localeCompare(String(b.name), "pt-BR"));
+      const cachedNodes = study?.allNodes?.();
+      const allNodes = cachedNodes?.length ? cachedNodes
+        : await allPages(page => api.listTaxonomyNodes({ ...page, signal }));
+      if (signal.aborted) return;
+      const activeNodes = allNodes.filter(node => node.is_active !== false);
+      const nodeMap = new Map(activeNodes.map(node => [node.id, node]));
+      const parents = new Set(activeNodes.map(node => node.parent_id).filter(Boolean));
+      const disciplines = activeNodes.filter(node => node.level === 1)
+        .sort((a, b) => (a.sort_order ?? 999) - (b.sort_order ?? 999) || a.name.localeCompare(b.name, "pt-BR"));
+
+      function disciplineId(nodeId) {
+        let node = nodeMap.get(nodeId);
+        while (node?.parent_id) node = nodeMap.get(node.parent_id);
+        return node?.level === 1 ? node.id : null;
+      }
 
       const topicCounts = new Map();
-      for (const n of allNodes) {
-        if (parents.has(n.id)) continue;
-        let cur = n;
-        while (cur?.parent_id && nodeMap.has(cur.parent_id)) cur = nodeMap.get(cur.parent_id);
-        if (cur?.id) topicCounts.set(cur.id, (topicCounts.get(cur.id) || 0) + 1);
+      for (const node of activeNodes) {
+        if (node.level === 1 || parents.has(node.id)) continue;
+        const id = disciplineId(node.id);
+        if (id) topicCounts.set(id, (topicCounts.get(id) || 0) + 1);
       }
 
-      const snap = analytics?.getSnapshot?.() || null;
-      const cardCounts = new Map();
-      const publishedIds = [];
-      for (const d of (snap?.disciplines || [])) {
-        const total = Number(d.total_cards || d.approved_cards || 0) ||
-          (d.topics || []).reduce((acc, t) => acc + Number(t.total_cards || t.approved_cards || 0), 0);
-        if (d.discipline_id) {
-          cardCounts.set(d.discipline_id, total);
-          if (total > 0 || (d.topics || []).length > 0) publishedIds.push(d.discipline_id);
-        }
-      }
-      if (!publishedIds.length && study?.topics) {
-        for (const t of study.topics()) {
-          if (t.discipline_id && !publishedIds.includes(t.discipline_id)) publishedIds.push(t.discipline_id);
-        }
+      const publishedIds = (analytics?.getSnapshot?.()?.disciplines || [])
+        .filter(d => d.discipline_id && (Number(d.total_cards || d.approved_cards || 0) > 0 || d.topics?.length))
+        .map(d => d.discipline_id);
+      if (!publishedIds.length) {
+        publishedIds.push(...new Set((study?.topics?.() || []).map(topic => topic.discipline_id).filter(Boolean)));
       }
 
-      const activeSet = new Set(cycleApi.resolveActiveIds(disciplines, publishedIds, profile?.user_id));
-
-      listEl.replaceChildren(...disciplines.map(disc => {
-        const row = element("label", null, "pg-cycle-item");
-        const cb = element("input");
-        cb.type = "checkbox";
-        cb.value = disc.id;
-        cb.checked = activeSet.has(disc.id);
-        cb.addEventListener("change", syncCount);
-
-        const av = element("span", disciplineInitials(disc.name), "pg-cycle-av");
-        applyDisciplineAvatar(av, disc.name, disc.slug, disc.avatar_url);
-
-        const info = element("div", null, "pg-cycle-info");
-        const nameEl = element("strong", disc.name, "pg-cycle-name");
-        const topicsN = topicCounts.get(disc.id) || 0;
-        const cardsN = cardCounts.get(disc.id) || 0;
-        const metaText = cardsN > 0
-          ? number(topicsN) + " assuntos · " + number(cardsN) + " cards"
-          : number(topicsN) + " assuntos";
-        info.append(nameEl, element("span", metaText, "pg-cycle-meta"));
-
-        const toggle = element("span", null, "pg-cycle-toggle");
-        row.append(cb, av, info, toggle);
-        return row;
-      }));
-      syncCount();
-
-      const templates = await api.listExamTemplates({ limit: 30 }).catch(() => []);
-      if (Array.isArray(templates) && templates.length) {
-        const pTitle = element("span", "Atalhos por Área / Edital", "pg-cycle-presets-title");
-        const pRow = element("div", null, "pg-cycle-presets-row");
-        templates.forEach(tpl => {
-          const chip = button(tpl.name, async () => {
-            chip.disabled = true;
-            try {
-              const links = await api.listExamTemplateNodes({ templateId: tpl.id, limit: 500 });
-              const dSet = new Set();
-              for (const link of links) {
-                let cur = nodeMap.get(link.node_id);
-                while (cur?.parent_id && nodeMap.has(cur.parent_id)) cur = nodeMap.get(cur.parent_id);
-                if (cur?.id) dSet.add(cur.id);
-              }
-              listEl.querySelectorAll("input[type='checkbox']").forEach(cb => {
-                cb.checked = dSet.has(cb.value);
-              });
-              syncCount();
-            } finally {
-              chip.disabled = false;
-            }
-          });
-          chip.className = "pg-cycle-preset-chip";
-          pRow.append(chip);
+      for (const disc of disciplines) {
+        const row = button(null, () => {
+          selectionRevision++;
+          if (selected.has(disc.id)) selected.delete(disc.id);
+          else selected.add(disc.id);
+          syncSelection();
         });
-        presetsWrap.append(pTitle, pRow);
+        row.className = "pg-nf-disc pg-cycle-row";
+        row.setAttribute("role", "checkbox");
+        const avatar = element("span", disciplineInitials(disc.name), "ig-avatar-inner pg-nf-disc-av");
+        avatar.setAttribute("aria-hidden", "true");
+        applyDisciplineAvatar(avatar, disc.name, disc.slug, disc.avatar_url);
+        const info = element("span", null, "pg-nf-disc-meta");
+        const topics = topicCounts.get(disc.id) || 0;
+        info.append(element("span", disc.name, "pg-nf-disc-title"),
+          element("span", number(topics) + (topics === 1 ? " assunto" : " assuntos"), "pg-nf-disc-count"));
+        const circle = selectionCheck("lg");
+        row.append(avatar, info, circle);
+        rows.set(disc.id, { row, circle });
+        list.append(row);
       }
+
+      select(cycleApi.resolveActiveIds(disciplines, publishedIds, profile?.user_id));
+      if (!rows.size) return;
+
+      const templates = await api.listExamTemplates({ limit: 30, signal }).catch(() => []);
+      if (signal.aborted) return;
+      for (const template of templates) {
+        const label = String(template.title || template.name || "").trim();
+        if (!label) continue;
+        const chip = button(label, async () => {
+          if (chip.hasAttribute("aria-busy")) return;
+          const revision = ++selectionRevision;
+          chip.setAttribute("aria-busy", "true");
+          countLabel.textContent = "Carregando matérias do edital…";
+          try {
+            const links = await allPages(page => api.listExamTemplateNodes({ ...page, templateId: template.id, signal }));
+            if (signal.aborted || revision !== selectionRevision) return;
+            const ids = new Set(links.map(link => disciplineId(link.node_id)).filter(id => rows.has(id)));
+            if (ids.size) select(ids);
+            else countLabel.textContent = "Este edital ainda não tem matérias no ciclo.";
+          } catch (_) {
+            if (!signal.aborted && revision === selectionRevision) countLabel.textContent = "Não deu pra carregar este edital. Tenta de novo.";
+          } finally {
+            chip.removeAttribute("aria-busy");
+          }
+        });
+        chip.className = "pg-nf-chip";
+        chips.append(chip);
+      }
+      presets.hidden = divider.hidden = !chips.childElementCount;
     } catch (_) {
-      countLbl.textContent = "Não foi possível carregar as matérias agora.";
+      if (!signal.aborted) countLabel.textContent = "Não deu pra carregar as matérias. Tenta abrir o ciclo de novo.";
     }
   }
 
@@ -665,7 +729,7 @@
     haptic,
     playFeedbackSound,
     spawnXpPop,
-    openCycleModal,
+    openCycleModal, selectionCheck, setSelectionCheck,
     openReportSheet,
     openShareChoiceMenu
   });

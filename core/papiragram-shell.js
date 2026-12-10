@@ -755,13 +755,15 @@
 
     const activeCycle = pg.cycle?.getIds?.(profile?.user_id);
     const cycleBadge = Array.isArray(activeCycle) ? number(activeCycle.length) + " matérias" : "Automático";
-    prefList.append(buildNativeRow({
+    const cycleRow = buildNativeRow({
       icon: ICONS.sliders(),
-      title: "Meu Ciclo / Edital",
+      title: "Meu ciclo de matérias",
       desc: "Matérias ativas no feed",
       countText: cycleBadge,
       onClick: () => br?.openCycle?.()
-    }));
+    });
+    cycleRow.querySelector(".pg-native-row-val").dataset.cycleCount = "";
+    prefList.append(cycleRow);
 
     prefList.append(buildNativeToggleRow({
       icon: ICONS.moon(),
@@ -1016,6 +1018,10 @@
   sync();
 
   doc.addEventListener("papiragram:profile-ready", sync);
+  pg.state?.on("cycle:changed", ids => {
+    const count = profileView?.querySelector("[data-cycle-count]");
+    if (count) count.textContent = number(ids.length) + (ids.length === 1 ? " matéria" : " matérias");
+  });
   doc.addEventListener("mh-auth-changed", event => {
     if (event.detail?.signedIn) {
       if (isProgressoPage) {
