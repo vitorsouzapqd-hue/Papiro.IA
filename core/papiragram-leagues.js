@@ -11,6 +11,9 @@
   const status = app.querySelector("#pg-league-status");
   const challenge = app.querySelector("#pg-weekend-challenge");
   const seasonStrip = app.querySelector("#pg-season-strip");
+  const crest = app.querySelector("#pg-division-crest");
+  const timePill = app.querySelector("#pg-arena-time-pill");
+  const REMINDER_KEY = "mh-estudos-weekend-reminder";
   const format = value => Number(value ?? 0).toLocaleString("pt-BR");
   const PAGE = 25;
   let profile;
@@ -79,17 +82,52 @@
     return "Nv. " + format(computeLevel(member.total_xp ?? member.weekly_xp ?? 0).level);
   }
 
+  function crownSvg() {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "14");
+    svg.setAttribute("height", "14");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2.2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    ["m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7z", "M5 20h14"].forEach(d => {
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", d);
+      svg.append(p);
+    });
+    return svg;
+  }
+
+  function divisionMeta(name) {
+    const label = String(name || "Bronze");
+    if (/diamante|diamond|elite/i.test(label)) return { tier: "3", next: "Elite", isBronze: false };
+    if (/ouro|gold/i.test(label)) return { tier: "3", next: "Diamante", isBronze: false };
+    if (/prata|silver/i.test(label)) return { tier: "2", next: "Ouro", isBronze: false };
+    return { tier: "1", next: "Prata", isBronze: true };
+  }
+
   function podiumSlot(member, position) {
     const isSelf = member.user_id === profile.user_id;
     const slot = element("div", null, "pg-podium-slot" + (isSelf ? " is-self" : ""));
     slot.dataset.pos = String(position);
     const nameLabel = member.is_private && !isSelf ? "Participante" : ((member.display_name || "Concurseiro") + (isSelf ? " (você)" : ""));
+    if (position === 1) {
+      const crown = element("span", null, "pg-podium-crown");
+      crown.setAttribute("aria-hidden", "true");
+      crown.append(crownSvg());
+      slot.append(crown);
+    }
     slot.append(
       element("span", format(position) + "º", "pg-podium-badge"),
       memberAvatar(member, isSelf),
-      element("strong", nameLabel, "pg-podium-name"),
-      element("span", memberLevel(member) + " · " + format(member.weekly_xp) + " XP", "pg-podium-xp")
+      element("strong", nameLabel, "pg-podium-name")
     );
+    const title = memberTitle(member, isSelf);
+    if (title) slot.append(element("span", title, "pg-podium-title"));
+    slot.append(element("span", format(member.weekly_xp) + " XP", "pg-podium-xp"));
     return slot;
   }
 
@@ -119,15 +157,26 @@
     const now = new Date();
     const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const daysLeft = Math.max(1, lastDay - now.getDate());
+    const meta = divisionMeta(picker?.selectedOptions?.[0]?.textContent || "Bronze");
+    if (crest) crest.dataset.tier = meta.tier;
+    if (timePill) timePill.textContent = format(daysLeft) + (daysLeft === 1 ? " dia" : " dias");
     const idx = rows.findIndex(r => r.user_id === profile.user_id);
+    const selfRow = idx >= 0 ? rows[idx] : null;
+    const myXp = selfRow?.weekly_xp ?? profile.weekly_xp ?? profile.total_xp ?? 0;
     const myRank = idx >= 0 ? (idx + 1) + "º de " + rows.length : "Sem pos.";
     const stat1 = element("div", null, "pg-season-stat");
     stat1.append(element("strong", myRank), element("span", "Posição"));
     const stat2 = element("div", null, "pg-season-stat");
-    stat2.append(element("strong", format(profile.weekly_xp ?? profile.total_xp ?? 0) + " XP"), element("span", "Seu XP"));
+    stat2.append(element("strong", format(myXp) + " XP"), element("span", "Seu XP"));
     const stat3 = element("div", null, "pg-season-stat");
     stat3.append(element("strong", format(daysLeft) + (daysLeft === 1 ? " dia" : " dias")), element("span", "Restante"));
     seasonStrip.replaceChildren(stat1, stat2, stat3);
+  }
+
+  function zoneDivider(kind, text) {
+    const item = element("li", text, "pg-zone-divider " + kind);
+    item.setAttribute("role", "separator");
+    return item;
   }
 
   async function loadRanking(leagueId, offset = 0, token = ++selection) {
@@ -140,6 +189,7 @@
       status.textContent = "";
       const old = ranking.querySelector("button");
       if (old) old.remove();
+      const meta = divisionMeta(picker?.selectedOptions?.[0]?.textContent || "Bronze");
       if (offset === 0 && rows.length) {
         updateSeasonStrip(rows);
         if (rows.length >= 3) {
@@ -149,13 +199,30 @@
         }
       }
       let list = ranking.querySelector("ol");
-      if (!list) {
+      const startIndex = offset === 0 && rows.length >= 3 ? 3 : 0;
+      const tail = rows.slice(startIndex);
+      if (tail.length && !list) {
         list = element("ol", null, "pg-league-ranking");
         ranking.append(list);
       }
-      const startIndex = offset === 0 && rows.length >= 3 ? 3 : 0;
-      const isBronze = /bronze/i.test(picker?.selectedOptions?.[0]?.textContent || "Bronze");
-      rows.slice(startIndex).forEach((row, index) => list.append(rankingRow(row, offset + startIndex + index + 1, rows.length, isBronze)));
+      if (list && offset === 0 && startIndex === 3 && tail.length) {
+        list.append(zoneDivider("is-promo", "▲ ZONA DE PROMOÇÃO (SOBEM PARA " + meta.next.toUpperCase() + ")"));
+      }
+      const relegThreshold = offset === 0 && rows.length >= 5
+        ? (rows.length >= 7 ? rows.length - 1 : rows.length)
+        : 0;
+      let relegInserted = false;
+      tail.forEach((row, index) => {
+        const pos = offset + startIndex + index + 1;
+        if (relegThreshold && !relegInserted && pos >= relegThreshold) {
+          list.append(zoneDivider("is-releg", "▼ ZONA DE REBAIXAMENTO"));
+          relegInserted = true;
+        }
+        list.append(rankingRow(row, pos, rows.length, meta.isBronze));
+      });
+      if (offset === 0 && rows.length > 0 && rows.length <= 3) {
+        ranking.append(element("div", "▲ ZONA DE PROMOÇÃO (SOBEM PARA " + meta.next.toUpperCase() + ")", "pg-zone-divider is-promo"));
+      }
       if (rows.length === PAGE) ranking.append(button("Mostrar mais participantes", event => {
         event.currentTarget.disabled = true;
         loadRanking(leagueId, offset + PAGE, token);
@@ -176,22 +243,44 @@
     const open = isWeekendOpen(new Date(), profile.timezone);
     const head = element("div", null, "pg-challenge-head");
     head.append(element("h2", "Desafio de fim de semana"),
-      element("span", open ? "Aberto agora" : "Sex 18h · Dom 22h", "pg-challenge-pill" + (open ? " is-open" : "")));
+      element("span", open ? "AO VIVO" : "ABRE SEXTA 18H", "pg-challenge-pill" + (open ? " is-open" : "")));
     const modes = element("div", null, "pg-challenge-modes");
     const m1 = element("div", null, "pg-challenge-mode");
-    m1.append(element("strong", "Padrão CEBRASPE"), element("span", "10 assertivas Certo/Errado. Erro desconta 1 ponto."));
+    m1.append(element("strong", "Padrão CEBRASPE"), element("span", "Certo/Errado · erro desconta 1 pt."));
     const m2 = element("div", null, "pg-challenge-mode");
-    m2.append(element("strong", "Padrão FGV"), element("span", "10 questões com tempo limite de 90s por questão."));
+    m2.append(element("strong", "Padrão FGV"), element("span", "Múltipla escolha · 90s por questão."));
     modes.append(m1, m2);
     if (!open) {
-      challenge.replaceChildren(head, modes, element("p", "Volte na sexta a partir das 18h para pontuar em dobro no ranking."));
+      let active = false;
+      try { active = localStorage.getItem(REMINDER_KEY) === "1"; } catch {}
+      const note = element("p", "Pontue em dobro no ranking entre sexta 18h e domingo 22h.", "pg-challenge-note");
+      const actions = element("div", null, "pg-challenge-actions");
+      const remindBtn = element("button", active ? "Lembrete ativado ✓" : "Lembrar na sexta 18h",
+        "pg-pill-btn" + (active ? " is-equipped" : ""));
+      remindBtn.type = "button";
+      remindBtn.setAttribute("aria-pressed", String(active));
+      remindBtn.addEventListener("click", () => {
+        active = !active;
+        try {
+          if (active) localStorage.setItem(REMINDER_KEY, "1");
+          else localStorage.removeItem(REMINDER_KEY);
+        } catch {}
+        remindBtn.textContent = active ? "Lembrete ativado ✓" : "Lembrar na sexta 18h";
+        remindBtn.className = "pg-pill-btn" + (active ? " is-equipped" : "");
+        remindBtn.setAttribute("aria-pressed", String(active));
+      });
+      actions.append(remindBtn);
+      challenge.replaceChildren(head, modes, note, actions);
       return;
     }
     const actions = element("div", null, "pg-challenge-actions");
     const cebBtn = element("button", "Jogar Padrão CEBRASPE", "ig-demo-btn");
     cebBtn.type = "button";
     cebBtn.addEventListener("click", () => begin("cebraspe"));
-    actions.append(cebBtn, button("Jogar Padrão FGV", () => begin("fgv")));
+    const fgvBtn = element("button", "Jogar Padrão FGV", "pg-pill-btn");
+    fgvBtn.type = "button";
+    fgvBtn.addEventListener("click", () => begin("fgv"));
+    actions.append(cebBtn, fgvBtn);
     challenge.replaceChildren(head, modes, actions);
   }
 

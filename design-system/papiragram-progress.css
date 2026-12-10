@@ -11,10 +11,14 @@
 .pg-progress-section {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--ig-border);
-  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  border: 1.5px solid var(--ig-border);
+  border-radius: 20px;
   background: var(--ig-card);
+}
+
+.pg-progress-section.is-flame-hero {
+  background-image: var(--pg-flame-hero-bg);
 }
 
 .pg-progress-section h2,
@@ -46,55 +50,106 @@
   color: var(--ig-text-muted);
 }
 
-/* Strip único de 3 métricas sem caixas aninhadas */
-.pg-kpi-strip {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding-block: var(--space-2);
-  border-top: 1px solid var(--ig-border);
-  border-bottom: 1px solid var(--ig-border);
-  text-align: center;
+/* Hero Card de Ofensiva (Topo) */
+.pg-streak-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
-.pg-kpi-item {
+.pg-streak-emblem {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-pill);
+  background: var(--ig-story-grad);
+  color: var(--ig-on-grad);
   display: grid;
-  justify-items: center;
-  gap: 3px;
-  padding-inline: var(--space-1);
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.pg-streak-hero-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.pg-streak-hero-copy strong {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--ig-text);
+}
+
+.pg-streak-hero-copy span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ig-text-muted);
+}
+
+.pg-streak-pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pg-status-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--ig-card);
+  border: 1.5px solid var(--ig-border);
 }
 
 .pg-kpi-icon {
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   border-radius: var(--radius-pill);
   display: grid;
   place-items: center;
   background: var(--ig-surface);
   color: var(--ig-text-muted);
+  flex-shrink: 0;
 }
 
 .pg-kpi-icon.is-flame { color: var(--ig-gold); }
 .pg-kpi-icon.is-spark { color: var(--ig-verified); }
 .pg-kpi-icon.is-shield { color: var(--text-success); }
 
-.pg-kpi-item + .pg-kpi-item {
-  border-left: 1px solid var(--ig-border);
+.pg-status-pill-copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
 }
 
-.pg-kpi-item strong {
-  font-size: 20px;
+.pg-status-pill-copy strong {
+  font-size: 18px;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
   color: var(--ig-text);
 }
 
-.pg-kpi-item span {
+.pg-status-pill-copy span {
   font-size: 11px;
+  font-weight: 600;
   color: var(--ig-text-muted);
 }
 
-/* Heatmap 60 dias */
+/* Heatmap 60 dias com cabeçalho S T Q Q S S D */
+.pg-heat-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ig-text-muted);
+  margin-bottom: 4px;
+}
+
 .pg-progress-heatmap {
   margin: 0;
   padding: 0;
@@ -105,10 +160,27 @@
 }
 
 .pg-progress-day {
-  min-height: 11px;
+  min-height: 12px;
   aspect-ratio: 1;
   background: var(--ig-surface);
-  border-radius: 4px;
+  border: 1px solid var(--ig-border);
+  border-radius: 5px;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.pg-progress-day:hover,
+.pg-progress-day:focus-visible {
+  transform: scale(1.15);
+  outline: 2px solid var(--ig-verified);
+  outline-offset: 1px;
+}
+
+.pg-heat-inspect {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ig-verified);
+  min-height: 18px;
 }
 
 .pg-progress-day[data-level="1"] { background: color-mix(in srgb, var(--ig-verified) 28%, var(--ig-surface)); }
@@ -261,10 +333,33 @@
   height: auto;
 }
 
-.pg-chart-grid { stroke: var(--ig-border); stroke-dasharray: 3 3; }
+.pg-chart-grid { stroke: var(--ig-border); stroke-dasharray: 4 4; }
 .pg-chart-label { fill: var(--ig-text-muted); font-size: 13px; }
 .pg-chart-main { fill: var(--ig-verified); }
+.pg-chart-area { fill: url(#pg-evo-grad); }
+.pg-chart-curve { fill: none; stroke: var(--ig-verified); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .pg-chart-accuracy { fill: none; stroke: var(--text-success); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.pg-chart-ghost { fill: none; stroke: var(--ig-text-muted); stroke-width: 2.5; stroke-dasharray: 6 6; opacity: 0.45; }
+
+.pg-chart-empty-wrap {
+  position: relative;
+}
+
+.pg-chart-empty-pill {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--ig-card);
+  border: 1.5px solid var(--ig-border);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ig-text);
+  white-space: nowrap;
+  box-shadow: 0 4px 12px var(--overlay);
+}
 
 .pg-progress-details summary {
   list-style: none;
@@ -311,11 +406,11 @@
 /* Barra empilhada do Termômetro do edital */
 .pg-thermo-bar {
   display: flex;
-  height: 10px;
-  border-radius: var(--radius-pill);
+  height: 14px;
+  border-radius: 999px;
   background: var(--ig-surface);
   overflow: hidden;
-  gap: 2px;
+  gap: 3px;
 }
 
 .pg-thermo-seg { height: 100%; }
@@ -367,13 +462,32 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-lg);
+  padding: 14px;
+  border-radius: 16px;
   background: var(--ig-surface);
+  border: 1.5px solid var(--ig-border);
+}
+
+.pg-sandwich-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pg-sandwich-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--surface-success);
+  color: var(--text-success);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
 }
 
 .pg-sandwich-row strong {
-  font-size: 20px;
+  font-size: 26px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--text-success);

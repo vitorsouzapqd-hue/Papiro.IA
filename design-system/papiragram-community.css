@@ -30,13 +30,14 @@ body.pg-subpage-body {
 .pg-subpage-frame {
   position: relative;
   width: 100%;
-  max-width: 520px;
+  max-width: 480px;
+  margin: 0 auto;
   height: 100%;
   display: flex;
   flex-direction: column;
   background: var(--ig-canvas);
-  border-left: 1px solid var(--ig-border);
-  border-right: 1px solid var(--ig-border);
+  border-left: 1.5px solid var(--ig-border);
+  border-right: 1.5px solid var(--ig-border);
   overflow: hidden;
 }
 
@@ -51,20 +52,20 @@ body.pg-subpage-body {
 
 .pg-subpage-frame .ig-topbar {
   flex-shrink: 0;
-  height: 52px;
-  padding: 0 var(--space-3);
+  min-height: calc(58px + env(safe-area-inset-top, 0px));
+  padding: calc(6px + env(safe-area-inset-top, 0px)) var(--space-3) 6px;
   display: flex;
   align-items: center;
   gap: 8px;
   background: var(--ig-card);
-  border-bottom: 1px solid var(--ig-border);
+  border-bottom: 1.5px solid var(--ig-border);
 }
 
 .pg-subpage-frame .ig-icon-btn {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--ig-border);
+  border: 1.5px solid var(--ig-border);
   background: var(--ig-surface);
   color: var(--ig-text);
   display: inline-flex;
@@ -73,7 +74,7 @@ body.pg-subpage-body {
   cursor: pointer;
   text-decoration: none;
   flex-shrink: 0;
-  transition: transform 0.14s ease, background-color 0.14s ease;
+  transition: transform 0.12s ease, background-color 0.14s ease;
 }
 
 .pg-subpage-frame .ig-icon-btn:hover { background: var(--ig-surface-hover); }
@@ -99,37 +100,45 @@ body.pg-subpage-body {
   gap: 6px;
 }
 
-.pg-subpage-tabs {
+/* Segmented Control em pílula */
+.pg-subpage-tabs-wrap {
   flex-shrink: 0;
+  padding: 10px var(--space-3) 6px;
+  background: var(--ig-canvas);
+}
+
+.pg-subpage-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  background: var(--ig-card);
-  border-bottom: 1px solid var(--ig-border);
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--ig-surface);
+  border: 1.5px solid var(--ig-border);
 }
 
 .pg-subpage-tab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 42px;
+  height: 36px;
   padding: 0 var(--space-2);
-  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-pill);
   color: var(--ig-text-muted);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+  transition: color 0.14s ease, background-color 0.14s ease, transform 0.12s ease;
 }
 
-.pg-subpage-tab:hover {
-  background: var(--ig-surface-hover);
-  color: var(--ig-text);
-}
+.pg-subpage-tab:hover { color: var(--ig-text); }
 
 .pg-subpage-tab[aria-current="page"] {
+  background: var(--ig-card);
   color: var(--ig-text);
-  border-bottom-color: var(--ig-text);
+  border: 1px solid var(--ig-border);
+  box-shadow: 0 2px 6px var(--overlay);
 }
 
 .pg-subpage-scroll {
@@ -137,19 +146,18 @@ body.pg-subpage-body {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--space-3) var(--space-3) var(--space-8);
+  padding: var(--space-2) var(--space-3) var(--space-9);
   display: grid;
   align-content: start;
   gap: var(--space-3);
 }
 
-/* Cabeçalho editorial limpo direto no canvas (sem caixa redundante) */
 .pg-subpage-intro {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-1) 2px 0;
+  padding: 4px 2px 0;
 }
 
 .pg-subpage-intro-copy {
@@ -164,24 +172,11 @@ body.pg-subpage-body {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: -0.02em;
   color: var(--ig-text);
-}
-
-.pg-soon-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-info);
-  color: var(--ig-verified);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .pg-subpage-sub {
@@ -193,62 +188,101 @@ body.pg-subpage-body {
 
 .pg-subpage-status:not(:empty) {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--ig-surface);
-  border: 1px solid var(--ig-border);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--ig-card);
+  border: 1.5px solid var(--ig-border);
   font-size: 12.5px;
-  color: var(--ig-text-muted);
+  font-weight: 600;
+  color: var(--ig-text);
 }
 
 .pg-subpage-status:empty { display: none; }
 
-/* Botões padrão Papiragram */
+/* Botões Táteis 3D (Estilo Duolingo) */
 .pg-subpage-frame .ig-demo-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 6px 14px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-bottom: 4px solid var(--pg-tactile-primary-edge);
+  border-radius: 14px;
   background: var(--ig-verified);
   color: var(--ig-on-grad);
   font: inherit;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: opacity 0.14s ease, transform 0.12s ease;
+  transition: transform 0.1s ease, border-bottom-width 0.1s ease, opacity 0.14s ease;
 }
 
-.pg-subpage-frame .ig-demo-btn:hover:not(:disabled) { opacity: 0.9; }
-.pg-subpage-frame .ig-demo-btn:active:not(:disabled) { transform: scale(0.97); }
-.pg-subpage-frame .ig-demo-btn:disabled { opacity: 0.42; cursor: default; }
+.pg-subpage-frame .ig-demo-btn:hover:not(:disabled) { opacity: 0.94; }
+.pg-subpage-frame .ig-demo-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+.pg-subpage-frame .ig-demo-btn:disabled {
+  opacity: 0.48;
+  cursor: default;
+  border-bottom-width: 2px;
+}
+.pg-subpage-frame .ig-demo-btn--ok {
+  background: var(--text-success);
+  color: var(--text-on-success);
+  border-bottom-color: var(--pg-tactile-ok-edge);
+}
 
 .pg-pill-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 34px;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--ig-border);
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--ig-border);
+  border-bottom: 4px solid var(--pg-tactile-secondary-edge);
   background: var(--ig-surface);
   color: var(--ig-text);
   font: inherit;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.14s ease, transform 0.12s ease;
+  transition: background-color 0.14s ease, transform 0.1s ease, border-bottom-width 0.1s ease;
+}
+
+.pg-pill-btn.pg-btn-3d-sm {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 11.5px;
 }
 
 .pg-pill-btn:hover:not(:disabled) { background: var(--ig-surface-hover); }
-.pg-pill-btn:disabled { opacity: 0.45; cursor: default; }
+.pg-pill-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+.pg-pill-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.pg-pill-btn.is-equipped {
+  background: var(--surface-success);
+  color: var(--text-success);
+  border-color: var(--text-success);
+  border-bottom-color: var(--pg-tactile-ok-edge);
+  opacity: 1;
+}
 
 /* Estado vazio / não autenticado no padrão Papiragram */
 .pg-empty-panel {
@@ -321,20 +355,26 @@ body.pg-subpage-body {
 
 /* ==================== LOJA ==================== */
 .pg-balance-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: 20px;
+  border: 1.5px solid var(--ig-border);
+  background: var(--ig-card);
+  background-image: var(--pg-wallet-hero-bg);
+}
+
+.pg-balance-top {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--ig-border);
-  background: var(--ig-card);
 }
 
 .pg-balance-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-lg);
-  background: var(--pg-avatar-grad-4);
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--ig-tier-gold-bg);
   color: var(--ig-on-grad);
   display: grid;
   place-items: center;
@@ -348,10 +388,18 @@ body.pg-subpage-body {
   flex: 1;
 }
 
-.pg-balance-value {
-  font-size: 24px;
+.pg-balance-kicker {
+  font-size: 11px;
   font-weight: 800;
-  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ig-text-muted);
+}
+
+.pg-balance-value {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.08;
   font-variant-numeric: tabular-nums;
   color: var(--ig-text);
 }
@@ -362,19 +410,151 @@ body.pg-subpage-body {
   color: var(--ig-text-muted);
 }
 
+.pg-vault-meter {
+  display: grid;
+  gap: 6px;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--ig-border);
+}
+
+.pg-vault-meter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ig-text-muted);
+}
+
+.pg-vault-meter-head strong {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ig-gold);
+}
+
 .pg-store-section-lbl {
-  margin: 0;
+  margin: 4px 0 0;
   padding-inline: 2px;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--ig-text-muted);
 }
 
-.pg-store-list-card {
-  border-radius: var(--radius-xl);
+/* Grid 2 colunas para Proteções & Boosts */
+.pg-store-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 350px) {
+  .pg-store-grid-2 { grid-template-columns: 1fr; }
+}
+
+.pg-store-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border-radius: 20px;
+  border: 1.5px solid var(--ig-border);
+  background: var(--ig-card);
+  text-align: center;
+}
+
+.pg-store-tile-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--ig-surface);
   border: 1px solid var(--ig-border);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ig-text-muted);
+}
+
+.pg-store-tile-ico {
+  width: 56px;
+  height: 56px;
+  margin: 8px auto 0;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--pg-avatar-grad-0);
+  color: var(--ig-on-grad);
+}
+
+.pg-store-tile-ico[data-cat="boost"] { background: var(--ig-tier-gold-bg); }
+.pg-store-tile-ico[data-cat="protecao"] { background: var(--pg-avatar-grad-5); }
+
+.pg-store-tile-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.pg-store-tile-copy h2 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ig-text);
+}
+
+.pg-store-tile-copy p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ig-text-muted);
+}
+
+.pg-store-tile .ig-demo-btn {
+  width: 100%;
+  font-size: 12px;
+  padding-inline: 10px;
+}
+
+/* Provador ao vivo nas Ligas */
+.pg-preview-card {
+  display: grid;
+  gap: 10px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 20px;
+  border: 1.5px solid var(--ig-verified);
+  background: var(--surface-info);
+}
+
+.pg-preview-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-info);
+}
+
+.pg-preview-row {
+  display: grid;
+  grid-template-columns: 32px 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--ig-card);
+  border: 1.5px solid var(--ig-border);
+}
+
+.pg-store-list-card {
+  border-radius: 20px;
+  border: 1.5px solid var(--ig-border);
   background: var(--ig-card);
   overflow: hidden;
 }
@@ -383,10 +563,15 @@ body.pg-subpage-body {
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
+  cursor: pointer;
+  transition: background-color 0.14s ease;
 }
 
+.pg-store-row:hover { background: var(--ig-surface-hover); }
+.pg-store-row.is-previewing { background: var(--surface-info); }
+
 .pg-store-row + .pg-store-row {
-  border-top: 1px solid var(--ig-border);
+  border-top: 1.5px solid var(--ig-border);
 }
 
 .pg-store-head {
@@ -398,7 +583,7 @@ body.pg-subpage-body {
 .pg-store-ico {
   width: 44px;
   height: 44px;
-  border-radius: var(--radius-lg);
+  border-radius: 14px;
   background: var(--ig-surface);
   color: var(--ig-verified);
   display: grid;
@@ -427,7 +612,7 @@ body.pg-subpage-body {
 .pg-store-title-wrap h2 {
   margin: 0;
   font-size: 15px;
-  font-weight: 750;
+  font-weight: 800;
   color: var(--ig-text);
 }
 
@@ -442,7 +627,8 @@ body.pg-subpage-body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .pg-store-stock {
@@ -450,7 +636,7 @@ body.pg-subpage-body {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ig-text-muted);
 }
@@ -467,9 +653,42 @@ body.pg-subpage-body {
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--ig-border);
+  border-radius: 20px;
+  border: 1.5px solid var(--ig-border);
   background: var(--ig-card);
+  background-image: var(--pg-arena-hero-bg);
+}
+
+.pg-arena-head {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.pg-division-crest {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--ig-on-grad);
+  background: var(--ig-tier-bronze-bg);
+}
+
+.pg-division-crest[data-tier="2"] { background: var(--ig-tier-silver-bg); }
+.pg-division-crest[data-tier="3"] { background: var(--ig-tier-gold-bg); }
+
+.pg-arena-time-pill {
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--ig-card);
+  border: 1.5px solid var(--ig-border);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ig-text);
+  white-space: nowrap;
 }
 
 .pg-select-wrap {
@@ -481,15 +700,15 @@ body.pg-subpage-body {
 .pg-select-wrap select {
   width: 100%;
   min-width: 0;
-  height: 40px;
+  height: 42px;
   padding: 0 34px 0 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--ig-border);
-  background: var(--ig-surface);
+  border-radius: 14px;
+  border: 1.5px solid var(--ig-border);
+  background: var(--ig-card);
   color: var(--ig-text);
   font: inherit;
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 800;
   appearance: none;
   cursor: pointer;
 }
@@ -505,7 +724,7 @@ body.pg-subpage-body {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding-top: var(--space-3);
-  border-top: 1px solid var(--ig-border);
+  border-top: 1.5px solid var(--ig-border);
   text-align: center;
 }
 
@@ -516,36 +735,40 @@ body.pg-subpage-body {
 }
 
 .pg-season-stat + .pg-season-stat {
-  border-left: 1px solid var(--ig-border);
+  border-left: 1.5px solid var(--ig-border);
 }
 
 .pg-season-stat strong {
-  font-size: 16px;
+  font-size: 22px;
   font-weight: 800;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
   color: var(--ig-text);
 }
 
 .pg-season-stat span {
   font-size: 11px;
+  font-weight: 700;
   color: var(--ig-text-muted);
 }
 
-/* Pódio Top 3 */
+/* Pódio Assimétrico em 3 Degraus */
 .pg-podium {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: end;
-  gap: var(--space-2);
+  gap: 8px;
+  padding-top: 14px;
 }
 
 .pg-podium-slot {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 5px;
-  padding: var(--space-3) var(--space-2);
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--ig-border);
+  padding: var(--space-3) 8px;
+  border-radius: 20px;
+  border: 1.5px solid var(--ig-border);
   background: var(--ig-card);
   text-align: center;
   min-width: 0;
@@ -553,16 +776,45 @@ body.pg-subpage-body {
 
 .pg-podium-slot[data-pos="1"] {
   order: 2;
-  padding-block: var(--space-4);
+  padding-top: 22px;
+  padding-bottom: 24px;
+  transform: translateY(-8px);
+  border-width: 2px;
   border-color: var(--ig-gold);
+  background: var(--ig-card);
+  background-image: linear-gradient(180deg, var(--pg-gold-soft) 0%, transparent 70%);
 }
 
-.pg-podium-slot[data-pos="2"] { order: 1; }
-.pg-podium-slot[data-pos="3"] { order: 3; }
+.pg-podium-slot[data-pos="2"] {
+  order: 1;
+  padding-bottom: 18px;
+  border-color: var(--ig-silver);
+  background-image: linear-gradient(180deg, var(--pg-silver-soft) 0%, transparent 65%);
+}
+
+.pg-podium-slot[data-pos="3"] {
+  order: 3;
+  padding-bottom: 12px;
+  border-color: var(--ig-bronze);
+  background-image: linear-gradient(180deg, var(--pg-bronze-soft) 0%, transparent 65%);
+}
 
 .pg-podium-slot.is-self {
   background: var(--surface-info);
   border-color: var(--ig-verified);
+}
+
+.pg-podium-crown {
+  position: absolute;
+  top: -13px;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--ig-tier-gold-bg);
+  color: var(--ig-on-grad);
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ig-card);
 }
 
 .pg-podium-badge {
@@ -573,7 +825,7 @@ body.pg-subpage-body {
   height: 20px;
   padding: 0 8px;
   border-radius: var(--radius-pill);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   color: var(--ig-on-grad);
   background: var(--ig-silver);
@@ -590,62 +842,88 @@ body.pg-subpage-body {
 }
 
 .pg-podium-slot[data-pos="1"] .pg-league-avatar {
-  width: 52px;
-  height: 52px;
-  font-size: 17px;
+  width: 56px;
+  height: 56px;
+  font-size: 18px;
 }
 
 .pg-podium-name {
   max-width: 100%;
-  font-size: 12px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 800;
   color: var(--ig-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.pg-podium-title {
+  max-width: 100%;
+  font-size: 10.5px;
+  color: var(--ig-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .pg-podium-xp {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--ig-verified);
 }
 
-/* Lista unificada #4+ */
+/* Lista com Divisórias de Promoção e Rebaixamento */
 .pg-league-ranking {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--ig-border);
+  border-radius: 20px;
+  border: 1.5px solid var(--ig-border);
   background: var(--ig-card);
   overflow: hidden;
+}
+
+.pg-zone-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px var(--space-3);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-bottom: 1.5px solid var(--ig-border);
+}
+
+.pg-zone-divider.is-promo {
+  background: var(--surface-success);
+  color: var(--text-success);
+}
+
+.pg-zone-divider.is-releg {
+  background: var(--surface-danger);
+  color: var(--text-danger);
+  border-top: 1.5px solid var(--ig-border);
 }
 
 .pg-league-row {
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: 28px 36px minmax(0, 1fr) auto;
+  grid-template-columns: 30px 38px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
-  padding: 11px var(--space-3);
+  padding: 12px var(--space-3);
 }
 
 .pg-league-row + .pg-league-row {
-  border-top: 1px solid var(--ig-border);
+  border-top: 1.5px solid var(--ig-border);
 }
 
 .pg-league-row.is-self {
   background: var(--surface-info);
-}
-
-.pg-league-row.is-promo {
-  box-shadow: inset 3px 0 0 var(--text-success);
-}
-
-.pg-league-row.is-releg {
-  box-shadow: inset 3px 0 0 var(--text-danger);
+  box-shadow: inset 4px 0 0 var(--ig-verified);
 }
 
 .pg-league-name-line {
@@ -668,7 +946,7 @@ body.pg-subpage-body {
 }
 
 .pg-league-pos {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -678,9 +956,9 @@ body.pg-subpage-body {
 .pg-league-avatar {
   display: inline-grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--ig-border);
+  width: 38px;
+  height: 38px;
+  border: 1.5px solid var(--ig-border);
   border-radius: var(--radius-pill);
   background: var(--ig-surface);
   font-size: 13px;
@@ -696,7 +974,7 @@ body.pg-subpage-body {
 }
 
 .pg-league-avatar.is-framed {
-  border: 2px solid var(--ig-gold);
+  border: 2.5px solid var(--ig-gold);
 }
 
 .pg-league-avatar img {
@@ -713,6 +991,7 @@ body.pg-subpage-body {
 
 .pg-league-user strong {
   font-size: 13.5px;
+  font-weight: 800;
   color: var(--ig-text);
   white-space: nowrap;
   overflow: hidden;
@@ -728,22 +1007,28 @@ body.pg-subpage-body {
 }
 
 .pg-league-xp {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--ig-text);
   white-space: nowrap;
 }
 
-/* Desafio de fim de semana */
+/* Bilhete de Evento: Desafio de fim de semana */
 .pg-community-card {
   box-sizing: border-box;
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--ig-border);
-  border-radius: var(--radius-xl);
+  border: 1.5px solid var(--ig-border);
+  border-radius: 20px;
   background: var(--ig-card);
+}
+
+.pg-challenge-card {
+  background: var(--ig-editorial-bg);
+  border-style: dashed;
+  border-width: 2px;
 }
 
 .pg-challenge-head {
@@ -757,6 +1042,7 @@ body.pg-subpage-body {
 .pg-challenge-head h2 {
   margin: 0;
   font-size: 16px;
+  font-weight: 800;
   color: var(--ig-text);
 }
 

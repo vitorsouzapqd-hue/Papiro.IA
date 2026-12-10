@@ -117,8 +117,8 @@
     /* Top bar estilo Instagram */
     .ig-topbar {
       flex-shrink: 0;
-      height: 52px;
-      padding: 0 10px;
+      min-height: calc(58px + env(safe-area-inset-top, 0px));
+      padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -162,7 +162,8 @@
       white-space: nowrap;
     }
     @media (max-width: 420px) {
-      .ig-brand__word { font-size: 24px; }
+      .ig-brand__word { font-size: 22px; }
+      .ig-top-right { gap: 4px; }
     }
 
     .ig-top-right {
@@ -1843,13 +1844,12 @@
       padding: var(--space-3) 0;
       border-top: 1px solid var(--ig-border);
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       gap: var(--space-3);
     }
     .ig-ach-medal {
       width: 38px;
       height: 38px;
-      margin-top: 1px;
       border-radius: var(--radius-pill);
       display: grid;
       place-items: center;

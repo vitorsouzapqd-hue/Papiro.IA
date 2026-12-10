@@ -110,26 +110,64 @@
     return pane;
   }
 
+  function statusPill(value, label, iconKind, iconClass) {
+    const item = element("div", null, "pg-status-pill");
+    const ico = element("span", null, "pg-kpi-icon" + (iconClass ? " " + iconClass : ""));
+    ico.append(iconSvg(iconKind));
+    const copy = element("div", null, "pg-status-pill-copy");
+    copy.append(element("strong", value), element("span", label));
+    item.append(ico, copy);
+    return item;
+  }
+
   function consistency(data) {
     const summary = data.summary;
     const section = block("Ofensiva e consistência", "Sua frequência nos últimos 60 dias.");
-    const metrics = element("div", null, "pg-kpi-strip");
-    metrics.append(kpi(number(summary.streak_count), "Dias seguidos", "flame", "is-flame"),
-      kpi(number(summary.freeze_fragments), "Fragmentos", "spark", "is-spark"),
-      kpi(number(summary.streak_freeze_count), "Escudos ativos", "shield", "is-shield"));
-    section.append(metrics);
+    section.classList.add("is-flame-hero");
+
+    const streakCount = Number(summary.streak_count || 0);
+    const hero = element("div", null, "pg-streak-hero");
+    const emblem = element("span", null, "pg-streak-emblem");
+    const flameSvg = svg("svg", { viewBox: "0 0 24 24", width: 28, height: 28, fill: "currentColor", "aria-hidden": "true" });
+    flameSvg.append(svg("path", { d: "M14.2 2.1c.3 3.1 1.9 5 3.7 7.2 1.5 1.9 2.6 3.7 2.6 6.1a8.5 8.5 0 0 1-17 0c0-2.6 1.1-5 3.3-7.1-.2 2 .5 3.2 1.4 3.9.3-3.6 2.4-7 6-10.1Z" }));
+    emblem.append(flameSvg);
+    const heroCopy = element("div", null, "pg-streak-hero-copy");
+    heroCopy.append(
+      element("strong", number(streakCount) + (streakCount === 1 ? " dia seguido" : " dias seguidos")),
+      element("span", "Constância diária de estudo ativo")
+    );
+    hero.append(emblem, heroCopy);
+
+    const pills = element("div", null, "pg-streak-pills");
+    pills.append(
+      statusPill(number(summary.freeze_fragments), "Fragmentos de gelo", "spark", "is-spark"),
+      statusPill(number(summary.streak_freeze_count), "Escudos ativos", "shield", "is-shield")
+    );
+    section.append(hero, pills);
+
     if (summary.is_calibrating) section.append(calibration(summary));
     if (data.is_pro !== true) {
       locked(section, "heat", "o heatmap");
     } else if (Array.isArray(data.heatmap) && data.heatmap.length) {
+      const wk = element("div", null, "pg-heat-weekdays");
+      wk.setAttribute("aria-hidden", "true");
+      for (const letter of ["S", "T", "Q", "Q", "S", "S", "D"]) wk.append(element("span", letter));
+
+      const inspect = element("div", "Toque ou passe o mouse em um dia para ver detalhes", "pg-heat-inspect");
       const heatmap = element("ul", null, "pg-progress-heatmap");
       heatmap.setAttribute("aria-label", "Questões respondidas por dia nos últimos 60 dias");
       for (const day of data.heatmap) {
-        const caption = date(day.date) + " · " + number(day.questions) + " questões";
+        const qCount = number(day.questions);
+        const caption = date(day.date) + " · " + qCount + (Number(day.questions) === 1 ? " questão" : " questões");
         const tile = element("li", null, "pg-progress-day");
         tile.dataset.level = String(Math.max(0, Math.min(4, Math.trunc(day.level) || 0)));
         tile.title = caption;
+        tile.tabIndex = 0;
         tile.setAttribute("aria-label", caption);
+        const showDay = () => { inspect.textContent = caption; };
+        tile.addEventListener("mouseenter", showDay);
+        tile.addEventListener("focus", showDay);
+        tile.addEventListener("click", showDay);
         heatmap.append(tile);
       }
       const dates = element("div", null, "pg-progress-date-range");
@@ -142,7 +180,7 @@
       }
       leg.append(document.createTextNode(" Mais"));
       dates.append(element("span", date(data.heatmap[0].date) + " a " + date(data.heatmap.at(-1).date)), leg);
-      section.append(heatmap, dates);
+      section.append(wk, heatmap, inspect, dates);
     } else section.append(element("p", "Ainda não há dias para mostrar."));
     return section;
   }
@@ -184,42 +222,72 @@
     return node;
   }
 
-  function seriesChart(groups) {
+  function smoothPath(coords) {
+    if (!coords.length) return "";
+    if (coords.length === 1) return "M " + coords[0][0] + " " + coords[0][1];
+    let d = "M " + coords[0][0].toFixed(1) + " " + coords[0][1].toFixed(1);
+    for (let i = 0; i < coords.length - 1; i++) {
+      const [x0, y0] = coords[i];
+      const [x1, y1] = coords[i + 1];
+      const cx = ((x0 + x1) / 2).toFixed(1);
+      d += " C " + cx + " " + y0.toFixed(1) + ", " + cx + " " + y1.toFixed(1) + ", " + x1.toFixed(1) + " " + y1.toFixed(1);
+    }
+    return d;
+  }
+
+  function seriesChart(groups, emptyGhost = false) {
     const chart = svg("svg", { viewBox: "0 0 720 226", role: "img", "aria-label":
-      "Volume de questões do Para Você e do Feed Personalizado em barras. Precisão do Para Você em linha, de 0 a 100 por cento." });
+      emptyGhost
+        ? "Prévia da curva de evolução temporal"
+        : "Curva suavizada de volume e precisão no período." });
+    const defs = svg("defs", {});
+    const grad = svg("linearGradient", { id: "pg-evo-grad", x1: "0", y1: "0", x2: "0", y2: "1" });
+    grad.append(
+      svg("stop", { offset: "0%", "stop-color": "var(--ig-verified)", "stop-opacity": "0.38" }),
+      svg("stop", { offset: "100%", "stop-color": "var(--ig-verified)", "stop-opacity": "0.02" })
+    );
+    defs.append(grad);
+    chart.append(defs);
+
     const left = 48, right = 662, top = 16, baseline = 188, height = baseline - top;
     const maximum = Math.max(1, ...groups.map(group => group.main + group.explore));
-    const step = (right - left) / groups.length;
-    const points = [];
     for (const fraction of [0, 0.5, 1]) {
       const y = baseline - fraction * height;
       chart.append(svg("line", { x1: left, y1: y, x2: right, y2: y, class: "pg-chart-grid" }));
-      const volume = svg("text", { x: left - 6, y: y + 4, "text-anchor": "end", class: "pg-chart-label" });
-      volume.textContent = number(maximum * fraction);
-      const accuracy = svg("text", { x: right + 6, y: y + 4, class: "pg-chart-label" });
-      accuracy.textContent = number(100 * fraction) + "%";
-      chart.append(volume, accuracy);
+      if (!emptyGhost) {
+        const volume = svg("text", { x: left - 6, y: y + 4, "text-anchor": "end", class: "pg-chart-label" });
+        volume.textContent = number(maximum * fraction);
+        const accuracy = svg("text", { x: right + 6, y: y + 4, class: "pg-chart-label" });
+        accuracy.textContent = number(100 * fraction) + "%";
+        chart.append(volume, accuracy);
+      }
     }
+
+    if (emptyGhost) {
+      const ghostPts = [[left, baseline - 22], [left + 140, baseline - 55], [left + 290, baseline - 38], [left + 440, baseline - 92], [right, baseline - 120]];
+      chart.append(svg("path", { d: smoothPath(ghostPts), class: "pg-chart-ghost" }));
+      return chart;
+    }
+
+    const step = (right - left) / groups.length;
+    const volumeCoords = [];
+    const accPoints = [];
     for (const [i, point] of groups.entries()) {
       const x = left + i * step + step / 2;
-      const main = height * point.main / maximum;
-      const explore = height * point.explore / maximum;
-      const width = Math.min(26, Math.max(6, step * 0.56));
-      const group = svg("g", {});
-      const label = svg("title", {});
-      label.textContent = point.label + " · Para Você: " + number(point.main) + " · Feed Personalizado: " + number(point.explore) +
-        " · Precisão: " + (point.accuracy === null ? "sem respostas" : number(point.accuracy) + "%");
-      group.append(label,
-        svg("rect", { x: x - width / 2, y: baseline - main, width, height: main, rx: 3, class: "pg-chart-main" }),
-        svg("rect", { x: x - width / 2, y: baseline - main - explore, width, height: explore, rx: 3, class: "pg-chart-explore" }));
-      chart.append(group);
-      if (point.accuracy === null) continue;
-      points.push([x, baseline - height * point.accuracy / 100]);
+      const total = point.main + point.explore;
+      const y = baseline - (height * total) / maximum;
+      volumeCoords.push([x, y]);
+      if (point.accuracy !== null) accPoints.push([x, baseline - (height * point.accuracy) / 100]);
     }
-    if (points.length) {
-      chart.append(svg("polyline", { points: points.map(point => point.join(",")).join(" "), class: "pg-chart-accuracy" }));
-      if (groups.length <= 31 || points.length === 1) {
-        for (const [cx, cy] of points) chart.append(svg("circle", { cx, cy, r: 4, class: "pg-chart-dot" }));
+    if (volumeCoords.length) {
+      const curve = smoothPath(volumeCoords);
+      const areaD = curve + " L " + volumeCoords.at(-1)[0].toFixed(1) + " " + baseline + " L " + volumeCoords[0][0].toFixed(1) + " " + baseline + " Z";
+      chart.append(svg("path", { d: areaD, class: "pg-chart-area" }), svg("path", { d: curve, class: "pg-chart-curve" }));
+    }
+    if (accPoints.length) {
+      chart.append(svg("path", { d: smoothPath(accPoints), class: "pg-chart-accuracy" }));
+      if (groups.length <= 31 || accPoints.length === 1) {
+        for (const [cx, cy] of accPoints) chart.append(svg("circle", { cx, cy, r: 4, class: "pg-chart-dot" }));
       }
     }
     if (groups.length) {
@@ -269,7 +337,12 @@
     const groups = grouped(rows);
     const activeGroups = groups.filter(point => point.main > 0 || point.explore > 0);
     if (!activeGroups.length) {
-      section.append(element("p", "Sem respostas neste período. Papire algumas questões para preencher o gráfico."));
+      const emptyWrap = element("div", null, "pg-chart-empty-wrap");
+      emptyWrap.append(
+        seriesChart([{ label: "", main: 0, explore: 0, accuracy: null }], true),
+        element("span", "Complete seu 1º lote para traçar sua curva", "pg-chart-empty-pill")
+      );
+      section.append(emptyWrap);
       return section;
     }
     const totalMain = activeGroups.reduce((s, p) => s + p.main, 0);
@@ -332,17 +405,24 @@
         legend.append(item);
       }
       section.append(bar, legend);
+      const studyLink = element("a", "Estudar tópico em foco agora →", "ig-demo-btn");
+      studyLink.href = window.PAPIRAGRAM_LOCAL_ONBOARDING ? "reels.html?teste-onboarding=1&retomar=1" : "reels.html";
+      section.append(studyLink);
     } else section.append(element("p", "Escolha um edital para acompanhar seus tópicos."));
     const stats = data.sandwich_index;
     const sandwich = element("div", null, "pg-sandwich-row");
+    const swLeft = element("div", null, "pg-sandwich-left");
+    const swIco = element("span", null, "pg-sandwich-ico");
+    swIco.append(iconSvg("target"));
     const swCopy = element("div", null, "pg-sandwich-copy");
     swCopy.append(
-      element("span", "Recuperação após erro · 90 dias"),
+      element("span", "Recuperação pós-erro (Sanduíche)"),
       element("small", stats?.total_evaluated > 0
-        ? number(stats.recoveries) + " acertos após " + number(stats.total_evaluated) + " erros avaliados."
+        ? number(stats.recoveries) + " acertos na validação após " + number(stats.total_evaluated) + " erros."
         : "Ainda faltam validações para medir a recuperação.")
     );
-    sandwich.append(swCopy, element("strong", stats?.total_evaluated > 0 ? number(bound(stats.recovery_rate_pct)) + "%" : "-"));
+    swLeft.append(swIco, swCopy);
+    sandwich.append(swLeft, element("strong", stats?.total_evaluated > 0 ? number(bound(stats.recovery_rate_pct)) + "%" : "-"));
     section.append(sandwich);
     return section;
   }

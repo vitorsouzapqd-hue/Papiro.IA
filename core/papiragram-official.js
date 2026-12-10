@@ -50,6 +50,7 @@
   let exhausted = false;
   let exploreSandwich = false;
   let explorePromptShown = false;
+  let skippedIds = new Set();
   let outcomes = new Map();
   let sequenceSteps = [];
   let reinforcedSteps = new Set();
@@ -271,15 +272,6 @@
   }
 
   function buildTopbar() {
-    const test = window.mhPapiragramOnboardingTest;
-    const back = element("a", null, "ig-icon-btn");
-    const label = test ? "Sair do teste" : "Voltar ao Acervo";
-    back.setAttribute("aria-label", label);
-    back.title = label;
-    back.href = test ? "reels.html?teste-onboarding=1" : "index.html";
-    back.append(ICONS.arrowLeft());
-    if (test) back.addEventListener("click", test.exit);
-
     const brand = element("div", null, "ig-brand");
     brand.append(element("span", "Papiragram", "ig-brand__word ig-wordmark-font"));
 
@@ -302,7 +294,7 @@
     });
     updateTheme();
 
-    header.replaceChildren(back, brand, hud);
+    header.replaceChildren(brand, hud);
     return themeBtn;
   }
 
@@ -475,7 +467,7 @@
     ));
 
     rouletteBtn.hidden = !planLoaded || onboarding || feedSource !== "for_you" || !profile.is_pro || studyCycle;
-    rouletteBtn.disabled = !!current && !current.resolved;
+    rouletteBtn.disabled = false;
     if (!rouletteBtn.hidden) items.push(rouletteBtn);
     if (planLoaded && hubBackdrop) {
       syncHubLinks();
@@ -984,27 +976,23 @@
     }
   }
 
+  function showToast(message, tone = "info", duration = 3600) {
+    if (!message) return;
+    if (typeof window.mhEstudosShowToast === "function") {
+      window.mhEstudosShowToast(message, tone, duration);
+    } else {
+      showStatus(message);
+    }
+  }
+
   function renderProTip() {
     const existing = app.querySelector(".pg-pro-tip");
+    existing?.remove();
     let pendingTip = false;
     try { pendingTip = localStorage.getItem("mh-estudos-pro-tip-pending") === "1"; } catch (e) {}
-    if (!profile?.is_pro || !pendingTip || feedSource !== "for_you") {
-      existing?.remove();
-      return;
-    }
-    if (existing) return;
-    const tip = element("div", null, "pg-pro-tip");
-    tip.setAttribute("role", "status");
-    const copy = element("span", "Modo Pro ativo: treino livre liberado e Feed Personalizado pronto para filtrar qualquer assunto.");
-    const closeBtn = element("button", "×");
-    closeBtn.type = "button";
-    closeBtn.setAttribute("aria-label", "Fechar dica");
-    closeBtn.addEventListener("click", () => {
-      try { localStorage.removeItem("mh-estudos-pro-tip-pending"); } catch (e) {}
-      tip.remove();
-    });
-    tip.append(copy, closeBtn);
-    subbar?.after(tip);
+    if (!profile?.is_pro || !pendingTip || feedSource !== "for_you") return;
+    try { localStorage.removeItem("mh-estudos-pro-tip-pending"); } catch (e) {}
+    showToast("Modo Pro ativo: treino livre e Feed Personalizado liberados.", "ok", 3800);
   }
 
   function storyInitials(name) {
@@ -1446,7 +1434,14 @@
       if (!pending.length && result.notice) return panel("Escolha o que revisar", result.notice, button("Montar feed", openFilterModal, true));
     }
     if (!pending.length && feedSource === "for_you" && !onboarding) {
-      const card = await study.nextQuestion({ reshuffle });
+      const excludeIds = new Set(skippedIds);
+      if (current?.card?.id) excludeIds.add(current.card.id);
+      let card = await study.nextQuestion({ reshuffle, excludeIds });
+      if (!card && skippedIds.size) {
+        skippedIds.clear();
+        const onlyCurrent = current?.card?.id ? new Set([current.card.id]) : null;
+        card = await study.nextQuestion({ reshuffle, excludeIds: onlyCurrent });
+      }
       if (card) pending.push(entry(card));
     }
     if (!pending.length) {
@@ -1665,7 +1660,10 @@
   }
 
   async function next() {
-    if (busy || animating || (current && !current.resolved)) return;
+    if (busy || animating) return;
+    if (current && !current.resolved && current.card?.id && feedSource === "for_you") {
+      skippedIds.add(current.card.id);
+    }
     if (current?.reviewFailed) {
       busy = true;
       try {
@@ -2442,17 +2440,61 @@
     if (tab.dataset.feed !== feedSource) switchFeed(tab.dataset.feed);
   }));
 
-  rouletteBtn.addEventListener("click", async () => {
-    if (busy || rouletteBtn.hidden || rouletteBtn.disabled || summaries.length) return;
+  function ensurePullZone() {
+    if (!stage) return null;
+    let zone = stage.querySelector(".ig-pull-zone");
+    if (!zone) {
+      zone = element("div", null, "ig-pull-zone");
+      zone.setAttribute("aria-hidden", "true");
+      const wheel = element("div", null, "ig-roulette-wheel");
+      const core = element("div", null, "ig-roulette-core");
+      core.append(ICONS.dice());
+      wheel.append(core);
+      const label = element("span", "Puxe para girar a roleta", "ig-pull-label");
+      zone.append(wheel, label);
+      stage.insertBefore(zone, deck);
+    }
+    return {
+      zone,
+      wheel: zone.querySelector(".ig-roulette-wheel"),
+      label: zone.querySelector(".ig-pull-label")
+    };
+  }
+
+  async function triggerRouletteShuffle(toastMsg = "Roleta girada! Feed atualizado") {
+    if (busy || rouletteBtn.hidden || summaries.length) return;
     busy = true;
     achEngine?.recordAction("roulettes", 1);
     rouletteBtn.classList.add("is-spinning");
-    try { await advance({ reshuffle: true, animate: true }); }
-    catch (error) { showStatus(network); }
-    finally {
+    const pull = ensurePullZone();
+    if (pull) {
+      pull.zone.classList.add("is-visible", "is-armed");
+      pull.wheel?.classList.add("is-rolling");
+      if (pull.label) pull.label.textContent = "Girando roleta...";
+    }
+    if (current?.card?.id) skippedIds.add(current.card.id);
+    const spinMin = new Promise(resolve => setTimeout(resolve, 320));
+    try {
+      await Promise.all([advance({ reshuffle: true, animate: true }), spinMin]);
+      showToast(toastMsg, "ok", 2200);
+    } catch (error) {
+      showStatus(network);
+    } finally {
       busy = false;
       rouletteBtn.classList.remove("is-spinning");
+      if (pull) {
+        pull.zone.classList.remove("is-visible", "is-armed");
+        pull.wheel?.classList.remove("is-rolling");
+        if (pull.wheel) pull.wheel.style.transform = "";
+        if (pull.label) pull.label.textContent = "Puxe para girar a roleta";
+      }
+      deck.style.transition = "";
+      deck.style.transform = "";
     }
+  }
+
+  rouletteBtn.addEventListener("click", () => {
+    triggerRouletteShuffle("Roleta girada! Nova questão na tela");
   });
 
   let drag = null;
@@ -2462,6 +2504,10 @@
     if (!scroller || scroller.scrollHeight <= scroller.clientHeight + 4) return false;
     const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4;
     return dy > 0 && !atBottom;
+  }
+
+  function canScrollUp(scroller) {
+    return Boolean(scroller && scroller.scrollTop > 4);
   }
 
   function beginDrag(clientX, clientY, target) {
@@ -2474,6 +2520,8 @@
       scroller: target?.closest?.(".ig-post-body, .ig-car-item") || null,
       inCarousel: Boolean(target?.closest?.(".ig-car-track")),
       slide: deck.querySelector(".ig-slide"),
+      dir: null,
+      pullDist: 0,
       active: false
     };
   }
@@ -2486,12 +2534,36 @@
     if (!drag.active) {
       if (drag.inCarousel && Math.abs(dx) > 8 && Math.abs(dx) >= Math.abs(dy)) { drag = null; return false; }
       if (Math.abs(dy) < 12 || Math.abs(dx) > Math.abs(dy) * 1.15) return false;
-      if (dy > 0) { drag = null; return false; }
-      if (canScrollBody(drag.scroller, -dy)) { drag = null; return false; }
-      drag.active = true;
+      if (dy > 0) {
+        const canPull = !onboarding && feedSource === "for_you" && profile?.is_pro && !studyCycle && !summaries.length && !canScrollUp(drag.scroller);
+        if (!canPull) { drag = null; return false; }
+        drag.dir = "down";
+        drag.active = true;
+      } else {
+        if (canScrollBody(drag.scroller, -dy)) { drag = null; return false; }
+        drag.dir = "up";
+        drag.active = true;
+      }
     }
-    if (dy < 0 && drag.slide) {
-      const shift = current?.resolved ? Math.max(-180, dy) : Math.max(-36, dy * 0.25);
+    if (drag.dir === "down") {
+      const pullDist = Math.min(110, Math.max(0, dy * 0.55));
+      drag.pullDist = pullDist;
+      deck.style.transition = "";
+      deck.style.transform = "translate3d(0, " + Math.round(pullDist) + "px, 0)";
+      const pull = ensurePullZone();
+      if (pull) {
+        pull.zone.classList.add("is-visible");
+        if (pull.wheel) pull.wheel.style.transform = "rotate(" + Math.round(pullDist * 3.2) + "deg)";
+        if (pullDist >= 60) {
+          pull.zone.classList.add("is-armed");
+          if (pull.label) pull.label.textContent = "Solte para girar a roleta!";
+        } else {
+          pull.zone.classList.remove("is-armed");
+          if (pull.label) pull.label.textContent = "Puxe para embaralhar";
+        }
+      }
+    } else if (dy < 0 && drag.slide) {
+      const shift = Math.max(-180, dy);
       drag.slide.style.transition = "";
       drag.slide.style.transform = "translate3d(0, " + Math.round(shift) + "px, 0)";
     }
@@ -2503,15 +2575,28 @@
     const state = drag;
     drag = null;
     if (!state.active) return;
+    if (state.dir === "down") {
+      deck.style.transition = "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)";
+      deck.style.transform = "translate3d(0, 0, 0)";
+      setTimeout(() => { if (!busy) deck.style.transition = ""; }, 230);
+      if ((state.pullDist || 0) >= 60) {
+        triggerRouletteShuffle("Roleta girada! Feed atualizado");
+      } else {
+        const pull = stage?.querySelector(".ig-pull-zone");
+        if (pull) {
+          pull.classList.remove("is-visible", "is-armed");
+          const wheel = pull.querySelector(".ig-roulette-wheel");
+          if (wheel) wheel.style.transform = "";
+        }
+      }
+      return;
+    }
     const dy = state.lastY - state.startY;
     const velocity = Math.abs(dy) / Math.max(1, Date.now() - state.startAt);
-    const committed = current?.resolved && (dy <= -60 || (dy <= -24 && velocity > 0.35));
+    const committed = Boolean(current) && (dy <= -60 || (dy <= -24 && velocity > 0.35));
     if (committed) {
       next();
       return;
-    }
-    if (!current?.resolved && dy <= -24) {
-      showStatus("Responda este card antes de avançar.");
     }
     if (state.slide && state.slide.isConnected) {
       state.slide.style.transition = "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)";
@@ -2550,8 +2635,7 @@
     if (canScrollBody(scroller, event.deltaY)) return;
     event.preventDefault();
     wheelLock = true;
-    if (current.resolved) next();
-    else showStatus("Responda este card antes de avançar.");
+    next();
     setTimeout(() => { wheelLock = false; }, 380);
   }, { passive: false });
 
@@ -2560,8 +2644,7 @@
     if (document.querySelector("dialog[open]")) return;
     if (event.key === "ArrowDown" || event.key === "j") {
       event.preventDefault();
-      if (current?.resolved) next();
-      else if (current) showStatus("Responda este card antes de avançar.");
+      if (current) next();
     }
   });
 

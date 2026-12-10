@@ -6,10 +6,10 @@
   <title>Ligas Mensais · Papiragram</title>
   <link rel="icon" href="favicon.ico">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="design-system/tokens.css?v=7">
+  <link rel="stylesheet" href="design-system/tokens.css?v=8">
   <link rel="stylesheet" href="design-system/componentes.css?v=7">
   <link rel="stylesheet" href="design-system/papiragram-feed.css">
-  <link rel="stylesheet" href="design-system/papiragram-community.css?v=2">
+  <link rel="stylesheet" href="design-system/papiragram-community.css?v=3">
   <script>
     const theme = localStorage.getItem("mh-estudos-theme");
     if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
@@ -33,7 +33,7 @@
   <script src="core/papiragram-checkout-config.js" defer></script>
   <script src="core/papiragram-checkout.js" defer></script>
   <script src="core/papiragram-paywall.js" defer></script>
-  <script src="core/papiragram-leagues.js" defer></script>
+  <script src="core/papiragram-leagues.js?v=3" defer></script>
   <script src="design-system/motion/motion.min.js" defer></script>
   <script src="core/motion.js" defer></script>
   <script src="core/mobile-nav.js?v=2" defer></script>
@@ -53,22 +53,30 @@
           <button id="pg-subpage-theme" type="button" class="ig-icon-btn" aria-pressed="true" aria-label="Alternar tema"></button>
         </div>
       </header>
-      <nav class="pg-subpage-tabs pg-community-nav" aria-label="Seções do Papiragram">
-        <a class="pg-subpage-tab" href="progresso.html">Progresso</a>
-        <a class="pg-subpage-tab" href="loja.html">Loja</a>
-        <a class="pg-subpage-tab" href="ligas.html" aria-current="page">Ligas</a>
-      </nav>
+      <div class="pg-subpage-tabs-wrap">
+        <nav class="pg-subpage-tabs pg-community-nav" aria-label="Seções do Papiragram">
+          <a class="pg-subpage-tab" href="progresso.html">Progresso</a>
+          <a class="pg-subpage-tab" href="loja.html">Loja</a>
+          <a class="pg-subpage-tab" href="ligas.html" aria-current="page">Ligas</a>
+        </nav>
+      </div>
       <main id="pg-leagues" class="pg-subpage-scroll">
         <header class="pg-subpage-intro">
           <div class="pg-subpage-intro-copy">
-            <h1>Ligas Mensais <span class="pg-soon-pill">Em breve</span></h1>
+            <h1>Ligas Mensais</h1>
             <p class="pg-subpage-sub">Some XP durante o mês para subir de divisão e encare o desafio extra de fim de semana.</p>
           </div>
         </header>
         <section class="pg-league-top-card" aria-label="Divisão e resumo">
-          <div class="pg-select-wrap">
-            <select id="pg-league-picker" aria-label="Divisão atual" disabled></select>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          <div class="pg-arena-head">
+            <span id="pg-division-crest" class="pg-division-crest" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+            </span>
+            <div class="pg-select-wrap">
+              <select id="pg-league-picker" aria-label="Divisão atual" disabled></select>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
+            <span id="pg-arena-time-pill" class="pg-arena-time-pill">22 dias</span>
           </div>
           <div id="pg-season-strip" class="pg-season-strip"></div>
         </section>

@@ -1,7 +1,7 @@
 "use strict";
 
 // Troque a versão sempre que publicar mudanças nos arquivos do aplicativo.
-const CACHE = "papiro-ia-shell-v36";
+const CACHE = "papiro-ia-shell-v42";
 const BASE = new URL("./", self.location.href);
 const FILES = [
   "index.html", "bateria.html", "mapa.html", "caderno-erros.html", "simulado.html",
@@ -34,6 +34,8 @@ self.addEventListener("install", function (event) {
   // Instala o conjunto inteiro ou mantém a versão anterior intacta.
   event.waitUntil(caches.open(CACHE).then(function (cache) {
     return cache.addAll(Array.from(URLS, function (url) { return new Request(url, { cache: "reload" }); }));
+  }).then(function () {
+    return self.skipWaiting();
   }).catch(async function (error) {
     await caches.delete(CACHE);
     throw error;

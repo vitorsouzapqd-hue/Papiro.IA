@@ -6,11 +6,11 @@
   <title>Progresso · Papiragram</title>
   <link rel="icon" href="favicon.ico">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="design-system/tokens.css?v=7">
+  <link rel="stylesheet" href="design-system/tokens.css?v=8">
   <link rel="stylesheet" href="design-system/componentes.css?v=7">
   <link rel="stylesheet" href="design-system/papiragram-feed.css">
-  <link rel="stylesheet" href="design-system/papiragram-community.css?v=2">
-  <link rel="stylesheet" href="design-system/papiragram-progress.css?v=2">
+  <link rel="stylesheet" href="design-system/papiragram-community.css?v=3">
+  <link rel="stylesheet" href="design-system/papiragram-progress.css?v=3">
   <script>
     const theme = localStorage.getItem("mh-estudos-theme");
     if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
@@ -34,7 +34,7 @@
   <script src="core/papiragram-checkout.js" defer></script>
   <script src="core/papiragram-paywall.js" defer></script>
   <script src="core/papiragram-analytics.js" defer></script>
-  <script src="core/papiragram-progress.js" defer></script>
+  <script src="core/papiragram-progress.js?v=3" defer></script>
   <script src="design-system/motion/motion.min.js" defer></script>
   <script src="core/motion.js" defer></script>
   <script src="core/mobile-nav.js?v=2" defer></script>
@@ -54,18 +54,20 @@
           <button id="pg-subpage-theme" type="button" class="ig-icon-btn" aria-pressed="true" aria-label="Alternar tema"></button>
         </div>
       </header>
-      <nav class="pg-subpage-tabs pg-community-nav" aria-label="Seções do Papiragram">
-        <a class="pg-subpage-tab" href="progresso.html" aria-current="page">Progresso</a>
-        <a class="pg-subpage-tab" href="loja.html">Loja</a>
-        <a class="pg-subpage-tab" href="ligas.html">Ligas</a>
-      </nav>
+      <div class="pg-subpage-tabs-wrap">
+        <nav class="pg-subpage-tabs pg-community-nav" aria-label="Seções do Papiragram">
+          <a class="pg-subpage-tab" href="progresso.html" aria-current="page">Progresso</a>
+          <a class="pg-subpage-tab" href="loja.html">Loja</a>
+          <a class="pg-subpage-tab" href="ligas.html">Ligas</a>
+        </nav>
+      </div>
       <main class="pg-subpage-scroll pg-progress" id="pg-progress">
         <header class="pg-subpage-intro">
           <div class="pg-subpage-intro-copy">
-            <h1>Raio-X de Estudos <span class="pg-soon-pill">Em breve</span></h1>
+            <h1>Raio-X de Estudos</h1>
             <p class="pg-subpage-sub">Sua constância nos últimos 60 dias, evolução e pontos do edital que pedem revisão.</p>
           </div>
-          <button type="button" class="pg-pill-btn" id="pg-share-progress" hidden>Compartilhar</button>
+          <button type="button" class="pg-pill-btn pg-btn-3d-sm" id="pg-share-progress" hidden>Compartilhar</button>
         </header>
         <p id="pg-progress-status" class="pg-subpage-status" role="status">Buscando suas estatísticas…</p>
         <div id="pg-progress-content"></div>

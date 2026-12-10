@@ -102,6 +102,15 @@
   --pg-avatar-pat-1: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.14) 0 4px, transparent 4px 8px);
   --pg-avatar-pat-2: radial-gradient(circle at 28% 28%, rgba(255, 255, 255, 0.22) 0 2px, transparent 2.5px), radial-gradient(circle at 74% 72%, rgba(255, 255, 255, 0.22) 0 2px, transparent 2.5px);
   --pg-avatar-pat-3: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.12) 0 3px, transparent 3px 9px);
+  --pg-tactile-primary-edge: #006fc2;
+  --pg-tactile-ok-edge: #17532f;
+  --pg-tactile-secondary-edge: #bcc2cd;
+  --pg-flame-hero-bg: linear-gradient(135deg, rgba(245, 96, 64, 0.14) 0%, rgba(217, 155, 0, 0.08) 100%);
+  --pg-wallet-hero-bg: linear-gradient(135deg, rgba(217, 155, 0, 0.16) 0%, rgba(245, 96, 64, 0.06) 100%);
+  --pg-arena-hero-bg: linear-gradient(135deg, rgba(0, 149, 246, 0.12) 0%, rgba(131, 58, 180, 0.08) 100%);
+  --pg-gold-soft: rgba(217, 155, 0, 0.14);
+  --pg-silver-soft: rgba(124, 135, 152, 0.14);
+  --pg-bronze-soft: rgba(184, 107, 53, 0.14);
 }
 /* Tema escuro: Aluno e Profissional. Manual com data-theme="dark" no <html>; automático pelo sistema (só no Aluno) quando o <html> não tem data-theme. */
 [data-theme="dark"] {
@@ -202,6 +211,15 @@
   --pg-avatar-pat-1: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.14) 0 4px, transparent 4px 8px);
   --pg-avatar-pat-2: radial-gradient(circle at 28% 28%, rgba(255, 255, 255, 0.22) 0 2px, transparent 2.5px), radial-gradient(circle at 74% 72%, rgba(255, 255, 255, 0.22) 0 2px, transparent 2.5px);
   --pg-avatar-pat-3: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.12) 0 3px, transparent 3px 9px);
+  --pg-tactile-primary-edge: #006fc2;
+  --pg-tactile-ok-edge: #246b42;
+  --pg-tactile-secondary-edge: #101318;
+  --pg-flame-hero-bg: linear-gradient(135deg, rgba(255, 123, 84, 0.18) 0%, rgba(255, 202, 58, 0.09) 100%);
+  --pg-wallet-hero-bg: linear-gradient(135deg, rgba(255, 202, 58, 0.16) 0%, rgba(255, 123, 84, 0.07) 100%);
+  --pg-arena-hero-bg: linear-gradient(135deg, rgba(0, 149, 246, 0.18) 0%, rgba(199, 125, 255, 0.10) 100%);
+  --pg-gold-soft: rgba(255, 202, 58, 0.16);
+  --pg-silver-soft: rgba(185, 195, 209, 0.14);
+  --pg-bronze-soft: rgba(224, 150, 98, 0.16);
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme]) .mh-aluno {

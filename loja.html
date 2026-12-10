@@ -6,10 +6,10 @@
   <title>Loja · Papiragram</title>
   <link rel="icon" href="favicon.ico">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="design-system/tokens.css?v=7">
+  <link rel="stylesheet" href="design-system/tokens.css?v=8">
   <link rel="stylesheet" href="design-system/componentes.css?v=7">
   <link rel="stylesheet" href="design-system/papiragram-feed.css">
-  <link rel="stylesheet" href="design-system/papiragram-community.css?v=2">
+  <link rel="stylesheet" href="design-system/papiragram-community.css?v=3">
   <script>
     const theme = localStorage.getItem("mh-estudos-theme");
     if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
@@ -29,7 +29,7 @@
   <script src="core/papiragram-ui.js?v=2" defer></script>
   <script src="core/papiragram-test-bank.js" defer></script>
   <script src="core/papiragram-onboarding-test.js" defer></script>
-  <script src="core/papiragram-economy.js" defer></script>
+  <script src="core/papiragram-economy.js?v=3" defer></script>
   <script src="design-system/motion/motion.min.js" defer></script>
   <script src="core/motion.js" defer></script>
   <script src="core/mobile-nav.js?v=2" defer></script>
@@ -49,25 +49,39 @@
           <button id="pg-subpage-theme" type="button" class="ig-icon-btn" aria-pressed="true" aria-label="Alternar tema"></button>
         </div>
       </header>
-      <nav class="pg-subpage-tabs pg-community-nav" aria-label="Seções do Papiragram">
-        <a class="pg-subpage-tab" href="progresso.html">Progresso</a>
-        <a class="pg-subpage-tab" href="loja.html" aria-current="page">Loja</a>
-        <a class="pg-subpage-tab" href="ligas.html">Ligas</a>
-      </nav>
+      <div class="pg-subpage-tabs-wrap">
+        <nav class="pg-subpage-tabs pg-community-nav" aria-label="Seções do Papiragram">
+          <a class="pg-subpage-tab" href="progresso.html">Progresso</a>
+          <a class="pg-subpage-tab" href="loja.html" aria-current="page">Loja</a>
+          <a class="pg-subpage-tab" href="ligas.html">Ligas</a>
+        </nav>
+      </div>
       <main id="pg-store" class="pg-subpage-scroll">
         <header class="pg-subpage-intro">
           <div class="pg-subpage-intro-copy">
-            <h1>Loja <span class="pg-soon-pill">Em breve</span></h1>
+            <h1>Loja</h1>
             <p class="pg-subpage-sub">Troque suas moedas por escudos de ofensiva, turbo de XP e destaques nas ligas.</p>
           </div>
         </header>
-        <section class="pg-balance-card" aria-label="Saldo disponível">
-          <span class="pg-balance-icon" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.7-.6-1.7-1-3-1-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.3 0-2.3-.4-3-1"/><path d="M12 6.5v11"/></svg>
-          </span>
-          <div class="pg-balance-copy">
-            <strong id="pg-store-balance" class="pg-balance-value">0 moedas</strong>
-            <span class="pg-balance-hint">Ganhe moedas abrindo o Cofre após concluir seus lotes.</span>
+        <section id="pg-wallet-hero" class="pg-balance-card" aria-label="Carteira e Cofre">
+          <div class="pg-balance-top">
+            <span class="pg-balance-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.7-.6-1.7-1-3-1-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.3 0-2.3-.4-3-1"/><path d="M12 6.5v11"/></svg>
+            </span>
+            <div class="pg-balance-copy">
+              <span class="pg-balance-kicker">Saldo disponível</span>
+              <strong id="pg-store-balance" class="pg-balance-value">0 moedas</strong>
+              <span class="pg-balance-hint">Ganhe moedas abrindo o Cofre após concluir seus lotes.</span>
+            </div>
+          </div>
+          <div id="pg-vault-meter" class="pg-vault-meter">
+            <div class="pg-vault-meter-head">
+              <span id="pg-vault-meter-lbl">Cofre diário · 0/30 no Para Você</span>
+              <strong id="pg-vault-meter-pct">0%</strong>
+            </div>
+            <div class="pg-meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0" aria-label="Progresso até o Cofre do Papiro">
+              <div id="pg-vault-meter-fill" class="pg-meter-fill is-warn"></div>
+            </div>
           </div>
         </section>
         <p id="pg-store-status" class="pg-subpage-status" role="status"></p>

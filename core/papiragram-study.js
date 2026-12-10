@@ -110,7 +110,7 @@
       enabled = true;
     }
 
-    async function nextQuestion({ reshuffle = false } = {}) {
+    async function nextQuestion({ reshuffle = false, excludeIds = null } = {}) {
       await activate();
       await fillFocus();
       const now = Date.now();
@@ -118,10 +118,11 @@
         row && (row.focus_state === "active" || (row.focus_state === "mastered" && Date.parse(row.due_date) <= now)))
         .sort((a, b) => Number(!a.needs_sandwich_reinforcement) - Number(!b.needs_sandwich_reinforcement) ||
           (Date.parse(a.due_date) || now) - (Date.parse(b.due_date) || now));
-      for (const node of eligible) {
+      const order = reshuffle ? [...eligible].sort(() => Math.random() - 0.5) : eligible;
+      for (const node of order) {
         for (let offset = 0; ; offset += 20) {
           const cards = await api.listApprovedCards({ nodeId: node.node_id, cardType: "question", offset });
-          const available = cards.filter(candidate => !seenQuestions.has(candidate.id));
+          const available = cards.filter(candidate => !seenQuestions.has(candidate.id) && !excludeIds?.has(candidate.id));
           const card = available[reshuffle ? Math.floor(Math.random() * available.length) : 0];
           if (card) return card;
           if (cards.length < 20) break;
