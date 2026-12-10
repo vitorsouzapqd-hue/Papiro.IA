@@ -1100,12 +1100,18 @@
     const hits = answers.filter(a => a.isCorrect).length;
     const pct = Math.round((hits * 100) / total);
     const subjectLabel = guestSession?.subjectLabel || "Concursos";
+    const disciplineLabel = guestSession?.initialCard?._disciplineName
+      || (guestSession?.initialCard?.discipline_id ? study.node(guestSession.initialCard.discipline_id)?.name : null)
+      || subjectLabel;
+    const headline = pct >= 75
+      ? "Excelente ritmo em " + subjectLabel
+      : "Mapeamos seus pontos de ajuste em " + subjectLabel;
 
     const benefits = [
-      "Salvar seu progresso e histórico de acertos",
-      "Liberar as 21 matérias completas do edital",
+      "Salve seu histórico e evolua por assunto",
+      "Acesso completo às 21 matérias do edital",
       "Caderno de Erros automático com revisões",
-      "Sprint 60s e modos de treino rápido"
+      "Sprint 60s e flashcards de memorização rápida"
     ];
     const primaryBtn = button("Assinar o Papiragram e salvar progresso", () => {
       const ev = new CustomEvent("papiragram:access-blocked", {
@@ -1121,6 +1127,7 @@
         window.mhSync?.openPanel?.();
       }
     }, true);
+    primaryBtn.classList.add("pg-guest-primary-cta");
 
     const loginBtn = button("Já tenho conta · Entrar", () => {
       if (window.PAPIRAGRAM_LOCAL_ONBOARDING) renderAuthGate();
@@ -1128,33 +1135,25 @@
     });
     loginBtn.className = "pg-guest-link-btn";
 
-    const shareBtn = button("Desafiar outro amigo", () => {
-      const card = guestSession?.initialCard;
-      if (!card) return;
-      pg.share?.shareChallengeLink?.({
-        card,
-        disciplineName: card._disciplineName || subjectLabel,
-        disciplineSlug: card._disciplineSlug || "",
-        senderHit: answers[0]?.isCorrect ?? null,
-        showStatus
-      });
-    });
-    shareBtn.className = "pg-guest-link-btn";
-
     renderEmptyState({
       icon: ICONS.trophy(),
-      title: "Você acertou " + number(hits) + " de " + number(total) + " em " + subjectLabel + " (" + number(pct) + "%)",
-      copy: "Desbloqueie o método completo para transformar minutos soltos no celular em aprovação.",
+      title: headline,
       metrics: [
         [number(hits) + "/" + number(total), "Acertos"],
         [number(pct) + "%", "Precisão"]
       ],
       bodyBuilder: card => {
+        card.classList.add("pg-guest-finish-card");
+        const badge = element("span", "Amostra concluída · " + disciplineLabel, "pg-guest-finish-badge");
+        const titleEl = card.querySelector(".pg-empty-title");
+        if (titleEl) card.insertBefore(badge, titleEl);
+        const box = element("div", null, "pg-guest-benefits-box");
         const ul = element("ul", null, "pg-guest-benefits");
         for (const text of benefits) ul.append(element("li", text));
-        card.append(ul);
+        box.append(ul);
+        card.append(box);
       },
-      actions: [primaryBtn, loginBtn, shareBtn]
+      actions: [primaryBtn, loginBtn]
     });
   }
 

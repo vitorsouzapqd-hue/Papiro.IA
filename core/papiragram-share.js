@@ -955,6 +955,7 @@
   }
 
   async function shareChallengeLink({ card, disciplineName = "", disciplineSlug = "", senderHit = null, scoreboardText = "", showStatus } = {}) {
+    if (root.document?.body?.classList?.contains("is-guest-challenge")) return { shared: false, mode: "blocked" };
     if (!card?.id) return { shared: false, mode: "invalid" };
     const url = buildChallengeUrl({
       cardId: card.id,
@@ -994,7 +995,7 @@
   } = {}) {
     const doc = root.document;
     const uiKit = root.Papiragram?.uiKit;
-    if (!doc || !card?.id) return;
+    if (!doc || !card?.id || doc.body?.classList?.contains("is-guest-challenge")) return;
 
     const existing = doc.getElementById("pg-share-choice-backdrop");
     if (existing) existing.remove();

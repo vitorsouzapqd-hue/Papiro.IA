@@ -4662,12 +4662,14 @@ body.is-guest-challenge .mh-mobile-nav,
 body.is-guest-challenge .pg-topic-mastery-slot,
 body.is-guest-challenge .ig-free-pill,
 body.is-guest-challenge .ig-card:not(.is-resolved) .ig-post-foot,
+body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 #papiragram-official.is-guest-challenge .pg-official-subbar,
 #papiragram-official.is-guest-challenge .pg-daily-goal-bar,
 #papiragram-official.is-guest-challenge #pg-official-stories,
 #papiragram-official.is-guest-challenge .pg-topic-mastery-slot,
 #papiragram-official.is-guest-challenge .ig-free-pill,
-#papiragram-official.is-guest-challenge .ig-card:not(.is-resolved) .ig-post-foot {
+#papiragram-official.is-guest-challenge .ig-card:not(.is-resolved) .ig-post-foot,
+#papiragram-official.is-guest-challenge .ig-act-btn[aria-label="Enviar card"] {
   display: none;
 }
 
@@ -4799,29 +4801,64 @@ body.is-guest-challenge .ig-card:not(.is-resolved) .ig-post-foot,
   touch-action: manipulation;
 }
 
+.pg-guest-finish-card {
+  gap: 12px;
+}
+
+.pg-guest-finish-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--ig-verified) 32%, var(--ig-border));
+  background: var(--surface-info);
+  color: var(--text-info);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.pg-guest-benefits-box {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--ig-border);
+  background: var(--ig-surface);
+  text-align: left;
+}
+
 .pg-guest-benefits {
-  margin: 4px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 6px;
-  text-align: left;
+  gap: 10px;
   width: 100%;
 }
 
 .pg-guest-benefits li {
-  padding: 8px 10px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--ig-border);
-  background: var(--ig-surface);
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--ig-text);
   font-size: 12.5px;
   font-weight: 600;
+  line-height: 1.35;
 }
 
 .pg-guest-benefits li::before {
   content: "✓ ";
   color: var(--text-success);
+  font-weight: 800;
+}
+
+.pg-guest-primary-cta {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 14px;
+  background: var(--ig-verified);
+  color: var(--ig-on-grad);
+  font-size: 14.5px;
   font-weight: 800;
 }
 

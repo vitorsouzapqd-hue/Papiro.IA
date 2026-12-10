@@ -278,55 +278,57 @@
       });
       leftActs.append(saveBtn);
 
-      const sendBtn = element("button", null, "ig-act-btn");
-      sendBtn.type = "button";
-      sendBtn.setAttribute("aria-label", "Enviar card");
-      const sendCountEl = element("span", number(baseCounts.sends + (item.sent ? 1 : 0)), "ig-act-count");
-      sendBtn.append(ICONS.send(), sendCountEl);
-      sendBtn.addEventListener("click", () => {
-        if (!item.sent) {
-          item.sent = true;
-          sendCountEl.textContent = number(baseCounts.sends + 1);
-        }
-        if (root.mhMotion?.pop) root.mhMotion.pop(sendBtn, "success");
-        const meta = cardMeta(item);
-        const disciplineNode = item.card.discipline_id ? ctx.study.node(item.card.discipline_id) : null;
-        const topicNode = item.card.primary_node_id ? ctx.study.node(item.card.primary_node_id) : null;
-        const disciplineName = disciplineNode?.name || item.card._disciplineName || "";
-        const disciplineSlug = disciplineNode?.slug || item.card._disciplineSlug || "";
-        const topicName = topicNode?.name || item.card._topicName || "";
-        const sharePng = async () => {
-          try {
-            if (root.Papiragram?.share?.shareCardAsPng) {
-              await root.Papiragram.share.shareCardAsPng(item, meta, {
-                showStatus: ctx.showStatus,
-                profile: ctx.getProfile?.() || null
-              });
-              return;
-            }
-            const shareText = item.card.content_payload?.enunciado || item.card.content_payload?.titulo || item.card.content_payload?.texto || "Papiragram · Papiro IA";
-            if (root.navigator?.share) await root.navigator.share({ title: "Papiragram · Papiro IA", text: shareText });
-            else if (root.navigator?.clipboard?.writeText) await root.navigator.clipboard.writeText(shareText);
-            ctx.showStatus("Card pronto para compartilhar!");
-          } catch (_) {
-            ctx.showStatus("Não deu pra gerar a imagem agora. Tenta de novo.");
+      if (!item.visitorChallenge) {
+        const sendBtn = element("button", null, "ig-act-btn");
+        sendBtn.type = "button";
+        sendBtn.setAttribute("aria-label", "Enviar card");
+        const sendCountEl = element("span", number(baseCounts.sends + (item.sent ? 1 : 0)), "ig-act-count");
+        sendBtn.append(ICONS.send(), sendCountEl);
+        sendBtn.addEventListener("click", () => {
+          if (!item.sent) {
+            item.sent = true;
+            sendCountEl.textContent = number(baseCounts.sends + 1);
           }
-        };
-        if (root.Papiragram?.share?.openShareSheet) {
-          root.Papiragram.share.openShareSheet({
-            card: item.card,
-            item,
-            disciplineName,
-            disciplineSlug,
-            topicName,
-            onSharePng: sharePng,
-            showStatus: ctx.showStatus
-          });
-        } else {
-          sharePng();
-        }
-      });
-      leftActs.append(sendBtn);
+          if (root.mhMotion?.pop) root.mhMotion.pop(sendBtn, "success");
+          const meta = cardMeta(item);
+          const disciplineNode = item.card.discipline_id ? ctx.study.node(item.card.discipline_id) : null;
+          const topicNode = item.card.primary_node_id ? ctx.study.node(item.card.primary_node_id) : null;
+          const disciplineName = disciplineNode?.name || item.card._disciplineName || "";
+          const disciplineSlug = disciplineNode?.slug || item.card._disciplineSlug || "";
+          const topicName = topicNode?.name || item.card._topicName || "";
+          const sharePng = async () => {
+            try {
+              if (root.Papiragram?.share?.shareCardAsPng) {
+                await root.Papiragram.share.shareCardAsPng(item, meta, {
+                  showStatus: ctx.showStatus,
+                  profile: ctx.getProfile?.() || null
+                });
+                return;
+              }
+              const shareText = item.card.content_payload?.enunciado || item.card.content_payload?.titulo || item.card.content_payload?.texto || "Papiragram · Papiro IA";
+              if (root.navigator?.share) await root.navigator.share({ title: "Papiragram · Papiro IA", text: shareText });
+              else if (root.navigator?.clipboard?.writeText) await root.navigator.clipboard.writeText(shareText);
+              ctx.showStatus("Card pronto para compartilhar!");
+            } catch (_) {
+              ctx.showStatus("Não deu pra gerar a imagem agora. Tenta de novo.");
+            }
+          };
+          if (root.Papiragram?.share?.openShareSheet) {
+            root.Papiragram.share.openShareSheet({
+              card: item.card,
+              item,
+              disciplineName,
+              disciplineSlug,
+              topicName,
+              onSharePng: sharePng,
+              showStatus: ctx.showStatus
+            });
+          } else {
+            sharePng();
+          }
+        });
+        leftActs.append(sendBtn);
+      }
 
       const rightSlot = element("div");
       let scrolledToComment = false;
@@ -596,25 +598,13 @@
               if (typeof ctx.onStartGuestMiniSeries === "function") ctx.onStartGuestMiniSeries(item, ctaBtn);
               else ctx.onVisitorSetup?.();
             });
-            const shareOther = element("button", "Desafiar outro amigo", "pg-guest-link-btn");
-            shareOther.type = "button";
-            shareOther.addEventListener("click", () => {
-              const dNode = item.card.discipline_id ? ctx.study.node(item.card.discipline_id) : null;
-              root.Papiragram?.share?.shareChallengeLink?.({
-                card: item.card,
-                disciplineName: dNode?.name || item.card._disciplineName || "",
-                disciplineSlug: dNode?.slug || item.card._disciplineSlug || "",
-                senderHit: Boolean(item.correct),
-                showStatus: ctx.showStatus
-              });
-            });
-            ctaBox.append(ctaBtn, shareOther);
+            ctaBox.append(ctaBtn);
           }
           commentEl.append(ctaBox);
         }
 
         const cFoot = element("div", null, "pg-comment-foot");
-        if (!item.challenge) {
+        if (!item.challenge && !item.visitorChallenge) {
           const dName = item.card.discipline_id ? ctx.study.node(item.card.discipline_id)?.name : "";
           const challengeQuick = element("button", "Desafiar amigo", "pg-report-link");
           challengeQuick.type = "button";
