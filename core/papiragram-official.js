@@ -514,17 +514,7 @@
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.getRegistration?.().then(reg => {
-      if (!reg) return;
-      const promptUpdate = () => {
-        if (!reg.waiting) return;
-        showStatus("Nova versão disponível · Toque para atualizar", true);
-        status.onclick = () => { reg.waiting?.postMessage({ type: "SKIP_WAITING" }); window.location.reload(); };
-      };
-      if (reg.waiting) promptUpdate();
-      reg.addEventListener("updatefound", () => {
-        const sw = reg.installing;
-        sw?.addEventListener("statechange", () => { if (sw.state === "installed" && reg.waiting) promptUpdate(); });
-      });
+      if (reg?.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
     }).catch(() => {});
   }
 
