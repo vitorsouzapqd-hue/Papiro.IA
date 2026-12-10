@@ -190,7 +190,10 @@
         if (root.mhMotion?.pop) root.mhMotion.pop(sendBtn, "success");
         try {
           if (root.Papiragram?.share?.shareCardAsPng) {
-            await root.Papiragram.share.shareCardAsPng(item, cardMeta(item), { showStatus: ctx.showStatus });
+            await root.Papiragram.share.shareCardAsPng(item, cardMeta(item), {
+              showStatus: ctx.showStatus,
+              profile: ctx.getProfile?.() || null
+            });
             return;
           }
           const shareText = item.card.content_payload?.enunciado || item.card.content_payload?.titulo || item.card.content_payload?.texto || "Papiragram · Papiro IA";
