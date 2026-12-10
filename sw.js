@@ -1,7 +1,7 @@
 "use strict";
 
 // Troque a versão sempre que publicar mudanças nos arquivos do aplicativo.
-const CACHE = "papiro-ia-shell-v63";
+const CACHE = "papiro-ia-shell-v64";
 const BASE = new URL("./", self.location.href);
 const FILES = [
   "index.html", "bateria.html", "mapa.html", "caderno-erros.html", "simulado.html",

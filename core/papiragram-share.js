@@ -217,27 +217,21 @@
     const card = item?.card || {};
     const payload = card.content_payload || {};
 
-    // 1. Fundo 1080x1920 com gradiente editorial e glow radial suave da disciplina
-    try {
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      bgGrad.addColorStop(0, pal.bg);
-      bgGrad.addColorStop(1, pal.bg2 || pal.cardBg);
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // 1. Fundo externo 1080x1920 escuro (#070A11) + glow radial sutil da disciplina
+    ctx.fillStyle = "#070A11";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+    try {
       ctx.save();
-      ctx.globalAlpha = pal.isLight ? 0.12 : 0.18;
-      const glow = ctx.createRadialGradient(540, 820, 40, 540, 820, 720);
+      ctx.globalAlpha = 0.16;
+      const glow = ctx.createRadialGradient(540, 820, 40, 540, 820, 740);
       glow.addColorStop(0, pal.accentA);
       glow.addColorStop(0.55, pal.accentB);
       glow.addColorStop(1, "transparent");
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.restore();
-    } catch (_) {
-      ctx.fillStyle = pal.bg;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
+    } catch (_) {}
 
     // 2. Medição prévia para altura 100% dinâmica (com respiro editorial)
     const padX = 56;
@@ -332,7 +326,7 @@
 
     // 4. Card elevado centralizado
     ctx.save();
-    ctx.shadowColor = pal.overlay || pal.bg;
+    ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
     ctx.shadowBlur = 48;
     ctx.shadowOffsetY = 20;
     drawRoundedRect(ctx, padX, cardY, cardW, cardH, 28);
