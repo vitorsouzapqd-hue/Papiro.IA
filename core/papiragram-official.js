@@ -167,16 +167,58 @@
   hubBtn.setAttribute("aria-controls", "pg-hub-backdrop");
   hubBtn.title = "Menu do Papiragram";
 
+  function openWipModal(featureName) {
+    const existing = document.getElementById("pg-wip-backdrop");
+    if (existing) existing.remove();
+    const bd = element("div", null, "pg-sheet-backdrop pg-wip-backdrop");
+    bd.id = "pg-wip-backdrop";
+    bd.setAttribute("role", "dialog");
+    bd.setAttribute("aria-modal", "true");
+    bd.setAttribute("aria-label", featureName + " em desenvolvimento");
+    const sheet = element("div", null, "pg-sheet pg-wip-sheet");
+    const head = element("div", null, "pg-sheet-head");
+    head.append(element("h2", featureName, "pg-sheet-title"));
+    const closeBtn = element("button", null, "ig-icon-btn");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Fechar");
+    closeBtn.append(ICONS.close ? ICONS.close() : document.createTextNode("×"));
+    head.append(closeBtn);
+    const body = element("div", null, "pg-sheet-body pg-wip-body");
+    body.append(
+      element("p", "Esta funcionalidade está em desenvolvimento e será liberada nas próximas atualizações.", "pg-wip-copy")
+    );
+    const okBtn = button("Entendi", () => bd.remove(), true);
+    okBtn.classList.add("pg-wip-ok");
+    body.append(okBtn);
+    sheet.append(head, body);
+    bd.append(sheet);
+    const close = () => bd.remove();
+    closeBtn.addEventListener("click", close);
+    bd.addEventListener("click", e => { if (e.target === bd) close(); });
+    bd.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); close(); } });
+    document.body.append(bd);
+    okBtn.focus();
+  }
+
   function syncHubLinks() {
     if (!hubBackdrop) return;
     hubBtn.classList.remove("has-alert");
-    if (window.PAPIRAGRAM_LOCAL_ONBOARDING) {
-      hubBackdrop.querySelectorAll("a.pg-hub-card").forEach(link => {
-        const rawHref = link.getAttribute("href") || "";
-        if (rawHref.startsWith("reels.html?acervo=1")) link.hidden = true;
-        else if (/^(progresso|loja|ligas)\.html$/.test(rawHref)) link.setAttribute("href", rawHref + "?teste-onboarding=1");
-      });
-    }
+    hubBackdrop.querySelectorAll("a.pg-hub-card").forEach(link => {
+      const rawHref = link.getAttribute("href") || "";
+      if (rawHref.startsWith("reels.html?acervo=1")) {
+        link.hidden = true;
+        return;
+      }
+      if (!link.dataset.wipBound && /^(progresso|loja|ligas)\.html/.test(rawHref)) {
+        link.dataset.wipBound = "1";
+        link.addEventListener("click", e => {
+          e.preventDefault();
+          const title = link.querySelector("strong")?.textContent?.trim() || "Funcionalidade";
+          closeHubSheet();
+          openWipModal(title);
+        });
+      }
+    });
   }
   const openHubSheet = () => { if (hubBackdrop) { syncHubLinks(); hubBackdrop.hidden = false; hubCloseBtn?.focus(); } };
   const closeHubSheet = () => { if (hubBackdrop) { hubBackdrop.hidden = true; if (!hubBtn.hidden) hubBtn.focus(); } };
@@ -383,22 +425,16 @@
     hud.replaceChildren(...items);
 
     tabs.forEach(tab => {
+      const isWip = ["errors", "simulado"].includes(tab.dataset.feed);
       tab.disabled = !state.planLoaded || studyCycle;
-      const active = tab.dataset.feed === state.feedSource;
+      const active = !isWip && tab.dataset.feed === state.feedSource;
       tab.setAttribute("aria-pressed", String(active));
-      const tabLabels = { explore: "Feed Personalizado", errors: "Erros", simulado: "Simulado" };
-      const wipTabs = ["errors", "simulado"];
+      const tabLabels = { explore: "Feed Personalizado", errors: "Caderno de Erros", simulado: "Simulado" };
       const label = tabLabels[tab.dataset.feed];
       if (label) {
         tab.replaceChildren(document.createTextNode(label));
-        const isWip = wipTabs.includes(tab.dataset.feed);
         tab.classList.toggle("is-wip", isWip);
-        if (isWip) {
-          const wip = element("span", "Em obras", "pg-tab-wip");
-          wip.title = "Em construção";
-          tab.append(wip);
-        }
-        if (!isWip && tab.dataset.feed !== "simulado" && !profile.is_pro) tab.append(ICONS.lock());
+        if (isWip || !profile.is_pro) tab.append(ICONS.lock());
       }
     });
   }
@@ -639,7 +675,9 @@
   searchBackdrop?.addEventListener("click", e => { if (e.target === searchBackdrop) feedCtrl.closeSearchDrawer(); });
   searchBackdrop?.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); feedCtrl.closeSearchDrawer(); } });
   tabs.forEach(tab => tab.addEventListener("click", () => {
-    if (tab.dataset.feed !== state.feedSource || (tab.dataset.feed === "errors" && notebookHost.hidden)) {
+    if (tab.dataset.feed === "errors") return openWipModal("Caderno de Erros");
+    if (tab.dataset.feed === "simulado") return openWipModal("Simulado");
+    if (tab.dataset.feed !== state.feedSource) {
       feedCtrl.switchFeed(tab.dataset.feed);
     }
   }));

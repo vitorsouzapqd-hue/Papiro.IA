@@ -5095,12 +5095,36 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 }
 
 /* Abas em construção */
+.pg-wip-backdrop {
+  align-items: center;
+}
+
+.pg-wip-sheet {
+  max-width: 380px;
+}
+
+.pg-wip-body {
+  gap: 14px;
+}
+
+.pg-wip-copy {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ig-text-muted);
+}
+
+.pg-wip-ok {
+  width: 100%;
+}
+
 .pg-feed-tab.is-wip {
   flex-direction: row;
   align-items: center;
   gap: 5px;
   justify-content: center;
   white-space: nowrap;
+  opacity: 0.72;
 }
 
 .pg-tab-wip {

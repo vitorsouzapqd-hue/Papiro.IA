@@ -37,25 +37,32 @@
 }
 
 .pg-official-tabs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  align-items: stretch;
   width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pg-official-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .pg-feed-tab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  width: 100%;
-  height: 48px;
-  padding: 0 12px;
+  gap: 5px;
+  flex: 1 0 auto;
+  width: auto;
+  height: 46px;
+  padding: 0 14px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--ig-text-muted);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
