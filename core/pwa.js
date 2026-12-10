@@ -63,9 +63,7 @@
         function notifyUpdate() {
           if (notified || !registration.waiting || !navigator.serviceWorker.controller) return;
           notified = true;
-          if (window.mhEstudosShowToast) {
-            window.mhEstudosShowToast("Atualização pronta. Feche todas as janelas do Papiro IA e abra de novo para usar a nova versão.", null, 9000);
-          }
+          registration.waiting.postMessage({ type: "SKIP_WAITING" });
         }
         notifyUpdate();
         registration.addEventListener("updatefound", function () {
