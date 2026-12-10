@@ -2649,8 +2649,8 @@ html, body {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  border: 3px solid color-mix(in srgb, var(--ig-verified) 18%, transparent);
-  border-top-color: var(--ig-verified);
+  border: 3px solid color-mix(in srgb, var(--ig-like) 18%, transparent);
+  border-top-color: var(--ig-like);
   border-right-color: var(--accent);
   animation: pg-boot-spin 0.95s linear infinite;
 }
@@ -2661,8 +2661,8 @@ html, body {
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--ig-verified) 12%, var(--ig-card));
-  color: var(--ig-verified);
+  background: color-mix(in srgb, var(--ig-like) 12%, var(--ig-card));
+  color: var(--ig-like);
   animation: pg-boot-pulse 1.5s ease-in-out infinite;
 }
 
@@ -2685,6 +2685,6 @@ html, body {
   width: 45%;
   height: 100%;
   border-radius: 999px;
-  background: var(--ig-verified);
+  background: var(--ig-like);
   animation: pg-boot-slide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
