@@ -968,19 +968,15 @@
       const wrap = element("div", null, "ig-empty-wrap pg-auth-stage-wrap");
       const slot = element("div", null, "pg-auth-stage-slot");
       pg.auth.renderAuthCard(slot, { initialTab: "login", closable: false });
-      const backLink = element("a", "Voltar para o Acervo", "pg-empty-link");
-      backLink.href = "index.html";
-      wrap.append(slot, backLink);
+      wrap.append(slot);
       deck.replaceChildren(wrap);
       updateHUD();
     } else {
-      const backLink = element("a", "Voltar para o Acervo", "pg-empty-link");
-      backLink.href = "index.html";
       renderEmptyState({
         icon: ICONS.flame(),
         title: "Entre para papirar",
         copy: "Sua conta guarda o edital, a ofensiva e suas revisões espaçadas.",
-        actions: [button("Entrar com a minha conta", window.mhSync.openPanel, true), backLink]
+        actions: [button("Entrar com a minha conta", window.mhSync.openPanel, true)]
       });
     }
   }
@@ -1291,7 +1287,7 @@
       if (answeredAsGuest) cleanChallengeUrl();
       await openFeed(challengeEntry);
     } catch (error) {
-      if (!challengeMode && (error.code === "AUTH_REQUIRED" || error.code === "SUPABASE_UNCONFIGURED")) {
+      if (!challengeMode && (error.code === "AUTH_REQUIRED" || error.code === "SUPABASE_UNCONFIGURED" || error.status === 401)) {
         profile = null;
         setGuestChallengeBodyClass(false);
         renderAuthGate();

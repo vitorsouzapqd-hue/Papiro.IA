@@ -5306,8 +5306,8 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
-  padding: 4px;
-  border-radius: 12px;
+  padding: 3px;
+  border-radius: 10px;
   background: var(--ig-surface);
   border: 1px solid var(--ig-border);
 }
@@ -5317,13 +5317,14 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 }
 
 .pg-auth-tab {
-  min-height: 44px;
+  min-height: 36px;
+  padding: 6px 10px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ig-text-muted);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
