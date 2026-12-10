@@ -4,6 +4,7 @@ const SUPABASE_URL = process.env.SUPABASE_URL || "https://nihjxbanrzihdkffnluu.s
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_yPoWtRSbNX570lNXwO9MMw_e0ojJRxg";
 const CARD_COLUMNS = "id,card_type,discipline_id,node_id:primary_node_id,content_payload";
 const PREVIEW_ICON = "/icons/og-share-256.png";
+const PRODUCTION_HOST = "papiragram.vercel.app";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FULL_SLUG_RE = /(?:^|-)([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:-(a|e))?$/i;
 const SHORT_SLUG_RE = /(?:^|-)([0-9a-f]{8})(?:-(a|e))?$/i;
@@ -33,7 +34,7 @@ async function fetchJson(table, query) {
 }
 
 function parseSlugOrQuery(req) {
-  const url = new URL(req.url || "/", "https://papiroia.vercel.app");
+  const url = new URL(req.url || "/", "https://" + PRODUCTION_HOST);
   const query = name => req.query?.[name] ?? url.searchParams.get(name);
   const rawSlug = String(query("slug") || url.pathname.match(/^\/desafio\/([^/]+)\/?$/i)?.[1] || "").trim();
   const rawCard = String(query("card") || url.pathname.match(/^\/d\/([^/]+)\/?$/i)?.[1] || "").trim();
@@ -133,7 +134,7 @@ module.exports = async function handler(req, res) {
   const title = `${disciplineName} · Você acerta essa questão? | Papiragram`;
   const description = buildDescription(card);
   const proto = String(req.headers?.["x-forwarded-proto"] || "https").split(",")[0].trim();
-  const host = String(req.headers?.["x-forwarded-host"] || req.headers?.host || "papiroia.vercel.app").split(",")[0].trim();
+  const host = String(req.headers?.["x-forwarded-host"] || req.headers?.host || PRODUCTION_HOST).split(",")[0].trim();
   const baseOrigin = `${proto}://${host}`;
   const ogImage = baseOrigin + PREVIEW_ICON;
   const ogUrl = rawSlug

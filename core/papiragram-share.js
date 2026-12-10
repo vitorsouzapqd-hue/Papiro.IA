@@ -940,9 +940,10 @@
       ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
 
     if (!isLocal) {
+      const shareOrigin = hostname === "papiroia.vercel.app" ? "https://papiragram.vercel.app" : origin;
       const slug = slugifyDiscipline(disciplineSlug || disciplineName || "desafio");
       const hitSuffix = hit === "1" ? "-a" : (hit === "0" ? "-e" : "");
-      return `${origin}/desafio/${slug}-${encodeURIComponent(cleanUuid)}${hitSuffix}`;
+      return `${shareOrigin}/desafio/${slug}-${encodeURIComponent(cleanUuid)}${hitSuffix}`;
     }
     const params = new URLSearchParams({ card: cleanUuid, desafio: "1" });
     if (hit !== null) params.set("sender_hit", hit);
