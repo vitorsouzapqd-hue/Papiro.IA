@@ -448,12 +448,25 @@
       state.planLoaded = false;
       return onbMod.setup();
     }
+    const doneOnboarding = Number(profile.lifetime_questions_count || 0) >= Number(profile.trial_questions_limit || 10);
+    const shouldPreloadQueue = !state.planLoaded && state.feedSource === "for_you" && doneOnboarding && typeof api.getForYouQueue === "function";
+
     if (!state.planLoaded) {
-      await study.load(profile.active_exam_template_id);
+      if (shouldPreloadQueue) {
+        const [, qRes] = await Promise.all([
+          study.load(profile.active_exam_template_id),
+          api.getForYouQueue({ limit: 10 }).catch(() => null)
+        ]);
+        if (qRes?.success && Array.isArray(qRes.cards) && qRes.cards.length) {
+          state.preloadedQueue = qRes.cards;
+        }
+      } else {
+        await study.load(profile.active_exam_template_id);
+      }
       state.planLoaded = true;
     }
-    if (profile.is_pro && profile.lifetime_questions_count >= (profile.trial_questions_limit || 10)) {
-      await study.activate();
+    if (profile.is_pro && doneOnboarding) {
+      study.activate().catch(() => {});
     }
     await feedCtrl.loadFeed(state.feedSource);
   }

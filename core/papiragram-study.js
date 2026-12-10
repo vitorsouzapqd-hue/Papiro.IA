@@ -7,10 +7,10 @@
 
   async function all(fetchPage) {
     const rows = [];
-    for (let offset = 0; ; offset += 100) {
-      const page = await fetchPage({ limit: 100, offset });
+    for (let offset = 0; ; offset += 500) {
+      const page = await fetchPage({ limit: 500, offset });
       rows.push(...page);
-      if (page.length < 100) return rows;
+      if (page.length < 500) return rows;
     }
   }
 
@@ -65,12 +65,32 @@
       return node.id;
     }
 
+    function readStudyCache(examId) {
+      try {
+        const raw = sessionStorage.getItem("mh-sync-study-" + examId);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || Date.now() - parsed.ts > 300_000) return null;
+        return parsed;
+      } catch (_) { return null; }
+    }
+
+    function writeStudyCache(examId, nodes, links) {
+      try {
+        sessionStorage.setItem("mh-sync-study-" + examId, JSON.stringify({ ts: Date.now(), nodes, links }));
+      } catch (_) {}
+    }
+
     async function load(examId) {
-      const [nodes, links, fsrs] = await Promise.all([
-        all(api.listTaxonomyNodes),
-        all(page => api.listExamTemplateNodes({ ...page, templateId: examId })),
-        all(api.listNodeFsrs)
-      ]);
+      const cached = readStudyCache(examId);
+      const [nodes, links, fsrs] = cached
+        ? [cached.nodes, cached.links, await all(api.listNodeFsrs)]
+        : await Promise.all([
+            all(api.listTaxonomyNodes),
+            all(page => api.listExamTemplateNodes({ ...page, templateId: examId })),
+            all(api.listNodeFsrs)
+          ]);
+      if (!cached) writeStudyCache(examId, nodes, links);
       taxonomy = new Map(nodes.map(node => [node.id, node]));
       const parents = new Set(nodes.map(node => node.parent_id));
       const linked = new Set(links.map(link => link.node_id));

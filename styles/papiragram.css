@@ -2616,3 +2616,75 @@ html, body {
   height: 15px;
   flex-shrink: 0;
 }
+
+@keyframes pg-boot-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pg-boot-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.92; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+
+@keyframes pg-boot-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+
+.pg-boot-card {
+  gap: 14px;
+  padding: 32px 24px;
+}
+
+.pg-boot-loader {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 2px;
+}
+
+.pg-boot-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 3px solid color-mix(in srgb, var(--ig-verified) 18%, transparent);
+  border-top-color: var(--ig-verified);
+  border-right-color: var(--accent);
+  animation: pg-boot-spin 0.95s linear infinite;
+}
+
+.pg-boot-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ig-verified) 12%, var(--ig-card));
+  color: var(--ig-verified);
+  animation: pg-boot-pulse 1.5s ease-in-out infinite;
+}
+
+.pg-boot-icon svg {
+  width: 26px;
+  height: 26px;
+  display: block;
+}
+
+.pg-boot-bar {
+  width: 156px;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--ig-surface);
+}
+
+.pg-boot-bar-fill {
+  display: block;
+  width: 45%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ig-verified);
+  animation: pg-boot-slide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}

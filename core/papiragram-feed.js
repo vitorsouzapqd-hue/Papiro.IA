@@ -352,11 +352,20 @@
       renderStories();
 
       if (source === "for_you") {
-        const result = await api.getOnboardingSequence();
-        if (!result.success) throw ctx.failure(result);
-        state.onboarding = result.is_onboarding_active;
-        if (state.onboarding) {
-          await onbMod.restoreSequence(result.steps, state);
+        const profile = ctx.getProfile();
+        const doneOnboarding = profile && Number(profile.lifetime_questions_count || 0) >= Number(profile.trial_questions_limit || 10);
+        if (doneOnboarding) {
+          state.onboarding = false;
+          if (Array.isArray(state.preloadedQueue) && state.preloadedQueue.length) {
+            state.pending.push(...state.preloadedQueue.splice(0).map(card => ({ card })));
+          }
+        } else {
+          const result = await api.getOnboardingSequence();
+          if (!result.success) throw ctx.failure(result);
+          state.onboarding = result.is_onboarding_active;
+          if (state.onboarding) {
+            await onbMod.restoreSequence(result.steps, state);
+          }
         }
       } else {
         state.onboarding = false;

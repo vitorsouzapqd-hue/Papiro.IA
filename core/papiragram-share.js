@@ -1,6 +1,8 @@
 (function (root) {
   "use strict";
 
+  let sharingInFlight = false;
+
   function stripRichMarkers(text) {
     return String(text || "")
       .replace(/\*\*([\s\S]+?)\*\*/g, "$1")
@@ -23,7 +25,8 @@
       text: read("--ig-text", read("--text", "")),
       muted: read("--ig-text-muted", read("--muted", "")),
       verified: read("--ig-verified", read("--accent", "")),
-      accent: read("--accent", read("--ig-verified", ""))
+      accent: read("--accent", read("--ig-verified", "")),
+      brandFont: read("--font-ig-brand", '"Grand Hotel", "Brush Script MT", cursive')
     };
   }
 
@@ -121,16 +124,19 @@
 
     // Header do card
     const headX = padX + 56;
-    const headY = padY + 62;
-    const avR = 38;
+    const headY = padY + 58;
+    const avR = 40;
 
     ctx.save();
+    const avGrad = ctx.createLinearGradient(headX, headY, headX + avR * 2, headY + avR * 2);
+    avGrad.addColorStop(0, pal.verified || pal.accent);
+    avGrad.addColorStop(1, pal.accent || pal.verified);
     ctx.beginPath();
     ctx.arc(headX + avR, headY + avR, avR, 0, Math.PI * 2);
-    ctx.fillStyle = pal.verified || pal.accent;
+    ctx.fillStyle = avGrad;
     ctx.fill();
     ctx.fillStyle = pal.card || pal.bg;
-    ctx.font = "700 28px Inter, system-ui, sans-serif";
+    ctx.font = "800 28px Inter, system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(meta?.initials || "PI", headX + avR, headY + avR + 2);
@@ -142,18 +148,18 @@
     ctx.fillStyle = pal.text;
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
-    ctx.fillText(handleText, textX, headY + 34);
+    ctx.fillText(handleText, textX, headY + 35);
     const handleWidth = ctx.measureText(handleText).width;
-    drawVerifiedBadge(ctx, textX + handleWidth + 24, headY + 23, 14, pal.verified || pal.accent, pal.card || pal.bg);
+    drawVerifiedBadge(ctx, textX + handleWidth + 24, headY + 24, 14, pal.verified || pal.accent, pal.card || pal.bg);
 
     ctx.font = "500 24px Inter, system-ui, sans-serif";
     ctx.fillStyle = pal.muted || pal.text;
-    const captionText = String(meta?.caption || "Papiragram · Papiro IA");
+    const captionText = String(meta?.caption || "Treino rápido");
     const captionLines = wrapLines(ctx, captionText, cardW - 280, 1);
-    ctx.fillText(captionLines[0] || "", textX, headY + 68);
+    ctx.fillText(captionLines[0] || "", textX, headY + 69);
 
     // Linha divisoria
-    const divY = headY + 108;
+    const divY = headY + 110;
     ctx.strokeStyle = pal.border || pal.surface;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -162,14 +168,16 @@
     ctx.stroke();
 
     // Corpo do card
-    let cursorY = divY + 56;
+    let cursorY = divY + 54;
     const bodyW = cardW - 112;
     const bodyX = padX + 56;
+    const slides = Array.isArray(payload.slides) ? payload.slides : [];
+    const slideIdx = Math.min(Math.max(0, Number(item?.currentSlideIndex || 0)), Math.max(0, slides.length - 1));
 
     const rawBanca = String(payload.banca || "").trim().replace(/^(?:Estilo|Padrão)\s+/i, "").trim();
     const badgeLabel = card.card_type === "question"
-      ? (payload.ano && payload.orgao ? [rawBanca, payload.ano, payload.orgao].filter(Boolean).join(" · ") : (rawBanca ? "Padrão " + rawBanca : "Questão Papiragram"))
-      : card.card_type === "carousel" ? ("Carrossel · " + ((payload.slides || []).length || 5) + " telas")
+      ? (payload.ano && payload.orgao ? [rawBanca, payload.ano, payload.orgao].filter(Boolean).join(" · ") : (rawBanca ? "Padrão " + rawBanca : "Questão de prova"))
+      : card.card_type === "carousel" ? ("Carrossel · Tela " + (slideIdx + 1) + "/" + (slides.length || 5))
       : card.card_type === "poll" ? "Enquete rápida"
       : "Bizu direto";
 
@@ -213,7 +221,7 @@
       } else {
         const letters = ["A", "B", "C", "D", "E"];
         for (let i = 0; i < Math.min(alts.length, 4); i++) {
-          if (cursorY > padY + cardH - 180) break;
+          if (cursorY > padY + cardH - 190) break;
           const optText = (letters[i] || "") + ") " + stripRichMarkers(alts[i]?.texto || "");
           ctx.font = "500 25px Inter, system-ui, sans-serif";
           const oLines = wrapLines(ctx, optText, bodyW - 44, 2);
@@ -230,11 +238,10 @@
         }
       }
     } else if (card.card_type === "carousel") {
-      const slides = Array.isArray(payload.slides) ? payload.slides : [];
-      const first = slides[0] || {};
+      const currentSlide = slides[slideIdx] || slides[0] || {};
       ctx.font = "800 42px Inter, system-ui, sans-serif";
       ctx.fillStyle = pal.text;
-      const tLines = wrapLines(ctx, payload.titulo || first.titulo || "", bodyW, 3);
+      const tLines = wrapLines(ctx, currentSlide.titulo || payload.titulo || "", bodyW, 3);
       for (const line of tLines) {
         if (line) ctx.fillText(line, bodyX, cursorY);
         cursorY += 54;
@@ -242,7 +249,7 @@
       cursorY += 20;
       ctx.font = "500 32px Inter, system-ui, sans-serif";
       ctx.fillStyle = pal.muted || pal.text;
-      const sLines = wrapLines(ctx, first.texto || first.destaque || "", bodyW, 8);
+      const sLines = wrapLines(ctx, currentSlide.texto || currentSlide.destaque || "", bodyW, 8);
       for (const line of sLines) {
         if (line) ctx.fillText(line, bodyX, cursorY);
         cursorY += line ? 44 : 20;
@@ -258,8 +265,8 @@
       }
     }
 
-    // Rodape editorial
-    const footY = padY + cardH - 92;
+    // Rodape editorial com logo estilizada "Papiragram"
+    const footY = padY + cardH - 104;
     ctx.strokeStyle = pal.border || pal.surface;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -267,15 +274,25 @@
     ctx.lineTo(padX + cardW - 44, footY);
     ctx.stroke();
 
-    ctx.font = "700 26px Inter, system-ui, sans-serif";
+    ctx.font = "400 46px " + pal.brandFont;
     ctx.fillStyle = pal.text;
-    ctx.fillText("Papiragram · Papiro IA", bodyX, footY + 52);
+    ctx.textBaseline = "middle";
+    ctx.fillText("Papiragram", bodyX, footY + 54);
 
-    ctx.font = "600 22px Inter, system-ui, sans-serif";
+    // Pilula CTA no canto inferior direito
+    const ctaText = card.card_type === "question" ? "Qual é o gabarito?" : "Salve para revisar";
+    ctx.font = "700 22px Inter, system-ui, sans-serif";
+    const ctaW = ctx.measureText(ctaText).width + 40;
+    const ctaX = padX + cardW - 56 - ctaW;
+    const ctaY = footY + 32;
+    drawRoundedRect(ctx, ctaX, ctaY, ctaW, 44, 22);
+    ctx.fillStyle = pal.surface || pal.bg;
+    ctx.fill();
     ctx.fillStyle = pal.verified || pal.accent;
-    ctx.textAlign = "right";
-    ctx.fillText("Qual é o gabarito?", padX + cardW - 56, footY + 52);
+    ctx.textAlign = "center";
+    ctx.fillText(ctaText, ctaX + ctaW / 2, ctaY + 23);
     ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
 
     return canvas;
   }
@@ -300,30 +317,45 @@
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
-  async function shareCardAsPng(item, meta, { showStatus } = {}) {
-    const canvas = renderCardCanvas(item, meta);
-    const blob = await canvasToBlob(canvas);
-    const file = typeof File === "function"
-      ? new File([blob], "papiragram-card.png", { type: "image/png" })
-      : null;
-
-    if (file && root.navigator?.canShare && root.navigator.canShare({ files: [file] })) {
-      try {
-        await root.navigator.share({
-          files: [file],
-          title: "Papiragram · Papiro IA",
-          text: "Desafio no Papiragram!"
-        });
-        if (showStatus) showStatus("Imagem compartilhada!");
-        return { shared: true, mode: "native" };
-      } catch (err) {
-        if (err?.name === "AbortError") return { shared: false, mode: "aborted" };
+  async function ensureBrandFontLoaded() {
+    try {
+      if (root.document?.fonts?.load) {
+        await root.document.fonts.load('46px "Grand Hotel"');
       }
-    }
+    } catch (_) {}
+  }
 
-    downloadBlob(blob, "papiragram-card.png");
-    if (showStatus) showStatus("PNG gerado e salvo para postar nos Stories ou enviar aos amigos!");
-    return { shared: true, mode: "download" };
+  async function shareCardAsPng(item, meta, { showStatus } = {}) {
+    if (sharingInFlight) return { shared: false, mode: "busy" };
+    sharingInFlight = true;
+    try {
+      await ensureBrandFontLoaded();
+      const canvas = renderCardCanvas(item, meta);
+      const blob = await canvasToBlob(canvas);
+      const file = typeof File === "function"
+        ? new File([blob], "papiragram-card.png", { type: "image/png" })
+        : null;
+
+      if (file && root.navigator?.canShare && root.navigator.canShare({ files: [file] })) {
+        try {
+          await root.navigator.share({
+            files: [file],
+            title: "Papiragram",
+            text: "Desafio no Papiragram!"
+          });
+          if (showStatus) showStatus("Imagem compartilhada!");
+          return { shared: true, mode: "native" };
+        } catch (err) {
+          if (err?.name === "AbortError") return { shared: false, mode: "aborted" };
+        }
+      }
+
+      downloadBlob(blob, "papiragram-card.png");
+      if (showStatus) showStatus("PNG gerado e salvo para postar nos Stories ou enviar aos amigos!");
+      return { shared: true, mode: "download" };
+    } finally {
+      sharingInFlight = false;
+    }
   }
 
   const shareModule = Object.freeze({
