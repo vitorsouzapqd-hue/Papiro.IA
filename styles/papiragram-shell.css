@@ -1820,10 +1820,6 @@ body.pg-subpage-body .pg-topic-progress,
   margin-top: 8px;
 }
 
-.pg-topic-disciplines-head {
-  border-top: 1px solid var(--ig-border);
-}
-
 .pg-topic-guide ul {
   list-style: none;
   margin: 0;
@@ -2397,7 +2393,8 @@ button.pg-profile-avatar-lg {
 
 .pg-gam-sheet .pg-section-divider,
 .pg-profile-view .pg-section-divider,
-.pg-explore-view .pg-section-divider {
+.pg-explore-view .pg-section-divider,
+#pg-topic-summary > .pg-section-divider {
   height: 1px;
   border: 0;
   background: var(--pg-native-divider-line);
