@@ -2688,3 +2688,54 @@ html, body {
   background: var(--ig-like);
   animation: pg-boot-slide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
+
+.pg-filter-help-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ig-border);
+  background: var(--ig-surface);
+  color: var(--ig-text-muted);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.pg-filter-help-btn[aria-expanded="true"] {
+  background: var(--ig-verified);
+  border-color: var(--ig-verified);
+  color: var(--ig-card);
+}
+
+.pg-filter-help-box {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--ig-surface);
+  border: 1px solid var(--ig-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pg-filter-help-box[hidden] {
+  display: none;
+}
+
+.pg-filter-help-item {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ig-text-muted);
+}
+
+.pg-filter-help-item strong {
+  color: var(--ig-text);
+  font-weight: 700;
+}

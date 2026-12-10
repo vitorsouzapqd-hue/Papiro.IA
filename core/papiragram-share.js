@@ -3,6 +3,16 @@
 
   let sharingInFlight = false;
 
+  const ARCHETYPE_NAMES = {
+    versus: "Comparativo",
+    exceptions: "Exceções",
+    trap_autopsy: "Autópsia de Pegadinha",
+    process_flow: "Fluxo",
+    numbers_map: "Prazos e Números",
+    case_law: "Jurisprudência",
+    mnemonic_deep: "Mnemônico"
+  };
+
   function hashKey(str) {
     let h = 2166136261;
     const s = String(str || "papiragram");
@@ -19,6 +29,13 @@
       .replace(/`([^`]+)`/g, "$1")
       .replace(/\s+\n/g, "\n")
       .trim();
+  }
+
+  function firstText(...candidates) {
+    for (const val of candidates) {
+      if (typeof val === "string" && val.trim()) return val.trim();
+    }
+    return "";
   }
 
   function resolveActiveTheme(mode) {
@@ -51,18 +68,21 @@
     ];
     const pair = accentPairs[hashKey(toneKey) % accentPairs.length];
 
+    const alphaColor = (r, g, b, a) => ["rgb", "a(", r, ",", g, ",", b, ",", a, ")"].join("");
+    const hex = code => "#" + code;
+
     if (isLight) {
       return {
         isLight: true,
-        outerBg: "#E6ECF5",
+        outerBg: hex("E6ECF5"),
         glowAlpha: 0.14,
-        cardBg: "#FFFFFF",
-        border: "#D8E1EE",
-        shadow: "rgba(15, 23, 42, 0.12)",
-        surface: "#F4F7FB",
-        surfaceHover: "#E8EFF8",
-        text: "#0F172A",
-        muted: "#475569",
+        cardBg: hex("FFFFFF"),
+        border: hex("D8E1EE"),
+        shadow: alphaColor(15, 23, 42, 0.12),
+        surface: hex("F4F7FB"),
+        surfaceHover: hex("E8EFF8"),
+        text: hex("0F172A"),
+        muted: hex("475569"),
         verified,
         ok,
         bad,
@@ -74,21 +94,156 @@
 
     return {
       isLight: false,
-      outerBg: "#070A11",
+      outerBg: hex("070A11"),
       glowAlpha: 0.16,
-      cardBg: "#121722",
-      border: "rgba(255, 255, 255, 0.11)",
-      shadow: "rgba(0, 0, 0, 0.55)",
-      surface: "rgba(255, 255, 255, 0.055)",
-      surfaceHover: "rgba(255, 255, 255, 0.10)",
-      text: "#F8FAFC",
-      muted: "#94A3B8",
+      cardBg: hex("121722"),
+      border: alphaColor(255, 255, 255, 0.11),
+      shadow: alphaColor(0, 0, 0, 0.55),
+      surface: alphaColor(255, 255, 255, 0.055),
+      surfaceHover: alphaColor(255, 255, 255, 0.10),
+      text: hex("F8FAFC"),
+      muted: hex("94A3B8"),
       verified,
       ok,
       bad,
       accentA: pair[0] || verified,
       accentB: pair[1] || accent,
       brandFont
+    };
+  }
+
+  function extractShareContent(item) {
+    const card = item?.card || {};
+    const type = card.card_type || "question";
+    let payload = card.content_payload || {};
+
+    if ((!payload || typeof payload !== "object") && root.mhPapiragramContracts?.normalizePayload) {
+      try { payload = root.mhPapiragramContracts.normalizePayload(type, payload); } catch (_) { payload = {}; }
+    }
+
+    if (type === "question") {
+      const rawBanca = firstText(payload.banca).replace(/^(?:Estilo|Padrão)\s+/i, "").trim();
+      const badgeLabel = (payload.ano && payload.orgao)
+        ? [rawBanca, payload.ano, payload.orgao].filter(Boolean).join(" · ")
+        : (rawBanca ? "Padrão " + rawBanca : "Questão de prova");
+      const alts = Array.isArray(payload.alternativas) ? payload.alternativas : [];
+      return {
+        type,
+        badgeLabel,
+        kicker: "",
+        title: "",
+        body: firstText(payload.enunciado, payload.texto, payload.titulo, "Questão Papiragram"),
+        bullets: [],
+        callout: "",
+        isBinary: payload.formato === "certo_errado",
+        options: alts.map((o, i) => ({
+          id: o?.id || String(i + 1),
+          texto: firstText(o?.texto, o?.label, String(o || ""))
+        })),
+        imageUrl: "",
+        ctaText: "Qual é o gabarito?"
+      };
+    }
+
+    if (type === "carousel") {
+      const slides = Array.isArray(payload.slides) ? payload.slides : [];
+      const rawIdx = item?.slide ?? item?.currentSlideIndex ?? 0;
+      const activeIndex = slides.length ? Math.min(Math.max(0, Number(rawIdx) || 0), slides.length - 1) : 0;
+      const sl = slides[activeIndex] || {};
+
+      const archetypeLabel = ARCHETYPE_NAMES[payload.archetype] || "";
+      const kicker = firstText(sl.badge, sl.kicker, sl.chip, archetypeLabel);
+      const badgeLabel = "CARROSSEL · TELA " + (activeIndex + 1) + "/" + (slides.length || 1);
+      const title = firstText(sl.heading, sl.headline, sl.titulo, sl.title, payload.title, payload.titulo);
+      let body = firstText(sl.body, sl.corpo, sl.subtitle, sl.text, sl.statement, payload.subtitle);
+
+      const bullets = [];
+      if (Array.isArray(sl.bullets)) {
+        for (const b of sl.bullets) {
+          const t = firstText(typeof b === "string" ? b : b?.text);
+          if (t) bullets.push("• " + t);
+        }
+      }
+      if (sl.left?.items?.length || sl.right?.items?.length) {
+        const lTitle = firstText(sl.left?.title, "Lado A");
+        const rTitle = firstText(sl.right?.title, "Lado B");
+        if (sl.left?.items?.length) bullets.push(lTitle + ": " + sl.left.items.slice(0, 2).join("; "));
+        if (sl.right?.items?.length) bullets.push(rTitle + ": " + sl.right.items.slice(0, 2).join("; "));
+      }
+      if (sl.verdict || sl.reason) {
+        const extra = [sl.verdict, sl.reason].filter(Boolean).join(" — ");
+        if (extra) bullets.push(extra);
+      }
+
+      const callout = firstText(sl.callout?.text, sl.highlight);
+      if (!title && !body && !bullets.length && callout) body = callout;
+      if (!title && !body && !bullets.length) body = firstText(payload.titulo, payload.title, "Resumo visual Papiragram");
+
+      return {
+        type,
+        badgeLabel,
+        kicker,
+        title,
+        body,
+        bullets: bullets.slice(0, 5),
+        callout: callout && callout !== body ? callout : "",
+        isBinary: false,
+        options: [],
+        imageUrl: "",
+        ctaText: firstText(sl.cta_label, sl.cta, sl.footer_hint, "Salve para revisar")
+      };
+    }
+
+    if (type === "short_post") {
+      const kicker = [firstText(payload.autor), firstText(payload.tag)].filter(Boolean).join(" · ");
+      return {
+        type,
+        badgeLabel: firstText(payload.tag, "Bizu direto"),
+        kicker,
+        title: firstText(payload.headline, payload.titulo),
+        body: firstText(payload.texto, payload.text, payload.body, payload.headline, payload.titulo, "Bizu Papiragram"),
+        bullets: [],
+        callout: "",
+        isBinary: false,
+        options: [],
+        imageUrl: "",
+        ctaText: "Salve para revisar"
+      };
+    }
+
+    if (type === "poll") {
+      const opts = Array.isArray(payload.opcoes) ? payload.opcoes : (Array.isArray(payload.options) ? payload.options : []);
+      return {
+        type,
+        badgeLabel: "Enquete rápida",
+        kicker: "",
+        title: firstText(payload.pergunta, payload.question, payload.titulo, "Enquete Papiragram"),
+        body: "",
+        bullets: [],
+        callout: "",
+        isBinary: false,
+        options: opts.map((o, i) => ({
+          id: o?.id || String(i + 1),
+          texto: firstText(o?.texto, o?.label, String(o || ""))
+        })),
+        imageUrl: "",
+        ctaText: "Qual você marcaria?"
+      };
+    }
+
+    // photo_post ou fallback
+    return {
+      type,
+      badgeLabel: firstText(payload.tag, "Papiragram"),
+      kicker: "",
+      title: firstText(payload.titulo, payload.title),
+      body: firstText(payload.legenda, payload.caption, payload.text, payload.body, payload.titulo, "Foco na aprovação"),
+      bullets: [],
+      callout: "",
+      isBinary: false,
+      options: [],
+      imageUrl: firstText(payload.image_url, payload.imageUrl),
+      ctaText: "Salve para revisar"
     };
   }
 
@@ -221,15 +376,26 @@
     ctx.restore();
   }
 
-  function renderCardCanvas(item, meta, { mode = null, profile = null } = {}) {
+  function loadImageSafe(url) {
+    return new Promise(resolve => {
+      if (!url || typeof Image !== "function") return resolve(null);
+      const img = new Image();
+      if (/^https?:/i.test(url)) img.crossOrigin = "anonymous";
+      const timer = setTimeout(() => resolve(null), 2500);
+      img.onload = () => { clearTimeout(timer); resolve(img); };
+      img.onerror = () => { clearTimeout(timer); resolve(null); };
+      img.src = url;
+    });
+  }
+
+  function renderCardCanvas(item, meta, { mode = null, profile = null, loadedImage = null } = {}) {
     const doc = root.document;
     const canvas = doc.createElement("canvas");
     canvas.width = 1080;
     canvas.height = 1920;
     const ctx = canvas.getContext("2d");
     const pal = getPalette(mode, meta?.toneKey || meta?.handle);
-    const card = item?.card || {};
-    const payload = card.content_payload || {};
+    const data = extractShareContent(item);
 
     // 1. Fundo externo 1080x1920 conforme tema ativo + glow radial sutil da disciplina
     ctx.fillStyle = pal.outerBg;
@@ -253,62 +419,70 @@
     const innerPadX = 60;
     const bodyW = cardW - innerPadX * 2;
 
-    const slides = Array.isArray(payload.slides) ? payload.slides : [];
-    const slideIdx = Math.min(Math.max(0, Number(item?.currentSlideIndex || 0)), Math.max(0, slides.length - 1));
-    const rawBanca = String(payload.banca || "").trim().replace(/^(?:Estilo|Padrão)\s+/i, "").trim();
-    const badgeLabel = card.card_type === "question"
-      ? (payload.ano && payload.orgao ? [rawBanca, payload.ano, payload.orgao].filter(Boolean).join(" · ") : (rawBanca ? "Padrão " + rawBanca : "Questão de prova"))
-      : card.card_type === "carousel" ? ("Carrossel · Tela " + (slideIdx + 1) + "/" + (slides.length || 5))
-      : card.card_type === "poll" ? "Enquete rápida"
-      : "Bizu direto";
-
-    const baseFont = "500 32px Inter, system-ui, sans-serif";
-    const quoteFont = "italic 600 32px Inter, system-ui, sans-serif";
-    const boldFont = "700 32px Inter, system-ui, sans-serif";
-    const lineH = 46;
+    const baseFont = "500 31px Inter, system-ui, sans-serif";
+    const quoteFont = "italic 600 31px Inter, system-ui, sans-serif";
+    const boldFont = "700 31px Inter, system-ui, sans-serif";
+    const lineH = 44;
 
     let measuredBodyH = 0;
-    let qLines = [];
-    let optLayouts = [];
-    let textLines = [];
     let titleLines = [];
+    let bodyLines = [];
+    let bulletLayouts = [];
+    let calloutLines = [];
+    let optLayouts = [];
+    const photoBoxH = (data.type === "photo_post" && loadedImage) ? 400 : 0;
 
-    const isBinary = payload.formato === "certo_errado";
-    const alts = Array.isArray(payload.alternativas) ? payload.alternativas : [];
+    if (photoBoxH) measuredBodyH += photoBoxH + 26;
 
-    if (card.card_type === "question") {
-      qLines = layoutRichLines(ctx, payload.enunciado || "", bodyW, baseFont, quoteFont, boldFont, 11);
-      measuredBodyH += qLines.reduce((acc, l) => acc + (l.length ? lineH : 22), 0);
-      measuredBodyH += 44;
+    if (data.title) {
+      titleLines = layoutPlainLines(ctx, data.title, bodyW, "800 36px Inter, system-ui, sans-serif", 3);
+      measuredBodyH += titleLines.length * 48 + (data.body || data.options.length || data.bullets.length ? 18 : 0);
+    }
 
-      if (isBinary) {
+    if (data.body) {
+      const bFont = data.type === "short_post" ? "500 35px Inter, system-ui, sans-serif" : baseFont;
+      const qFont = data.type === "short_post" ? "italic 600 35px Inter, system-ui, sans-serif" : quoteFont;
+      const bdFont = data.type === "short_post" ? "700 35px Inter, system-ui, sans-serif" : boldFont;
+      const bStep = data.type === "short_post" ? 50 : lineH;
+      bodyLines = layoutRichLines(ctx, data.body, bodyW, bFont, qFont, bdFont, 11);
+      measuredBodyH += bodyLines.reduce((acc, l) => acc + (l.length ? bStep : 22), 0);
+    }
+
+    if (data.bullets.length) {
+      if (data.body || data.title) measuredBodyH += 16;
+      for (const b of data.bullets) {
+        const bl = layoutRichLines(ctx, b, bodyW - 12, "500 26px Inter, system-ui, sans-serif", "italic 600 26px Inter, system-ui, sans-serif", "700 26px Inter, system-ui, sans-serif", 3);
+        bulletLayouts.push(bl);
+        measuredBodyH += bl.reduce((acc, l) => acc + (l.length ? 36 : 16), 0) + 10;
+      }
+    }
+
+    if (data.callout) {
+      calloutLines = layoutPlainLines(ctx, data.callout, bodyW - 44, "600 25px Inter, system-ui, sans-serif", 3);
+      measuredBodyH += calloutLines.length * 34 + 50;
+    }
+
+    if (data.options.length) {
+      if (data.body || data.title) measuredBodyH += 30;
+      if (data.isBinary) {
         measuredBodyH += 100;
       } else {
         const letters = ["A", "B", "C", "D", "E"];
-        for (let i = 0; i < Math.min(alts.length, 4); i++) {
-          const oLines = layoutPlainLines(ctx, alts[i]?.texto || "", bodyW - 110, "500 25px Inter, system-ui, sans-serif", 3);
-          const boxH = Math.max(84, oLines.length * 34 + 38);
+        for (let i = 0; i < Math.min(data.options.length, 4); i++) {
+          const oLines = layoutPlainLines(ctx, data.options[i]?.texto || "", bodyW - 110, "500 25px Inter, system-ui, sans-serif", 3);
+          const boxH = Math.max(82, oLines.length * 34 + 36);
           optLayouts.push({ letter: letters[i] || String(i + 1), lines: oLines, boxH });
-          measuredBodyH += boxH + 20;
+          measuredBodyH += boxH + 18;
         }
-        if (optLayouts.length) measuredBodyH -= 20;
+        if (optLayouts.length) measuredBodyH -= 18;
       }
-    } else if (card.card_type === "carousel") {
-      const currentSlide = slides[slideIdx] || slides[0] || {};
-      titleLines = layoutPlainLines(ctx, currentSlide.titulo || payload.titulo || "", bodyW, "800 38px Inter, system-ui, sans-serif", 3);
-      textLines = layoutRichLines(ctx, currentSlide.texto || currentSlide.destaque || "", bodyW, baseFont, quoteFont, boldFont, 10);
-      measuredBodyH += titleLines.length * 50 + 22 + textLines.reduce((acc, l) => acc + (l.length ? lineH : 22), 0);
-    } else {
-      const mainText = payload.texto || payload.pergunta || payload.titulo || payload.legenda || "";
-      textLines = layoutRichLines(ctx, mainText, bodyW, "500 36px Inter, system-ui, sans-serif", "italic 600 36px Inter, system-ui, sans-serif", "700 36px Inter, system-ui, sans-serif", 12);
-      measuredBodyH += textLines.reduce((acc, l) => acc + (l.length ? 52 : 24), 0);
     }
 
     const headerH = 162;
-    const badgeSectionH = 86;
+    const badgeSectionH = 84;
     const footerH = 142;
-    const bottomPad = 44;
-    const cardH = Math.min(1440, headerH + badgeSectionH + measuredBodyH + footerH + bottomPad);
+    const bottomPad = 42;
+    const cardH = Math.min(1440, headerH + badgeSectionH + Math.max(120, measuredBodyH) + footerH + bottomPad);
     const cardY = Math.max(220, Math.round((canvas.height - cardH) / 2) - 20);
 
     // 3. Pílula discreta de prova social acima do card
@@ -396,10 +570,10 @@
     ctx.lineTo(padX + cardW - innerPadX, divY);
     ctx.stroke();
 
-    // 6. Badge de banca/tipo
+    // 6. Badge + kicker opcional
     let cursorY = divY + 42;
     ctx.font = "700 21px Inter, system-ui, sans-serif";
-    const badgeW = Math.min(bodyW, ctx.measureText(badgeLabel.toUpperCase()).width + 38);
+    const badgeW = Math.min(bodyW, ctx.measureText(data.badgeLabel.toUpperCase()).width + 38);
     drawRoundedRect(ctx, headX, cursorY, badgeW, 40, 20);
     ctx.fillStyle = pal.surface;
     ctx.fill();
@@ -407,10 +581,16 @@
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.fillStyle = pal.accentA;
-    ctx.fillText(badgeLabel.toUpperCase(), headX + 19, cursorY + 27);
+    ctx.fillText(data.badgeLabel.toUpperCase(), headX + 19, cursorY + 27);
+
+    if (data.kicker) {
+      ctx.font = "600 21px Inter, system-ui, sans-serif";
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(data.kicker, headX + badgeW + 18, cursorY + 27);
+    }
     cursorY += badgeSectionH;
 
-    // 7. Corpo com tipografia escaneável
+    // 7. Render do corpo por tipo
     const drawRichBlock = (linesBlock, stepH, bFont, qFont, bdFont) => {
       for (const lineRuns of linesBlock) {
         if (!lineRuns.length) {
@@ -428,11 +608,62 @@
       }
     };
 
-    if (card.card_type === "question") {
-      drawRichBlock(qLines, lineH, baseFont, quoteFont, boldFont);
-      cursorY += 32;
+    if (photoBoxH && loadedImage) {
+      ctx.save();
+      drawRoundedRect(ctx, headX, cursorY, bodyW, photoBoxH, 20);
+      ctx.clip();
+      const ratio = Math.max(bodyW / loadedImage.width, photoBoxH / loadedImage.height);
+      const dw = loadedImage.width * ratio;
+      const dh = loadedImage.height * ratio;
+      ctx.drawImage(loadedImage, headX + (bodyW - dw) / 2, cursorY + (photoBoxH - dh) / 2, dw, dh);
+      ctx.restore();
+      cursorY += photoBoxH + 26;
+    }
 
-      if (isBinary) {
+    if (titleLines.length) {
+      ctx.font = "800 36px Inter, system-ui, sans-serif";
+      ctx.fillStyle = pal.text;
+      for (const l of titleLines) {
+        if (l) ctx.fillText(l, headX, cursorY);
+        cursorY += 48;
+      }
+      if (bodyLines.length || bulletLayouts.length || optLayouts.length) cursorY += 14;
+    }
+
+    if (bodyLines.length) {
+      const bFont = data.type === "short_post" ? "500 35px Inter, system-ui, sans-serif" : baseFont;
+      const qFont = data.type === "short_post" ? "italic 600 35px Inter, system-ui, sans-serif" : quoteFont;
+      const bdFont = data.type === "short_post" ? "700 35px Inter, system-ui, sans-serif" : boldFont;
+      const bStep = data.type === "short_post" ? 50 : lineH;
+      drawRichBlock(bodyLines, bStep, bFont, qFont, bdFont);
+    }
+
+    if (bulletLayouts.length) {
+      if (bodyLines.length || titleLines.length) cursorY += 12;
+      for (const bl of bulletLayouts) {
+        drawRichBlock(bl, 36, "500 26px Inter, system-ui, sans-serif", "italic 600 26px Inter, system-ui, sans-serif", "700 26px Inter, system-ui, sans-serif");
+        cursorY += 8;
+      }
+    }
+
+    if (calloutLines.length) {
+      cursorY += 10;
+      const callH = calloutLines.length * 34 + 34;
+      drawRoundedRect(ctx, headX, cursorY, bodyW, callH, 18);
+      ctx.fillStyle = pal.surface;
+      ctx.fill();
+      ctx.strokeStyle = pal.accentA;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.font = "600 25px Inter, system-ui, sans-serif";
+      ctx.fillStyle = pal.text;
+      calloutLines.forEach((l, idx) => ctx.fillText(l, headX + 22, cursorY + 38 + idx * 34));
+      cursorY += callH + 16;
+    }
+
+    if (data.options.length) {
+      cursorY += 26;
+      if (data.isBinary) {
         const halfW = (bodyW - 18) / 2;
         [
           { label: "Certo", mark: "✓", color: pal.ok },
@@ -489,26 +720,9 @@
           ctx.fillStyle = pal.text;
           const textStartY = cursorY + (opt.boxH - (opt.lines.length - 1) * 34) / 2 + 8;
           opt.lines.forEach((l, li) => ctx.fillText(l, headX + 82, textStartY + li * 34));
-          cursorY += opt.boxH + 20;
+          cursorY += opt.boxH + 18;
         }
       }
-    } else if (card.card_type === "carousel") {
-      ctx.font = "800 38px Inter, system-ui, sans-serif";
-      ctx.fillStyle = pal.text;
-      for (const l of titleLines) {
-        if (l) ctx.fillText(l, headX, cursorY);
-        cursorY += 50;
-      }
-      cursorY += 16;
-      drawRichBlock(textLines, lineH, baseFont, quoteFont, boldFont);
-    } else {
-      drawRichBlock(
-        textLines,
-        52,
-        "500 36px Inter, system-ui, sans-serif",
-        "italic 600 36px Inter, system-ui, sans-serif",
-        "700 36px Inter, system-ui, sans-serif"
-      );
     }
 
     // 8. Rodapé do Card: Logo estilizada "Papiragram" + Microcopy de Aquisição + CTA
@@ -528,9 +742,8 @@
     ctx.fillStyle = pal.muted;
     ctx.fillText("Troque seu tempo de tela pela sua aprovação.", headX, footY + 92);
 
-    const ctaText = card.card_type === "question" ? "Qual é o gabarito?" : "Salve para revisar";
     ctx.font = "700 21px Inter, system-ui, sans-serif";
-    const ctaW = ctx.measureText(ctaText).width + 36;
+    const ctaW = ctx.measureText(data.ctaText).width + 36;
     const ctaX = padX + cardW - innerPadX - ctaW;
     const ctaY = footY + 26;
     drawRoundedRect(ctx, ctaX, ctaY, ctaW, 42, 21);
@@ -542,7 +755,7 @@
     ctx.fillStyle = pal.accentA;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(ctaText, ctaX + ctaW / 2, ctaY + 22);
+    ctx.fillText(data.ctaText, ctaX + ctaW / 2, ctaY + 22);
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
 
@@ -581,8 +794,12 @@
     if (sharingInFlight) return { shared: false, mode: "busy" };
     sharingInFlight = true;
     try {
-      await ensureBrandFontLoaded();
-      const canvas = renderCardCanvas(item, meta, { mode, profile });
+      const data = extractShareContent(item);
+      const [, loadedImage] = await Promise.all([
+        ensureBrandFontLoaded(),
+        data.imageUrl ? loadImageSafe(data.imageUrl) : Promise.resolve(null)
+      ]);
+      const canvas = renderCardCanvas(item, meta, { mode, profile, loadedImage });
       const blob = await canvasToBlob(canvas);
       const file = typeof File === "function"
         ? new File([blob], "papiragram-stories.png", { type: "image/png" })
@@ -611,6 +828,7 @@
   }
 
   const shareModule = Object.freeze({
+    extractShareContent,
     renderCardCanvas,
     shareCardAsPng
   });

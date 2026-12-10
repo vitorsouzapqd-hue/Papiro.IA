@@ -157,16 +157,55 @@
         ["", "Todos os estilos"], ["letra_lei", "Aquecimento"], ["lei_seca_modificada", "Caça-Pegadinha"],
         ["cebraspe", "Padrão CEBRASPE"], ["fgv", "Padrão FGV"], ["fcc_outras", "Padrão FCC"]
       ];
+      const modeHelp = {
+        browse: "Mistura questões inéditas, resumos visuais e bizus das matérias escolhidas.",
+        saved: "Mostra apenas os cards que você salvou para revisar depois.",
+        errors: "Ataca só as questões que você já errou antes para zerar pontos fracos.",
+        light_review: "Prioriza resumos rápidos e fixação leve para dias mais corridos."
+      };
+      const tierHelp = {
+        "": "Combina questões de letra de lei, pegadinhas e todos os estilos de banca.",
+        letra_lei: "Questões diretas de texto de lei para destravar e ganhar ritmo.",
+        lei_seca_modificada: "Texto de lei com troca sutil de palavra ou exceção clássica de prova.",
+        cebraspe: "Assertivas de Certo ou Errado com foco em interpretação e jurisprudência.",
+        fgv: "Casos concretos mais densos e alternativas próximas, estilo prova pesada.",
+        fcc_outras: "Cobrança objetiva de prazos, competências e literalidade."
+      };
       const norm = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
       const discIds = [...new Set(allCatalog.map(t => t.discipline_id))];
       const modeBtns = new Map();
       const tierBtns = new Map();
       filterBody.replaceChildren();
 
-      const buildPills = (titleText, entries, onPick, mapRef) => {
+      const buildPills = (titleText, entries, onPick, mapRef, helpMap) => {
         const sec = element("section", null, "pg-filter-sec");
         const head = element("div", null, "pg-filter-sec-head");
         head.append(element("h3", titleText, "pg-filter-sec-title"));
+        let helpBox = null;
+        if (helpMap) {
+          const helpBtn = element("button", "?", "pg-filter-help-btn");
+          helpBtn.type = "button";
+          helpBtn.setAttribute("aria-expanded", "false");
+          helpBtn.setAttribute("aria-label", "Entender as opções de " + titleText);
+          helpBtn.title = "O que significa cada opção?";
+
+          helpBox = element("div", null, "pg-filter-help-box");
+          helpBox.hidden = true;
+          for (const [val, label] of entries) {
+            const desc = helpMap[val];
+            if (!desc) continue;
+            const item = element("p", null, "pg-filter-help-item");
+            item.append(element("strong", label + ": "), document.createTextNode(desc));
+            helpBox.append(item);
+          }
+
+          helpBtn.addEventListener("click", () => {
+            const open = helpBox.hidden;
+            helpBox.hidden = !open;
+            helpBtn.setAttribute("aria-expanded", String(open));
+          });
+          head.append(helpBtn);
+        }
         const row = element("div", null, "pg-filter-pills");
         for (const [val, label] of entries) {
           const pill = element("button", label, "pg-filter-pill");
@@ -176,11 +215,12 @@
           row.append(pill);
         }
         sec.append(head, row);
+        if (helpBox) sec.append(helpBox);
         return sec;
       };
 
-      const modeSec = buildPills("Tipo de conteúdo", Object.entries(modes), val => { draftMode = val; syncOptionPills(); }, modeBtns);
-      const tierSec = buildPills("Estilo de cobrança", tiers, val => { draftTier = val; syncOptionPills(); }, tierBtns);
+      const modeSec = buildPills("Tipo de conteúdo", Object.entries(modes), val => { draftMode = val; syncOptionPills(); }, modeBtns, modeHelp);
+      const tierSec = buildPills("Estilo de cobrança", tiers, val => { draftTier = val; syncOptionPills(); }, tierBtns, tierHelp);
 
       const discSec = element("section", null, "pg-filter-sec");
       const discHead = element("div", null, "pg-filter-sec-head");
