@@ -216,6 +216,12 @@
     return true;
   }
 
+  function signOutAndReload() {
+    if (!signOut()) return false;
+    window.location.reload();
+    return true;
+  }
+
   function saveAuthResponse(d) {
     if (!d || !d.access_token) return false;
     var jwt = decodeJwt(d.access_token);
@@ -863,8 +869,7 @@
       if (act === "close") closePanel();
       else if (act === "sync") syncNow();
       else if (act === "out") {
-        if (signOut()) window.location.reload();
-        else renderPanel(card);
+        if (!signOutAndReload()) renderPanel(card);
       }
       else if (act === "login" || act === "signup") {
         var inEmail = document.getElementById("mh-sync-email");
@@ -949,6 +954,7 @@
       return session ? { userId: session.user_id, accessToken: session.access_token, email: session.email } : null;
     },
     signOut: signOut,
+    signOutAndReload: signOutAndReload,
     signInWithPassword: signInWithPassword,
     signUpWithPassword: signUpWithPassword,
     mergePapiragramReview: mergePapiragramReview,

@@ -874,7 +874,7 @@
     } catch (_) {}
   }
 
-  async function shareCardAsPng(item, meta, { showStatus, mode = null, profile = null, content = null, iconUrl = "" } = {}) {
+  async function shareCardAsPng(item, meta, { showStatus, mode = null, profile = null, content = null, iconUrl = "", prepareOnly = false } = {}) {
     if (sharingInFlight) return { shared: false, mode: "busy" };
     sharingInFlight = true;
     try {
@@ -885,6 +885,7 @@
       ]);
       const canvas = renderCardCanvas(item, meta, { mode, profile, loadedImage, content: data, loadedIcon, loadedAvatar });
       const blob = await canvasToBlob(canvas);
+      if (prepareOnly) return { blob };
       const file = typeof File === "function"
         ? new File([blob], "papiragram-stories.png", { type: "image/png" })
         : null;
@@ -1145,12 +1146,33 @@
     const storiesCopy = el("span", null, "pg-share-primary-copy");
     storiesCopy.append(
       el("strong", "Compartilhar nos Stories", "pg-share-stories-title"),
-      el("span", "Gere a imagem pronta para postar no seu Story", "pg-share-stories-sub")
+      el("span", "Baixe a imagem e abra o Instagram", "pg-share-stories-sub")
     );
     storiesBtn.append(storiesIco, storiesCopy);
-    storiesBtn.addEventListener("click", () => {
-      close();
-      if (typeof onSharePng === "function") onSharePng();
+    storiesBtn.addEventListener("click", async () => {
+      if (!onSharePng) return;
+      storiesBtn.disabled = true;
+      const status = storiesCopy.lastElementChild;
+      status.setAttribute("role", "status");
+      status.textContent = "Preparando imagem…";
+      try {
+        const result = await onSharePng({ prepareOnly: true });
+        if (!storiesBtn.isConnected) return;
+        if (!result?.blob) throw Error("PNG indisponível");
+        const readyLink = el("a", null, "pg-share-stories-btn");
+        readyLink.href = "https://www.instagram.com/";
+        readyLink.target = "_blank";
+        readyLink.rel = "noopener noreferrer";
+        storiesCopy.firstElementChild.textContent = "Baixar PNG e abrir Instagram";
+        status.textContent = "Selecione a imagem ao criar o Story";
+        readyLink.append(storiesIco, storiesCopy);
+        readyLink.addEventListener("click", () => downloadBlob(result.blob, "papiragram-stories.png"));
+        storiesBtn.replaceWith(readyLink);
+        readyLink.focus();
+      } catch (_) {
+        status.textContent = "Não deu para gerar a imagem. Tente de novo.";
+        storiesBtn.disabled = false;
+      }
     });
 
     body.append(challengeBtn, storiesBtn);

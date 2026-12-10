@@ -1,0 +1,106 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { webcrypto } = require("node:crypto");
+const { test } = require("node:test");
+const vm = require("node:vm");
+const { preparePublic } = require("../tools/build-public.cjs");
+
+const origin = "https://papiragram.example";
+const { files, release } = preparePublic();
+
+function worker() {
+  const events = new Map();
+  const stores = new Map();
+  let offline = false;
+  let corrupt = false;
+  const requests = [];
+  const caches = {
+    async open(name) {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const store = stores.get(name);
+      return {
+        async put(url, response) { store.set(String(url), response); },
+        async match(url) { return store.get(String(url))?.clone(); }
+      };
+    },
+    async keys() { return [...stores.keys()]; },
+    async delete(name) { return stores.delete(name); }
+  };
+  vm.runInNewContext(files.get("sw.js").toString(), {
+    URL, Request, Response, AbortController, setTimeout, clearTimeout, crypto: webcrypto, caches,
+    self: {
+      location: { href: origin + "/sw.js" },
+      clients: { async claim() {} },
+      async skipWaiting() {},
+      addEventListener(type, callback) { events.set(type, callback); }
+    },
+    async fetch(request) {
+      if (offline) throw Error("offline");
+      const name = new URL(request.url).pathname.slice(1);
+      requests.push(name);
+      if (corrupt && name === "reels.html") return new Response("wrong release");
+      const body = files.get(name);
+      return body ? new Response(body, { headers: { "content-type": name.endsWith(".webp") ? "image/webp" : name.endsWith(".html") ? "text/html" : "text/plain" } }) :
+        new Response(null, { status: 404 });
+    }
+  });
+  return {
+    stores, events, requests,
+    setOffline() { offline = true; },
+    corruptShell() { corrupt = true; },
+    install() { let work; events.get("install")({ waitUntil: value => { work = value; } }); return work; },
+    request(path, mode = "same-origin") {
+      let result;
+      events.get("fetch")({
+        request: { url: origin + path, mode, method: "GET", headers: new Headers() },
+        respondWith(value) { result = value; }
+      });
+      return result;
+    }
+  };
+}
+
+test("saída estática só inclui arquivos públicos e protege a rota curta", () => {
+  const config = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
+  assert.equal(config.outputDirectory, "dist");
+  assert.deepEqual(config.redirects.find(route => route.source === "/reels"),
+    { source: "/reels", destination: "/reels.html", permanent: true });
+  assert.ok(config.rewrites.some(route => route.destination.startsWith("/api/desafio")));
+  for (const name of files.keys()) {
+    assert.doesNotMatch(name, /^(?:supabase|metodologia|docs|tools|dev|tests|api)\/|^design-system\/tools\/|\.sql$/);
+  }
+  for (const page of ["reels.html", "loja.html", "ligas.html"]) {
+    assert.doesNotMatch(files.get(page).toString(), /teste-onboarding|papiragram-(?:test-bank|onboarding-test)/);
+  }
+  assert.ok(release.precache.some(name => /^core\/papiragram-progresso\.js\?v=/.test(name)));
+  assert.ok(!release.precache.some(name => name.startsWith("core/papiragram-progress.js")));
+  assert.ok(release.precache.reduce((size, name) => size + files.get(name.split("?")[0]).length, 0) < 5 * 1024 * 1024);
+});
+
+test("shell e scripts da mesma publicação funcionam offline sem misturar versões", async () => {
+  const app = worker();
+  await app.install();
+  assert.ok(app.events.has("message"), "o worker aceita ativação quando o cliente encontra uma versão em espera");
+  assert.ok(!app.requests.some(name => name.startsWith("assets/avatars/")));
+  const avatar = "/assets/avatars/lingua-portuguesa.webp";
+  assert.equal((await app.request(avatar)).status, 200);
+  app.setOffline();
+  assert.equal((await app.request(avatar)).status, 200);
+  const page = await app.request("/progresso.html?node=123", "navigate");
+  assert.equal(await page.text(), files.get("progresso.html").toString());
+  const current = release.precache.find(name => name.startsWith("core/papiragram-progresso.js?"));
+  assert.equal((await app.request("/" + current)).status, 200);
+  assert.equal(app.request("/core/papiragram-progresso.js?v=old"), undefined);
+  const redirect = await app.request("/reels?tab=perfil", "navigate");
+  assert.equal(redirect.headers.get("location"), origin + "/reels.html?tab=perfil");
+  assert.equal(app.request("/api/desafio?slug=abc"), undefined);
+});
+
+test("publicação incompleta preserva o cache anterior", async () => {
+  const app = worker();
+  const oldCache = "papiro-ia-shell-anterior";
+  app.stores.set(oldCache, new Map());
+  app.corruptShell();
+  await assert.rejects(app.install(), /Arquivo de outra publicação: reels\.html/);
+  assert.deepEqual([...app.stores.keys()], [oldCache]);
+});

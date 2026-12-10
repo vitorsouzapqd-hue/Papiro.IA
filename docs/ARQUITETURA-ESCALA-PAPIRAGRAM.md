@@ -35,7 +35,7 @@ Este documento consolida os pilares técnicos da arquitetura de escala do **Papi
 * Validação leve de `timezone` via `public.resolve_safe_tz` (evitando varredura em `pg_timezone_names` por resposta) com trava de alteração de `24h` (`timezone_updated_at`).
 * Trava dupla do Cofre (`open_papiro_vault`): `last_vault_opened_date < v_today` e `last_vault_opened_at <= now() - interval '18 hours'`.
 * Idempotência via `client_event_id` indexado por `(user_id, card_id, answered_at DESC)`.
-* `sw.js`: Network-First (timeout de 3s) para `reels.html`, `progresso.html`, `loja.html`, `ligas.html`, `studio.html`, `styles/papiragram*.css`, `design-system/papiragram-*.css` e `core/papiragram-*.js`; Cache-First para o Acervo offline e assets estáticos, com aviso discreto para `SKIP_WAITING` sem reload forçado durante uma questão.
+* `sw.js`: cache isolado por publicação, com hashes gerados em `tools/build-public.cjs`. O worker assume após validar o pré-cache. A página recarrega com trava de 10 segundos. Avatares e fotos entram sob demanda. Veja `docs/arquitetura-pwa-atualizacoes.md`.
 
 ---
 
@@ -70,9 +70,9 @@ Todos os scripts do Papiragram devem respeitar esta precedência em HTMLs que os
    * `core/papiragram-study.js` (`window.mhPapiragramStudy`): fallback de fila FSRS-J e plano de estudo.
    * `core/papiragram-ui.js` (`window.mhPapiragramUi`): `element`, `button`, `httpsUrl`, `localDate`, `dialog`, `bindSubpageChrome`, delegando `computeLevel` para `Papiragram.levelFromXp`.
 4. Simulação local / Checkout / Economia / Conquistas:
-   * `core/papiragram-test-bank.js` + `core/papiragram-onboarding-test.js`: modo `?teste-onboarding=1`.
+   * `dev/papiragram-test-bank.js` + `dev/papiragram-onboarding-test.js`: modo local `?teste-onboarding=1`, excluído da publicação.
    * `core/papiragram-checkout-config.js` + `core/papiragram-checkout.js` + `core/papiragram-paywall.js`: Hard Paywall (6 slides) e polling de checkout.
-   * `core/papiragram-economy.js` + `core/papiragram-leagues.js` + `core/papiragram-progress.js` + `core/papiragram-achievements.js`: Loja/Cofre, Ligas/Desafio FDS, Progresso 6 blocos e conquistas.
+   * `core/papiragram-economy.js` + `core/papiragram-leagues.js` + `core/papiragram-progresso.js` + `core/papiragram-achievements.js`: Loja/Cofre, Ligas/Desafio FDS, Progresso por assunto e conquistas.
 5. UI do Feed e Orquestração (apenas em `reels.html` / `studio.html`):
    * `core/papiragram-ui-kit.js` (`Papiragram.uiKit`): ícones, cores de avatar, som/háptica, wrapper para `Papiragram.appendRichText`.
    * `core/papiragram-carousel.js` (`Papiragram.carousel`): carrosséis 5 a 7 telas nos 5 layouts.

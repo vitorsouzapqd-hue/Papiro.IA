@@ -22,14 +22,16 @@
   <script src="core/library.js?v=2"></script>
   <script src="core/estudos-runtime.js?v=2"></script>
   <script src="core/sync-config.js"></script>
+  <!-- dev-only:start -->
   <script>
     (() => {
-      if (new URLSearchParams(location.search).get("teste-onboarding") === "1") {
+      if ((location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) && new URLSearchParams(location.search).get("teste-onboarding") === "1") {
         window.ESTUDOS_SYNC_CONFIG = {};
         window.PAPIRAGRAM_LOCAL_ONBOARDING = true;
       }
     })();
   </script>
+  <!-- dev-only:end -->
   <script src="core/sync.js?v=5"></script>
   <script src="design-system/motion/motion.min.js"></script>
   <script src="core/motion.js"></script>
@@ -48,12 +50,13 @@
   <script src="core/papiragram-study.js" defer></script>
   <script src="core/papiragram-ui.js?v=2" defer></script>
   <script src="core/papiragram-charts.js" defer></script>
-  <script src="core/papiragram-test-bank.js" defer></script>
-  <script src="core/papiragram-onboarding-test.js" defer></script>
+  <!-- dev-only:start -->
+  <script src="dev/papiragram-test-bank.js" defer></script>
+  <script src="dev/papiragram-onboarding-test.js" defer></script>
+  <!-- dev-only:end -->
   <script src="core/papiragram-checkout-config.js" defer></script>
   <script src="core/papiragram-checkout.js" defer></script>
   <script src="core/papiragram-paywall.js" defer></script>
-  <script src="core/papiragram-economy.js" defer></script>
   <script src="core/papiragram-achievements.js?v=157" defer></script>
   <script src="core/papiragram-ui-kit.js?v=118" defer></script>
   <script src="core/papiragram-auth.js?v=125" defer></script>
@@ -69,9 +72,11 @@
   <script src="core/papiragram-exam.js" defer></script>
   <script src="core/papiragram-feed.js?v=139" defer></script>
   <script src="core/papiragram-acervo.js" defer></script>
+  <script src="core/papiragram-guest.js" defer></script>
   <script src="core/papiragram-official.js?v=143" defer></script>
   <script src="core/papiragram-shell.js?v=156" defer></script>
   <link rel="stylesheet" href="styles/papiragram.css?v=157">
+  <link rel="stylesheet" href="styles/papiragram-shell.css">
   <link rel="stylesheet" href="styles/papiragram-analytics.css">
 </head>
 <body class="mh-pro">
@@ -177,66 +182,6 @@
         </button>
       </div>
       <div id="pg-sheet-body" class="pg-sheet-body" tabindex="0"></div>
-    </div>
-  </div>
-  <div id="pg-hub-backdrop" class="pg-sheet-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pg-hub-title">
-    <div class="pg-sheet">
-      <div class="pg-sheet-head">
-        <h2 id="pg-hub-title" class="pg-sheet-title">Seu espaço no Papiragram</h2>
-        <button id="btn-pg-hub-close" type="button" class="ig-icon-btn" aria-label="Fechar">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
-      </div>
-      <div class="pg-sheet-body pg-hub-body">
-        <div class="pg-hub-perks">
-          <button type="button" class="pg-nav-pill pg-nav-pill--vault" id="pg-vault" hidden aria-hidden="true">Abrir Cofre</button>
-          <span id="pg-xp-boost" class="pg-nav-pill pg-nav-pill--boost" hidden></span>
-          <p id="pg-vault-status" class="pg-vault-banner" role="status" hidden></p>
-        </div>
-        <nav class="pg-hub-grid" aria-label="Atalhos do Papiragram">
-          <a class="pg-hub-card" href="progresso.html">
-            <span class="pg-hub-ico pg-hub-ico--blue" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-            </span>
-            <span class="pg-hub-copy">
-              <strong>Painel</strong>
-              <span>Precisão, ritmo e Raio-X do seu edital</span>
-            </span>
-            <svg class="pg-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-          </a>
-          <a class="pg-hub-card" href="loja.html">
-            <span class="pg-hub-ico pg-hub-ico--gold" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-            </span>
-            <span class="pg-hub-copy">
-              <strong>Loja</strong>
-              <span>Troque moedas por escudos, turbo 2x XP e molduras</span>
-            </span>
-            <svg class="pg-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-          </a>
-          <a class="pg-hub-card" href="ligas.html">
-            <span class="pg-hub-ico pg-hub-ico--purple" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-            </span>
-            <span class="pg-hub-copy">
-              <strong>Ligas Mensais</strong>
-              <span>Ranking da temporada e desafio de fim de semana</span>
-            </span>
-            <svg class="pg-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-          </a>
-          <a class="pg-hub-card pg-hub-card--subtle" href="reels.html?acervo=1">
-            <span class="pg-hub-ico" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-            </span>
-            <span class="pg-hub-copy">
-              <strong>Treino livre do Acervo</strong>
-              <span>Questões soltas das suas baterias locais</span>
-            </span>
-            <svg class="pg-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-          </a>
-        </nav>
-        <button id="btn-pg-hub-account" type="button" class="mh-btn mh-btn--quiet" aria-haspopup="dialog" hidden>Conta e saída</button>
-      </div>
     </div>
   </div>
   <div id="pg-filter-backdrop" class="pg-sheet-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pg-filter-title">

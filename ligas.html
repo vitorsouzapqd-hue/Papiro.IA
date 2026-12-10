@@ -14,13 +14,17 @@
   <script>
     const theme = localStorage.getItem("mh-estudos-theme");
     if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+  </script>
+  <!-- dev-only:start -->
+  <script>
     (() => {
-      if (new URLSearchParams(location.search).get("teste-onboarding") === "1") {
+      if ((location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) && new URLSearchParams(location.search).get("teste-onboarding") === "1") {
         window.ESTUDOS_SYNC_CONFIG = {};
         window.PAPIRAGRAM_LOCAL_ONBOARDING = true;
       }
     })();
   </script>
+  <!-- dev-only:end -->
   <script src="core/estudos-runtime.js?v=2" defer></script>
   <script src="core/sync-config.js" defer></script>
   <script src="core/sync.js?v=5" defer></script>
@@ -29,8 +33,10 @@
   <script src="core/papiragram-api.js" defer></script>
   <script src="core/papiragram-analytics.js" defer></script>
   <script src="core/papiragram-ui.js?v=2" defer></script>
-  <script src="core/papiragram-test-bank.js" defer></script>
-  <script src="core/papiragram-onboarding-test.js" defer></script>
+  <!-- dev-only:start -->
+  <script src="dev/papiragram-test-bank.js" defer></script>
+  <script src="dev/papiragram-onboarding-test.js" defer></script>
+  <!-- dev-only:end -->
   <script src="core/papiragram-checkout-config.js" defer></script>
   <script src="core/papiragram-checkout.js" defer></script>
   <script src="core/papiragram-paywall.js" defer></script>

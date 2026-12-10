@@ -1,0 +1,36 @@
+name: Validar Papiro IA
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Sintaxe JavaScript
+        run: |
+          for file in core/*.js dev/*.js api/*.js sw.js; do
+            node --check "$file"
+          done
+      - name: Design system e conteúdo
+        run: |
+          node design-system/tools/check-papiragram-css.js
+          python design-system/tools/check-design-system.py .
+          python design-system/tools/check-bateria.py .
+          python design-system/tools/check-catalog.py .
+      - name: Testes de publicação, PWA e saída da conta
+        run: node --test tests/*.test.cjs
+      - name: Montar a saída estática
+        run: node tools/build-public.cjs

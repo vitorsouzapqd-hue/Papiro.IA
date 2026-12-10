@@ -4,85 +4,10 @@
   const api = window.mhPapiragramApi;
   const { element, button, localDate, httpsUrl, computeLevel } = window.mhPapiragramUi;
   const store = document.getElementById("pg-store");
-  const vault = document.getElementById("pg-vault");
-  const boost = document.getElementById("pg-xp-boost");
-  const rewardStatus = document.getElementById("pg-vault-status");
   const storeCodes = ["streak_freeze", "double_xp_15m", "frame_gold", "title_concurseiro_raiz", "title_terror_banca"];
   const format = value => Number(value ?? 0).toLocaleString("pt-BR");
   let profile;
   let busy = false;
-  let checkingVault = false;
-  let vaultDirty = false;
-  let timer;
-
-  function profileEvent(value) {
-    if (value && window.Papiragram?.state?.setProfile) {
-      window.Papiragram.state.setProfile(value);
-      window.Papiragram.state.invalidate?.();
-    }
-    document.dispatchEvent(new CustomEvent("papiragram:economy-updated", { detail: value }));
-  }
-
-  function updateBoost() {
-    if (!boost) return;
-    const seconds = Math.max(0, Math.ceil((Date.parse(profile?.double_xp_until) - Date.now()) / 1000)) || 0;
-    boost.hidden = !seconds;
-    boost.textContent = seconds ? "XP em dobro · " + Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") : "";
-    if (!seconds) { clearInterval(timer); timer = null; }
-  }
-
-  function readyProfile(value) {
-    profile = value;
-    updateBoost();
-    if (!boost?.hidden && boost && !timer) timer = setInterval(updateBoost, 1000);
-  }
-
-  window.Papiragram?.state?.on?.("profile:changed", next => {
-    if (next && (!profile || next.user_id === profile.user_id)) readyProfile(next);
-  });
-
-  async function checkVault() {
-    if (vault) vault.hidden = true;
-    if (rewardStatus) {
-      rewardStatus.textContent = "";
-      rewardStatus.hidden = true;
-    }
-  }
-
-  vault?.addEventListener("click", async () => {
-    if (busy || vault.hidden) return;
-    busy = true;
-    vault.disabled = true;
-    try {
-      const result = await api.openPapiroVault();
-      if (result.success !== true) {
-        rewardStatus.textContent = result.error || "O Cofre ainda não abriu. Tenta de novo.";
-        if (["VAULT_ALREADY_OPENED", "VAULT_LOCKED"].includes(result.code)) vault.hidden = true;
-        return;
-      }
-      vault.hidden = true;
-      const latest = await api.getProfile();
-      if (latest) { readyProfile(latest); profileEvent(latest); }
-      const confirmed = latest?.coins === result.coins && latest?.freeze_fragments === result.freeze_fragments;
-      rewardStatus.textContent = confirmed ? "+" + format(result.coins_awarded) + " moedas · +" +
-        format(result.freeze_fragments_awarded) + " fragmento de congelamento" :
-        "O Cofre abriu. O perfil ainda não confirmou as recompensas.";
-    } catch (error) {
-      rewardStatus.textContent = "Não consegui conferir o Cofre. Atualize o saldo antes de tentar de novo.";
-      await checkVault();
-    } finally { busy = false; vault.disabled = false; }
-  });
-
-  document.addEventListener("papiragram:profile-ready", event => {
-    readyProfile(event.detail);
-    checkVault();
-  });
-  document.addEventListener("papiragram:question-recorded", event => {
-    if (event.detail.feedSource === "for_you") checkVault();
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") { updateBoost(); checkVault(); }
-  });
 
   if (!store) return;
   window.mhPapiragramUi.bindSubpageChrome?.();
@@ -202,7 +127,7 @@
   async function refresh() {
     const [latest, records, catalog] = await Promise.all([api.getProfile(), api.listInventory(), api.listStoreItems()]);
     if (!latest) throw new Error("Seu perfil ainda não apareceu.");
-    readyProfile(latest);
+    profile = latest;
     inventory = records;
     items = catalog.filter(item => storeCodes.includes(item.code));
     render();

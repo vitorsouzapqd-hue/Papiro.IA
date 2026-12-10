@@ -8,3 +8,5 @@ Thumbs.db
 *.log
 meu-acervo-papiro.json
 desktop.ini
+/dist/
+/.tmp-*/

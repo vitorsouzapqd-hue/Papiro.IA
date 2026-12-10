@@ -292,20 +292,21 @@
           const disciplineName = disciplineNode?.name || item.card._disciplineName || "";
           const disciplineSlug = disciplineNode?.slug || item.card._disciplineSlug || "";
           const topicName = topicNode?.name || item.card._topicName || "";
-          const sharePng = async () => {
+          const sharePng = async ({ prepareOnly = false } = {}) => {
             try {
               if (root.Papiragram?.share?.shareCardAsPng) {
-                await root.Papiragram.share.shareCardAsPng(item, meta, {
+                return await root.Papiragram.share.shareCardAsPng(item, meta, {
                   showStatus: ctx.showStatus,
-                  profile: ctx.getProfile?.() || null
+                  profile: ctx.getProfile?.() || null,
+                  prepareOnly
                 });
-                return;
               }
               const shareText = item.card.content_payload?.enunciado || item.card.content_payload?.titulo || item.card.content_payload?.texto || "Papiragram · Papiro IA";
               if (root.navigator?.share) await root.navigator.share({ title: "Papiragram · Papiro IA", text: shareText });
               else if (root.navigator?.clipboard?.writeText) await root.navigator.clipboard.writeText(shareText);
               ctx.showStatus("Card pronto para compartilhar!");
             } catch (_) {
+              if (prepareOnly) return null;
               ctx.showStatus("Não deu pra gerar a imagem agora. Tenta de novo.");
             }
           };

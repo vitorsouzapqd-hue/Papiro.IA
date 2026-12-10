@@ -25,7 +25,7 @@ Plataforma estática offline-first (HTML, CSS e JS puros) para estudo ativo de c
 ## Estrutura de pastas
 
 ```text
-Estudos/
+Papiro.IA/
 ├── index.html
 ├── caderno-erros.html
 ├── simulado.html
@@ -53,11 +53,11 @@ Estudos/
 └── metodologia/               # Pedagogia GrillMe, padrão de bancas e templates HTML
 ```
 
-## Como gerar uma cópia limpa para outra pessoa
+## Papiragram e publicação
 
-1. Copie a pasta do repositório sem as subpastas dentro de `materias/`.
-2. Deixe `core/catalog.js` com `window.ESTUDOS_CATALOG = [];`.
-3. A outra pessoa abre a pasta no Antigravity, Codex ou Claude Code com toda a metodologia pronta em `AGENTS.md` + `metodologia/`.
+O feed é publicado em `/reels.html`. A rota curta `/reels` redireciona para o mesmo endereço. O código compartilhado vive em `core/`, o shell de navegação em `core/papiragram-shell.js` e as funções de desafio em `api/`.
+
+A Vercel roda `node tools/build-public.cjs` e serve `dist/`. O empacotamento preserva o app em HTML, CSS e JavaScript puros. Seeds, migrations, documentação, ferramentas e fixtures de desenvolvimento ficam no repositório. O cache do service worker é gerado com as URLs e os hashes dos arquivos publicados.
 
 ## Como rodar localmente
 
@@ -65,12 +65,14 @@ Estudos/
 python -m http.server 8765
 ```
 
-Acesse `http://localhost:8765/index.html`.
+Acesse `http://localhost:8765/index.html` para o Acervo ou `http://localhost:8765/reels.html` para o feed. Use `/reels.html?teste-onboarding=1` no servidor local para abrir a simulação de onboarding.
 
 ## Validação
 
 ```powershell
+node design-system/tools/check-papiragram-css.js
 python design-system/tools/check-design-system.py .
 python design-system/tools/check-bateria.py .
 python design-system/tools/check-catalog.py .
+node --test --test-isolation=none tests/*.test.cjs
 ```

@@ -132,6 +132,53 @@
 
   const bridge = () => pg.__shellBridge || null;
 
+  function photoKey() {
+    const userId = !root.PAPIRAGRAM_LOCAL_ONBOARDING && root.mhSync?.getSessionUserId?.();
+    return userId ? "mh-estudos-papiragram-foto:" + userId : null;
+  }
+
+  function readPhoto(key) {
+    try {
+      const value = key && root.localStorage.getItem(key);
+      return /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(value || "") && value.length <= 150000 ? value : "";
+    } catch (_) { return ""; }
+  }
+
+  function profileAvatar(tag, initials, className, photo) {
+    const avatar = element(tag, initials, className);
+    if (photo) {
+      const image = doc.createElement("img");
+      image.alt = "";
+      image.addEventListener("error", () => { avatar.textContent = initials; }, { once: true });
+      image.src = photo;
+      avatar.replaceChildren(image);
+    }
+    return avatar;
+  }
+
+  async function cropPhoto(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 12 * 1024 * 1024) {
+      throw Error("Escolha uma foto JPG, PNG ou WebP de até 12 MB.");
+    }
+    const url = root.URL.createObjectURL(file);
+    try {
+      const image = new root.Image();
+      const loaded = new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(Error("Não deu para abrir essa foto."));
+      });
+      image.src = url;
+      await loaded;
+      const side = Math.min(image.naturalWidth, image.naturalHeight);
+      if (!side) throw Error("A foto está vazia.");
+      const canvas = doc.createElement("canvas");
+      canvas.width = canvas.height = Math.min(256, side);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", 0.86);
+    } finally { root.URL.revokeObjectURL(url); }
+  }
+
   function isShellHidden() {
     return shouldHideShell({
       isGuestChallenge: doc.body.classList.contains("is-guest-challenge") || officialApp?.classList.contains("is-guest-challenge"),
@@ -545,6 +592,7 @@
     const lvlInfo = pg.levelFromXp ? pg.levelFromXp(totalXp) : { level: 1, xp: totalXp, pct: 0, remaining: 150, phase: "Fase de Entrada" };
     const streak = br?.getStreakCount?.() || Number(profile?.streak_count || 0);
 
+    const hasSession = !root.PAPIRAGRAM_LOCAL_ONBOARDING && Boolean(root.mhSync?.getSessionUserId?.());
     let sessionEmail = "";
     try {
       const rawSess = root.localStorage?.getItem("mh-sync-session");
@@ -558,7 +606,9 @@
 
     const identity = element("section", null, "pg-profile-flat-head");
     const idRow = element("div", null, "pg-profile-id-row");
-    const av = element("span", initials, "pg-profile-avatar-lg");
+    const key = photoKey();
+    const photo = readPhoto(key);
+    const av = profileAvatar(key ? "button" : "span", initials, "pg-profile-avatar-lg", photo);
     const idMeta = element("div", null, "pg-profile-id-meta");
     const nameRow = element("div", null, "pg-profile-name-row");
     nameRow.append(element("strong", displayName, "pg-profile-name-txt"));
@@ -567,9 +617,56 @@
     }
     idMeta.append(
       nameRow,
-      element("span", sessionEmail || (root.PAPIRAGRAM_LOCAL_ONBOARDING ? "Modo de teste local" : "Visitante"), "pg-profile-email-txt")
+      element("span", sessionEmail || (hasSession ? "Conta conectada" : root.PAPIRAGRAM_LOCAL_ONBOARDING ? "Modo de teste local" : "Visitante"), "pg-profile-email-txt")
     );
     idRow.append(av, idMeta);
+    if (key) {
+      av.type = "button";
+      av.title = "Alterar foto de perfil";
+      av.setAttribute("aria-label", av.title);
+      const fileInput = doc.createElement("input");
+      fileInput.type = "file";
+      fileInput.accept = "image/jpeg,image/png,image/webp";
+      fileInput.hidden = true;
+      const photoStatus = element("p", "", "pg-profile-email-txt");
+      photoStatus.setAttribute("role", "status");
+      photoStatus.hidden = true;
+      const report = text => { photoStatus.hidden = false; photoStatus.textContent = text; };
+      const open = () => fileInput.click();
+      av.addEventListener("click", open);
+      const edit = element("button", "Alterar foto", "mh-btn mh-btn--quiet mh-btn--sm");
+      edit.type = "button";
+      edit.addEventListener("click", open);
+      const actions = element("div");
+      actions.append(edit);
+      fileInput.addEventListener("change", async () => {
+        const file = fileInput.files[0];
+        fileInput.value = "";
+        if (!file) return;
+        report("Preparando sua foto…");
+        try {
+          const jpeg = await cropPhoto(file);
+          if (key !== photoKey()) return;
+          try { root.localStorage.setItem(key, jpeg); }
+          catch (_) { throw Error("Não deu para guardar a foto neste navegador."); }
+          syncDockActive();
+          if (activeTab === "perfil") renderProfile();
+        } catch (error) { report(error.message || "Não deu para salvar a foto."); }
+      });
+      if (photo) {
+        const remove = element("button", "Remover foto", "mh-btn mh-btn--quiet mh-btn--sm");
+        remove.type = "button";
+        remove.addEventListener("click", () => {
+          if (key !== photoKey()) return;
+          try { root.localStorage.removeItem(key); }
+          catch (_) { report("Não deu para remover a foto."); return; }
+          syncDockActive();
+          renderProfile();
+        });
+        actions.append(remove);
+      }
+      idRow.append(actions, fileInput, photoStatus);
+    }
 
     const statsGrid = element("div", null, "pg-profile-stats");
     const stat1 = element("div", null, "pg-profile-stat");
@@ -652,11 +749,11 @@
     accHead.append(element("h2", "Sua conta"));
     const accList = element("div", null, "pg-native-results-list");
 
-    if (sessionEmail) {
+    if (hasSession) {
       accList.append(buildNativeRow({
         icon: ICONS.user ? ICONS.user() : ICONS.verified(),
         title: "E-mail e senha",
-        desc: sessionEmail,
+        desc: sessionEmail || "Gerenciar dados de acesso",
         onClick: () => pg.auth?.openAuthModal?.({ initialTab: "recover", closable: true })
       }));
     } else if (!root.PAPIRAGRAM_LOCAL_ONBOARDING) {
@@ -677,8 +774,11 @@
       onClick: () => { if (!profile?.is_pro) br?.openPaywall?.(); }
     }));
 
-    if (sessionEmail) {
+    if (hasSession) {
       confirmSignOut = false;
+      const signOutStatus = element("p");
+      signOutStatus.setAttribute("role", "status");
+      signOutStatus.hidden = true;
       accList.append(buildNativeRow({
         title: "Sair da conta",
         desc: "Encerrar sessão neste aparelho",
@@ -690,12 +790,33 @@
             if (titleEl) titleEl.textContent = "Toque novamente para sair";
             return;
           }
-          root.mhSync?.signOut?.();
-          root.location.reload();
+          if (root.mhSync?.signOutAndReload?.()) return;
+          confirmSignOut = false;
+          if (titleEl) titleEl.textContent = "Sair da conta";
+          signOutStatus.hidden = false;
+          signOutStatus.textContent = "A sessão continua aberta. Libere espaço no navegador para guardar o progresso pendente e tente de novo.";
         }
-      }));
+      }), signOutStatus);
     }
 
+    const pwaStatus = element("p");
+    pwaStatus.setAttribute("role", "status");
+    pwaStatus.hidden = true;
+    const appVersion = root.PapiroPwa?.version;
+    accList.append(buildNativeRow({
+      title: "Verificar atualizações",
+      desc: appVersion && appVersion !== "local" ? "Versão " + appVersion.slice(0, 8) : "Versão local",
+      onClick: async row => {
+        row.disabled = true;
+        pwaStatus.hidden = false;
+        pwaStatus.textContent = "Buscando atualizações…";
+        const status = await root.PapiroPwa?.checkUpdate({ force: true });
+        pwaStatus.textContent = status === "current" ? "Você já está na versão mais recente." :
+          status === "updating" ? "Atualização em andamento." :
+          "Não deu para verificar a versão agora.";
+        row.disabled = false;
+      }
+    }), pwaStatus);
     profileView.replaceChildren(header, identity, divTop, gamRow, progRow, div1, prefHead, prefList, div2, accHead, accList);
   }
 
@@ -768,8 +889,9 @@
       else if (id === "progresso") ico.replaceChildren(ICONS.chart(isActive));
       else if (id === "explorar") ico.replaceChildren(ICONS.search());
       else if (id === "perfil") {
-        if (profile || email) {
-          const av = element("span", userInitials(profile?.display_name, email), "pg-dock-av" + (isActive ? " is-active" : ""));
+        const photo = readPhoto(photoKey());
+        if (profile || email || photo) {
+          const av = profileAvatar("span", userInitials(profile?.display_name, email), "pg-dock-av" + (isActive ? " is-active" : ""), photo);
           ico.replaceChildren(av);
         } else {
           ico.replaceChildren(ICONS.user(isActive));

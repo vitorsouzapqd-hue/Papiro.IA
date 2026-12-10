@@ -16,10 +16,10 @@ Projeto estático offline-first (HTML/CSS/JS puros, sem build) para estudo ativo
   - `docs/padrao-visual-telas.md`: **Padrão Visual Oficial e Obrigatório** de todas as telas secundárias e subtelas (`.pg-native-*`, superfície plana contínua anti-caixas, divisores horizontais sutis, `.pg-native-header`, `.pg-native-row`, `.pg-insight-row`, `.pg-native-switch`). Toda nova tela, modal de página inteira, painel ou configuração criada no Papiragram deve seguir este documento, sendo proibido usar botões em caixa alta, cards pesados empilhados ou topbars legadas com `← FEED`.
   - `core/papiragram-shell.js`: Módulo oficial de navegação compartilhado entre `reels.html` e `progresso.html` (topo `Papiragram ⌄`, dock inferior flutuante de 4 rotas e visões `Explorar` / `Perfil`). Arquitetura em `docs/arquitetura-navegacao-shell.md`.
   - `studio.html`: Painel editorial administrativo (protegido por `is_papiragram_admin()`).
-  - `styles/papiragram.css` + `styles/papiragram-studio.css`: Folha unificada do feed/satélites/cards e do Studio.
+  - `styles/papiragram.css`, `styles/papiragram-shell.css` e `styles/papiragram-studio.css`: estilos comuns, shell/perfil/progresso e Studio.
   - `core/papiragram-*.js`: Módulos coesos de domínio (ordem obrigatória de carregamento detalhada em `docs/ARQUITETURA-ESCALA-PAPIRAGRAM.md`: `contracts` -> `core` -> `api` -> `analytics`/`study`/`ui`/`test-bank`/`onboarding-test`/`checkout*`/`paywall`/`economy`/`leagues`/`achievements`/`ui-kit`/`carousel`/`onboarding`/`cards`/`feed`/`acervo`/`official`).
 - **Infraestrutura, metodologia e banco:**
-  - `sw.js`: Service Worker PWA (Network-First 3s no shell Papiragram, Cache-First no Acervo offline).
+  - `sw.js`: service worker PWA com cache por publicação. `tools/build-public.cjs` gera a saída estática e os hashes das dependências para a Vercel.
   - `design-system/`: `tokens.css`, `componentes.css`, `papiragram-onboarding.css`, `papiragram-community.css`, `REGRAS.md`, `PADRAO-PAPIRAGRAM.md`, `CHECKLIST.md`, `fonts/`, `icons/`, `motion/`, `vendor/`, `tools/` (`check-design-system.py`, `check-bateria.py`, `check-catalog.py`, `check-papiragram-css.js`).
   - `docs/`: Exclusivamente documentação oficial em Markdown (`.md`).
   - `supabase/migrations/`: Migrations SQL aplicadas via Supabase MCP (`fase1` a `fase5`).
@@ -81,6 +81,8 @@ Interprete a intenção natural do usuário sem exigir comandos técnicos (ele n
 
 ## Validação obrigatória antes de concluir
 
+- **Versionamento da PWA:** toda mudança em `.html`, `.css` ou `core/*.js` deve gerar um novo identificador em `sw.js` e novos `?v=` nos HTMLs afetados. `node tools/build-public.cjs` faz essa atualização automaticamente em `dist/`. Valide a saída e siga o checklist de `docs/arquitetura-pwa-atualizacoes.md` antes de publicar.
+
 Rode todos os validadores a partir da raiz do projeto e corrija qualquer erro até todos retornarem código `0`:
 
 ```powershell
@@ -90,6 +92,7 @@ node design-system/tools/check-papiragram-css.js
 python design-system/tools/check-design-system.py .
 python design-system/tools/check-bateria.py .
 python design-system/tools/check-catalog.py .
+node --test --test-isolation=none tests/*.test.cjs
 ```
 
 - **Proibido rodar testes E2E autônomos (Playwright, Puppeteer ou navegador headless)**: após validar os scripts estáticos acima, entregue a alteração para o próprio usuário testar no navegador (só use a subagent `browser` se o usuário pedir explicitamente).

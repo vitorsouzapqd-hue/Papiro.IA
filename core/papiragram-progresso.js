@@ -147,14 +147,8 @@
   let revision = 0;
   let controller;
 
-  function renderSoftPill(level) {
-    const key = stages.includes(level) ? level : "novo";
-    const pill = el("span", null, "pg-soft-pill");
-    pill.dataset.level = key;
-    const dot = el("span", null, "pg-soft-pill-dot");
-    dot.setAttribute("aria-hidden", "true");
-    pill.append(dot, el("span", labels.get(key) || "Novo"));
-    return pill;
+  function renderLevelBadge(level) {
+    return charts.renderProficiencyBadge(level, { showLabel: true, size: 15 });
   }
 
   function renderProficiencyGuide() {
@@ -168,7 +162,7 @@
       guideLevels.replaceChildren(...guideData.stages.map(stage => {
         const row = el("li", null, "pg-topic-guide-item");
         row.append(
-          renderSoftPill(stage.key),
+          renderLevelBadge(stage.key),
           el("p", stage.summary, "pg-topic-guide-summary"),
           el("span", stage.criteria, "pg-topic-guide-criteria")
         );
@@ -224,10 +218,7 @@
     summaryBar.replaceChildren(bar(summary));
     legend.replaceChildren(...summary.segments.map(segment => {
       const item = el("li", null, "pg-topic-legend-item");
-      const dot = el("span", null, "pg-topic-legend-dot");
-      dot.dataset.level = segment.level;
-      dot.setAttribute("aria-hidden", "true");
-      item.append(dot, el("span", labels.get(segment.level)), el("strong", number(segment.count)));
+      item.append(renderLevelBadge(segment.level), el("strong", number(segment.count)));
       return item;
     }));
     reviewFilter.hidden = !summary.review;
@@ -261,7 +252,7 @@
     main.append(bottom);
 
     const right = el("div", null, "pg-topic-row-right");
-    right.append(renderSoftPill(topic.proficiency_level));
+    right.append(renderLevelBadge(topic.proficiency_level));
     const chev = el("span", null, "pg-topic-row-chev");
     chev.setAttribute("aria-hidden", "true");
     chev.append(ICONS.chevronRight());

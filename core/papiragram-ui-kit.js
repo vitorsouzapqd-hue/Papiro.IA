@@ -239,7 +239,7 @@
     ["legislacao-trt4", "T4", ["trt4", "legislacaointernatrt4", "legislacaointernadotrt4"]],
     ["redacao", "RE", ["redacaoimbativel", "provadiscursiva"]]
   ].flatMap(([slug, initials, aliases]) => {
-    const profile = { initials, path: "assets/avatars/" + slug + ".png" };
+    const profile = { initials, path: "assets/avatars/" + slug + ".webp" };
     return [slug.replace(/-/g, ""), ...aliases].map(alias => [alias, profile]);
   }));
 
