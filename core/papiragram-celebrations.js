@@ -109,6 +109,7 @@
   }
 
   function vibrate(pattern) {
+    if (!isSoundEnabled()) return false;
     try {
       if (typeof root.navigator?.vibrate === "function") {
         root.navigator.vibrate(pattern);

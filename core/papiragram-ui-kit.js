@@ -113,7 +113,24 @@
       ["path", { d: "M9.3 2.9a9.5 9.5 0 0 1 2.7-.4" }],
       ["path", { d: "M12 8.5v7" }],
       ["path", { d: "M8.5 12h7" }]
-    ], { width: 20, height: 20 })
+    ], { width: 20, height: 20 }),
+    home: (filled = false) => svgEl("0 0 24 24", [
+      ["path", { d: "M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6h-6v6H4.5A1.5 1.5 0 0 1 3 20v-9.5Z" }]
+    ], filled ? { fill: "currentColor", width: 20, height: 20 } : { width: 20, height: 20 }),
+    chart: (filled = false) => svgEl("0 0 24 24", [
+      ["path", { d: "M3 3v18h18" }],
+      ["path", { d: "M18 17V9" }],
+      ["path", { d: "M13 17V5" }],
+      ["path", { d: "M8 17v-3" }]
+    ], { width: 20, height: 20, strokeWidth: filled ? "2.4" : "2" }),
+    user: (filled = false) => svgEl("0 0 24 24", [
+      ["path", { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" }],
+      ["circle", { cx: 12, cy: 7, r: 4 }]
+    ], filled ? { fill: "currentColor", width: 20, height: 20 } : { width: 20, height: 20 }),
+    plus: () => svgEl("0 0 24 24", [
+      ["path", { d: "M12 5v14" }],
+      ["path", { d: "M5 12h14" }]
+    ], { width: 12, height: 12, strokeWidth: "2.6" })
   };
 
   function setupIcon(name, className) {
@@ -260,13 +277,23 @@
     };
   }
 
+  function isSoundEnabled() {
+    try {
+      return root.localStorage?.getItem("mh-estudos-papiragram-sound-v1") !== "0";
+    } catch (_) {
+      return true;
+    }
+  }
+
   function haptic(pattern) {
+    if (!isSoundEnabled()) return;
     try {
       if (root.navigator && typeof root.navigator.vibrate === "function") root.navigator.vibrate(pattern);
     } catch (_) {}
   }
 
   function playFeedbackSound(isCorrect) {
+    if (!isSoundEnabled()) return;
     try {
       const Ctx = root.AudioContext || root.webkitAudioContext;
       if (!Ctx) return;

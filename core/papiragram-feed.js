@@ -132,25 +132,31 @@
       const baseIds = [...new Set([...allNodeIds, ...study.topics().map(t => t.discipline_id)])];
       const discIds = cycleSet.size ? baseIds.filter(id => cycleSet.has(id)) : [];
       const items = [];
-      const addChip = (label, abbr, active, onClick, isSavedChip = false, avatarKey = null, iconEl = null, avatarUrl = null) => {
-        const btn = element("button", null, "pg-story-chip" + (active ? " is-active" : ""));
+      const addChip = (label, abbr, active, onClick, isCycleChip = false, avatarKey = null, iconEl = null, avatarUrl = null) => {
+        const btn = element("button", null, "pg-story-chip" + (active ? " is-active" : "") + (isCycleChip ? " is-cycle-chip" : ""));
         btn.type = "button";
         btn.setAttribute("aria-pressed", String(active));
         const ring = element("span", null, "pg-story-ring");
-        const av = element("span", null, "pg-story-av" + (isSavedChip ? " is-saved-av" : ""));
+        const av = element("span", null, "pg-story-av" + (isCycleChip ? " is-saved-av" : ""));
         if (iconEl) av.append(iconEl);
-        else if (isSavedChip) av.append(ICONS.bookmark());
         else {
           av.textContent = abbr;
           if (avatarKey) applyDisciplineAvatar(av, avatarKey, null, avatarUrl);
         }
         ring.append(av);
+        if (isCycleChip) {
+          const addBadge = element("span", null, "pg-story-add-badge");
+          addBadge.setAttribute("aria-hidden", "true");
+          if (ICONS.plus) addBadge.append(ICONS.plus());
+          else addBadge.textContent = "+";
+          ring.append(addBadge);
+        }
         btn.append(ring, element("span", label, "pg-story-lbl"));
         btn.addEventListener("click", onClick);
         items.push(btn);
       };
 
-      addChip("Ciclo", "", false, () => {
+      const openCycle = () => {
         uiKit.openCycleModal?.({
           api,
           study,
@@ -164,15 +170,11 @@
             }
           }
         });
-      }, true, null, ICONS.grid());
+      };
 
-      addChip("Salvos", "", state.feedSource === "explore" && state.page.mode === "saved", () => {
-        if (!profile?.is_pro) return ctx.block("PRO_REQUIRED");
-        state.page = { ...state.page, mode: "saved", disciplineId: null, nodeId: null, disciplineIds: [], nodeIds: [], offset: 0 };
-        switchFeed("explore");
-      }, true);
+      addChip("Meu Ciclo", "", false, openCycle, true, null, ICONS.grid());
 
-      addChip("Misturados", "ALL", state.feedSource === "for_you", () => {
+      addChip("Mistura", "ALL", state.feedSource === "for_you", () => {
         if (state.feedSource !== "for_you") switchFeed("for_you");
         else ctx.triggerRouletteShuffle("Mistura atualizada!");
       }, false, "Mistura");
@@ -1451,6 +1453,29 @@
       return true;
     }
 
+    function openCycle() {
+      uiKit.openCycleModal?.({
+        api,
+        study,
+        analytics,
+        profile: ctx.getProfile(),
+        onSave: () => {
+          adaptive.setActiveDisciplines?.(activeCycleIds());
+          renderStories();
+          if (state.feedSource === "for_you" && !state.onboarding) {
+            switchFeed("for_you");
+          }
+        }
+      });
+    }
+
+    function openSavedMode() {
+      const profile = ctx.getProfile();
+      if (!profile?.is_pro) return ctx.block("PRO_REQUIRED");
+      state.page = { ...state.page, mode: "saved", disciplineId: null, nodeId: null, disciplineIds: [], nodeIds: [], offset: 0 };
+      return switchFeed("explore");
+    }
+
     return {
       renderStories,
       describeExploreFilter,
@@ -1461,6 +1486,9 @@
       closeSearchDrawer,
       enterFocusMode,
       clearFocusMode,
+      ensureTaxonomyCatalog,
+      openCycle,
+      openSavedMode,
       loadFeed,
       showCurrentCard: ctx.showCurrentCard,
       startRecovery,

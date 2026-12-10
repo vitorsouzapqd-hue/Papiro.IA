@@ -54,6 +54,8 @@
   const feedParams = new URLSearchParams(location.search);
   const requestedNode = feedParams.get("topico");
   const hasRequestedNode = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(requestedNode || "");
+  let requestedFocusNode = feedParams.get("node");
+  const hasRequestedFocusNode = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(requestedFocusNode || "");
   const requestedErrors = feedParams.get("modo") === "erros";
   const requestedCard = feedParams.get("card")?.toLowerCase();
   const hasRequestedCard = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(requestedCard || "");
@@ -126,8 +128,75 @@
   }
 
   function buildTopbar() {
-    const brand = element("div", null, "ig-brand");
-    brand.append(element("span", "Papiragram", "ig-brand__word ig-wordmark-font"));
+    const brandWrap = element("div", null, "ig-brand pg-brand-wrap");
+    const brandBtn = element("button", null, "pg-brand-trigger");
+    brandBtn.type = "button";
+    brandBtn.setAttribute("aria-haspopup", "menu");
+    brandBtn.setAttribute("aria-expanded", "false");
+    brandBtn.setAttribute("aria-label", "Alternar modo do feed");
+
+    const wordEl = element("span", "Papiragram", "ig-brand__word ig-wordmark-font");
+    const chevEl = element("span", null, "pg-brand-chev");
+    chevEl.setAttribute("aria-hidden", "true");
+    chevEl.append(ICONS.chevronDown());
+    brandBtn.append(wordEl, chevEl);
+
+    const dropdown = element("div", null, "pg-feed-dropdown");
+    dropdown.setAttribute("role", "menu");
+    dropdown.hidden = true;
+
+    const makeOption = (source, title, desc) => {
+      const item = element("button", null, "pg-feed-opt");
+      item.type = "button";
+      item.setAttribute("role", "menuitemradio");
+      item.dataset.feedOption = source;
+      const copy = element("span", null, "pg-feed-opt-copy");
+      copy.append(element("strong", title), element("small", desc));
+      const checkSlot = element("span", null, "pg-feed-opt-check");
+      checkSlot.setAttribute("aria-hidden", "true");
+      item.append(copy, checkSlot);
+      item.addEventListener("click", () => {
+        dropdown.hidden = true;
+        brandBtn.setAttribute("aria-expanded", "false");
+        pg.shell?.navigate?.("feed");
+        if (source === "explore" && !profile?.is_pro) {
+          block("PRO_REQUIRED", {});
+          return;
+        }
+        if (state.feedSource !== source || state.focus) {
+          if (state.focus && source === "for_you") feedCtrl.clearFocusMode?.();
+          else feedCtrl.switchFeed(source);
+        }
+      });
+      return item;
+    };
+
+    const optForYou = makeOption("for_you", "Para você", "Algoritmo adaptativo");
+    const optExplore = makeOption("explore", "Feed Personalizado", "Foco estrito no seu ciclo");
+    dropdown.append(optForYou, optExplore);
+
+    const closeDropdown = () => {
+      if (dropdown.hidden) return;
+      dropdown.hidden = true;
+      brandBtn.setAttribute("aria-expanded", "false");
+    };
+
+    brandBtn.addEventListener("click", e => {
+      e.stopPropagation();
+      if (brandBtn.disabled) return;
+      const nextOpen = dropdown.hidden;
+      dropdown.hidden = !nextOpen;
+      brandBtn.setAttribute("aria-expanded", String(nextOpen));
+    });
+    document.addEventListener("click", e => {
+      if (!brandWrap.contains(e.target)) closeDropdown();
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeDropdown();
+    });
+
+    brandWrap.append(brandBtn, dropdown);
+
     const themeBtn = element("button", null, "ig-icon-btn");
     themeBtn.type = "button";
     const updateTheme = () => {
@@ -144,13 +213,28 @@
         localStorage.setItem("mh-estudos-theme", nextTheme);
         updateTheme();
       }
+      pg.shell?.sync?.();
     });
     updateTheme();
-    header.replaceChildren(brand, hud);
-    return themeBtn;
+    header.replaceChildren(brandWrap, hud);
+
+    const syncBrandMenu = canSwitch => {
+      brandBtn.disabled = !canSwitch;
+      chevEl.hidden = !canSwitch;
+      if (!canSwitch) closeDropdown();
+      for (const opt of [optForYou, optExplore]) {
+        const active = opt.dataset.feedOption === state.feedSource;
+        opt.classList.toggle("is-active", active);
+        opt.setAttribute("aria-checked", String(active));
+        const slot = opt.querySelector(".pg-feed-opt-check");
+        if (slot) slot.replaceChildren(...(active ? [ICONS.check()] : []));
+      }
+    };
+
+    return { themeBtn, syncBrandMenu };
   }
 
-  const themeBtn = buildTopbar();
+  const { themeBtn, syncBrandMenu } = buildTopbar();
 
   const rouletteBtn = element("button", null, "ig-icon-btn ig-dice-btn");
   rouletteBtn.type = "button";
@@ -355,6 +439,7 @@
     if (profile && pg.state?.setProfile) pg.state.setProfile(profile);
     const guestChallenge = document.body.classList.contains("is-guest-challenge") || app.classList.contains("is-guest-challenge");
     if (guestChallenge && !profile) {
+      syncBrandMenu(false);
       const guestBadge = element("span", "Modo Convidado", "pg-guest-badge");
       const hudNodes = [guestBadge];
       if (guestSession?.isPreview || requestedGuestPreview) {
@@ -371,16 +456,20 @@
       hudNodes.push(themeBtn);
       hud.replaceChildren(...hudNodes);
       if (progressBar) progressBar.hidden = true;
+      pg.shell?.sync?.();
       return;
     }
     const immersive = app.classList.contains("is-auth") || app.classList.contains("is-setting-up");
     if (!profile || immersive) {
+      syncBrandMenu(false);
       hud.replaceChildren(themeBtn);
       if (progressBar) progressBar.hidden = true;
+      pg.shell?.sync?.();
       return;
     }
 
     const studyCycle = !!state.current?.sandwich || state.pending.some(item => item.sandwich);
+    syncBrandMenu(Boolean(state.planLoaded && !state.onboarding && !studyCycle));
     const items = [];
     if (state.onboarding && state.sequenceSteps.length) {
       const done = state.outcomes.size;
@@ -416,27 +505,8 @@
     const streakCount = Math.max(Number(profile.streak_count) || 0, achEngine ? achEngine.computeStreak() : 0);
     items.push(makeHudPill("ig-icon-btn ig-streak-pill" + (streakCount > 0 ? " is-lit" : ""), ICONS.flame(), number(streakCount), number(streakCount) + " dias de ofensiva", pill => openOfficialSheet(pill, "streak")));
 
-    rouletteBtn.hidden = !state.planLoaded || state.onboarding || state.feedSource !== "for_you" || !profile.is_pro || studyCycle;
-    const toolsGroup = element("div", null, "pg-hud-tools");
-    if (!rouletteBtn.hidden) toolsGroup.append(rouletteBtn);
-    if (state.planLoaded && hubBackdrop) { syncHubLinks(); toolsGroup.append(hubBtn); }
-    toolsGroup.append(themeBtn);
-    items.push(toolsGroup);
     hud.replaceChildren(...items);
-
-    tabs.forEach(tab => {
-      const isWip = ["errors", "simulado"].includes(tab.dataset.feed);
-      tab.disabled = !state.planLoaded || studyCycle;
-      const active = !isWip && tab.dataset.feed === state.feedSource;
-      tab.setAttribute("aria-pressed", String(active));
-      const tabLabels = { explore: "Feed Personalizado", errors: "Caderno de Erros", simulado: "Simulado" };
-      const label = tabLabels[tab.dataset.feed];
-      if (label) {
-        tab.replaceChildren(document.createTextNode(label));
-        tab.classList.toggle("is-wip", isWip);
-        if (isWip || !profile.is_pro) tab.append(ICONS.lock());
-      }
-    });
+    pg.shell?.sync?.();
   }
 
   function renderEmptyState({ icon = ICONS.sparkles(), title, copy, metrics = null, actions = [], bodyBuilder = null }) {
@@ -712,8 +782,40 @@
     if (profile.is_pro && doneOnboarding) {
       study.activate().catch(() => {});
     }
+    if (hasRequestedFocusNode && requestedFocusNode) {
+      const targetNodeId = requestedFocusNode;
+      requestedFocusNode = null;
+      const label = study.node(targetNodeId)?.name || "Assunto";
+      return feedCtrl.enterFocusMode({ nodeId: targetNodeId, label });
+    }
     await feedCtrl.loadFeed(state.feedSource);
   }
+
+  pg.__shellBridge = {
+    getProfile: () => profile,
+    getState: () => state,
+    getStudy: () => study,
+    getApi: () => api,
+    getSnapshot: () => pg.analytics?.getSnapshot?.() || null,
+    getStreakCount: () => Math.max(Number(profile?.streak_count) || 0, achEngine ? achEngine.computeStreak() : 0),
+    switchFeed: src => feedCtrl.switchFeed(src),
+    openSaved: () => feedCtrl.openSavedMode(),
+    openErrors: () => {
+      if (!profile?.is_pro) return block("PRO_REQUIRED", {});
+      return feedCtrl.switchFeed("errors");
+    },
+    openFocusNode: (nodeId, label, extra = {}) => feedCtrl.enterFocusMode({ nodeId, label, ...extra }),
+    openFocusQuery: (query, extra = {}) => feedCtrl.enterFocusMode({ query, label: query, ...extra }),
+    openCycle: () => feedCtrl.openCycle(),
+    openGamification: (tab = "xp", triggerEl = null) => openOfficialSheet(triggerEl || document.body, tab),
+    ensureCatalog: () => feedCtrl.ensureTaxonomyCatalog(),
+    openPaywall: () => document.dispatchEvent(new CustomEvent("papiragram:access-blocked", {
+      detail: { code: "PRO_REQUIRED", feedSource: state.feedSource }
+    })),
+    openWipModal,
+    showStatus,
+    onProfileChange: () => updateHUD()
+  };
 
   // Gaveta Pull-to-Refresh estilo Caca-Niquel
   const SLOT_THRESHOLD = 72;

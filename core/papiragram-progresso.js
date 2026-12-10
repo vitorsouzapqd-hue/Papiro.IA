@@ -220,7 +220,8 @@
     controller = new AbortController();
     const { signal } = controller;
     groups = [];
-    filter = "all";
+    const requestedFilter = new URLSearchParams(root.location.search).get("filter");
+    filter = ["all", "review", "started"].includes(requestedFilter) ? requestedFilter : "all";
     openIds.clear();
     summaryHost.hidden = true;
     list.setAttribute("aria-busy", "true");
