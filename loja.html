@@ -15,8 +15,7 @@
     const theme = localStorage.getItem("mh-estudos-theme");
     if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
     (() => {
-      const local = location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-      if (local && new URLSearchParams(location.search).get("teste-onboarding") === "1") {
+      if (new URLSearchParams(location.search).get("teste-onboarding") === "1") {
         window.ESTUDOS_SYNC_CONFIG = {};
         window.PAPIRAGRAM_LOCAL_ONBOARDING = true;
       }

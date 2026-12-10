@@ -1287,7 +1287,11 @@
       if (answeredAsGuest) cleanChallengeUrl();
       await openFeed(challengeEntry);
     } catch (error) {
+      console.error("[Papiragram] Erro ao iniciar:", error);
       if (!challengeMode && (error.code === "AUTH_REQUIRED" || error.code === "SUPABASE_UNCONFIGURED" || error.status === 401)) {
+        if (error.status === 401) {
+          try { localStorage.removeItem("mh-sync-session"); } catch (_) {}
+        }
         profile = null;
         setGuestChallengeBodyClass(false);
         renderAuthGate();
