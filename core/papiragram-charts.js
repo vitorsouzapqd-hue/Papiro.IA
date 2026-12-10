@@ -31,20 +31,12 @@
     const index = Math.max(0, levelKeys.indexOf(level));
     const label = levelLabels[index];
     const dimension = restrict(size, 12, 56);
-    const icon = chart("0 0 24 24", label, { width: dimension, height: dimension, class: "pg-proficiency-icon" },
-      svg("circle", { cx: 12, cy: 12, r: 7, fill: index >= 3 ? "currentColor" : "none", stroke: "currentColor", "stroke-width": 1.5 }));
-    if (index === 1 || index === 2) {
-      icon.append(svg("path", { fill: "currentColor", d: index === 1
-        ? "M12 12V5A7 7 0 0 1 19 12Z" : "M12 5A7 7 0 0 1 12 19Z" }));
-    }
-    if (index >= 3) icon.append(svg("path", {
-      d: "m8.8 12 2.1 2.1 4.3-4.3", class: "pg-proficiency-check", fill: "none",
-      "stroke-width": 1.5, "stroke-linecap": "round", "stroke-linejoin": "round"
+    const bars = [6, 10, 14, 18].map((height, step) => svg("rect", {
+      x: 2 + step * 5.5, y: 21 - height, width: 3.5, height, rx: 1,
+      fill: "currentColor", opacity: step < index ? 1 : 0.24
     }));
-    if (index === 4) icon.append(
-      svg("circle", { cx: 12, cy: 12, r: 9.5, fill: "none", stroke: "currentColor", "stroke-width": 0.85 }),
-      svg("circle", { cx: 12, cy: 12, r: 11.1, fill: "none", stroke: "currentColor", "stroke-width": 0.85 })
-    );
+    const icon = chart("0 0 24 24", label,
+      { width: dimension, height: dimension, class: "pg-proficiency-icon" }, ...bars);
     const badge = el("span", null, "pg-proficiency-badge");
     badge.dataset.level = levelKeys[index];
     badge.append(icon);

@@ -2999,25 +2999,12 @@ html, body {
   100% { transform: scale(1); opacity: 1; }
 }
 
-@keyframes pg-proficiency-glow {
-  0%, 100% { filter: drop-shadow(0 0 0 transparent); transform: scale(1); }
-  50% { filter: drop-shadow(0 0 5px currentColor); transform: scale(1.06); }
-}
-
 .pg-proficiency-badge.is-promoted .pg-proficiency-icon {
   animation: pg-proficiency-pop 0.48s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.pg-proficiency-badge[data-level="dominado"] .pg-proficiency-icon,
-.pg-proficiency-badge[data-level="perito"] .pg-proficiency-icon {
-  color: var(--text-success);
-  animation: pg-proficiency-glow 2.8s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .pg-proficiency-badge.is-promoted .pg-proficiency-icon,
-  .pg-proficiency-badge[data-level="dominado"] .pg-proficiency-icon,
-  .pg-proficiency-badge[data-level="perito"] .pg-proficiency-icon {
+  .pg-proficiency-badge.is-promoted .pg-proficiency-icon {
     animation: none;
   }
   .pg-daily-goal-fill {

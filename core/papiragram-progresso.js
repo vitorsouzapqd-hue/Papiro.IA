@@ -161,11 +161,15 @@
     if (guideLevels) {
       guideLevels.replaceChildren(...guideData.stages.map(stage => {
         const row = el("li", null, "pg-topic-guide-item");
-        row.append(
-          renderLevelBadge(stage.key),
+        const marker = charts.renderProficiencyBadge(stage.key, { size: 21 });
+        marker.setAttribute("aria-hidden", "true");
+        const copy = el("div");
+        copy.append(
+          el("strong", stage.label, "pg-topic-guide-title"),
           el("p", stage.summary, "pg-topic-guide-summary"),
           el("span", stage.criteria, "pg-topic-guide-criteria")
         );
+        row.append(marker, copy);
         return row;
       }));
     }

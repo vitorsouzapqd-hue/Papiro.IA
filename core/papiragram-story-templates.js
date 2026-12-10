@@ -70,11 +70,11 @@
 
   function iconUrl(level) {
     if (!level) return "";
-    const icon = root.Papiragram.charts.renderProficiencyBadge(level, { size: 56 }).firstElementChild;
+    const badge = root.Papiragram.charts.renderProficiencyBadge(level, { size: 56 });
+    const icon = badge.firstElementChild;
     const colors = root.getComputedStyle(root.document.documentElement);
-    const accent = level === "perito" ? "--ig-gold" : "--text-success";
+    const accent = "--pg-stage-" + badge.dataset.level + "-fg";
     icon.setAttribute("color", colors.getPropertyValue(accent).trim());
-    icon.querySelector(".pg-proficiency-check")?.setAttribute("stroke", colors.getPropertyValue("--ig-card").trim());
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(icon));
   }
 
