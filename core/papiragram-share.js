@@ -29,31 +29,39 @@
     if (doc?.body && sourceEl?.dataset?.theme !== targetTheme) {
       probe = doc.createElement("span");
       probe.setAttribute("data-theme", targetTheme);
-      probe.hidden = true;
+      probe.style.position = "absolute";
+      probe.style.visibility = "hidden";
+      probe.style.pointerEvents = "none";
       doc.body.append(probe);
       sourceEl = probe;
     }
-    const css = sourceEl && root.getComputedStyle ? root.getComputedStyle(sourceEl) : null;
-    const read = (name, fallback) => (css ? css.getPropertyValue(name).trim() : "") || fallback;
+    const rootCss = doc?.documentElement && root.getComputedStyle ? root.getComputedStyle(doc.documentElement) : null;
+    const css = sourceEl && root.getComputedStyle ? root.getComputedStyle(sourceEl) : rootCss;
+    const read = (name, fallback = "") => {
+      const v = css ? css.getPropertyValue(name).trim() : "";
+      if (v) return v;
+      const rv = rootCss ? rootCss.getPropertyValue(name).trim() : "";
+      return rv || fallback;
+    };
     const tokens = {
       isLight: targetTheme === "light",
-      bg: read("--bg", ""),
-      bg2: read("--ig-bg", read("--bg", "")),
-      cardBg: read("--ig-card", read("--surface", "")),
-      surface: read("--ig-surface", read("--surface-2", "")),
-      surfaceHover: read("--ig-surface-hover", read("--surface-2", "")),
-      border: read("--ig-border", read("--border", "")),
-      text: read("--ig-text", read("--text", "")),
-      muted: read("--ig-text-muted", read("--muted", "")),
-      verified: read("--ig-verified", read("--accent", "")),
-      like: read("--ig-like", read("--bad", "")),
-      ok: read("--ok", read("--ig-verified", "")),
-      bad: read("--bad", read("--ig-like", "")),
-      accent: read("--accent", read("--ig-verified", "")),
-      storyA: read("--ig-story-a", read("--accent", "")),
-      storyB: read("--ig-story-b", read("--ig-like", "")),
-      storyC: read("--ig-story-c", read("--ig-verified", "")),
-      overlay: read("--overlay", ""),
+      bg: read("--bg", "Canvas"),
+      bg2: read("--ig-bg", read("--bg", "Canvas")),
+      cardBg: read("--ig-card", read("--surface", "Canvas")),
+      surface: read("--ig-surface", read("--surface-2", "Canvas")),
+      surfaceHover: read("--ig-surface-hover", read("--surface-2", "Canvas")),
+      border: read("--ig-border", read("--border", "CanvasText")),
+      text: read("--ig-text", read("--text", "CanvasText")),
+      muted: read("--ig-text-muted", read("--muted", "GrayText")),
+      verified: read("--ig-verified", read("--accent", "Highlight")),
+      like: read("--ig-like", read("--bad", "Highlight")),
+      ok: read("--ok", read("--ig-verified", "Highlight")),
+      bad: read("--bad", read("--ig-like", "Highlight")),
+      accent: read("--accent", read("--ig-verified", "Highlight")),
+      storyA: read("--ig-story-a", read("--accent", "Highlight")),
+      storyB: read("--ig-story-b", read("--ig-like", "Highlight")),
+      storyC: read("--ig-story-c", read("--ig-verified", "Highlight")),
+      overlay: read("--overlay", "CanvasText"),
       brandFont: read("--font-ig-brand", '"Grand Hotel", "Brush Script MT", cursive')
     };
     if (probe) probe.remove();
@@ -210,21 +218,26 @@
     const payload = card.content_payload || {};
 
     // 1. Fundo 1080x1920 com gradiente editorial e glow radial suave da disciplina
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    bgGrad.addColorStop(0, pal.bg);
-    bgGrad.addColorStop(1, pal.bg2 || pal.cardBg);
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    try {
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      bgGrad.addColorStop(0, pal.bg);
+      bgGrad.addColorStop(1, pal.bg2 || pal.cardBg);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.save();
-    ctx.globalAlpha = pal.isLight ? 0.12 : 0.18;
-    const glow = ctx.createRadialGradient(540, 820, 40, 540, 820, 720);
-    glow.addColorStop(0, pal.accentA);
-    glow.addColorStop(0.55, pal.accentB);
-    glow.addColorStop(1, "transparent");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = pal.isLight ? 0.12 : 0.18;
+      const glow = ctx.createRadialGradient(540, 820, 40, 540, 820, 720);
+      glow.addColorStop(0, pal.accentA);
+      glow.addColorStop(0.55, pal.accentB);
+      glow.addColorStop(1, "transparent");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    } catch (_) {
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
 
     // 2. Medição prévia para altura 100% dinâmica (zero espaço vazio)
     const padX = 64;
