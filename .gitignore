@@ -10,3 +10,5 @@ meu-acervo-papiro.json
 desktop.ini
 /dist/
 /.tmp-*/
+.env
+.env.local

@@ -69,6 +69,22 @@ Acesse `http://localhost:8765/index.html` para o Acervo ou `http://localhost:876
 
 ## Validação
 
+### Contas de demonstração
+
+Use Node.js 22 ou superior. Configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` e `DEMO_PASSWORD` no ambiente. Para carregar um arquivo local de variáveis ignorado pelo Git, use `node --env-file=.env.local` no lugar de `node`.
+
+```powershell
+node scripts/seed-demo-users.mjs --dry-run
+node scripts/seed-demo-users.mjs --email teste@teste.com
+node scripts/seed-demo-users.mjs --email demo1@papiragram.app --email demo2@papiragram.app
+```
+
+O dry-run consulta o catálogo e valida o plano sem gravar dados. Para rodar sem acesso ao Supabase, use `--dry-run --fixture`. O login padrão é `teste@teste.com`. A senha também pode ser passada com `--password` e deve atender à política configurada no Supabase Auth.
+
+A execução real cria ou recria apenas contas que o próprio utilitário marcou como contas de demonstração, com acesso PRO e histórico independente. O edital compartilhado **Papiragram · Ciclo de Demonstração** fica ativo para alimentar as telas de Progresso e pode aparecer na seleção de editais. O reset é feito em etapas pela API. Se a execução falhar, execute novamente com a mesma conta para reconstruir o histórico. O script nunca imprime as senhas nem a credencial administrativa.
+
+### Validadores estáticos
+
 ```powershell
 node design-system/tools/check-papiragram-css.js
 python design-system/tools/check-design-system.py .
