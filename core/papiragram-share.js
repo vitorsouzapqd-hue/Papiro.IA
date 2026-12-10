@@ -829,7 +829,8 @@
       - ((footerMetrics.actualBoundingBoxAscent ?? 16) - (footerMetrics.actualBoundingBoxDescent ?? 4)) / 2;
 
     ctx.font = "700 21px Inter, system-ui, sans-serif";
-    drawRoundedRect(ctx, ctaX, footerTextCenterY - ctaH / 2, ctaW, ctaH, ctaH / 2);
+    const ctaY = footY + (footerH - ctaH) / 2;
+    drawRoundedRect(ctx, ctaX, ctaY, ctaW, ctaH, ctaH / 2);
     ctx.fillStyle = pal.surface;
     ctx.fill();
     ctx.strokeStyle = pal.border;
