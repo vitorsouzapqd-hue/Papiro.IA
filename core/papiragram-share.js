@@ -21,61 +21,75 @@
       .trim();
   }
 
+  function resolveActiveTheme(mode) {
+    if (mode === "dark" || mode === "light") return mode;
+    const theme = root.document?.documentElement?.dataset?.theme;
+    return theme === "dark" ? "dark" : "light";
+  }
+
   function getPalette(mode, toneKey) {
     const doc = root.document;
-    const targetTheme = mode === "light" ? "light" : "dark";
-    let probe = null;
-    let sourceEl = doc?.documentElement;
-    if (doc?.body && sourceEl?.dataset?.theme !== targetTheme) {
-      probe = doc.createElement("span");
-      probe.setAttribute("data-theme", targetTheme);
-      probe.style.position = "absolute";
-      probe.style.visibility = "hidden";
-      probe.style.pointerEvents = "none";
-      doc.body.append(probe);
-      sourceEl = probe;
-    }
+    const targetTheme = resolveActiveTheme(mode);
+    const isLight = targetTheme === "light";
     const rootCss = doc?.documentElement && root.getComputedStyle ? root.getComputedStyle(doc.documentElement) : null;
-    const css = sourceEl && root.getComputedStyle ? root.getComputedStyle(sourceEl) : rootCss;
-    const read = (name, fallback = "") => {
-      const v = css ? css.getPropertyValue(name).trim() : "";
-      if (v) return v;
-      const rv = rootCss ? rootCss.getPropertyValue(name).trim() : "";
-      return rv || fallback;
-    };
-    const tokens = {
-      isLight: targetTheme === "light",
-      bg: read("--bg", "Canvas"),
-      bg2: read("--ig-bg", read("--bg", "Canvas")),
-      cardBg: read("--ig-card", read("--surface", "Canvas")),
-      surface: read("--ig-surface", read("--surface-2", "Canvas")),
-      surfaceHover: read("--ig-surface-hover", read("--surface-2", "Canvas")),
-      border: read("--ig-border", read("--border", "CanvasText")),
-      text: read("--ig-text", read("--text", "CanvasText")),
-      muted: read("--ig-text-muted", read("--muted", "GrayText")),
-      verified: read("--ig-verified", read("--accent", "Highlight")),
-      like: read("--ig-like", read("--bad", "Highlight")),
-      ok: read("--ok", read("--ig-verified", "Highlight")),
-      bad: read("--bad", read("--ig-like", "Highlight")),
-      accent: read("--accent", read("--ig-verified", "Highlight")),
-      storyA: read("--ig-story-a", read("--accent", "Highlight")),
-      storyB: read("--ig-story-b", read("--ig-like", "Highlight")),
-      storyC: read("--ig-story-c", read("--ig-verified", "Highlight")),
-      overlay: read("--overlay", "CanvasText"),
-      brandFont: read("--font-ig-brand", '"Grand Hotel", "Brush Script MT", cursive')
-    };
-    if (probe) probe.remove();
+    const read = (name, fallback = "") => (rootCss ? rootCss.getPropertyValue(name).trim() : "") || fallback;
+
+    const verified = read("--ig-verified", "#0095F6");
+    const ok = read("--ok", "#10B981");
+    const bad = read("--bad", "#EF4444");
+    const accent = read("--accent", "#3B82F6");
+    const storyA = read("--ig-story-a", accent);
+    const storyB = read("--ig-story-b", "#F97316");
+    const storyC = read("--ig-story-c", verified);
+    const brandFont = read("--font-ig-brand", '"Grand Hotel", "Brush Script MT", cursive');
 
     const accentPairs = [
-      [tokens.verified, tokens.accent],
-      [tokens.storyB, tokens.storyA],
-      [tokens.ok, tokens.verified],
-      [tokens.storyA, tokens.storyC]
+      [verified, accent],
+      [storyB, storyA],
+      [ok, verified],
+      [storyA, storyC]
     ];
     const pair = accentPairs[hashKey(toneKey) % accentPairs.length];
-    tokens.accentA = pair[0] || tokens.verified;
-    tokens.accentB = pair[1] || tokens.accent;
-    return tokens;
+
+    if (isLight) {
+      return {
+        isLight: true,
+        outerBg: "#E6ECF5",
+        glowAlpha: 0.14,
+        cardBg: "#FFFFFF",
+        border: "#D8E1EE",
+        shadow: "rgba(15, 23, 42, 0.12)",
+        surface: "#F4F7FB",
+        surfaceHover: "#E8EFF8",
+        text: "#0F172A",
+        muted: "#475569",
+        verified,
+        ok,
+        bad,
+        accentA: pair[0] || verified,
+        accentB: pair[1] || accent,
+        brandFont
+      };
+    }
+
+    return {
+      isLight: false,
+      outerBg: "#070A11",
+      glowAlpha: 0.16,
+      cardBg: "#121722",
+      border: "rgba(255, 255, 255, 0.11)",
+      shadow: "rgba(0, 0, 0, 0.55)",
+      surface: "rgba(255, 255, 255, 0.055)",
+      surfaceHover: "rgba(255, 255, 255, 0.10)",
+      text: "#F8FAFC",
+      muted: "#94A3B8",
+      verified,
+      ok,
+      bad,
+      accentA: pair[0] || verified,
+      accentB: pair[1] || accent,
+      brandFont
+    };
   }
 
   function drawRoundedRect(ctx, x, y, w, h, r) {
@@ -207,7 +221,7 @@
     ctx.restore();
   }
 
-  function renderCardCanvas(item, meta, { mode = "dark", profile = null } = {}) {
+  function renderCardCanvas(item, meta, { mode = null, profile = null } = {}) {
     const doc = root.document;
     const canvas = doc.createElement("canvas");
     canvas.width = 1080;
@@ -217,13 +231,13 @@
     const card = item?.card || {};
     const payload = card.content_payload || {};
 
-    // 1. Fundo externo 1080x1920 escuro (#070A11) + glow radial sutil da disciplina
-    ctx.fillStyle = "#070A11";
+    // 1. Fundo externo 1080x1920 conforme tema ativo + glow radial sutil da disciplina
+    ctx.fillStyle = pal.outerBg;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     try {
       ctx.save();
-      ctx.globalAlpha = 0.16;
+      ctx.globalAlpha = pal.glowAlpha;
       const glow = ctx.createRadialGradient(540, 820, 40, 540, 820, 740);
       glow.addColorStop(0, pal.accentA);
       glow.addColorStop(0.55, pal.accentB);
@@ -326,7 +340,7 @@
 
     // 4. Card elevado centralizado
     ctx.save();
-    ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+    ctx.shadowColor = pal.shadow;
     ctx.shadowBlur = 48;
     ctx.shadowOffsetY = 20;
     drawRoundedRect(ctx, padX, cardY, cardW, cardH, 28);
@@ -563,7 +577,7 @@
     } catch (_) {}
   }
 
-  async function shareCardAsPng(item, meta, { showStatus, mode = "dark", profile = null } = {}) {
+  async function shareCardAsPng(item, meta, { showStatus, mode = null, profile = null } = {}) {
     if (sharingInFlight) return { shared: false, mode: "busy" };
     sharingInFlight = true;
     try {
