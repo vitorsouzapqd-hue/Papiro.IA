@@ -45,8 +45,8 @@
       const study = ctx.study;
       const profile = ctx.getProfile() || {};
       const feedSource = ctx.getFeedSource();
-      const disciplineName = card.discipline_id ? study.node(card.discipline_id)?.name : null;
-      const nodeName = card.primary_node_id ? study.node(card.primary_node_id)?.name : null;
+      const disciplineName = (card.discipline_id ? study.node(card.discipline_id)?.name : null) || card._disciplineName || null;
+      const nodeName = (card.primary_node_id ? study.node(card.primary_node_id)?.name : null) || card._topicName || null;
 
       let initials = "PI";
       let handle = payload.handle || "@papiragram";
@@ -286,7 +286,11 @@
         }
         if (root.mhMotion?.pop) root.mhMotion.pop(sendBtn, "success");
         const meta = cardMeta(item);
-        const disciplineName = item.card.discipline_id ? ctx.study.node(item.card.discipline_id)?.name : "";
+        const disciplineNode = item.card.discipline_id ? ctx.study.node(item.card.discipline_id) : null;
+        const topicNode = item.card.primary_node_id ? ctx.study.node(item.card.primary_node_id) : null;
+        const disciplineName = disciplineNode?.name || item.card._disciplineName || "";
+        const disciplineSlug = disciplineNode?.slug || item.card._disciplineSlug || "";
+        const topicName = topicNode?.name || item.card._topicName || "";
         const sharePng = async () => {
           try {
             if (root.Papiragram?.share?.shareCardAsPng) {
@@ -304,17 +308,16 @@
             ctx.showStatus("Não deu pra gerar a imagem agora. Tenta de novo.");
           }
         };
-        const shareChallenge = () => {
-          const senderHit = item.resolved ? Boolean(item.correct) : null;
-          root.Papiragram?.share?.shareChallengeLink?.({
+        if (root.Papiragram?.share?.openShareSheet) {
+          root.Papiragram.share.openShareSheet({
             card: item.card,
+            item,
             disciplineName,
-            senderHit,
+            disciplineSlug,
+            topicName,
+            onSharePng: sharePng,
             showStatus: ctx.showStatus
           });
-        };
-        if (uiKit.openShareChoiceMenu && root.Papiragram?.share?.shareChallengeLink) {
-          uiKit.openShareChoiceMenu({ onSharePng: sharePng, onShareChallenge: shareChallenge });
         } else {
           sharePng();
         }
@@ -395,7 +398,7 @@
         const btn = element("button", null, binary ? "ig-opt ig-opt--bin" : "ig-opt");
         btn.type = "button";
         if (binary) {
-          btn.append(element("span", option.texto), element("kbd", /^(certo|verdadeiro|c)/i.test(String(option.texto)) ? "C" : "E", "pg-kbd-hint"));
+          btn.append(element("span", option.texto));
         } else {
           const optTxt = element("span", null);
           uiKit.appendHighlightedText(optTxt, option.texto);
@@ -497,6 +500,12 @@
           board.append(senderCol, vsEl, youCol);
           const boardWrap = element("div", null, "pg-challenge-board-wrap");
           boardWrap.append(board, returnBtn);
+          if (!item.visitorChallenge) {
+            const continueBtn = element("button", "Continuar no meu feed", "ig-demo-btn pg-challenge-continue-btn");
+            continueBtn.type = "button";
+            continueBtn.addEventListener("click", () => ctx.onAdvance?.());
+            boardWrap.append(continueBtn);
+          }
           commentEl.append(boardWrap);
         }
 
@@ -550,12 +559,45 @@
         }
 
         if (item.visitorChallenge && item.resolved) {
+          const subjectLabel = item.guestSubjectLabel
+            || (item.card.primary_node_id ? ctx.study.node(item.card.primary_node_id)?.name : null)
+            || item.card._topicName
+            || (item.card.discipline_id ? ctx.study.node(item.card.discipline_id)?.name : null)
+            || item.card._disciplineName
+            || "este assunto";
           const ctaBox = element("div", null, "pg-challenge-cta-box");
-          ctaBox.append(element("p", "Curtiu o formato? Monte seu Meu Ciclo de Matérias grátis e receba questões no celular.", "pg-challenge-cta-copy"));
-          const ctaBtn = element("button", "Personalizar meu ciclo", "ig-demo-btn");
-          ctaBtn.type = "button";
-          ctaBtn.addEventListener("click", () => ctx.onVisitorSetup?.());
-          ctaBox.append(ctaBtn);
+          if (item.guestStage === "mini_series") {
+            const isLast = (Number(item.guestIndex || 0) + 1) >= Number(item.guestTotal || 3);
+            const nextBtn = element(
+              "button",
+              isLast ? "Ver meu resultado" : "Próxima questão (" + number(Number(item.guestIndex || 0) + 2) + "/" + number(item.guestTotal || 3) + ")",
+              "ig-demo-btn"
+            );
+            nextBtn.type = "button";
+            nextBtn.addEventListener("click", () => ctx.onAdvance?.());
+            ctaBox.append(nextBtn);
+          } else {
+            ctaBox.append(element("p", "Quer testar mais 3 questões rápidas do mesmo assunto?", "pg-challenge-cta-copy"));
+            const ctaBtn = element("button", "Resolver mais 3 questões de " + subjectLabel, "ig-demo-btn");
+            ctaBtn.type = "button";
+            ctaBtn.addEventListener("click", () => {
+              if (typeof ctx.onStartGuestMiniSeries === "function") ctx.onStartGuestMiniSeries(item, ctaBtn);
+              else ctx.onVisitorSetup?.();
+            });
+            const shareOther = element("button", "Desafiar outro amigo", "pg-guest-link-btn");
+            shareOther.type = "button";
+            shareOther.addEventListener("click", () => {
+              const dNode = item.card.discipline_id ? ctx.study.node(item.card.discipline_id) : null;
+              root.Papiragram?.share?.shareChallengeLink?.({
+                card: item.card,
+                disciplineName: dNode?.name || item.card._disciplineName || "",
+                disciplineSlug: dNode?.slug || item.card._disciplineSlug || "",
+                senderHit: Boolean(item.correct),
+                showStatus: ctx.showStatus
+              });
+            });
+            ctaBox.append(ctaBtn, shareOther);
+          }
           commentEl.append(ctaBox);
         }
 
@@ -578,7 +620,7 @@
         if (isAlreadyReported) {
           cFoot.append(element("span", "✓ Sinalizado para revisão", "pg-report-sent-pill"));
         } else {
-          const contestBtn = element("button", "Contestação · Sinalizar erro", "pg-report-link");
+          const contestBtn = element("button", "Sinalizar Erro", "pg-report-link");
           contestBtn.type = "button";
           contestBtn.addEventListener("click", () => item.openReport?.());
           cFoot.append(contestBtn);

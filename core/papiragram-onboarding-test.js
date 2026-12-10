@@ -710,8 +710,35 @@
     getMockExamHistory: async () => [],
     getMockExamReport: async () => ({ success: false }),
     getApprovedCardById: async cardId => {
-      const allCards = [...proCards, ...(onboardingSteps.flatMap(s => [s.card, s.reinforcement_card, s.bonus_card]).filter(Boolean))];
-      return allCards.find(c => c.id === cardId) || null;
+      const allCards = [...proCards, ...(steps.flatMap(s => [s.card, s.reinforcement_card, s.bonus_card]).filter(Boolean))];
+      const found = allCards.find(c => c.id === cardId) || null;
+      if (!found) return null;
+      const disc = taxonomyNodes.find(n => n.id === found.discipline_id);
+      const topic = taxonomyNodes.find(n => n.id === found.primary_node_id);
+      return {
+        ...found,
+        _disciplineName: disc?.name || null,
+        _disciplineSlug: disc?.slug || null,
+        _topicName: topic?.name || null
+      };
+    },
+    listGuestMiniSeriesQuestions: async ({ disciplineId = null, nodeId = null, excludeId = null, limit = 3 } = {}) => {
+      const pool = proCards.filter(c => c.card_type === "question" && c.id !== excludeId);
+      const byNode = nodeId ? pool.filter(c => c.primary_node_id === nodeId) : [];
+      const byDisc = disciplineId ? pool.filter(c => c.discipline_id === disciplineId && !byNode.some(x => x.id === c.id)) : [];
+      const merged = (byNode.length || byDisc.length)
+        ? [...byNode, ...byDisc].slice(0, limit)
+        : pool.slice(0, limit);
+      return merged.map(c => {
+        const disc = taxonomyNodes.find(n => n.id === c.discipline_id);
+        const topic = taxonomyNodes.find(n => n.id === c.primary_node_id);
+        return {
+          ...c,
+          _disciplineName: disc?.name || null,
+          _disciplineSlug: disc?.slug || null,
+          _topicName: topic?.name || null
+        };
+      });
     },
     listNextChallengeQuestion: async ({ disciplineId = null, nodeId = null, excludeId = null } = {}) => {
       const pool = proCards.filter(c => c.card_type === "question" && c.id !== excludeId);

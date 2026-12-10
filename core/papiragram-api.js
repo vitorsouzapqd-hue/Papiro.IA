@@ -530,6 +530,15 @@
     }).then(data => Array.isArray(data) ? data : []);
   }
 
+  async function fetchPublicTaxonomyMap(ids = []) {
+    const unique = [...new Set((ids || []).filter(id => UUID.test(String(id || ""))))];
+    if (!unique.length) return new Map();
+    const rowsData = await publicRequest("taxonomy_nodes", {
+      query: { select: "id,name,slug", id: "in.(" + unique.join(",") + ")", is_active: "eq.true" }
+    }).catch(() => []);
+    return new Map((Array.isArray(rowsData) ? rowsData : []).map(r => [r.id, r]));
+  }
+
   async function getApprovedCardById(cardId) {
     if (!UUID.test(String(cardId || ""))) return null;
     const data = await publicRequest("feed_cards", {
@@ -541,7 +550,70 @@
       }
     });
     const raw = Array.isArray(data) ? data[0] : null;
-    return raw ? contracts.normalizeApprovedCard({ ...raw, status: "aprovado" }) : null;
+    if (!raw) return null;
+    const normalized = contracts.normalizeApprovedCard({ ...raw, status: "aprovado" });
+    const taxMap = await fetchPublicTaxonomyMap([normalized.discipline_id, normalized.primary_node_id]);
+    const disc = taxMap.get(normalized.discipline_id);
+    const topic = taxMap.get(normalized.primary_node_id);
+    if (disc?.name) normalized._disciplineName = disc.name;
+    if (disc?.slug) normalized._disciplineSlug = disc.slug;
+    if (topic?.name) normalized._topicName = topic.name;
+    return normalized;
+  }
+
+  async function listGuestMiniSeriesQuestions({ disciplineId = null, nodeId = null, excludeId = null, limit = 3 } = {}) {
+    const safeLimit = Math.min(Math.max(1, Number(limit) || 3), 10);
+    const picked = [];
+    const seen = new Set(excludeId ? [String(excludeId)] : []);
+    const prioritizeFast = cards => {
+      const classify = window.Papiragram?.feedEngine?.getQuestionComplexity;
+      return [...cards].sort((a, b) => {
+        const ca = typeof classify === "function" ? classify(a) : (a.difficulty_tier === "letra_lei" ? 1 : 2);
+        const cb = typeof classify === "function" ? classify(b) : (b.difficulty_tier === "letra_lei" ? 1 : 2);
+        return (ca === 1 ? 0 : 1) - (cb === 1 ? 0 : 1);
+      });
+    };
+    const collect = async query => {
+      const rowsData = await publicRequest("feed_cards", { query }).catch(() => []);
+      if (!Array.isArray(rowsData) || !rowsData.length) return;
+      const normalized = rowsData.map(r => contracts.normalizeApprovedCard({ ...r, status: "aprovado" }));
+      for (const card of prioritizeFast(normalized)) {
+        if (picked.length >= safeLimit) break;
+        if (seen.has(card.id)) continue;
+        seen.add(card.id);
+        picked.push(card);
+      }
+    };
+    if (nodeId && UUID.test(String(nodeId))) {
+      await collect({
+        select: CARD_COLUMNS,
+        card_type: "eq.question",
+        status: "eq.aprovado",
+        primary_node_id: "eq." + nodeId,
+        limit: "20"
+      });
+    }
+    if (picked.length < safeLimit && disciplineId && UUID.test(String(disciplineId))) {
+      await collect({
+        select: CARD_COLUMNS,
+        card_type: "eq.question",
+        status: "eq.aprovado",
+        discipline_id: "eq." + disciplineId,
+        limit: "20"
+      });
+    }
+    const taxMap = await fetchPublicTaxonomyMap([
+      ...picked.map(c => c.discipline_id),
+      ...picked.map(c => c.primary_node_id)
+    ]);
+    for (const card of picked) {
+      const disc = taxMap.get(card.discipline_id);
+      const topic = taxMap.get(card.primary_node_id);
+      if (disc?.name) card._disciplineName = disc.name;
+      if (disc?.slug) card._disciplineSlug = disc.slug;
+      if (topic?.name) card._topicName = topic.name;
+    }
+    return picked;
   }
 
   async function listNextChallengeQuestion({ disciplineId = null, nodeId = null, excludeId = null } = {}) {
@@ -609,6 +681,7 @@
     submitCardReport,
     listResolvedCardReports,
     getApprovedCardById,
+    listGuestMiniSeriesQuestions,
     listNextChallengeQuestion
   });
 })();

@@ -257,6 +257,13 @@
 
   function updateHUD() {
     if (profile && pg.state?.setProfile) pg.state.setProfile(profile);
+    const guestChallenge = app.classList.contains("is-guest-challenge") && !profile;
+    if (guestChallenge) {
+      const guestBadge = element("span", "Desafio enviado por um amigo", "pg-guest-badge");
+      hud.replaceChildren(guestBadge, themeBtn);
+      if (progressBar) progressBar.hidden = true;
+      return;
+    }
     const immersive = app.classList.contains("is-auth") || app.classList.contains("is-setting-up");
     if (!profile || immersive) {
       hud.replaceChildren(themeBtn);
@@ -301,18 +308,30 @@
     items.push(makeHudPill("ig-icon-btn ig-streak-pill" + (streakCount > 0 ? " is-lit" : ""), ICONS.flame(), number(streakCount), number(streakCount) + " dias de ofensiva", pill => openOfficialSheet(pill, "streak")));
 
     rouletteBtn.hidden = !state.planLoaded || state.onboarding || state.feedSource !== "for_you" || !profile.is_pro || studyCycle;
-    if (!rouletteBtn.hidden) items.push(rouletteBtn);
-    if (state.planLoaded && hubBackdrop) { syncHubLinks(); items.push(hubBtn); }
-    items.push(themeBtn);
+    const toolsGroup = element("div", null, "pg-hud-tools");
+    if (!rouletteBtn.hidden) toolsGroup.append(rouletteBtn);
+    if (state.planLoaded && hubBackdrop) { syncHubLinks(); toolsGroup.append(hubBtn); }
+    toolsGroup.append(themeBtn);
+    items.push(toolsGroup);
     hud.replaceChildren(...items);
 
     tabs.forEach(tab => {
       tab.disabled = !state.planLoaded || studyCycle;
       const active = tab.dataset.feed === state.feedSource;
       tab.setAttribute("aria-pressed", String(active));
-      if (["explore", "errors"].includes(tab.dataset.feed)) {
-        tab.replaceChildren(document.createTextNode(tab.dataset.feed === "errors" ? "Erros" : "Feed Personalizado"));
-        if (!profile.is_pro) tab.append(ICONS.lock());
+      const tabLabels = { explore: "Feed Personalizado", errors: "Erros", simulado: "Simulado" };
+      const wipTabs = ["errors", "simulado"];
+      const label = tabLabels[tab.dataset.feed];
+      if (label) {
+        tab.replaceChildren(document.createTextNode(label));
+        const isWip = wipTabs.includes(tab.dataset.feed);
+        tab.classList.toggle("is-wip", isWip);
+        if (isWip) {
+          const wip = element("span", "Em obras", "pg-tab-wip");
+          wip.title = "Em construção";
+          tab.append(wip);
+        }
+        if (tab.dataset.feed !== "simulado" && !profile.is_pro) tab.append(ICONS.lock());
       }
     });
   }
@@ -454,7 +473,8 @@
     onComplete: (optId, btn) => feedCtrl.complete(optId, btn),
     onAdvance: () => feedCtrl.next(),
     onReinforcementRead: item => feedCtrl.reinforcementRead(item),
-    onVisitorSetup: () => openVisitorSetup()
+    onVisitorSetup: () => openVisitorSetup(),
+    onStartGuestMiniSeries: (item, btn) => startGuestMiniSeries(item, btn)
   });
 
   const feedCtrl = pg.feed.createOfficialFeed({
@@ -479,6 +499,8 @@
     openExam,
     closeExam,
     onVisitorSetup: () => openVisitorSetup(),
+    onGuestAnswer: (item, isCorrect) => recordGuestAnswer(item, isCorrect),
+    onGuestAdvance: item => advanceGuestFlow(item),
     renderRecovery: session => {
       const text = element("strong", "Recuperação · " + number(session.shown) + "/" + number(session.total));
       const back = button("Voltar ao Caderno", () => feedCtrl.switchFeed("errors"));
@@ -861,6 +883,195 @@
     }
   }
 
+  const GUEST_SESSION_KEY = "pg-guest-challenge-v1";
+  let guestSession = null;
+
+  function readGuestSession() {
+    try {
+      const raw = sessionStorage.getItem(GUEST_SESSION_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.initialCard?.id ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveGuestSession(data) {
+    guestSession = data;
+    try {
+      if (data) sessionStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(data));
+      else sessionStorage.removeItem(GUEST_SESSION_KEY);
+    } catch (_) {}
+  }
+
+  function guestSubjectName(card) {
+    return (card?.primary_node_id ? study.node(card.primary_node_id)?.name : null)
+      || card?._topicName
+      || (card?.discipline_id ? study.node(card.discipline_id)?.name : null)
+      || card?._disciplineName
+      || "Concursos";
+  }
+
+  function renderGuestProgressStrip() {
+    if (!guestSession || guestSession.stage !== "mini_series") {
+      controls.replaceChildren();
+      return;
+    }
+    const idx = Math.min(guestSession.index + 1, guestSession.questions.length);
+    const total = guestSession.questions.length;
+    const strip = element("div", null, "pg-guest-progress-bar");
+    strip.append(
+      element("span", "Degustação · Questão " + number(idx) + " de " + number(total) + " · " + guestSession.subjectLabel, "pg-guest-progress-txt")
+    );
+    controls.replaceChildren(strip);
+  }
+
+  function showGuestQuestion(card, extra = {}) {
+    app.classList.add("is-guest-challenge");
+    app.classList.remove("is-auth", "is-setting-up");
+    storiesBar.hidden = true;
+    state.current = { ...extra, card, visitorChallenge: true };
+    renderGuestProgressStrip();
+    updateHUD();
+    feedCtrl.showCurrentCard?.({ animate: Boolean(extra.animate), direction: "up" });
+  }
+
+  function recordGuestAnswer(item, isCorrect) {
+    if (!guestSession || !item?.card?.id) return;
+    const exists = guestSession.answers.some(a => a.cardId === item.card.id);
+    if (!exists) {
+      guestSession.answers.push({ cardId: item.card.id, isCorrect: Boolean(isCorrect) });
+      saveGuestSession(guestSession);
+    }
+  }
+
+  async function startGuestMiniSeries(item, triggerBtn) {
+    if (!item?.card?.id) return;
+    if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = "Carregando 3 questões…"; }
+    try {
+      const questions = await api.listGuestMiniSeriesQuestions?.({
+        disciplineId: item.card.discipline_id,
+        nodeId: item.card.primary_node_id,
+        excludeId: item.card.id,
+        limit: 3
+      }) || [];
+      if (!questions.length) {
+        renderGuestConversionScreen();
+        return;
+      }
+      const subjectLabel = guestSubjectName(item.card);
+      saveGuestSession({
+        stage: "mini_series",
+        initialCard: item.card,
+        senderHit: item.challenge?.senderHit ?? null,
+        subjectLabel,
+        questions,
+        index: 0,
+        answers: guestSession?.answers || (item.resolved ? [{ cardId: item.card.id, isCorrect: Boolean(item.correct) }] : [])
+      });
+      showGuestQuestion(questions[0], {
+        guestStage: "mini_series",
+        guestIndex: 0,
+        guestTotal: questions.length,
+        guestSubjectLabel: subjectLabel,
+        animate: true
+      });
+    } catch (_) {
+      showStatus(network);
+      if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = "Tentar novamente"; }
+    }
+  }
+
+  function renderGuestConversionScreen() {
+    if (guestSession) {
+      guestSession.stage = "finish";
+      saveGuestSession(guestSession);
+    }
+    app.classList.add("is-guest-challenge");
+    app.classList.remove("is-auth", "is-setting-up");
+    controls.replaceChildren();
+    storiesBar.hidden = true;
+
+    const answers = guestSession?.answers || [];
+    const total = Math.max(1, answers.length);
+    const hits = answers.filter(a => a.isCorrect).length;
+    const pct = Math.round((hits * 100) / total);
+    const subjectLabel = guestSession?.subjectLabel || "Concursos";
+
+    const benefits = [
+      "Salvar seu progresso e histórico de acertos",
+      "Liberar as 21 matérias completas do edital",
+      "Caderno de Erros automático e Simulados"
+    ];
+    const primaryBtn = button("Assinar o Papiragram e salvar progresso", () => {
+      document.dispatchEvent(new CustomEvent("papiragram:access-blocked", {
+        detail: {
+          code: "TRIAL_LIMIT_REACHED",
+          guestConversion: true,
+          calibration: { total, correct: hits, reinforced: 0, recovered: 0 }
+        }
+      }));
+    }, true);
+
+    const loginBtn = button("Já tenho conta · Entrar", () => {
+      if (window.PAPIRAGRAM_LOCAL_ONBOARDING) renderAuthGate();
+      else window.mhSync?.openPanel?.();
+    });
+    loginBtn.className = "pg-guest-link-btn";
+
+    const shareBtn = button("Desafiar outro amigo", () => {
+      const card = guestSession?.initialCard;
+      if (!card) return;
+      pg.share?.shareChallengeLink?.({
+        card,
+        disciplineName: card._disciplineName || subjectLabel,
+        disciplineSlug: card._disciplineSlug || "",
+        senderHit: answers[0]?.isCorrect ?? null,
+        showStatus
+      });
+    });
+    shareBtn.className = "pg-guest-link-btn";
+
+    renderEmptyState({
+      icon: ICONS.trophy(),
+      title: "Você acertou " + number(hits) + " de " + number(total) + " em " + subjectLabel + " (" + number(pct) + "%)",
+      copy: "Desbloqueie o método completo para transformar minutos soltos no celular em aprovação.",
+      metrics: [
+        [number(hits) + "/" + number(total), "Acertos"],
+        [number(pct) + "%", "Precisão"]
+      ],
+      bodyBuilder: card => {
+        const ul = element("ul", null, "pg-guest-benefits");
+        for (const text of benefits) ul.append(element("li", text));
+        card.append(ul);
+      },
+      actions: [primaryBtn, loginBtn, shareBtn]
+    });
+  }
+
+  function advanceGuestFlow(item) {
+    if (!guestSession || item.guestStage !== "mini_series") {
+      if (item.resolved) startGuestMiniSeries(item);
+      else openVisitorSetup();
+      return;
+    }
+    const nextIdx = (guestSession.index || 0) + 1;
+    if (nextIdx >= (guestSession.questions?.length || 0)) {
+      renderGuestConversionScreen();
+      return;
+    }
+    guestSession.index = nextIdx;
+    saveGuestSession(guestSession);
+    showGuestQuestion(guestSession.questions[nextIdx], {
+      guestStage: "mini_series",
+      guestIndex: nextIdx,
+      guestTotal: guestSession.questions.length,
+      guestSubjectLabel: guestSession.subjectLabel,
+      animate: true
+    });
+  }
+
   function openVisitorSetup() {
     if (profile) {
       pg.uiKit?.openCycleModal?.({ api, study, analytics: pg.analytics, profile, onSave: () => openFeed() });
@@ -886,21 +1097,52 @@
     busy = true;
     try {
       const challengeEntry = await resolveIncomingChallenge();
+      const restoredGuest = !challengeEntry && !hasRequestedCard ? readGuestSession() : null;
       try {
         profile = await api.ensureProfile();
       } catch (err) {
-        if ((err.code === "AUTH_REQUIRED" || err.code === "SUPABASE_UNCONFIGURED") && challengeEntry) {
+        if ((err.code === "AUTH_REQUIRED" || err.code === "SUPABASE_UNCONFIGURED") && (challengeEntry || restoredGuest)) {
           profile = null;
-          state.current = { ...challengeEntry, visitorChallenge: true };
-          updateHUD();
-          feedCtrl.showCurrentCard?.({ animate: false });
-          return;
+          if (challengeEntry) {
+            saveGuestSession({
+              stage: "challenge",
+              initialCard: challengeEntry.card,
+              senderHit: challengeEntry.challenge?.senderHit ?? null,
+              subjectLabel: guestSubjectName(challengeEntry.card),
+              questions: [],
+              index: 0,
+              answers: []
+            });
+            showGuestQuestion(challengeEntry.card, { challenge: challengeEntry.challenge });
+            return;
+          }
+          if (restoredGuest) {
+            guestSession = restoredGuest;
+            if (restoredGuest.stage === "finish") {
+              renderGuestConversionScreen();
+              return;
+            }
+            if (restoredGuest.stage === "mini_series" && restoredGuest.questions?.[restoredGuest.index]) {
+              const q = restoredGuest.questions[restoredGuest.index];
+              showGuestQuestion(q, {
+                guestStage: "mini_series",
+                guestIndex: restoredGuest.index,
+                guestTotal: restoredGuest.questions.length,
+                guestSubjectLabel: restoredGuest.subjectLabel
+              });
+              return;
+            }
+            showGuestQuestion(restoredGuest.initialCard, { challenge: { senderHit: restoredGuest.senderHit } });
+            return;
+          }
         }
         throw err;
       }
       if (!profile) {
         return panel("Seu perfil ainda não apareceu", "Entre de novo ou atualize para buscar seu perfil.", button("Buscar perfil", start, true));
       }
+      saveGuestSession(null);
+      app.classList.remove("is-guest-challenge");
       updateHUD();
       document.dispatchEvent(new CustomEvent("papiragram:profile-ready", { detail: profile }));
       pg.reports?.flushOutbox?.(api);
@@ -937,44 +1179,6 @@
     promotionNotice.hidden = false;
   });
 
-  // Barra compacta de Meta Express Diária no topo do feed
-  (() => {
-    const celebs = pg.celebrations;
-    const subbar = app.querySelector(".pg-official-subbar");
-    if (!celebs || !subbar) return;
-    const bar = element("div", null, "pg-daily-goal-bar");
-    const info = element("span", "", "pg-daily-goal-label");
-    const track = element("div", null, "pg-daily-goal-track");
-    const fill = element("span", null, "pg-daily-goal-fill");
-    track.append(fill);
-    const cycleBtn = button("", () => {
-      const curr = celebs.getDailyGoalState().target;
-      const targets = celebs.ALLOWED_TARGETS || [10, 15, 25];
-      const next = targets[(targets.indexOf(curr) + 1) % targets.length];
-      celebs.setDailyGoalTarget(next);
-    });
-    cycleBtn.className = "pg-daily-goal-target";
-    cycleBtn.title = "Alternar meta diária (10, 15 ou 25 cards)";
-    bar.append(info, track, cycleBtn);
-    subbar.insertAdjacentElement("afterend", bar);
-
-    function syncGoalBar(goalState) {
-      const g = goalState || celebs.getDailyGoalState();
-      const hidden = !profile || app.classList.contains("is-auth") || app.classList.contains("is-setting-up") || state.onboarding;
-      bar.hidden = hidden;
-      if (hidden) return;
-      info.textContent = g.reached
-        ? number(g.count) + "/" + number(g.target) + " · Meta batida!"
-        : number(g.count) + "/" + number(g.target) + " · ~" + number(g.estMinutes) + " min";
-      fill.style.width = g.pct + "%";
-      bar.classList.toggle("is-done", g.reached);
-      cycleBtn.textContent = "Meta " + number(g.target);
-    }
-    syncGoalBar();
-    pg.state?.on?.("daily-goal:changed", syncGoalBar);
-    pg.state?.on?.("profile:changed", () => syncGoalBar());
-    document.addEventListener("papiragram:feed-rendered", () => syncGoalBar());
-  })();
   window.addEventListener("online", () => { if (!profile) start(); });
   window.addEventListener("papiragram:offline-settled", event => {
     const { entry, result, error, handled } = event.detail;

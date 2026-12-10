@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/desafio/:slug", "destination": "/api/desafio?slug=:slug" },
     { "source": "/d/:id", "destination": "/api/desafio?card=:id" }
   ]
 }

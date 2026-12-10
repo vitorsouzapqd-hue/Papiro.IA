@@ -38,12 +38,62 @@
       );
     }
 
-    function storyShortLabel(name) {
+    const DISCIPLINE_SHORT_BY_SLUG = Object.freeze({
+      "lingua-portuguesa": "Portug",
+      "direito-constitucional": "D. Const",
+      "direito-administrativo": "D. Admin",
+      "direito-penal": "D. Penal",
+      "processo-penal": "Proc. Penal",
+      "raciocinio-logico": "Rac. Lóg",
+      "informatica": "Inform",
+      "direitos-humanos": "D. Hum",
+      "direitos-pcd": "D. PcD",
+      "direito-do-trabalho": "D. Trab",
+      "processo-do-trabalho": "Proc. Trab",
+      "administracao": "Admin",
+      "orcamento-publico": "Orçam",
+      "direito-civil": "D. Civil",
+      "processo-civil": "Proc. Civil",
+      "direito-tributario": "D. Trib",
+      "direito-previdenciario": "D. Prev",
+      "direito-ambiental": "D. Amb",
+      "legislacao-interna-trt": "Leg. TRT",
+      "legislacao-trt8": "Leg. TRT8",
+      "legislacao-trt4": "Leg. TRT4",
+      "redacao": "Redação",
+      "contabilidade-geral": "Contab"
+    });
+    const DISCIPLINE_SHORT_BY_NAME = Object.freeze({
+      "linguaportuguesa": "Portug",
+      "direitoconstitucional": "D. Const",
+      "direitoadministrativo": "D. Admin",
+      "direitopenal": "D. Penal",
+      "processopenal": "Proc. Penal",
+      "raciociniologico": "Rac. Lóg",
+      "informatica": "Inform",
+      "direitoshumanos": "D. Hum",
+      "direitosdaspessoascomdeficiencia": "D. PcD",
+      "direitodotrabalho": "D. Trab",
+      "direitoprocessualdotrabalho": "Proc. Trab",
+      "administracao": "Admin",
+      "orcamentopublico": "Orçam",
+      "direitocivil": "D. Civil",
+      "processocivil": "Proc. Civil",
+      "direitotributario": "D. Trib",
+      "direitoprevidenciario": "D. Prev",
+      "redacaoimbativel": "Redação",
+      "contabilidadegeral": "Contab"
+    });
+
+    function storyShortLabel(name, slug) {
+      if (slug && DISCIPLINE_SHORT_BY_SLUG[slug]) return DISCIPLINE_SHORT_BY_SLUG[slug];
+      const key = String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (DISCIPLINE_SHORT_BY_NAME[key]) return DISCIPLINE_SHORT_BY_NAME[key];
       const words = String(name || "").split(/\s+/).filter(Boolean);
       if (!words.length) return "Matéria";
       const first = words[0];
-      if (/^direito$/i.test(first) && words[1]) return words[1].slice(0, 10);
-      return first.slice(0, 10);
+      if (/^direito$/i.test(first) && words[1]) return "D. " + words[1].slice(0, 5);
+      return first.slice(0, 8);
     }
 
     function activeCycleIds() {
@@ -116,23 +166,23 @@
         });
       }, true, null, ICONS.grid());
 
-      addChip("Mistura", "ALL", state.feedSource === "for_you", () => {
-        if (state.feedSource !== "for_you") switchFeed("for_you");
-        else ctx.triggerRouletteShuffle("Mistura atualizada!");
-      }, false, "Mistura");
-
       addChip("Salvos", "", state.feedSource === "explore" && state.page.mode === "saved", () => {
         if (!profile?.is_pro) return ctx.block("PRO_REQUIRED");
         state.page = { ...state.page, mode: "saved", disciplineId: null, nodeId: null, disciplineIds: [], nodeIds: [], offset: 0 };
         switchFeed("explore");
       }, true);
 
+      addChip("Misturados", "ALL", state.feedSource === "for_you", () => {
+        if (state.feedSource !== "for_you") switchFeed("for_you");
+        else ctx.triggerRouletteShuffle("Mistura atualizada!");
+      }, false, "Mistura");
+
       for (const dId of discIds) {
         const dNode = study.node(dId);
         const dName = dNode?.name || "Matéria";
         const active = state.feedSource === "explore" && state.page.mode === "browse" &&
           (state.page.disciplineId === dId || (state.page.disciplineIds?.length === 1 && state.page.disciplineIds[0] === dId));
-        addChip(storyShortLabel(dName), disciplineInitials(dName), active, () => {
+        addChip(storyShortLabel(dName, dNode?.slug), disciplineInitials(dName), active, () => {
           if (!profile?.is_pro) return ctx.block("PRO_REQUIRED");
           state.page = { mode: "browse", disciplineId: dId, nodeId: null, disciplineIds: [dId], nodeIds: [], difficultyTier: null, limit: 20, offset: 0 };
           switchFeed("explore");
@@ -750,7 +800,7 @@
           const toggleBtn = element("button", null, "pg-filter-disc-toggle");
           toggleBtn.type = "button";
           toggleBtn.setAttribute("aria-expanded", String(isOpen));
-          const av = element("span", storyInitials(dName), "pg-filter-disc-av");
+          const av = element("span", disciplineInitials(dName), "pg-filter-disc-av");
           applyAvatarStyle(av, dName);
           const meta = element("span", null, "pg-filter-disc-meta");
           meta.append(
@@ -895,6 +945,11 @@
           if (Array.isArray(state.focus.prefetchedCards) && state.focus.prefetchedCards.length) {
             state.pending.push(...state.focus.prefetchedCards.map(card => ({ card })));
             state.focus.offset = state.focus.prefetchedCards.length;
+          }
+        } else if (pendingChallenge) {
+          state.onboarding = false;
+          if (Array.isArray(state.preloadedQueue) && state.preloadedQueue.length) {
+            state.pending.push(...state.preloadedQueue.splice(0).map(card => ({ card })));
           }
         } else {
           const doneOnboarding = profile && Number(profile.lifetime_questions_count || 0) >= Number(profile.trial_questions_limit || 10);
@@ -1069,7 +1124,9 @@
 
       if (adaptiveMode) {
         await adaptive.prepare(state.pending);
-        if (state.focus?.priorityCardId) {
+        const pinnedChallenge = state.pending.find(entry => entry.challenge);
+        if (pinnedChallenge) selection = pinnedChallenge;
+        if (!selection && state.focus?.priorityCardId) {
           const pinned = state.pending.find(entry => entry.card.id === state.focus.priorityCardId);
           state.focus.priorityCardId = null;
           if (pinned) selection = pinned;
@@ -1207,6 +1264,7 @@
             option_id: optionId,
             clientEventId
           });
+          ctx.onGuestAnswer?.(item, isCorrect);
           haptic(isCorrect ? [18] : [28, 38, 28]);
           playFeedbackSound(isCorrect);
         }
@@ -1349,7 +1407,8 @@
       const item = state.current;
       if (!item || ctx.isBusy() || ctx.isAnimating()) return;
       if (item.visitorChallenge) {
-        ctx.onVisitorSetup?.();
+        if (typeof ctx.onGuestAdvance === "function") ctx.onGuestAdvance(item);
+        else ctx.onVisitorSetup?.();
         return;
       }
       if (!state.onboarding && sessionHistory.canGoForward()) {
@@ -1398,6 +1457,7 @@
       enterFocusMode,
       clearFocusMode,
       loadFeed,
+      showCurrentCard: ctx.showCurrentCard,
       startRecovery,
       switchFeed,
       advance,

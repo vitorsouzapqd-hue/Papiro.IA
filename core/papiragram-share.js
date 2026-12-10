@@ -910,8 +910,21 @@
     return null;
   }
 
-  function buildChallengeUrl({ cardId, senderHit = null, loc = root.location } = {}) {
-    const cleanId = encodeURIComponent(String(cardId || ""));
+  function slugifyDiscipline(value) {
+    return String(value || "desafio")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "desafio";
+  }
+
+  function shortCardId(cardId) {
+    return String(cardId || "").trim().slice(0, 8).toLowerCase();
+  }
+
+  function buildChallengeUrl({ cardId, disciplineName = "", disciplineSlug = "", senderHit = null, loc = root.location } = {}) {
+    const cleanUuid = String(cardId || "").trim();
     const hit = normalizeSenderHit(senderHit);
     const protocol = String(loc?.protocol || "");
     const hostname = String(loc?.hostname || "");
@@ -920,9 +933,12 @@
       ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
 
     if (!isLocal) {
-      return `${origin}/d/${cleanId}${hit !== null ? "?sender_hit=" + hit : ""}`;
+      const slug = slugifyDiscipline(disciplineSlug || disciplineName || "desafio");
+      const short8 = shortCardId(cleanUuid);
+      const hitSuffix = hit === "1" ? "-a" : (hit === "0" ? "-e" : "");
+      return `${origin}/desafio/${slug}-${short8}${hitSuffix}`;
     }
-    const params = new URLSearchParams({ card: String(cardId || ""), desafio: "1" });
+    const params = new URLSearchParams({ card: cleanUuid, desafio: "1" });
     if (hit !== null) params.set("sender_hit", hit);
     const prefix = /^https?:$/i.test(protocol) && origin && origin !== "null" ? origin + "/" : "";
     return `${prefix}reels.html?${params.toString()}`;
@@ -932,14 +948,18 @@
     const hit = normalizeSenderHit(senderHit);
     const subject = disciplineName ? " de " + disciplineName : "";
     if (scoreboardText) return `${scoreboardText} Te devolvi um desafio${subject} no Papiragram:`;
-    if (hit === "1") return `Acertei essa questão${subject} no Papiragram! Duvido você acertar também:`;
     if (hit === "0") return `Caí nessa pegadinha${subject} no Papiragram. Será que você escapa?`;
-    return `Te desafio a resolver essa questão${subject} no Papiragram:`;
+    return `Consegue acertar essa questão${subject} no Papiragram? Responde aí:`;
   }
 
-  async function shareChallengeLink({ card, disciplineName = "", senderHit = null, scoreboardText = "", showStatus } = {}) {
+  async function shareChallengeLink({ card, disciplineName = "", disciplineSlug = "", senderHit = null, scoreboardText = "", showStatus } = {}) {
     if (!card?.id) return { shared: false, mode: "invalid" };
-    const url = buildChallengeUrl({ cardId: card.id, senderHit });
+    const url = buildChallengeUrl({
+      cardId: card.id,
+      disciplineName,
+      disciplineSlug,
+      senderHit
+    });
     const text = buildChallengeShareText({ disciplineName, senderHit, scoreboardText });
     if (root.navigator?.share) {
       try {
@@ -961,13 +981,191 @@
     return { shared: false, mode: "fallback", url };
   }
 
+  function openShareSheet({
+    card,
+    item = null,
+    disciplineName = "",
+    disciplineSlug = "",
+    topicName = "",
+    onSharePng,
+    showStatus
+  } = {}) {
+    const doc = root.document;
+    const uiKit = root.Papiragram?.uiKit;
+    if (!doc || !card?.id) return;
+
+    const existing = doc.getElementById("pg-share-choice-backdrop");
+    if (existing) existing.remove();
+
+    const el = (tag, text, cls) => {
+      const node = doc.createElement(tag);
+      if (text != null) node.textContent = String(text);
+      if (cls) node.className = cls;
+      return node;
+    };
+
+    const backdrop = el("div", null, "pg-sheet-backdrop pg-share-choice-backdrop");
+    backdrop.id = "pg-share-choice-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-label", "Compartilhar desafio ou Stories");
+
+    const sheet = el("div", null, "pg-sheet pg-share-sheet");
+    const head = el("div", null, "pg-sheet-head");
+    const title = el("h2", "Desafiar e compartilhar", "pg-sheet-title");
+    const closeBtn = el("button", "✕", "ig-icon-btn pg-gam-close");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Fechar compartilhamento");
+    head.append(title, closeBtn);
+
+    const body = el("div", null, "pg-sheet-body pg-share-sheet-body");
+
+    // 1. Cartao de Previa do Desafio
+    const preview = el("div", null, "pg-share-preview");
+    const prevTop = el("div", null, "pg-share-preview-top");
+    const av = el("span", uiKit?.disciplineInitials?.(disciplineName || "Papiro") || "PI", "pg-share-preview-av");
+    if (uiKit?.applyDisciplineAvatar && (disciplineName || disciplineSlug)) {
+      uiKit.applyDisciplineAvatar(av, disciplineName || disciplineSlug, disciplineSlug);
+    }
+    const meta = el("div", null, "pg-share-preview-meta");
+    meta.append(
+      el("strong", disciplineName || "Papiragram", "pg-share-preview-disc"),
+      el("span", topicName || "Questão de prova", "pg-share-preview-topic")
+    );
+    prevTop.append(av, meta);
+
+    const rawStem = String(
+      card.content_payload?.enunciado ||
+      card.content_payload?.titulo ||
+      card.content_payload?.texto ||
+      card.content_payload?.pergunta ||
+      ""
+    ).replace(/\*\*/g, "").replace(/`/g, "").replace(/\s+/g, " ").trim();
+    const stem = el("p", rawStem || "Questão selecionada no Papiragram.", "pg-share-preview-stem");
+
+    let perfText = "Questão selecionada para desafio";
+    let perfCls = "is-neutral";
+    if (item?.resolved && item?.correct === true) {
+      perfText = "Você acertou · Desafie alguém a acertar também";
+      perfCls = "is-hit";
+    } else if (item?.resolved && item?.correct === false) {
+      perfText = "Pegadinha de prova · Veja se um amigo escapa";
+      perfCls = "is-miss";
+    }
+    const perfPill = el("span", perfText, "pg-share-preview-pill " + perfCls);
+    preview.append(prevTop, stem, perfPill);
+    body.append(preview);
+
+    // 2. Switch "Mostrar meu resultado no desafio"
+    let showResult = Boolean(item?.resolved);
+    const currentSenderHit = () => (showResult && item?.resolved ? Boolean(item.correct) : null);
+    const computeUrl = () => buildChallengeUrl({
+      cardId: card.id,
+      disciplineName,
+      disciplineSlug,
+      senderHit: currentSenderHit()
+    });
+
+    const linkCodeEl = el("span", "", "pg-share-link-text");
+    const syncLinkDisplay = () => {
+      const full = computeUrl();
+      linkCodeEl.textContent = full.replace(/^https?:\/\//i, "");
+      linkCodeEl.title = full;
+    };
+
+    if (item?.resolved) {
+      const switchRow = el("label", null, "pg-share-switch-row");
+      const switchCopy = el("span", "Mostrar meu resultado no desafio", "pg-share-switch-lbl");
+      const switchInput = el("input", null, "pg-share-switch-input");
+      switchInput.type = "checkbox";
+      switchInput.checked = showResult;
+      const switchTrack = el("span", null, "pg-share-switch-track");
+      switchInput.addEventListener("change", () => {
+        showResult = switchInput.checked;
+        syncLinkDisplay();
+      });
+      switchRow.append(switchCopy, switchInput, switchTrack);
+      body.append(switchRow);
+    }
+
+    // 3. Botao Primario "Desafiar um amigo"
+    const challengeBtn = el("button", null, "pg-btn-3d pg-share-primary-btn");
+    challengeBtn.type = "button";
+    challengeBtn.append(
+      el("strong", "Desafiar um amigo", "pg-share-btn-title"),
+      el("span", "Seu amigo abre e responde exatamente esta mesma questão", "pg-share-btn-sub")
+    );
+    challengeBtn.addEventListener("click", async () => {
+      const res = await shareChallengeLink({
+        card,
+        disciplineName,
+        disciplineSlug,
+        senderHit: currentSenderHit(),
+        showStatus
+      });
+      if (res?.shared) close();
+    });
+
+    // 4. Barra de Link Amigavel
+    const linkBar = el("div", null, "pg-share-link-bar");
+    const copyBtn = el("button", "Copiar", "pg-share-copy-btn");
+    copyBtn.type = "button";
+    let copyTimer = null;
+    copyBtn.addEventListener("click", async () => {
+      const full = computeUrl();
+      try {
+        await root.navigator?.clipboard?.writeText(full);
+        copyBtn.textContent = "✓ Copiado";
+        copyBtn.classList.add("is-copied");
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copyBtn.textContent = "Copiar";
+          copyBtn.classList.remove("is-copied");
+        }, 2000);
+      } catch (_) {
+        if (showStatus) showStatus("Link: " + full);
+      }
+    });
+    syncLinkDisplay();
+    linkBar.append(linkCodeEl, copyBtn);
+
+    // 5. Card Secundario "Compartilhar nos Stories"
+    const storiesBtn = el("button", null, "pg-share-stories-card");
+    storiesBtn.type = "button";
+    storiesBtn.append(
+      el("strong", "Compartilhar nos Stories", "pg-share-btn-title"),
+      el("span", "Gera a arte vertical 1080×1920 para postar no Instagram", "pg-share-btn-sub")
+    );
+    storiesBtn.addEventListener("click", () => {
+      close();
+      if (typeof onSharePng === "function") onSharePng();
+    });
+
+    body.append(challengeBtn, linkBar, storiesBtn);
+    sheet.append(head, body);
+    backdrop.append(sheet);
+    doc.body.append(backdrop);
+
+    function close() {
+      clearTimeout(copyTimer);
+      backdrop.remove();
+    }
+    closeBtn.addEventListener("click", close);
+    backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });
+    backdrop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); close(); } });
+    closeBtn.focus();
+  }
+
   const shareModule = Object.freeze({
     extractShareContent,
     renderCardCanvas,
     shareCardAsPng,
+    slugifyDiscipline,
+    shortCardId,
     buildChallengeUrl,
     buildChallengeShareText,
-    shareChallengeLink
+    shareChallengeLink,
+    openShareSheet
   });
 
   if (typeof module === "object" && module.exports) {

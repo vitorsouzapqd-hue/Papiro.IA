@@ -3,7 +3,8 @@
 const SUPABASE_URL = process.env.SUPABASE_URL || "https://nihjxbanrzihdkffnluu.supabase.co";
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_yPoWtRSbNX570lNXwO9MMw_e0ojJRxg";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CRAWLER_RE = /whatsapp|telegrambot|twitterbot|facebookexternalhit|linkedinbot|slackbot|discordbot|bingbot|googlebot/i;
+const SLUG_RE = /^(?:.+?-)?([0-9a-f]{8})(?:-(a|e))?$/i;
+const CRAWLER_RE = /whatsapp|instagram|facebookexternalhit|facebot|telegrambot|twitterbot|linkedinbot|slackbot|discordbot|bingbot|googlebot/i;
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -12,11 +13,6 @@ function escapeHtml(value) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-}
-
-function sanitizeCardId(raw) {
-  const clean = String(raw || "").trim();
-  return UUID_RE.test(clean) ? clean : "";
 }
 
 async function fetchJson(path) {
@@ -32,28 +28,71 @@ async function fetchJson(path) {
   return res.json().catch(() => null);
 }
 
-function buildDescription(card, senderHit) {
+function parseSlugOrQuery(req) {
+  const query = req.query || {};
+  const urlStr = String(req.url || "");
+  const desafioMatch = urlStr.match(/\/desafio\/([^/?#]+)/i);
+  const legacyMatch = urlStr.match(/\/d\/([^/?#]+)/i);
+  const rawSlug = String(query.slug || (desafioMatch ? decodeURIComponent(desafioMatch[1]) : "")).trim();
+  const rawCard = String(query.card || (legacyMatch ? decodeURIComponent(legacyMatch[1]) : "")).trim();
+
+  let fullUuid = UUID_RE.test(rawCard) ? rawCard.toLowerCase() : "";
+  let shortId8 = fullUuid ? fullUuid.slice(0, 8) : "";
+  let senderHit = query.sender_hit === "1" ? "1" : (query.sender_hit === "0" ? "0" : null);
+
+  if (rawSlug) {
+    const m = rawSlug.match(SLUG_RE);
+    if (m) {
+      shortId8 = m[1].toLowerCase();
+      if (m[2]) senderHit = m[2].toLowerCase() === "a" ? "1" : "0";
+    } else if (UUID_RE.test(rawSlug)) {
+      fullUuid = rawSlug.toLowerCase();
+      shortId8 = fullUuid.slice(0, 8);
+    }
+  }
+  return { rawSlug, fullUuid, shortId8, senderHit };
+}
+
+async function resolveCard({ fullUuid, shortId8 }) {
+  if (fullUuid) {
+    const cards = await fetchJson(`/rest/v1/feed_cards?id=eq.${encodeURIComponent(fullUuid)}&status=eq.aprovado&select=id,card_type,discipline_id,primary_node_id,content_payload&limit=1`);
+    return Array.isArray(cards) ? (cards[0] || null) : null;
+  }
+  if (shortId8) {
+    const pfx = shortId8.toLowerCase();
+    const cards = await fetchJson(`/rest/v1/feed_cards?id=gte.${pfx}-0000-0000-0000-000000000000&id=lte.${pfx}-ffff-ffff-ffff-ffffffffffff&status=eq.aprovado&select=id,card_type,discipline_id,primary_node_id,content_payload&limit=1`);
+    return Array.isArray(cards) ? (cards[0] || null) : null;
+  }
+  return null;
+}
+
+function buildDescription(card) {
   const p = card?.content_payload || {};
-  const raw = String(p.enunciado || p.titulo || p.texto || p.pergunta || "").replace(/\*\*/g, "").replace(/`/g, "").trim();
-  const excerpt = raw.length > 140 ? raw.slice(0, 137).trimEnd() + "..." : raw;
-  const hook = senderHit === "1"
-    ? "Quem enviou acertou esta. E você?"
-    : senderHit === "0"
-      ? "Quem enviou caiu nessa pegadinha. Você escapa?"
-      : "Resolva esta questão agora no Papiragram!";
-  return excerpt ? excerpt + " — " + hook : hook;
+  const raw = String(p.enunciado || p.titulo || p.title || p.texto || p.pergunta || "")
+    .replace(/\*\*/g, "")
+    .replace(/`/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const excerpt = raw.length > 130 ? raw.slice(0, 127).trimEnd() + "..." : raw;
+  const cta = "Responda agora e veja o comentário fundamentado na lei.";
+  return excerpt ? excerpt + " " + cta : cta;
 }
 
 module.exports = async function handler(req, res) {
-  const query = req.query || {};
-  const pathMatch = String(req.url || "").match(/\/d\/([^/?#]+)/i);
-  const cardId = sanitizeCardId(query.card || (pathMatch ? decodeURIComponent(pathMatch[1]) : ""));
-  const senderHit = query.sender_hit === "1" ? "1" : query.sender_hit === "0" ? "0" : null;
+  const { rawSlug, fullUuid, shortId8, senderHit } = parseSlugOrQuery(req);
   const ua = String(req.headers?.["user-agent"] || "");
   const isCrawler = CRAWLER_RE.test(ua);
 
+  let card = null;
+  try {
+    card = await resolveCard({ fullUuid, shortId8 });
+  } catch (_) {}
+
+  const resolvedUuid = card?.id || fullUuid || "";
+  const resolvedShort8 = resolvedUuid ? resolvedUuid.slice(0, 8) : shortId8;
+
   const targetParams = new URLSearchParams();
-  if (cardId) targetParams.set("card", cardId);
+  if (resolvedUuid) targetParams.set("card", resolvedUuid);
   targetParams.set("desafio", "1");
   if (senderHit !== null) targetParams.set("sender_hit", senderHit);
   const redirectLocation = "/reels.html?" + targetParams.toString();
@@ -66,28 +105,26 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  let title = "Desafio do Dia · Papiragram";
-  let description = buildDescription(null, senderHit);
+  let discName = "";
+  if (card?.discipline_id) {
+    try {
+      const nodes = await fetchJson(`/rest/v1/taxonomy_nodes?id=eq.${encodeURIComponent(card.discipline_id)}&select=name&limit=1`);
+      if (Array.isArray(nodes) && nodes[0]?.name) discName = nodes[0].name;
+    } catch (_) {}
+  }
+
+  const title = discName
+    ? `${discName} · Você acerta essa questão? | Papiragram`
+    : "Desafio · Você acerta essa questão? | Papiragram";
+  const description = buildDescription(card);
   const proto = String(req.headers?.["x-forwarded-proto"] || "https").split(",")[0].trim();
   const host = String(req.headers?.["x-forwarded-host"] || req.headers?.host || "papiroia.vercel.app").split(",")[0].trim();
   const baseOrigin = `${proto}://${host}`;
-  const ogImage = `${baseOrigin}/assets/brand/papiro-icon-512.png`;
-  const ogUrl = `${baseOrigin}${cardId ? "/d/" + encodeURIComponent(cardId) : "/reels.html"}${senderHit !== null ? "?sender_hit=" + senderHit : ""}`;
-
-  if (cardId) {
-    try {
-      const cards = await fetchJson(`/rest/v1/feed_cards?id=eq.${encodeURIComponent(cardId)}&status=eq.aprovado&select=id,card_type,discipline_id,primary_node_id,content_payload&limit=1`);
-      const card = Array.isArray(cards) ? cards[0] : null;
-      if (card) {
-        if (card.discipline_id) {
-          const nodes = await fetchJson(`/rest/v1/taxonomy_nodes?id=eq.${encodeURIComponent(card.discipline_id)}&select=name&limit=1`);
-          const discName = Array.isArray(nodes) && nodes[0]?.name ? nodes[0].name : null;
-          if (discName) title = `Desafio de ${discName} · Papiragram`;
-        }
-        description = buildDescription(card, senderHit);
-      }
-    } catch (_) {}
-  }
+  const hitCode = senderHit === "1" ? "a" : (senderHit === "0" ? "e" : "n");
+  const ogImage = `${baseOrigin}/api/og-desafio?id=${encodeURIComponent(resolvedShort8 || "")}&hit=${hitCode}`;
+  const ogUrl = rawSlug
+    ? `${baseOrigin}/desafio/${encodeURIComponent(rawSlug)}`
+    : `${baseOrigin}${resolvedUuid ? "/d/" + encodeURIComponent(resolvedUuid) : "/reels.html"}${senderHit !== null ? "?sender_hit=" + senderHit : ""}`;
 
   const html = `<!doctype html>
 <html lang="pt-BR">
@@ -100,6 +137,8 @@ module.exports = async function handler(req, res) {
   <meta property="og:title" content="${escapeHtml(title)}">
   <meta property="og:description" content="${escapeHtml(description)}">
   <meta property="og:image" content="${escapeHtml(ogImage)}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta property="og:url" content="${escapeHtml(ogUrl)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtml(title)}">
