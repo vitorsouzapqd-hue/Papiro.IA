@@ -162,10 +162,10 @@
   const hubBtn = element("button", null, "ig-icon-btn pg-hub-btn");
   hubBtn.type = "button";
   hubBtn.id = "pg-official-hub-btn";
-  hubBtn.setAttribute("aria-label", "Abrir Progresso, Loja e Ligas");
+  hubBtn.setAttribute("aria-label", "Abrir menu do Papiragram");
   hubBtn.setAttribute("aria-haspopup", "dialog");
   hubBtn.setAttribute("aria-controls", "pg-hub-backdrop");
-  hubBtn.title = "Progresso, Loja e Ligas";
+  hubBtn.title = "Menu do Papiragram";
   hubBtn.append(ICONS.grid());
 
   function syncHubLinks() {
@@ -183,6 +183,14 @@
   const closeHubSheet = () => { if (hubBackdrop) { hubBackdrop.hidden = true; if (!hubBtn.hidden) hubBtn.focus(); } };
   hubBtn.addEventListener("click", openHubSheet);
   hubCloseBtn?.addEventListener("click", closeHubSheet);
+  const hubAccountBtn = document.getElementById("btn-pg-hub-account");
+  if (hubAccountBtn && !window.PAPIRAGRAM_LOCAL_ONBOARDING && window.mhSync?.openPanel) {
+    hubAccountBtn.hidden = false;
+    hubAccountBtn.addEventListener("click", () => {
+      closeHubSheet();
+      window.mhSync.openPanel();
+    });
+  }
   hubBackdrop?.addEventListener("click", e => { if (e.target === hubBackdrop) closeHubSheet(); });
   hubBackdrop?.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); closeHubSheet(); } });
 
