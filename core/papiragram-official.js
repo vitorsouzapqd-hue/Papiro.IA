@@ -116,8 +116,11 @@
   function showCombo(text) {
     clearTimeout(comboTimer);
     comboBanner.textContent = text;
-    comboBanner.hidden = false;
-    comboTimer = setTimeout(() => { comboBanner.hidden = true; }, 2200);
+    comboBanner.classList.add("is-show");
+    comboTimer = setTimeout(() => {
+      comboBanner.classList.remove("is-show");
+      comboBanner.textContent = "";
+    }, 3800);
   }
 
   function showToast(message, tone = "info", duration = 3600) {
@@ -752,6 +755,7 @@
     isAnimating: () => animating,
     showStatus,
     showCombo,
+    showToast,
     updateHUD,
     panel,
     block,

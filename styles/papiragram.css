@@ -279,6 +279,8 @@ html, body {
       position: absolute;
       top: 14px;
       left: 50%;
+      width: max-content;
+      max-width: calc(100% - var(--space-8));
       transform: translate(-50%, -10px) scale(0.9);
       z-index: 25;
       padding: 6px 14px;
@@ -292,7 +294,7 @@ html, body {
       opacity: 0;
       box-shadow: var(--shadow-lg);
       transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      white-space: nowrap;
+      text-align: center;
     }
     .ig-combo-banner.is-show {
       opacity: 1;

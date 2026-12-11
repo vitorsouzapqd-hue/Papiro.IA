@@ -17,6 +17,18 @@
     let inFlightSubmit = false;
     let nextExplorePage = null;
     let feedRevision = 0;
+    let mixCursor = 0;
+    const mixOffsets = new Map();
+    let streakAccount = null;
+    let answerStreak = 0;
+    const streakMessages = {
+      3: "3 seguidas. A banca já abriu recurso.",
+      5: "5 seguidas. O Zuckerberg quer comprar seu gabarito.",
+      8: "8 seguidas. O concorrente ainda tá escolhendo a caneta.",
+      10: "10 seguidas. A banca pediu vista do seu gabarito.",
+      15: "15 seguidas. O algoritmo do Zuck recomenda: siga esse concurseiro.",
+      20: "20 seguidas. A banca vai ter que estudar pra te pegar."
+    };
     const flashcardRhythm = { lastWasFlashcard: false, objectiveRun: 0 };
     let focusCountsCache = null;
     const expandedFocusDiscs = new Set();
@@ -123,7 +135,8 @@
       const { storiesBar, subbar } = ctx.dom;
       if (!storiesBar) return;
       const profile = ctx.getProfile();
-      if (!profile || state.onboarding || state.focus || state.feedSource !== "for_you" || ctx.dom.app.classList.contains("is-setting-up") || ctx.dom.app.classList.contains("is-auth")) {
+      const personalized = state.feedSource === "explore";
+      if (!profile || state.onboarding || state.focus || (!personalized && state.feedSource !== "for_you") || ctx.dom.app.classList.contains("is-setting-up") || ctx.dom.app.classList.contains("is-auth")) {
         storiesBar.hidden = true;
         if (subbar) subbar.classList.remove("has-stories");
         return;
@@ -132,7 +145,8 @@
       const cycleSet = new Set(cycleIds);
       const allNodeIds = study.allNodes ? study.allNodes().filter(n => n.level === 1 && n.is_active !== false).map(n => n.id) : [];
       const baseIds = [...new Set([...allNodeIds, ...study.topics().map(t => t.discipline_id)])];
-      const discIds = cycleSet.size ? baseIds.filter(id => cycleSet.has(id)) : [];
+      const selected = new Set([...(state.page.disciplineIds || []), state.page.disciplineId].filter(Boolean));
+      const discIds = personalized ? [...new Set([...baseIds, ...selected])] : baseIds.filter(id => cycleSet.has(id));
       const items = [];
       const addChip = (label, abbr, active, onClick, isCycleChip = false, avatarKey = null, iconEl = null, avatarUrl = null) => {
         const btn = element("button", null, "pg-story-chip" + (active ? " is-active" : "") + (isCycleChip ? " is-cycle-chip" : ""));
@@ -168,11 +182,23 @@
       for (const dId of discIds) {
         const dNode = study.node(dId);
         const dName = dNode?.name || "Matéria";
-        const active = state.feedSource === "explore" && state.page.mode === "browse" &&
-          (state.page.disciplineId === dId || (state.page.disciplineIds?.length === 1 && state.page.disciplineIds[0] === dId));
+        const active = personalized && selected.has(dId);
         addChip(storyShortLabel(dName, dNode?.slug), disciplineInitials(dName), active, () => {
-          if (!profile?.is_pro) return ctx.block("PRO_REQUIRED");
-          state.page = { mode: "browse", disciplineId: dId, nodeId: null, disciplineIds: [dId], nodeIds: [], difficultyTier: null, limit: 20, offset: 0 };
+          if (ctx.isBusy()) return;
+          if (!profile.is_pro) return ctx.block("PRO_REQUIRED");
+          const topics = study.allTopics?.() || study.topics();
+          const nodeIds = new Set(personalized ? state.page.nodeIds || [] : []);
+          const disciplines = personalized ? new Set(selected) : new Set();
+          for (const topic of topics) {
+            if (active && topic.discipline_id === dId) nodeIds.delete(topic.node_id);
+            else if (!active && topic.discipline_id === dId && nodeIds.size) nodeIds.add(topic.node_id);
+          }
+          if (active) disciplines.delete(dId);
+          else disciplines.add(dId);
+          state.page = { ...state.page, mode: personalized ? state.page.mode : "browse",
+            disciplineId: disciplines.size === 1 && !nodeIds.size ? [...disciplines][0] : null,
+            nodeId: nodeIds.size === 1 && disciplines.size === 1 ? [...nodeIds][0] : null,
+            disciplineIds: [...disciplines], nodeIds: [...nodeIds], offset: 0 };
           switchFeed("explore");
         }, false, dName, null, dNode?.avatar_url);
       }
@@ -1081,7 +1107,9 @@
           );
           return;
         }
-        nextExplorePage = engine.createExplorePager(state.page, api.getExploreFeed);
+        const topics = study.allTopics?.() || study.topics();
+        nextExplorePage = engine.createExplorePager(state.page, api.getExploreFeed,
+          new Map(topics.map(topic => [topic.node_id, topic.discipline_id])));
         const result = await nextExplorePage();
         if (!result.success) {
           if (result.code === "PRO_REQUIRED") return ctx.block("PRO_REQUIRED", result);
@@ -1142,6 +1170,34 @@
       } finally { ctx.setBusy(false); }
     }
 
+    async function fillMixedQueue(cards, excludeIds) {
+      const cycle = activeCycleIds();
+      const allowed = new Set(cycle);
+      const eligible = cards.filter(card => !excludeIds.has(card.id) && (!cycle.length || allowed.has(card.discipline_id)));
+      const represented = new Set(eligible.map(card => card.discipline_id));
+      const missing = Math.min(4, cycle.length) - represented.size;
+      if (missing <= 0) return eligible;
+      const offset = mixCursor++ % cycle.length;
+      const others = [...cycle.slice(offset), ...cycle.slice(0, offset)]
+        .filter(id => !represented.has(id)).slice(0, missing + 1);
+      const extra = await Promise.all(others.map(async disciplineId => {
+        const offset = mixOffsets.get(disciplineId) || 0;
+        const page = await api.listApprovedCards({ disciplineId, limit: 24, offset }).catch(() => null);
+        if (!page) return [];
+        const available = page.filter(card => !excludeIds.has(card.id)).slice(0, 3);
+        if (!available.length) mixOffsets.set(disciplineId, page.length < 24 ? 0 : offset + 24);
+        return available;
+      }));
+      const supplement = extra.flat();
+      if (!supplement.length) return eligible;
+      const counts = new Map();
+      return [...eligible, ...supplement].filter(card => {
+        const count = counts.get(card.discipline_id) || 0;
+        counts.set(card.discipline_id, count + 1);
+        return count < 4;
+      });
+    }
+
     async function pullSingleItem({ reshuffle = false } = {}) {
       if (state.recovery && !state.pending.length && !state.exhausted) {
         state.pending = await state.recovery.nextPage();
@@ -1193,11 +1249,18 @@
       if (!state.pending.length && adaptiveMode && !state.focus) {
         let queued = false;
         const excludeIds = new Set([...adaptive.seen, ...state.skippedIds]);
-        if (typeof api.getForYouQueue === "function" && !reshuffle) {
+        if (typeof api.getForYouQueue === "function") {
           try {
             const qRes = await api.getForYouQueue({ limit: 20, excludeIds: [...excludeIds] });
             if (qRes?.success && Array.isArray(qRes.cards) && qRes.cards.length) {
-              state.pending.push(...qRes.cards.filter(card => !excludeIds.has(card.id)).map(card => ({ card })));
+              const cards = await fillMixedQueue(qRes.cards, excludeIds);
+              if (reshuffle) {
+                for (let i = cards.length - 1; i > 0; i--) {
+                  const j = Math.floor(Math.random() * (i + 1));
+                  [cards[i], cards[j]] = [cards[j], cards[i]];
+                }
+              }
+              state.pending.push(...cards.map(card => ({ card })));
               queued = state.pending.length > 0;
             }
           } catch (_) {}
@@ -1225,9 +1288,10 @@
           if (pinned) selection = pinned;
         }
         if (!selection) {
-          selection = adaptive.pick(state.pending, flashcardRhythm);
+          const avoidDiscipline = reshuffle && !state.focus ? state.current?.card?.discipline_id : null;
+          selection = adaptive.pick(state.pending, flashcardRhythm, avoidDiscipline);
           if (selection && !selection.reinforces && await adaptive.addBreather(state.pending, selection.card)) {
-            selection = adaptive.pick(state.pending, flashcardRhythm);
+            selection = adaptive.pick(state.pending, flashcardRhythm, avoidDiscipline);
           }
         }
       }
@@ -1460,14 +1524,7 @@
       }
       if (optimisticXp > 0) spawnXpPop(ctx.dom.stage, optimisticXp);
 
-      if (profile && question && !flashcard && state.feedSource === "for_you") {
-        const nextCombo = isCorrect ? (Number(profile.current_combo || 0) + 1) : 0;
-        if (!isCorrect && Number(profile.current_combo || 0) >= 5) {
-          ctx.showCombo("Quebrou combo de " + number(profile.current_combo) + "x");
-        } else if (nextCombo >= 3) {
-          ctx.showCombo("Combo " + number(nextCombo) + "x");
-        }
-        profile.current_combo = nextCombo;
+      if (question && !flashcard && state.feedSource === "for_you") {
         if (optimisticXp > 0) profile.total_xp = Number(profile.total_xp || 0) + optimisticXp;
       }
 
@@ -1483,14 +1540,10 @@
           } else if (!isCorrect) {
             celebs.vibrateError();
           }
-          celebs.recordDailyGoalProgress(1);
         }
         item.sandwichPromise = afterQuestion(item, isCorrect, elapsedMs).catch(() => {});
       } else if (card.card_type === "short_post") {
-        root.Papiragram?.celebrations?.recordDailyGoalProgress(1);
         reinforcementRead(item);
-      } else if (!flashcard) {
-        root.Papiragram?.celebrations?.recordDailyGoalProgress(1);
       }
 
       // 3. Reconciliação silenciosa em segundo plano com o servidor (Zero Trust)
@@ -1541,7 +1594,6 @@
         if (flashcard && !result.idempotent_replay && profile?.user_id === ctx.getProfile()?.user_id) {
           study.recordQuestion(card, isCorrect, elapsedMs).catch(() => {});
           if (submittedRevision === feedRevision) {
-            root.Papiragram?.celebrations?.recordDailyGoalProgress(1);
             item.sandwichPromise = afterQuestion(item, isCorrect, elapsedMs).catch(() => {});
           }
           if (result.xp_awarded > 0 && submittedRevision === feedRevision) spawnXpPop(ctx.dom.stage, result.xp_awarded);
@@ -1561,8 +1613,17 @@
 
         item.result = result;
         item.trialCompleted = Boolean(result.trial_completed);
-        if (state.current === item && result.combo >= 3) {
-          ctx.showCombo("Combo " + number(result.combo) + "x");
+        if (!result.idempotent_replay && profile.user_id === ctx.getProfile()?.user_id) {
+          if (streakAccount !== profile.user_id) {
+            streakAccount = profile.user_id;
+            answerStreak = 0;
+          }
+          if (question && !flashcard) {
+            answerStreak = isCorrect ? answerStreak + 1 : 0;
+            if (Object.hasOwn(streakMessages, answerStreak)) ctx.showCombo(streakMessages[answerStreak]);
+          }
+          const goal = root.Papiragram?.celebrations?.recordDailyGoalProgress(1);
+          if (goal?.justReached) ctx.showToast("Meta do dia batida! " + number(goal.state.count) + " cards concluídos.", "success");
         }
 
         state.batch.cards += 1;

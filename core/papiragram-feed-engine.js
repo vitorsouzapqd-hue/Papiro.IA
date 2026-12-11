@@ -243,11 +243,11 @@
       recentLights.slice(-CADENCE_HISTORY_LIMIT).filter(light => !light).length >= MAX_HEAVY_IN_WINDOW;
   }
 
-  function selectNextWithCadence(ranked, { lastComplexity = 0, recentLights = [], forceLight = false, avoidDiscipline = null } = {}) {
+  function selectNextWithCadence(ranked, { lastComplexity = 0, recentLights = [], forceLight = false, recentDisciplines = [] } = {}) {
     if (!ranked.length) return null;
     const mustBeLight = forceLight || needsLightForBlock(recentLights);
     const preferAnotherDiscipline = rows => rows.find(({ entry }) =>
-      avoidDiscipline && entry.card.discipline_id && entry.card.discipline_id !== avoidDiscipline) || rows[0];
+      recentDisciplines.length && entry.card.discipline_id && !recentDisciplines.includes(entry.card.discipline_id)) || rows[0];
     if (mustBeLight) {
       const light = preferAnotherDiscipline(ranked.filter(({ entry }) => isLightCard(entry.card)));
       if (light) return { selected: light, adaptiveReason: forceLight ? "breather" : light.reason };
@@ -413,7 +413,7 @@
       return null;
     }
 
-    function pick(pending, flashcardRhythm) {
+    function pick(pending, flashcardRhythm, shuffleDiscipline = null) {
       if (Date.now() - lastShownAt >= pause) resetCadence();
       const queued = new Set(pending.map(entry => entry.card.id));
       for (const card of catalog.values()) {
@@ -434,10 +434,10 @@
         topicMap: focusFilter?.topicMap || null });
       const candidates = flashcardRhythm && !ranked.some(row => row.reason === "validation")
         ? flashcardCadence(ranked, row => row.entry.card, flashcardRhythm) : ranked;
-      const repeatedDiscipline = !focusFilter && !ranked.some(row => row.reason === "validation") &&
-        lastDisciplines.length === 2 && lastDisciplines[0] === lastDisciplines[1] ? lastDisciplines[1] : null;
+      const recentDisciplines = focusFilter || ranked.some(row => row.reason === "validation")
+        ? [] : shuffleDiscipline ? [shuffleDiscipline] : lastDisciplines;
       const chosen = selectNextWithCadence(candidates, {
-        lastComplexity, recentLights, forceLight: needsBreak(), avoidDiscipline: repeatedDiscipline
+        lastComplexity, recentLights, forceLight: needsBreak(), recentDisciplines
       });
       if (!chosen?.selected) return null;
       chosen.selected.entry.adaptiveReason = chosen.adaptiveReason;
@@ -521,11 +521,31 @@
       inject: (pending, origin, candidate) => injectReinforcement(pending, origin, candidate, seen) };
   }
 
-  function createExplorePager(page, getPage) {
+  function interleaveByDiscipline(items, getDiscipline) {
+    const groups = new Map();
+    for (const item of items) {
+      const key = getDiscipline(item);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(item);
+    }
+    const ordered = [];
+    for (let i = 0; ordered.length < items.length; i++) {
+      for (const group of groups.values()) if (i < group.length) ordered.push(group[i]);
+    }
+    return ordered;
+  }
+
+  function createExplorePager(page, getPage, disciplinesByNode = new Map()) {
     const nodeIds = [...new Set(page.nodeIds || [])];
-    const multiple = !page.nodeId && !page.disciplineId && nodeIds.length > 1;
-    let sources = (multiple ? nodeIds : [page.nodeId || (!page.disciplineId ? nodeIds[0] : null)])
-      .map(nodeId => ({ nodeId, offset: 0 }));
+    const disciplineIds = [...new Set(page.disciplineIds || [])];
+    const byNode = !page.nodeId && !page.disciplineId && nodeIds.length > 1;
+    const byDiscipline = !page.nodeId && !page.disciplineId && !nodeIds.length && disciplineIds.length > 1;
+    const multiple = byNode || byDiscipline;
+    let sources = byNode ? nodeIds.map(nodeId => ({ nodeId })) : byDiscipline
+      ? disciplineIds.map(disciplineId => ({ disciplineId }))
+      : [{ nodeId: page.nodeId || (!page.disciplineId ? nodeIds[0] : null), disciplineId: page.disciplineId || disciplineIds[0] }];
+    sources = interleaveByDiscipline(sources, source => source.disciplineId || disciplinesByNode.get(source.nodeId))
+      .map(source => ({ ...source, offset: 0 }));
     const emitted = new Set();
     const limit = multiple ? Math.min(5, page.limit) : page.limit;
 
@@ -533,7 +553,8 @@
       const cards = [];
       while (sources.length && !cards.length) {
         const batch = sources.slice(0, 4);
-        const results = await Promise.all(batch.map(({ nodeId, offset }) => getPage({ ...page, nodeId, offset, limit })));
+        const results = await Promise.all(batch.map(({ nodeId, disciplineId, offset }) =>
+          getPage({ ...page, nodeId, disciplineId, offset, limit })));
         const failure = results.find(result => !result.success);
         if (failure) return failure;
         sources = sources.slice(batch.length);
@@ -547,7 +568,8 @@
           }
         });
       }
-      return { success: true, cards, pagination: { has_more: sources.length > 0 } };
+      return { success: true, cards: interleaveByDiscipline(cards, card => card.discipline_id),
+        pagination: { has_more: sources.length > 0 } };
     };
   }
 

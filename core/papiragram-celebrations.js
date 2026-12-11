@@ -163,7 +163,7 @@
   function launchConfetti({ count = 52, durationMs = 2200 } = {}) {
     if (prefersReducedMotion()) return false;
     const doc = root.document;
-    if (!doc?.body) return false;
+    if (!doc?.body || doc.hidden || doc.querySelector(".pg-confetti-canvas")) return false;
     const clampedCount = Math.min(60, Math.max(45, count));
     const canvas = doc.createElement("canvas");
     canvas.className = "pg-confetti-canvas";
@@ -235,7 +235,7 @@
 
   function celebrateLevelUp({ prevLevel, nextLevel } = {}) {
     const transition = detectLevelChange(prevLevel, nextLevel);
-    if (!transition.promoted) return transition;
+    if (!transition.major) return transition;
     playLevelUpFanfare();
     vibrateLevelUp();
     launchConfetti({ count: 54, durationMs: 2200 });
