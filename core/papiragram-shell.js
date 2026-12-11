@@ -916,7 +916,10 @@
       ico.append(r.icon(false));
       pill.append(ico);
       btn.append(pill, element("span", r.label, "pg-dock-lbl"));
-      btn.addEventListener("click", () => navigate(r.id));
+      btn.addEventListener("click", () => {
+        navigate(r.id);
+        if (r.id === "feed" && !isProgressoPage) bridge()?.refreshFromTop?.();
+      });
       dockEl.append(btn);
     }
 

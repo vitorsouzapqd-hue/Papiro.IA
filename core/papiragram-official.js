@@ -570,10 +570,13 @@
     entering.finished.then(clean, clean);
   }
 
+  function canShuffleFeed() {
+    return (state.feedSource === "for_you" || state.feedSource === "explore") &&
+      !state.onboarding && !state.current?.challenge && !state.current?.visitorChallenge;
+  }
+
   async function triggerRouletteShuffle(toastMsg = "Roleta girada! Feed atualizado") {
-    if (busy || animating) return;
-    if (state.feedSource !== "for_you" && state.feedSource !== "explore") return;
-    if (state.onboarding || state.current?.challenge || state.current?.visitorChallenge) return;
+    if (busy || animating || !canShuffleFeed()) return;
     busy = true;
     try {
       await loadingContinuousBatch?.catch(() => {});
@@ -912,6 +915,7 @@
     getSnapshot: () => pg.analytics?.getSnapshot?.() || null,
     getStreakCount: () => Math.max(Number(profile?.streak_count) || 0, achEngine ? achEngine.computeStreak() : 0),
     switchFeed: src => feedCtrl.switchFeed(src),
+    refreshFromTop,
     openSaved: () => feedCtrl.openSavedMode(),
     openErrors: () => {
       if (!profile?.is_pro) return block("PRO_REQUIRED", {});
@@ -1089,6 +1093,20 @@
   }
 
   let drag = null;
+  let touchPull = null;
+
+  function refreshFromTop() {
+    if (hasOpenOverlay()) return;
+    stage.scrollTo({ top: 0, behavior: "instant" });
+    if (!continuousModeActive) {
+      getScrollableContainer()?.scrollTo({ top: 0, behavior: "instant" });
+    }
+    if (!state.current || !canShuffleFeed() || slotSpinning || busy || animating) return;
+    drag = null;
+    touchPull = null;
+    return runSlotRefresh();
+  }
+
   stage.addEventListener("pointerdown", e => {
     if (e.pointerType === "touch" && (continuousModeActive || state.current?.visitorChallenge)) return;
     if (e.button && e.button !== 0) return;
@@ -1193,7 +1211,6 @@
   }, { passive: true });
   stage.addEventListener("touchcancel", () => { guestSwipe = null; }, { passive: true });
 
-  let touchPull = null;
   stage.addEventListener("touchstart", e => {
     if (!continuousModeActive || animating || busy || slotSpinning || !state.current) return;
     if (e.touches.length !== 1 || !canPullFrom(stage.scrollTop)) return;
