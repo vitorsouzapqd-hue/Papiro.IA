@@ -386,15 +386,15 @@
     const subtitle = element("p", "As matérias do seu ciclo aparecem no feed, nos Stories e no simulado.", "pg-nf-sub");
     subtitle.id = "pg-cycle-description";
     const body = element("div", null, "pg-sheet-body pg-filter-body");
-    const presets = element("details", null, "pg-cycle-presets");
-    presets.hidden = true;
-    const presetHead = element("summary", null, "pg-native-row pg-cycle-preset-toggle");
-    const presetChevron = element("span", null, "pg-native-row-chev");
-    presetChevron.setAttribute("aria-hidden", "true");
-    presetChevron.append(ICONS.chevronDown());
-    presetHead.append(element("span", "Atalhos por área ou edital"), presetChevron);
-    const presetList = element("div", null, "pg-cycle-preset-list");
-    presets.append(presetHead, presetList);
+    const presets = element("div", null, "pg-cycle-presets");
+    const career = element("select", null, "pg-cycle-select");
+    const exam = element("select", null, "pg-cycle-select");
+    career.setAttribute("aria-label", "Tipo de carreira");
+    exam.setAttribute("aria-label", "Prova cadastrada");
+    career.append(new Option("Todas as carreiras", ""));
+    exam.append(new Option("Carregando provas…", ""));
+    career.disabled = exam.disabled = true;
+    presets.append(career, exam);
 
     const tools = element("div", null, "pg-cycle-tools");
     const countLabel = element("span", "Carregando matérias…", "pg-cycle-count");
@@ -456,7 +456,7 @@
         event.stopPropagation();
         close();
       } else if (event.key === "Tab") {
-        const controls = [...sheet.querySelectorAll("button:not(:disabled), summary")].filter(control => control.getClientRects().length);
+        const controls = [...sheet.querySelectorAll("button:not(:disabled), select:not(:disabled)")].filter(control => control.getClientRects().length);
         const first = controls[0];
         const last = controls.at(-1);
         if ((event.shiftKey && doc.activeElement === first) || (!event.shiftKey && doc.activeElement === last)) {
@@ -523,35 +523,50 @@
       select(cycleApi.resolveActiveIds(disciplines, publishedIds, profile?.user_id));
       if (!rows.size) return;
 
-      const templates = await api.listExamTemplates({ limit: 30, signal }).catch(() => []);
+      const templates = (await allPages(page => api.listExamTemplates({ ...page, signal })).catch(() => []))
+        .filter(template => template.id && String(template.title || template.name || "").trim());
       if (signal.aborted) return;
-      for (const template of templates) {
-        const label = String(template.title || template.name || "").trim();
-        if (!label) continue;
-        const preset = button(label, async () => {
-          if (preset.hasAttribute("aria-busy")) return;
-          const revision = ++selectionRevision;
-          preset.setAttribute("aria-busy", "true");
-          countLabel.textContent = "Carregando matérias do edital…";
-          try {
-            const links = await allPages(page => api.listExamTemplateNodes({ ...page, templateId: template.id, signal }));
-            if (signal.aborted || revision !== selectionRevision) return;
-            const ids = new Set(links.map(link => disciplineId(link.node_id)).filter(id => rows.has(id)));
-            if (ids.size) {
-              select(ids);
-              if (presetList.contains(doc.activeElement)) presetHead.focus({ preventScroll: true });
-              presets.open = false;
-            } else countLabel.textContent = "Este edital ainda não tem matérias no ciclo.";
-          } catch (_) {
-            if (!signal.aborted && revision === selectionRevision) countLabel.textContent = "Não deu pra carregar este edital. Tenta de novo.";
-          } finally {
-            preset.removeAttribute("aria-busy");
-          }
-        });
-        preset.className = "pg-native-row";
-        presetList.append(preset);
+      const labels = { policial: "Policial", tribunais: "Tribunais", fiscal: "Fiscal", geral: "Geral" };
+      const groups = [...new Set(templates.map(template => template.career_group).filter(Boolean))];
+      groups.sort((a, b) => (labels[a] || a).localeCompare(labels[b] || b, "pt-BR"));
+      for (const group of groups) career.append(new Option(labels[group] || group, group));
+      career.disabled = !groups.length;
+
+      function filterExams() {
+        const matches = templates.filter(template => !career.value || template.career_group === career.value);
+        exam.replaceChildren(new Option(matches.length ? "Escolher prova" : "Nenhuma prova disponível", ""));
+        for (const template of matches) exam.append(new Option(template.title || template.name, template.id));
+        exam.disabled = !matches.length;
       }
-      presets.hidden = !presetList.childElementCount;
+
+      career.addEventListener("change", () => {
+        selectionRevision++;
+        syncSelection();
+        filterExams();
+      });
+      exam.addEventListener("change", async () => {
+        const templateId = exam.value;
+        const revision = ++selectionRevision;
+        syncSelection();
+        if (!templateId) return;
+        countLabel.textContent = "Carregando matérias da prova…";
+        try {
+          const links = await allPages(page => api.listExamTemplateNodes({ ...page, templateId, signal }));
+          if (signal.aborted || revision !== selectionRevision) return;
+          const ids = new Set(links.map(link => disciplineId(link.node_id)).filter(id => rows.has(id)));
+          if (ids.size) select(ids);
+          else {
+            exam.value = "";
+            countLabel.textContent = "Esta prova ainda não tem matérias no ciclo.";
+          }
+        } catch (_) {
+          if (!signal.aborted && revision === selectionRevision) {
+            exam.value = "";
+            countLabel.textContent = "Não deu pra carregar esta prova. Tenta de novo.";
+          }
+        }
+      });
+      filterExams();
     } catch (_) {
       if (!signal.aborted) countLabel.textContent = "Não deu pra carregar as matérias. Tenta abrir o ciclo de novo.";
     }

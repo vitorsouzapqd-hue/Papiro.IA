@@ -3313,40 +3313,28 @@ html, body {
 }
 
 .pg-cycle-presets {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
   border-block-end: 1px solid var(--pg-hairline);
 }
 
-.pg-cycle-preset-toggle {
-  justify-content: space-between;
+.pg-cycle-select {
+  min-inline-size: 0;
   min-block-size: var(--control-md);
-  padding: var(--space-1) var(--space-4);
-  list-style: none;
-  cursor: pointer;
-  font-weight: 600;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--pg-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--ig-card);
+  color: var(--ig-text);
+  font: inherit;
+  font-size: 1rem;
+  text-overflow: ellipsis;
 }
 
-.pg-cycle-preset-toggle::-webkit-details-marker {
-  display: none;
-}
-
-.pg-cycle-presets[open] .pg-native-row-chev {
-  transform: rotate(180deg);
-}
-
-.pg-cycle-preset-list {
-  max-block-size: calc(3 * var(--control-md));
-  overflow-y: auto;
-  border-block-start: 1px solid var(--pg-hairline);
-}
-
-.pg-cycle-preset-list > .pg-native-row {
-  min-block-size: var(--control-md);
-  padding: var(--space-2) var(--space-4);
-  overflow-wrap: anywhere;
-}
-
-.pg-cycle-preset-list > .pg-native-row + .pg-native-row {
-  border-block-start: 1px solid var(--pg-hairline);
+.pg-cycle-select:disabled {
+  color: var(--ig-text-muted);
 }
 
 .pg-cycle-tools {

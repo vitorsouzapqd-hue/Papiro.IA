@@ -147,9 +147,20 @@
       const baseIds = [...new Set([...allNodeIds, ...study.topics().map(t => t.discipline_id)])];
       const selected = new Set([...(state.page.disciplineIds || []), state.page.disciplineId].filter(Boolean));
       const discIds = personalized ? [...new Set([...baseIds, ...selected])] : baseIds.filter(id => cycleSet.has(id));
+      const existing = new Map([...storiesBar.children].map(button => [button.dataset.storyKey, button]));
       const items = [];
-      const addChip = (label, abbr, active, onClick, isCycleChip = false, avatarKey = null, iconEl = null, avatarUrl = null) => {
+      const addChip = (label, abbr, active, onClick, isCycleChip = false, avatarKey = null, iconEl = null, avatarUrl = null, key = label) => {
+        const previous = existing.get(key);
+        if (previous) {
+          previous.classList.toggle("is-active", active);
+          previous.setAttribute("aria-pressed", String(active));
+          previous.onclick = onClick;
+          existing.delete(key);
+          items.push(previous);
+          return;
+        }
         const btn = element("button", null, "pg-story-chip" + (active ? " is-active" : "") + (isCycleChip ? " is-cycle-chip" : ""));
+        btn.dataset.storyKey = key;
         btn.type = "button";
         btn.setAttribute("aria-pressed", String(active));
         const ring = element("span", null, "pg-story-ring");
@@ -168,7 +179,7 @@
           ring.append(addBadge);
         }
         btn.append(ring, element("span", label, "pg-story-lbl"));
-        btn.addEventListener("click", onClick);
+        btn.onclick = onClick;
         items.push(btn);
       };
 
@@ -200,10 +211,14 @@
             nodeId: nodeIds.size === 1 && disciplines.size === 1 ? [...nodeIds][0] : null,
             disciplineIds: [...disciplines], nodeIds: [...nodeIds], offset: 0 };
           switchFeed("explore");
-        }, false, dName, null, dNode?.avatar_url);
+        }, false, dName, null, dNode?.avatar_url, dId);
       }
 
-      storiesBar.replaceChildren(...items);
+      for (const obsolete of existing.values()) obsolete.remove();
+      items.forEach((item, index) => {
+        const atIndex = storiesBar.children[index];
+        if (atIndex !== item) storiesBar.insertBefore(item, atIndex || null);
+      });
       storiesBar.hidden = false;
       if (subbar) subbar.classList.add("has-stories");
     }
@@ -229,6 +244,12 @@
     }
 
     function renderExploreControls() {
+      const current = ctx.dom.controls.querySelector(".pg-explore-strip");
+      if (current) {
+        current.querySelector(".pg-explore-strip-text").textContent = describeExploreFilter();
+        current.querySelector(".pg-explore-strip-btn").textContent = hasCustomFilters() ? "Editar" : "Montar feed";
+        return;
+      }
       const strip = element("div", null, "pg-explore-strip");
       const copy = element("button", null, "pg-explore-strip-copy");
       copy.type = "button";
@@ -1044,7 +1065,9 @@
       state.pending = [];
       state.recovery = null;
       state.exhausted = false;
-      ctx.dom.controls.replaceChildren();
+      if (source !== "explore" || !ctx.dom.controls.querySelector(".pg-explore-strip")) {
+        ctx.dom.controls.replaceChildren();
+      }
       renderStories();
 
       if (pendingChallenge) {
