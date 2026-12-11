@@ -245,6 +245,7 @@
 #papiragram-official.is-continuous-feed .pg-official-stage {
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior-y: none;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   scrollbar-width: none;

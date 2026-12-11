@@ -572,11 +572,12 @@
 
   async function triggerRouletteShuffle(toastMsg = "Roleta girada! Feed atualizado") {
     if (busy || animating) return;
+    if (state.feedSource !== "for_you" && state.feedSource !== "explore") return;
     if (state.onboarding || state.current?.challenge || state.current?.visitorChallenge) return;
     busy = true;
     try {
-      state.pending = [];
-      await feedCtrl.advance({ reshuffle: true, animate: false });
+      await loadingContinuousBatch?.catch(() => {});
+      await feedCtrl.refresh();
       showToast(toastMsg, "info", 2400);
     } catch (_) {
       showStatus(network);
@@ -589,7 +590,7 @@
     : { filterNewItems: items => items, has: () => false, add: () => {}, reset: () => {}, size: () => 0 };
   let continuousModeActive = false;
   let continuousExhausted = false;
-  let loadingContinuousBatch = false;
+  let loadingContinuousBatch = null;
   let continuousSentinelObserver = null;
   let flashcardVisibilityObserver = null;
   const flashcardTimers = new Map();
@@ -614,7 +615,7 @@
     if (!continuousModeActive) {
       cleanupContinuousObservers();
       continuousExhausted = false;
-      loadingContinuousBatch = false;
+      loadingContinuousBatch = null;
     }
   }
 
@@ -645,17 +646,18 @@
 
   async function appendMoreContinuous() {
     if (loadingContinuousBatch || continuousExhausted || !continuousModeActive) return;
-    loadingContinuousBatch = true;
+    const request = feedCtrl.loadMoreContinuous(6);
+    loadingContinuousBatch = request;
     try {
-      const res = await feedCtrl.loadMoreContinuous?.(6);
-      if (res && !res.stale && continuousModeActive) {
+      const res = await request;
+      if (res && !res.stale && continuousModeActive && loadingContinuousBatch === request) {
         continuousExhausted = Boolean(res.exhausted);
         renderContinuousBatch(res.items || [], { reset: false, exhausted: continuousExhausted });
       }
     } catch (_) {
       // Silencioso para não interromper a inércia de rolagem; nova interseção pode tentar novamente
     } finally {
-      loadingContinuousBatch = false;
+      if (loadingContinuousBatch === request) loadingContinuousBatch = null;
     }
   }
 
@@ -929,7 +931,7 @@
   };
 
   // Gaveta Pull-to-Refresh estilo Caca-Niquel
-  const SLOT_THRESHOLD = 72;
+  const SLOT_THRESHOLD = 52;
   const SLOT_MAX_PULL = 110;
   const slotDrawer = element("div", null, "pg-slot-drawer");
   slotDrawer.setAttribute("aria-hidden", "true");
@@ -1059,6 +1061,17 @@
     );
   }
 
+  function canPullFrom(bodyScrollTop, canGoBack = false) {
+    return pg.feedEngine.canActivatePullToRefresh({
+      onboarding: state.onboarding,
+      feedSource: state.feedSource,
+      canGoBack,
+      bodyScrollTop,
+      hasOverlay: hasOpenOverlay(),
+      isHorizontalLock: Date.now() < (pg.__carouselAxisLockUntil || 0)
+    });
+  }
+
   let drag = null;
   stage.addEventListener("pointerdown", e => {
     if (continuousModeActive && e.pointerType === "touch") return;
@@ -1081,18 +1094,7 @@
         return;
       }
       if (continuousModeActive) {
-        if (dy <= 0 || stage.scrollTop > 2) { drag = null; return; }
-        const canPull = pg.feedEngine?.canActivatePullToRefresh
-          ? pg.feedEngine.canActivatePullToRefresh({
-              onboarding: state.onboarding,
-              feedSource: state.feedSource,
-              canGoBack: false,
-              bodyScrollTop: stage.scrollTop,
-              hasOverlay: hasOpenOverlay(),
-              isHorizontalLock: Date.now() < (pg.__carouselAxisLockUntil || 0)
-            })
-          : (!state.onboarding && state.feedSource === "for_you" && stage.scrollTop <= 0);
-        if (!canPull) { drag = null; return; }
+        if (dy <= 0 || !canPullFrom(stage.scrollTop)) { drag = null; return; }
         drag.locked = true;
         drag.mode = "pull";
       } else if (isGuestMiniSwipeUnlocked()) {
@@ -1103,19 +1105,10 @@
         if (dy > 0 && !isBodyAtTop()) { drag = null; return; }
         drag.locked = true;
         const bodyScrollTop = getScrollableContainer()?.scrollTop || 0;
-        const canPull = pg.feedEngine?.canActivatePullToRefresh
-          ? pg.feedEngine.canActivatePullToRefresh({
-              onboarding: state.onboarding,
-              feedSource: state.feedSource,
-              canGoBack: Boolean(feedCtrl.canGoBack?.()),
-              bodyScrollTop,
-              hasOverlay: hasOpenOverlay(),
-              isHorizontalLock: Date.now() < (pg.__carouselAxisLockUntil || 0)
-            })
-          : (!state.onboarding && state.feedSource === "for_you" && !feedCtrl.canGoBack?.() && bodyScrollTop <= 0);
+        const canGoBack = Boolean(feedCtrl.canGoBack?.());
         if (dy < 0) drag.mode = "next";
-        else if (feedCtrl.canGoBack?.()) drag.mode = "prev";
-        else if (canPull) drag.mode = "pull";
+        else if (canGoBack) drag.mode = "prev";
+        else if (canPullFrom(bodyScrollTop)) drag.mode = "pull";
         else { drag = null; return; }
       }
     }
@@ -1159,20 +1152,24 @@
     if (slide) { slide.style.transition = "transform 0.18s ease"; slide.style.transform = ""; }
   };
   stage.addEventListener("pointerup", endDrag);
-  stage.addEventListener("pointercancel", endDrag);
+  stage.addEventListener("pointercancel", event => {
+    if (drag?.id !== event.pointerId) return;
+    drag = null;
+    resetSlotDrawer();
+  });
 
   let touchPull = null;
   stage.addEventListener("touchstart", e => {
-    if (!continuousModeActive || hasOpenOverlay() || animating || busy || slotSpinning) return;
-    if (stage.scrollTop > 2 || e.touches.length !== 1) return;
+    if (!continuousModeActive || animating || busy || slotSpinning || !state.current) return;
+    if (e.touches.length !== 1 || !canPullFrom(stage.scrollTop)) return;
     const t = e.touches[0];
-    if (e.target.closest("button, a, input, select, textarea, .ig-car-track")) return;
+    if (e.target.closest("input, select, textarea, [contenteditable], .ig-car-track")) return;
     touchPull = { id: t.identifier, x: t.clientX, y: t.clientY, dy: 0, active: false, crossed: false };
   }, { passive: true });
 
   stage.addEventListener("touchmove", e => {
     if (!touchPull || !continuousModeActive) return;
-    if (hasOpenOverlay() || stage.scrollTop > 2) {
+    if (hasOpenOverlay() || e.touches.length !== 1 || (!touchPull.active && stage.scrollTop > 2)) {
       if (touchPull.active) resetSlotDrawer();
       touchPull = null;
       return;
@@ -1188,23 +1185,12 @@
         touchPull = null;
         return;
       }
-      const canPull = pg.feedEngine?.canActivatePullToRefresh
-        ? pg.feedEngine.canActivatePullToRefresh({
-            onboarding: state.onboarding,
-            feedSource: state.feedSource,
-            canGoBack: false,
-            bodyScrollTop: stage.scrollTop,
-            hasOverlay: hasOpenOverlay(),
-            isHorizontalLock: Date.now() < (pg.__carouselAxisLockUntil || 0)
-          })
-        : (!state.onboarding && state.feedSource === "for_you" && stage.scrollTop <= 0);
-      if (!canPull) { touchPull = null; return; }
+      if (!canPullFrom(stage.scrollTop)) { touchPull = null; return; }
       touchPull.active = true;
     }
-    if (dy <= 0) return;
     if (e.cancelable) e.preventDefault();
-    touchPull.dy = dy;
-    const visualDy = Math.min(SLOT_MAX_PULL, Math.round(dy * 0.45));
+    touchPull.dy = Math.max(0, dy);
+    const visualDy = Math.min(SLOT_MAX_PULL, Math.round(touchPull.dy * 0.45));
     if (visualDy >= SLOT_THRESHOLD && !touchPull.crossed) {
       touchPull.crossed = true;
       pg.celebrations?.vibrateSlotThreshold?.();
@@ -1226,7 +1212,10 @@
     resetSlotDrawer();
   };
   stage.addEventListener("touchend", endTouchPull, { passive: true });
-  stage.addEventListener("touchcancel", endTouchPull, { passive: true });
+  stage.addEventListener("touchcancel", () => {
+    if (touchPull?.active) resetSlotDrawer();
+    touchPull = null;
+  }, { passive: true });
 
   let wheelLockUntil = 0;
   stage.addEventListener("wheel", e => {

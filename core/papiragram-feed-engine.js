@@ -636,9 +636,9 @@
   } = {}) {
     return Boolean(
       !onboarding &&
-      feedSource === "for_you" &&
+      (feedSource === "for_you" || feedSource === "explore") &&
       !canGoBack &&
-      Number(bodyScrollTop) <= 0 &&
+      Number(bodyScrollTop) <= 2 &&
       !hasOverlay &&
       !isHorizontalLock
     );

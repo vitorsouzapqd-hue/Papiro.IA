@@ -1107,9 +1107,7 @@
           );
           return;
         }
-        const topics = study.allTopics?.() || study.topics();
-        nextExplorePage = engine.createExplorePager(state.page, api.getExploreFeed,
-          new Map(topics.map(topic => [topic.node_id, topic.discipline_id])));
+        resetExplorePager();
         const result = await nextExplorePage();
         if (!result.success) {
           if (result.code === "PRO_REQUIRED") return ctx.block("PRO_REQUIRED", result);
@@ -1329,6 +1327,21 @@
         }
       }
       return { items, exhausted: empty || state.exhausted };
+    }
+
+    function resetExplorePager() {
+      const topics = study.allTopics?.() || study.topics();
+      nextExplorePage = engine.createExplorePager(state.page, api.getExploreFeed,
+        new Map(topics.map(topic => [topic.node_id, topic.discipline_id])));
+      state.exhausted = false;
+    }
+
+    function refresh() {
+      feedRevision++;
+      sessionHistory.clear();
+      state.pending = [];
+      if (state.feedSource === "explore" && state.exhausted) resetExplorePager();
+      return advance({ reshuffle: true, animate: false });
     }
 
     async function advance({ reshuffle = false, animate = true } = {}) {
@@ -1752,6 +1765,7 @@
       startRecovery,
       switchFeed,
       advance,
+      refresh,
       complete,
       reinforcementRead,
       next,
