@@ -450,7 +450,7 @@
     const br = bridge();
     const api = br?.getApi?.() || root.mhPapiragramApi;
     const profile = br?.getProfile?.();
-    const snap = br?.getSnapshot?.() || pg.analytics?.getSnapshot?.() || null;
+    const snap = pg.analytics?.getSnapshot?.() || null;
 
     const header = makeNativeHeader("Explorar");
 
@@ -475,7 +475,7 @@
     secHead.append(element("h2", "Modos de treino"));
     const gridSlot = element("div", null, "pg-native-results-list");
 
-    const errorPending = Number(snap?.error_notebook?.pending_count ?? snap?.error_notebook?.pending ?? 0);
+    const errorPending = Number(snap?.retention?.error_notebook?.pending_count ?? 0);
     const reviewCount = (snap?.disciplines || []).reduce(
       (sum, d) => sum + (d.topics || []).filter(t => t.needs_review).length,
       0

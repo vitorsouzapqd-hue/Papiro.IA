@@ -181,7 +181,7 @@
     const query = { is_active: "eq.true", order: "sort_order.asc,id.asc", ...page(limit, offset) };
     if (parentId === null) query.parent_id = "is.null";
     else if (parentId !== undefined) query.parent_id = "eq." + requiredId(parentId, "parentId");
-    return rows("taxonomy_nodes", query, signal);
+    return rows("papiragram_student_taxonomy", query, signal);
   }
 
   function listActiveNodes({ limit = 100, offset = 0, signal } = {}) {
@@ -205,7 +205,7 @@
     const types = cardType != null ? [cardType] : cardTypes;
     if (types?.length) {
       if (!types.every(contracts.isCardType)) throw new TypeError("Tipo de card inválido.");
-      const storedTypes = [...new Set(types.map(type => type === "flashcard" ? "question" : type))];
+      const storedTypes = [...new Set(types.includes("flashcard") ? [...types, "question"] : types)];
       query.card_type = storedTypes.length === 1 ? "eq." + storedTypes[0] : "in.(" + storedTypes.join(",") + ")";
       if (types.includes("flashcard") && !types.includes("question")) {
         query.or = "(card_type.neq.question,content_payload->>formato.eq.flashcard)";
@@ -237,6 +237,11 @@
       query.feed_source = "eq." + feedSource;
     }
     return ownRows("user_card_interactions", query, signal);
+  }
+
+  function listLatestCardInteractions(cardIds, { signal } = {}) {
+    if (!cardIds.length) return Promise.resolve([]);
+    return rpc("get_latest_card_interactions", { p_card_ids: cardIds.map(id => requiredId(id, "cardIds")) }, signal);
   }
 
   function listDailyStats({ from, to, limit = 100, offset = 0, signal } = {}) {
@@ -341,9 +346,8 @@
     }, signal);
   }
 
-  function getUserAnalyticsSnapshot({ templateId, includeCatalog = false, signal } = {}) {
-    const params = { p_template_id: optionalId(templateId, "templateId"), p_days: includeCatalog ? 1 : 84 };
-    if (includeCatalog) params.p_include_catalog = true;
+  function getUserAnalyticsSnapshot({ templateId, includeCatalog = false, days = 84, signal } = {}) {
+    const params = { p_exam_template_id: optionalId(templateId, "templateId"), p_days: days, p_include_catalog: includeCatalog };
     return rpc("get_user_analytics_snapshot", params, signal);
   }
 
@@ -426,7 +430,8 @@
     }, signal);
   }
 
-  function submitCardAnswer({ cardId, feedSource, optionId = null, isCorrect = null, elapsedMs = null, clientEventId = null, afterCarousel, signal, expectedUserId }) {
+  function submitCardAnswer({ cardId, cardType, feedSource, optionId = null, isCorrect = null, elapsedMs = null,
+    clientEventId = null, afterCarousel, answeredAt, signal, expectedUserId }) {
     if (!contracts.isFeedSource(feedSource)) throw new TypeError("Origem do feed inválida.");
     const timedOut = feedSource === "weekend_challenge" && isCorrect === false && optionId === null &&
       Number.isInteger(elapsedMs) && elapsedMs >= 90000 && elapsedMs <= 2147483647;
@@ -435,15 +440,18 @@
       optionId = contracts.normalizeCardAnswer({ cardId, feedSource, optionId, elapsedMs: elapsedMs ?? 0 }).optionId;
     }
     const eventId = clientEventId || window.Papiragram?.generateClientEventId?.() || null;
+    const selfAssessment = cardType === "flashcard" ||
+      (cardType == null && ["lembrei", "esqueci"].includes(optionId));
     return rpc("submit_card_answer", {
       p_card_id: requiredId(cardId, "cardId"),
       p_feed_source: feedSource,
-      p_is_correct: isCorrect,
+      p_is_correct: selfAssessment ? isCorrect : null,
       p_response_time_ms: elapsedMs,
       p_selected_option: optionId,
       p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
       p_client_event_id: eventId,
-      ...(typeof afterCarousel === "boolean" ? { p_after_carousel: afterCarousel } : {})
+      p_after_carousel: Boolean(afterCarousel),
+      p_answered_at: answeredAt == null ? null : new Date(answeredAt).toISOString()
     }, signal, expectedUserId);
   }
 
@@ -519,15 +527,12 @@
     })), "ignore-duplicates");
   }
 
-  const FSRS_COLUMNS = ["node_id", "discipline_id", "focus_state", "stability", "difficulty",
-    "elapsed_days", "scheduled_days", "reps", "lapses", "fsrs_state", "due_date",
-    "last_review_at", "last_error_at", "needs_sandwich_reinforcement"];
-
   function upsertNodeFsrs(state, { initialize = false } = {}) {
-    const payload = Object.fromEntries(FSRS_COLUMNS.filter(key => Object.hasOwn(state, key)).map(key => [key, state[key]]));
-    requiredId(payload.node_id, "node_id");
-    requiredId(payload.discipline_id, "discipline_id");
-    return upsertOwnRows("user_node_fsrs", "user_id,node_id", [payload], initialize ? "ignore-duplicates" : "merge-duplicates");
+    return rpc("set_papiragram_topic_focus", {
+      p_node_id: requiredId(state.node_id, "nodeId"),
+      p_focus_state: state.focus_state,
+      p_initialize: initialize
+    });
   }
 
   function setCardSaved(cardId, saved, options = {}) {
@@ -595,9 +600,7 @@
   }
 
   async function listGuestStoryDisciplines() {
-    const data = await publicRequest("taxonomy_nodes", {
-      query: { select: "id,name,slug,avatar_url", level: "eq.1", is_active: "eq.true", order: "sort_order.asc,name.asc" }
-    });
+    const data = await publicRequest("rpc/get_papiragram_story_disciplines");
     return Array.isArray(data) ? data : [];
   }
 
@@ -717,6 +720,7 @@
     listNodeFsrs,
     listApprovedCards,
     listCardInteractions,
+    listLatestCardInteractions,
     listDailyStats,
     listForYouQuestionsSince,
     listSavedCards,

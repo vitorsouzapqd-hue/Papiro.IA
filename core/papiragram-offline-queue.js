@@ -128,7 +128,8 @@
       }
       const createdAt = Math.max(previousTime + 1, now());
       previousTime = createdAt;
-      const entry = { userId: user, type, payload, idempotency_key: id, created_at: createdAt };
+      const captured = type === "answer" ? { ...payload, answeredAt: payload.answeredAt ?? createdAt } : payload;
+      const entry = { userId: user, type, payload: captured, idempotency_key: id, created_at: createdAt };
       storage.setItem(key(user, id), JSON.stringify(entry));
       const result = new Promise(resolve => {
         listeners.set(id, { user, resolve, onResult });
@@ -180,7 +181,8 @@
       root.dispatchEvent(new CustomEvent("papiragram:offline-" + kind, { detail }));
     },
     transport: (entry, signal) => entry.type === "answer"
-      ? api.submitCardAnswer({ ...entry.payload, signal, expectedUserId: entry.userId })
+      ? api.submitCardAnswer({ ...entry.payload, answeredAt: entry.payload.answeredAt ?? entry.created_at,
+        signal, expectedUserId: entry.userId })
       : api.setCardSaved(entry.payload.cardId, entry.payload.saved, { signal, expectedUserId: entry.userId })
   });
   channel?.addEventListener("message", event => queue.settle(event.data));

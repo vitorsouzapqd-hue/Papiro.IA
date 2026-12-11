@@ -31,6 +31,7 @@
     };
     const flashcardRhythm = { lastWasFlashcard: false, objectiveRun: 0 };
     let focusCountsCache = null;
+    const quotaProbes = new Set();
     const expandedFocusDiscs = new Set();
     let searchWired = false;
     let searchDebounce = null;
@@ -116,18 +117,9 @@
       const allNodes = study.allNodes ? study.allNodes() : [];
       const disciplines = allNodes.filter(n => n.level === 1 && n.is_active !== false);
       const snap = analytics?.getSnapshot?.() || null;
-      const publishedIds = [];
-      for (const d of (snap?.disciplines || [])) {
-        if (d.discipline_id && (Number(d.total_cards || d.approved_cards || 0) > 0 || (d.topics || []).length > 0)) {
-          publishedIds.push(d.discipline_id);
-        }
-      }
-      if (!publishedIds.length) {
-        for (const t of study.topics()) {
-          if (t.discipline_id && !publishedIds.includes(t.discipline_id)) publishedIds.push(t.discipline_id);
-        }
-      }
-      const fallbackList = disciplines.length ? disciplines : [...new Set(study.topics().map(t => t.discipline_id))];
+      const publishedIds = snap?.disciplines?.map(d => d.id) || [...new Set(study.topics().map(t => t.discipline_id))];
+
+      const fallbackList = disciplines.filter(d => !snap || publishedIds.includes(d.id));
       if (!cycleApi) return fallbackList.map(d => d?.id || d).filter(Boolean);
       return cycleApi.resolveActiveIds(fallbackList, publishedIds, ctx.getProfile()?.user_id);
     }
@@ -146,11 +138,11 @@
       const cycleIds = guestMode ? [] : activeCycleIds();
       const cycleSet = new Set(cycleIds);
       const allNodeIds = study.allNodes ? study.allNodes().filter(n => n.level === 1 && n.is_active !== false).map(n => n.id) : [];
-      const baseIds = [...new Set([...allNodeIds, ...study.topics().map(t => t.discipline_id)])];
+      const published = analytics?.getSnapshot()?.disciplines;
+      const baseIds = published ? published.map(d => d.id) : allNodeIds;
       const selected = new Set([...(state.page.disciplineIds || []), state.page.disciplineId].filter(Boolean));
       const discIds = guestMode ? guestDisciplines.map(d => d.id)
-        : personalized ? [...new Set([...baseIds, ...selected])]
-        : baseIds.filter(id => cycleSet.has(id) || study.node(id)?.slug === "legislacao-de-transito");
+        : personalized ? baseIds : baseIds.filter(id => cycleSet.has(id));
       const guestById = new Map((guestDisciplines || []).map(d => [d.id, d]));
       const guestNotice = () => ctx.showToast("Convidados não podem selecionar um feed personalizado. Cadastre-se Grátis");
       const existing = new Map([...storiesBar.children].map(button => [button.dataset.storyKey, button]));
@@ -196,9 +188,6 @@
         addChip(storyShortLabel(dName, dNode?.slug), disciplineInitials(dName), active, guestMode ? guestNotice : () => {
           if (ctx.isBusy()) return;
           const topics = study.allTopics?.() || study.topics();
-          if (dNode?.slug === "legislacao-de-transito" && !topics.some(t => t.discipline_id === dId && t.node_id !== dId)) {
-            return ctx.showToast("As questões de Legislação de Trânsito chegam em breve.");
-          }
           if (!profile.is_pro) return ctx.block("PRO_REQUIRED");
           const nodeIds = new Set(personalized ? state.page.nodeIds || [] : []);
           const disciplines = personalized ? new Set(selected) : new Set();
@@ -242,7 +231,7 @@
         if (nodeIds.length > 1) parts.push(number(nodeIds.length) + " tópicos");
       }
       if (!parts.length) return "Mistura geral · Toque para escolher matérias";
-      return parts.join(" · ") + " · Treino livre";
+      return parts.join(" · ");
     }
 
     function renderExploreControls() {
@@ -250,6 +239,7 @@
       if (current) {
         current.querySelector(".pg-explore-strip-text").textContent = describeExploreFilter();
         current.querySelector(".pg-explore-strip-btn").textContent = hasCustomFilters() ? "Editar" : "Montar feed";
+        renderQuotaNotice();
         return;
       }
       const strip = element("div", null, "pg-explore-strip");
@@ -264,6 +254,7 @@
       cta.addEventListener("click", openFilterModal);
       strip.append(copy, cta);
       ctx.dom.controls.replaceChildren(strip);
+      renderQuotaNotice();
     }
 
     function closeFilterModal() {
@@ -280,19 +271,10 @@
         : String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
     }
 
-    function topicProficiencyLevel(nodeId) {
-      const stat = analytics?.getTopicStats?.(nodeId);
-      if (stat?.proficiency_level) return stat.proficiency_level;
-      const memory = study.memory?.(nodeId);
-      if (memory?.focus_state === "mastered") return "dominado";
-      const reps = Number(memory?.reps || 0);
-      if (reps >= 8) return "consolidacao";
-      if (reps >= 1) return "descoberta";
-      return "novo";
-    }
-
     function renderProficiencyPill(nodeId) {
-      return root.Papiragram.charts.renderProficiencyBadge(topicProficiencyLevel(nodeId), { showLabel: true, size: 14 });
+      const stat = analytics?.getTopicStats?.(nodeId);
+      return stat ? root.Papiragram.charts.renderProficiencyBadge(stat.proficiency_level, { showLabel: true, size: 14 })
+        : root.document.createDocumentFragment();
     }
 
     function seedCountsFromSnapshot() {
@@ -366,6 +348,33 @@
       return { nodeMap, disciplines, topicsByDiscipline, leafTopics };
     }
 
+    function renderQuotaNotice() {
+      const controls = ctx.dom.controls;
+      const snapshot = analytics?.getSnapshot();
+      const focusId = state.focus?.nodeId;
+      const isStory = state.feedSource === "explore" && state.page.mode === "browse";
+      const nodeIds = new Set([state.page.nodeId, ...(state.page.nodeIds || [])].filter(Boolean));
+      const disciplineIds = new Set([state.page.disciplineId, ...(state.page.disciplineIds || [])].filter(Boolean));
+      const focusNodes = focusId ? [focusId] : [...new Set((state.focus?.prefetchedCards || [])
+        .map(card => card.primary_node_id).filter(Boolean))];
+      const focused = focusNodes.map(id => analytics?.getTopicStats(id));
+      if (isStory) {
+        for (const d of snapshot?.disciplines || []) {
+          focused.push(...d.topics.filter(t => nodeIds.size ? nodeIds.has(t.node_id) : disciplineIds.has(d.id)));
+        }
+      }
+      const show = focused.length > 0 && focused.every(topic => engine.topicCapped(snapshot, topic));
+      let notice = controls.querySelector(".pg-focus-quota");
+      if (show && !notice) {
+        notice = element("p", null, "pg-focus-quota");
+        notice.setAttribute("role", "status");
+        controls.append(notice);
+      }
+      const message = show ? "Meta diária de fixação concluída · Modo treino livre" : "";
+      if (notice && notice.textContent !== message) notice.textContent = message;
+      if (notice) notice.hidden = !show;
+    }
+
     function renderFocusControls() {
       if (!state.focus || state.feedSource !== "for_you") return;
       const bar = element("div", null, "pg-focus-bar");
@@ -387,6 +396,7 @@
       editBtn.addEventListener("click", openSearchDrawer);
       bar.append(pill, editBtn);
       ctx.dom.controls.replaceChildren(bar);
+      renderQuotaNotice();
     }
 
     function closeSearchDrawer() {
@@ -678,7 +688,8 @@
       searchBackdrop.hidden = false;
       searchInput.focus();
 
-      catalog = await ensureTaxonomyCatalog();
+      const [taxonomy] = await Promise.all([ensureTaxonomyCatalog(), analytics?.load()?.catch(() => null)]);
+      catalog = taxonomy;
       renderDrawerBody();
       if (searchOpenQuery.trim()) runSearch(searchOpenQuery);
       loadFocusCounts().then(updated => {
@@ -1065,6 +1076,7 @@
       }
       state.feedSource = source;
       state.pending = [];
+      quotaProbes.clear();
       state.recovery = null;
       state.exhausted = false;
       if (source !== "explore" || !ctx.dom.controls.querySelector(".pg-explore-strip")) {
@@ -1304,6 +1316,7 @@
       }
 
       if (adaptiveMode) {
+        if (!state.focus && state.pending.length) await addOpenQuotaCandidates();
         await adaptive.prepare(state.pending);
         if (!selection && state.focus?.priorityCardId) {
           const pinned = state.pending.find(entry => entry.card.id === state.focus.priorityCardId);
@@ -1321,12 +1334,39 @@
 
       if (!state.pending.length) return { empty: true };
 
-      const picked = selection || engine.flashcardCadence(state.pending, entry => entry.card, flashcardRhythm)[0];
+      const candidates = engine.flashcardCadence(state.pending, entry => entry.card, flashcardRhythm);
+      const snapshot = analytics?.getSnapshot();
+      const storyPick = state.feedSource === "explore" && state.page.mode === "browse" && candidates.find(({ card }) =>
+        !engine.topicCapped(snapshot, analytics?.getTopicStats(card.primary_node_id)));
+      const picked = selection || storyPick || candidates[0];
       state.pending.splice(state.pending.indexOf(picked), 1);
       flashcardRhythm.lastWasFlashcard = picked.card.card_type === "flashcard";
       flashcardRhythm.objectiveRun = picked.card.card_type === "question" ? flashcardRhythm.objectiveRun + 1 : 0;
       picked.adaptivePosition = adaptive.shown(picked.card, adaptiveMode);
       return { item: picked };
+    }
+
+    async function addOpenQuotaCandidates() {
+      const snapshot = analytics?.getSnapshot();
+      const capped = ({ card }) => engine.topicCapped(snapshot, analytics?.getTopicStats(card.primary_node_id));
+      if (!snapshot || !state.pending.every(capped)) return;
+      const cycle = new Set(activeCycleIds());
+      const topics = snapshot.disciplines.filter(d => !cycle.size || cycle.has(d.id)).flatMap(d => d.topics)
+        .filter(topic => !quotaProbes.has(topic.node_id) && !engine.topicCapped(snapshot, topic)).slice(0, 3);
+      if (!topics.length) return;
+      const revision = feedRevision;
+      const pages = await Promise.all(topics.map(async ({ node_id }) => {
+        quotaProbes.add(node_id);
+        return api.listApprovedCards({ nodeId: node_id, limit: 12 }).catch(() => []);
+      }));
+      if (revision !== feedRevision) return;
+      const excluded = new Set([...adaptive.seen, ...state.skippedIds, ...state.pending.map(({ card }) => card.id)]);
+      for (const page of pages) {
+        const card = page.find(candidate => !excluded.has(candidate.id) && !capped({ card: candidate }));
+        if (!card) continue;
+        excluded.add(card.id);
+        state.pending.push({ card });
+      }
     }
 
     async function loadMoreContinuous(count = 6) {
@@ -1518,6 +1558,7 @@
       const elapsedMs = flashcard ? item.flashcardElapsedMs : question ? analytics?.finishResponse(item) ?? null : null;
       const afterCarousel = question && analytics?.afterCarousel(card.concept_key);
       const clientEventId = root.Papiragram?.generateClientEventId?.() || null;
+      const answeredAt = Date.now();
       const profile = ctx.getProfile();
       const recoverySession = state.recovery;
       const manual = state.feedSource === "explore" || Boolean(recoverySession);
@@ -1553,6 +1594,7 @@
       }
       const reconcile = question && analytics?.recordLocalAttempt({
         card_id: card.id, node_id: card.primary_node_id, concept_key: card.concept_key,
+        card_type: card.card_type, difficulty: flashcard ? 0 : engine.getQuestionComplexity(card), now: answeredAt,
         is_correct: isCorrect, response_time_ms: elapsedMs, after_carousel: afterCarousel
       });
 
@@ -1587,17 +1629,23 @@
       // 3. Reconciliação silenciosa em segundo plano com o servidor (Zero Trust)
       const answer = {
         cardId: card.id,
+        cardType: card.card_type,
         feedSource: recoverySession ? "explore" : state.feedSource,
         optionId,
         isCorrect,
         elapsedMs,
         clientEventId,
+        answeredAt,
         afterCarousel: question && !root.PAPIRAGRAM_LOCAL_ONBOARDING ? Boolean(afterCarousel) : undefined
       };
       const submittedRevision = feedRevision;
       const settled = (result, error) => {
         item.submitting = false;
-        if (typeof reconcile === "function") reconcile(Boolean(result?.success));
+        if (typeof reconcile === "function") reconcile(Boolean(result?.success), afterCarousel, result);
+        if (result?.success && typeof result.is_correct === "boolean" && result.is_correct !== item.correct) {
+          item.correct = result.is_correct;
+          item.syncUI?.();
+        }
         if (flashcard && (error || (!result?.success && result?.code !== "DUPLICATE_SUBMISSION"))) {
           item.resolved = false;
           item.chosen = item.correct = item.result = null;
@@ -1770,6 +1818,11 @@
       state.page = { ...state.page, mode: "saved", disciplineId: null, nodeId: null, disciplineIds: [], nodeIds: [], offset: 0 };
       return switchFeed("explore");
     }
+
+    root.addEventListener?.("papiragram:analytics-updated", () => {
+      if (state.feedSource === "for_you" && !state.focus) adaptive.setActiveDisciplines?.(activeCycleIds());
+      renderQuotaNotice();
+    });
 
     return {
       renderStories,

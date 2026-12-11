@@ -24,13 +24,6 @@
     Object.freeze({ id: "level3", label: "Caso Concreto (Nível 3)", xp: 35 }),
     Object.freeze({ id: "bonus", label: "Bônus (Treino do Dia, Sprint 60s ou Curadoria)", xp: 50 })
   ]);
-  const PROFICIENCY_CRITERIA = Object.freeze([
-    Object.freeze({ id: "novo", label: "Novo", summary: "Assunto ainda não iniciado (0 cards)" }),
-    Object.freeze({ id: "descoberta", label: "Descoberta", summary: ">= 1 card respondido" }),
-    Object.freeze({ id: "consolidacao", label: "Consolidação", summary: ">= 8 cards em >= 2 dias" }),
-    Object.freeze({ id: "dominado", label: "Dominado", summary: ">= 20 cards, >= 3 dias, >= 75%" }),
-    Object.freeze({ id: "perito", label: "Perito", summary: ">= 35 cards, >= 5 dias, >= 85%" })
-  ]);
   const CATALOG_FLOOR = Object.freeze({
     total: 9,
     questions: 6,
@@ -319,6 +312,8 @@
         return uuid(id, "secondary_node_ids");
       }),
       difficulty_tier: card.difficulty_tier ?? null,
+      ...(isCognitiveTier(card.cognitive_tier ?? card.content_payload?.cognitive_tier)
+        ? { cognitive_tier: card.cognitive_tier ?? card.content_payload.cognitive_tier } : {}),
       content_payload: normalizePayload(card.card_type, card.content_payload),
       created_at: card.created_at ?? null,
       last_is_correct: card.last_is_correct ?? null,
@@ -410,7 +405,6 @@
     DIFFICULTY_TO_COGNITIVE_LEVEL,
     PROFICIENCY_LEVELS,
     XP_REWARDS,
-    PROFICIENCY_CRITERIA,
     CATALOG_FLOOR,
     FEED_CADENCE,
     EDITORIAL_TIERS,

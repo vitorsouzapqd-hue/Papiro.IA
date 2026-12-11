@@ -189,7 +189,7 @@ $$;
 revoke execute on function public.submit_card_answer(uuid, text, boolean, integer, text, text, uuid, boolean) from public, anon;
 grant execute on function public.submit_card_answer(uuid, text, boolean, integer, text, text, uuid, boolean) to authenticated;
 
-create or replace function public.get_user_analytics_snapshot(p_template_id uuid default null, p_days int default 84)
+create or replace function public.get_user_analytics_snapshot(p_template_id uuid, p_days int, p_include_catalog boolean)
 returns jsonb language sql stable security invoker set search_path = '' as $$
 with recursive account as (
   select auth.uid() as user_id, now() as as_of,
@@ -233,8 +233,12 @@ with recursive account as (
 ), tree as (
   select n.id as node_id, n.id as ancestor_id, n.parent_id, n.level, n.name, n.slug,
     etn.editorial_tier, etn.priority_order
-  from template e join public.exam_template_nodes etn on etn.template_id = e.id
-  join public.taxonomy_nodes n on n.id = etn.node_id and n.is_active
+  from public.taxonomy_nodes n
+  left join public.exam_template_nodes etn
+    on etn.node_id = n.id and etn.template_id = (select id from template)
+  where n.is_active and case when p_include_catalog then n.level > 1 and not exists (
+    select 1 from public.taxonomy_nodes child where child.parent_id = n.id and child.is_active
+  ) else etn.node_id is not null end
   union all
   select t.node_id, p.id, p.parent_id, p.level, t.name, t.slug, t.editorial_tier, t.priority_order
   from tree t join public.taxonomy_nodes p on p.id = t.parent_id and p.level < t.level and p.is_active
@@ -377,6 +381,12 @@ select jsonb_build_object(
 from rates cross join weeks w;
 $$;
 
-revoke execute on function public.get_user_analytics_snapshot(uuid, int) from public, anon;
-grant execute on function public.get_user_analytics_snapshot(uuid, int) to authenticated;
+revoke execute on function public.get_user_analytics_snapshot(uuid, int, boolean) from public, anon;
+grant execute on function public.get_user_analytics_snapshot(uuid, int, boolean) to authenticated;
+
+create or replace function public.get_user_analytics_snapshot(p_template_id uuid default null, p_days int default 84)
+returns jsonb language sql stable security invoker set search_path = '' as $$
+  select public.get_user_analytics_snapshot(p_template_id, p_days, false);
+$$;
+
 notify pgrst, 'reload schema';

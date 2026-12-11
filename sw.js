@@ -1,7 +1,7 @@
 "use strict";
 
 // O build preenche RELEASE com um ID calculado a partir dos arquivos publicados.
-// O pré-cache usa os mesmos hashes de JS e CSS dos HTMLs, inclusive nos seletores de feed e ciclo.
+// O pré-cache usa os mesmos hashes de JS e CSS dos HTMLs, inclusive no feed e no motor de proficiência.
 const RELEASE = null;
 const BASE = new URL("./", self.location.href);
 const PREFIX = "papiro-ia-shell-";

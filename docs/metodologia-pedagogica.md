@@ -1,6 +1,6 @@
 # Metodologia Pedagógica Canônica · Papiragram
 
-Este documento formaliza as **5 diretrizes pedagógicas oficiais** que governam a expansão do catálogo, a carga cognitiva das questões, a escala de proficiência e o motor de ranqueamento adaptativo do **Papiragram**. Ele é a fonte única da verdade para criação de lotes, contratos (`core/papiragram-contracts.js`), motor de fila (`core/papiragram-feed-engine.js`) e validadores.
+Este documento formaliza as diretrizes pedagógicas oficiais que governam a expansão do catálogo, a carga cognitiva das questões, a escala de proficiência e o motor de ranqueamento adaptativo do **Papiragram**. Ele é a fonte única da verdade para criação de lotes, contratos (`core/papiragram-contracts.js`), motor de fila (`core/papiragram-feed-engine.js`) e validadores.
 
 ---
 
@@ -10,7 +10,7 @@ Este documento formaliza as **5 diretrizes pedagógicas oficiais** que governam 
 * `exam_templates` e `exam_template_nodes` são apenas recortes e filtros de visualização para o aluno e **nunca** devem limitar, bloquear ou ditar a prioridade de criação de conteúdo.
 * **Piso padrão por assunto folha:** **9 cards aprovados**, compostos por:
   * `6 question` (seguindo a proporção obrigatória da Seção 3);
-  * `2 carousel` de 5 a 7 telas (seguindo os arquétipos de `docs/METODOLOGIA-CARROSSEIS.md`);
+  * `2 carousel` de 8 a 10 telas (seguindo os arquétipos de `docs/METODOLOGIA-CARROSSEIS.md`);
   * `1 short_post` com até `280` caracteres e `0` travessões (`—`).
 
 ---
@@ -41,23 +41,42 @@ Lotes maiores (ex.: 9 ou 12 questões em assuntos extensos) devem manter essa me
 
 ---
 
-## 4. Escala Oficial de Proficiência em 5 Níveis
+## 4. Proficiência v2 por assunto
 
-O domínio de cada tópico folha (`node_id`) pelo aluno é medido em **5 estágios progressivos**:
+A escala acompanha cada par de aluno e assunto folha (`user_id, node_id`). A cadência prevê cerca de 1 hora de estudo por dia, distribuída em micro-sessões de cerca de 85 cards no total.
 
-| Estágio | Critério Matemático | Significado Pedagógico |
-| :--- | :--- | :--- |
-| **`novo`** | `0` tentativas | Assunto ainda não iniciado pelo aluno. |
-| **`descoberta`** | `>= 1` tentativa | Contato inicial com o tópico, ainda sem repetição espaçada consolidada. |
-| **`consolidacao`** | `>= 8` tentativas em `>= 2` dias distintos | Fase de fixação ativa e redução de erros recorrentes. |
-| **`dominado`** | `>= 15` tentativas em `>= 3` dias distintos, `>= 75%` de cobertura única do tópico e `>= 80%` de acerto nas últimas 10 tentativas | Domínio consistente com boa amplitude de questões inéditas. |
-| **`perito`** | `>= 25` tentativas em `>= 5` dias distintos, janela mínima de `>= 14` dias entre primeira e última prática, `>= 80%` de cobertura única e `>= 85%` de acerto nas últimas 10 tentativas | Retenção de longo prazo comprovada em múltiplas sessões espaçadas. |
+| Estágio | Tentativas válidas | Dias locais distintos | Intervalo da primeira à última prática | Questões diferentes do catálogo aprovado (`N`) | Acerto recente para subir | Acerto recente para manter |
+| --- | ---: | ---: | ---: | --- | ---: | ---: |
+| Novo | 0 | 0 | 0 | 0 | | |
+| Descoberta | 1 | 1 | 0 | Primeiro contato, inclusive com flashcard | | |
+| Consolidação | 15 | 3 | 5 dias | 50% de `N`, arredondados para cima, até 8 | 65% | 65% |
+| Dominado | 30 | 7 | 14 dias | 75% de `N`, arredondados para cima, até 18 | 80% | 70% |
+| Perito | 50 | 12 | 30 dias | 80% de `N`, arredondados para cima, até 25 | 85% | 75% |
 
-### Alertas Transversais
-* **`is_at_risk`:** `>= 5` tentativas no tópico e taxa de acerto recente `< 65%`.
-* **`needs_review`:** tópico em estágio `dominado` ou `perito` sem prática há `14 dias` (P1), `21 dias` (P2) ou `30 dias` (P3).
+- O motor testa os estágios do mais alto ao mais baixo e exige todas as condições. A janela usa as últimas 20 tentativas válidas ou todas as disponíveis quando houver menos.
+- Os tetos de cobertura permitem ampliar o catálogo por fases. Para manter um estágio confirmado, vale o menor limite entre a meta já cumprida e a meta atual, desde que as questões continuem contabilizadas no assunto.
+- Em Consolidação ou acima, questões objetivas precisam ocupar 70% da janela, com arredondamento para cima. Em catálogos menores, a exigência fica limitada ao número de questões aprovadas, com pelo menos uma tentativa objetiva.
+- Com cinco ou mais questões aprovadas de nível 2 ou 3 no assunto, Perito também exige pelo menos três tentativas desses níveis na janela e 75% de acerto nelas. A trava fica suspensa abaixo de cinco questões desses níveis.
+- Após cair abaixo de 75%, Perito pode manter Dominado a partir de 70%, desde que cumpra as demais metas. Abaixo de 70%, Dominado pode manter Consolidação a partir de 65%.
+- O alerta de risco aparece a partir de cinco tentativas quando a precisão recente fica abaixo de 65%.
 
-A tela [Progresso por Assunto](arquitetura-progresso.md) apresenta os cinco estágios por matéria do ciclo ativo. A pílula do card abre `progresso.html?discipline=<uuid>&node=<uuid>`. A linha do assunto abre `reels.html?node=<uuid>&foco=1` para treinar nesse recorte.
+### Cota diária e Treino Livre
+
+Até 12 tentativas por assunto no dia local do perfil contam para volume, janela, cobertura, dias distintos, maturação e revisão. As demais preservam XP, ofensiva, cooldown e, nas questões objetivas, Caderno de Erros.
+
+O feed principal desconta 350 pontos dos assuntos com a cota preenchida enquanto houver assuntos do ciclo com cota aberta. Quando todas as cotas fecham, o Treino Livre mantém a cadência e o espaçamento. A Story da matéria e o Modo Foco continuam disponíveis e mostram a meta concluída quando as cotas do recorte se esgotam.
+
+Flashcards contam para XP, ofensiva, Descoberta e volume válido. As exigências de questões objetivas valem para os estágios superiores. Carrosséis, micro-checks, enquetes e posts ficam fora da proficiência e do Caderno de Erros.
+
+### Revisão por assunto
+
+Em Dominado ou Perito, o selo **Revisar** aparece quando a data do FSRS vence. Se ainda não houver registro FSRS, valem 14 dias sem prática para P1, 21 para P2 e 30 para P3.
+
+Após o vencimento, acerte pelo menos duas das três tentativas válidas da micro-revisão. Com menos de quatro questões aprovadas, um acerto objetivo confirma a revisão. A conclusão atualiza o FSRS, e tentativas acima da cota continuam em Treino Livre.
+
+Progresso, Montar meu feed e Stories mostram assuntos com questões objetivas aprovadas e disciplinas com pelo menos um assunto disponível. O Studio mantém acesso à árvore completa para produzir os próximos lotes.
+
+A tela [Progresso por Assunto](arquitetura-progresso.md) apresenta os cinco estágios por matéria do ciclo ativo. A pílula do card abre o assunto em Progresso, e a linha do assunto abre o recorte correspondente no Modo Foco.
 
 ---
 
@@ -84,7 +103,7 @@ Use o formato para recuperar de memória um **conceito, prazo, mnemônico ou fó
 | `explanation` (ou `explicacao`) | Opcional, com até **160 caracteres**. Use para uma ressalva, a leitura das variáveis ou um exemplo curto. |
 | `timer_seconds` | Fixo em **10**. O valor padrão é aplicado quando o campo está ausente. |
 
-Em `feed_cards`, grave `card_type: 'question'` com `content_payload.formato: 'flashcard'`. O app normaliza a peça para o tipo de exibição `flashcard` e reutiliza a RPC de tentativa das questões, incluindo XP, Ofensiva, proficiência, revisão espaçada e Caderno de Erros.
+O contrato aceita `card_type: 'flashcard'` e o formato legado `card_type: 'question'` com `content_payload.formato: 'flashcard'`. O app normaliza ambos para a autoavaliação e usa a mesma RPC de tentativa.
 
 O payload dispensa alternativas e gabarito de múltipla escolha. Use `enunciado` quando a frente precisar aparecer na busca textual do Modo Foco e preencha `concept_key` para vincular o card ao tema em estudo.
 
@@ -106,15 +125,10 @@ A tentativa é registrada na autoavaliação. **Lembrei** conta como acerto e **
 
 ---
 
-## 6. Contestação, Quarentena Ponderada e Curadoria (`card_reports`)
+## 6. Contestação e curadoria
 
-Para manter a qualidade editorial sem prejudicar o aluno diante de eventuais erros de gabarito ou desatualização legislativa:
+O aluno pode ocultar da sessão o card que contestou. O reporte registra o motivo, o contexto da tentativa e uma cópia do card para a revisão editorial.
 
-* **Tabela e Unicidade:** reportes ficam registrados em `public.card_reports` (`UNIQUE (card_id, reporter_key)`), com snapshot imutável do card (`card_snapshot`) e contexto da tentativa (`reporter_context`).
-* **Pesos de Credibilidade (`core/papiragram-reports.js`):**
-  * Aluno acertou a questão e mesmo assim sinalizou (`was_correct === true`): **`3.0`**;
-  * Tópico em **`dominado`** ou **`perito`**: **`2.0`**;
-  * Tópico em **`consolidacao`**: **`1.0`**;
-  * Tópico em **`novo`**, **`descoberta`** ou sem tentativa prévia: **`0.5`**.
-* **Quarentena Automática Ponderada:** o trigger `fn_evaluate_card_report_quarantine()` soma os pesos abertos nos motivos críticos (`gabarito_errado`, `desatualizada`, `enunciado_ambiguo`, `assunto_trocado`) e altera `feed_cards.status` para `'revisao'` quando `soma_pesos >= 4.00` **e** `distinct_reporters >= 2`.
-* **Proteção de Métricas e Expurgo Retroativo:** tentativas contestadas por erro de gabarito ou desatualização recebem `disputed = true` em `Papiragram.analytics` (não entram em Erros 2.0 nem reduzem a precisão/proficiência) e o card é ocultado imediatamente da sessão pelo `Papiragram.feedEngine`. Quando o reporte é resolvido como `corrigido` ou `anulado`, o app expurga o `card_id` do Caderno de Erros local e exibe o selo **Curador** no Painel.
+Reportes de convidados continuam na fila do Studio. A quarentena automática exige soma de pelo menos 4 pontos em reportes críticos de dois ou mais alunos identificados com tentativa registrada, usando o gabarito e o estágio apurados no servidor.
+
+Quando o card entra em quarentena ou é anulado, o banco invalida suas tentativas antigas, retira as pendências do Caderno de Erros e reconstrói os assuntos afetados pela ordem das respostas restantes. O histórico é preservado para auditoria. Se o card corrigido voltar ao catálogo, as respostas novas passam a contar normalmente.

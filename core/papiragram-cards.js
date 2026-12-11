@@ -18,41 +18,13 @@
   });
 
   function createCardRenderer(ctx) {
-    let catalogAccount = null;
-    let catalogTopics = new Map();
-    let catalogRequest = null;
-    let catalogCheckedAt = 0;
-
     function updateMastery(slot) {
       const pg = root.Papiragram;
-      const account = ctx.getProfile()?.user_id || null;
-      if (account !== catalogAccount) {
-        catalogAccount = account;
-        catalogTopics = new Map();
-        catalogRequest = null;
-        catalogCheckedAt = 0;
-      }
-      const nodeId = slot.dataset.nodeId;
-      const current = pg?.analytics?.getTopicStats(nodeId);
-      const stats = current || catalogTopics.get(nodeId);
-      const pill = pg.charts?.renderTopicMasteryPill(stats);
-      if (pill) {
-        slot.replaceChildren(pill);
-        const level = pg.analytics.PROFICIENCY_CONFIG.stages.find(stage => stage.id === stats?.proficiency_level)?.label;
-        slot.setAttribute("aria-label", ["Proficiência por assunto", slot.dataset.topicLabel, level].filter(Boolean).join(" · "));
-      }
-      if (current || !account || catalogRequest || Date.now() - catalogCheckedAt < 30000) return;
-      catalogCheckedAt = Date.now();
-      const request = pg.analytics.loadTopicProgress();
-      catalogRequest = request;
-      request.then(disciplines => {
-        if (catalogRequest !== request || ctx.getProfile()?.user_id !== account) return;
-        catalogTopics = new Map(disciplines.flatMap(discipline => discipline.topics)
-          .map(topic => [topic.node_id, topic]));
-        document.querySelectorAll(".pg-topic-mastery-slot").forEach(updateMastery);
-      }).catch(() => {}).finally(() => {
-        if (catalogRequest === request) catalogRequest = null;
-      });
+      const stats = pg.analytics?.getTopicStats(slot.dataset.nodeId);
+      const pill = stats && pg.charts?.renderTopicMasteryPill(stats);
+      slot.replaceChildren(...(pill ? [pill] : []));
+      const level = pg.analytics.PROFICIENCY_CONFIG.stages.find(stage => stage.id === stats?.proficiency_level)?.label;
+      slot.setAttribute("aria-label", ["Proficiência por assunto", slot.dataset.topicLabel, level].filter(Boolean).join(" · "));
     }
 
     root.addEventListener?.("papiragram:analytics-updated", () => {

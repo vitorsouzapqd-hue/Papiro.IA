@@ -2,6 +2,7 @@
   "use strict";
 
   const contracts = (typeof require === "function" ? require("./papiragram-contracts.js") : root.mhPapiragramContracts) || {};
+  const proficiency = typeof require === "function" ? require("./papiragram-proficiency.js") : root.Papiragram.proficiency;
   const cooldown = 12 * 60 * 60 * 1000;
   const pause = 3 * 60 * 1000;
   const reinforcementTypes = ["carousel", "short_post"];
@@ -190,6 +191,12 @@
     });
   }
 
+  function topicCapped(snapshot, topic, now = Date.now()) {
+    const ctx = snapshot?.client_context;
+    if (!ctx || !topic || Number(topic.daily_valid_count) < proficiency.config.dailyCap) return false;
+    return (topic.study_date || ctx.today) === proficiency.studyDate(now, ctx.timezone);
+  }
+
   function rankCards(entries, { snapshot, nextLevelProgress = () => 0, seen = new Set(),
     recentViews = new Map(), now = 0, lastDisciplines = [], validationFor = () => null,
     consolidationStats = null, activeDisciplineIds = null, reportedIds = null,
@@ -205,6 +212,9 @@
     const isReported = id => Boolean((reportedSet && reportedSet.has(id)) || root.Papiragram?.reports?.isCardReported?.(id));
     const topics = new Map((snapshot?.disciplines || []).flatMap(discipline => discipline.topics)
       .map(topic => [topic.node_id, topic]));
+    const eligibleTopics = (snapshot?.disciplines || []).filter(d => !filterByCycle || activeSet.has(d.id))
+      .flatMap(d => d.topics).filter(t => !focusNodeId || t.node_id === focusNodeId);
+    const freePractice = eligibleTopics.length > 0 && eligibleTopics.every(t => topicCapped(snapshot, t, now));
     const blind = new Map((snapshot?.blind_spots || []).map((topic, index) => [topic.node_id, index]));
     const repeat = lastDisciplines.length >= 2 && lastDisciplines.at(-1) === lastDisciplines.at(-2)
       ? lastDisciplines.at(-1) : null;
@@ -234,7 +244,9 @@
         validation: validation?.ready, deferred: Boolean(validation && !validation.ready),
         consolidationCounts: consolidationStats?.get(nodeId) || null
       });
-      return [{ entry, index, ...result }];
+      const quotaCapped = !freePractice && !validation?.ready && topicCapped(snapshot, topic, now);
+      return [{ entry, index, ...result, quotaCapped,
+        score: result.score - (quotaCapped ? proficiency.config.rotationPenalty : 0) }];
     }).sort((a, b) => b.score - a.score || a.index - b.index);
   }
 
@@ -246,8 +258,12 @@
   function selectNextWithCadence(ranked, { lastComplexity = 0, recentLights = [], forceLight = false, recentDisciplines = [] } = {}) {
     if (!ranked.length) return null;
     const mustBeLight = forceLight || needsLightForBlock(recentLights);
-    const preferAnotherDiscipline = rows => rows.find(({ entry }) =>
-      recentDisciplines.length && entry.card.discipline_id && !recentDisciplines.includes(entry.card.discipline_id)) || rows[0];
+    const preferAnotherDiscipline = rows => {
+      const open = rows.filter(row => !row.quotaCapped);
+      const preferred = open.length ? open : rows;
+      return preferred.find(({ entry }) =>
+        recentDisciplines.length && entry.card.discipline_id && !recentDisciplines.includes(entry.card.discipline_id)) || preferred[0];
+    };
     if (mustBeLight) {
       const light = preferAnotherDiscipline(ranked.filter(({ entry }) => isLightCard(entry.card)));
       if (light) return { selected: light, adaptiveReason: forceLight ? "breather" : light.reason };
@@ -342,11 +358,13 @@
       const cards = entries.map(entry => entry.card);
       remember(cards);
       const ids = [...new Set(cards.map(card => card.id))].filter(id => !checked.has(id));
-      if (!ids.length || !api.listCardInteractions) return;
+      if (!ids.length || !api.listLatestCardInteractions) return;
       const key = context;
       try {
-        const rows = await api.listCardInteractions({ cardIds: ids, limit: 100,
-          answeredSince: new Date(Date.now() - cooldown).toISOString() });
+        const rows = [];
+        for (let offset = 0; offset < ids.length; offset += 200) {
+          rows.push(...await api.listLatestCardInteractions(ids.slice(offset, offset + 200)));
+        }
         if (key !== context) return;
         ids.forEach(id => checked.add(id));
         for (const row of rows) {
@@ -749,7 +767,7 @@
     normalizeSearchText, compactSearchToken, extractCardSearchText, cardMatchesNode, matchesSearchTerm, filterCardsByFocus,
     createSessionHistory, canActivatePullToRefresh, shouldIgnoreDoubleTap, DOUBLE_TAP_IGNORE_SELECTOR,
     shouldUseContinuousFeed, createContinuousBatchTracker, createVisibilityTimerController, flashcardCadence,
-    scoreCard, rankCards, findReinforcement, injectReinforcement, createAdaptiveQueue, createExplorePager
+    scoreCard, rankCards, topicCapped, findReinforcement, injectReinforcement, createAdaptiveQueue, createExplorePager
   });
   if (typeof module === "object" && module.exports) module.exports = engine;
   else root.Papiragram = Object.assign(root.Papiragram || {}, { feedEngine: engine });

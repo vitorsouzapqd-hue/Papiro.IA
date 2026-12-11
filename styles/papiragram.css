@@ -4254,6 +4254,18 @@ html, body {
   font-weight: 800;
 }
 
+.pg-focus-quota {
+  width: fit-content;
+  max-width: 100%;
+  margin: var(--space-1) auto;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-info);
+  color: var(--ig-text);
+  text-align: center;
+  font: inherit;
+}
+
 .pg-focus-change-btn {
   width: 30px;
   height: 30px;

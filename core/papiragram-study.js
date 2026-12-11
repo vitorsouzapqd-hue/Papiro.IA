@@ -70,14 +70,14 @@
         const raw = sessionStorage.getItem("mh-sync-study-" + examId);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
-        if (!parsed || Date.now() - parsed.ts > 300_000) return null;
+        if (!parsed || Date.now() - parsed.ts > 300_000 || parsed.catalogVersion !== 2) return null;
         return parsed;
       } catch (_) { return null; }
     }
 
     function writeStudyCache(examId, nodes, links) {
       try {
-        sessionStorage.setItem("mh-sync-study-" + examId, JSON.stringify({ ts: Date.now(), nodes, links }));
+        sessionStorage.setItem("mh-sync-study-" + examId, JSON.stringify({ ts: Date.now(), catalogVersion: 2, nodes, links }));
       } catch (_) {}
     }
 
@@ -94,7 +94,7 @@
       taxonomy = new Map(nodes.map(node => [node.id, node]));
       const parents = new Set(nodes.map(node => node.parent_id));
       const linked = new Set(links.map(link => link.node_id));
-      const leaves = nodes.filter(node => !parents.has(node.id)).map(node => {
+      const leaves = nodes.filter(node => node.level > 1 && !parents.has(node.id)).map(node => {
         const discipline_id = disciplineFor(node);
         const disciplineOrder = Number(taxonomy.get(discipline_id)?.sort_order) || 0;
         const nodeOrder = Number(node.sort_order) || 0;
@@ -150,6 +150,11 @@
 
     async function nextQuestion({ reshuffle = false, excludeIds = null } = {}) {
       await activate();
+      if (!window.PAPIRAGRAM_LOCAL_ONBOARDING) {
+        const latest = await all(api.listNodeFsrs);
+        state.clear();
+        latest.forEach(row => state.set(row.node_id, row));
+      }
       await fillFocus();
       const now = Date.now();
       const eligible = topics.map(topic => state.get(topic.node_id)).filter(row =>
@@ -171,6 +176,7 @@
 
     async function recordQuestion(card, correct, elapsedMs) {
       seenQuestions.add(card.id);
+      if (!window.PAPIRAGRAM_LOCAL_ONBOARDING) return;
       const topic = topics.find(node => node.node_id === card.primary_node_id)
         || catalogTopics.find(node => node.node_id === card.primary_node_id);
       if (!topic) return;

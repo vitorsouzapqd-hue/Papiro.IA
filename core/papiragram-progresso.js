@@ -143,6 +143,7 @@
   let currentUserId = null;
   let filter = "all";
   let groups = [];
+  let taxonomy = null;
   let pendingTarget = Boolean(target.nodeId || target.disciplineId);
   let revision = 0;
   let controller;
@@ -248,7 +249,7 @@
     const bottom = el("div", null, "pg-topic-row-bottom");
     const attempts = Number(topic.total_attempts) || 0;
     const metrics = attempts
-      ? number(attempts) + (attempts === 1 ? " questão · " : " questões · ") + charts.percent(topic.accuracy_pct) + " de acerto"
+      ? number(attempts) + (attempts === 1 ? " tentativa · " : " tentativas · ") + charts.percent(topic.accuracy_pct) + " de acerto"
       : "Nenhuma questão ainda";
     bottom.append(el("small", metrics, "pg-topic-row-meta"));
     if (topic.needs_review) bottom.append(el("span", "Revisar", "pg-topic-review"));
@@ -342,12 +343,20 @@
   }
   for (const btn of filters) btn.addEventListener("click", () => selectFilter(btn.dataset.progressFilter));
 
+  function renderSnapshot(snapshot) {
+    if (!taxonomy || !snapshot || !currentUserId) return;
+    groups = groupByDiscipline(taxonomy, snapshot.disciplines, pg.cycle.getIds(currentUserId));
+    renderSummary();
+    renderList();
+  }
+
   async function load() {
     const current = ++revision;
     controller?.abort();
     controller = new AbortController();
     const { signal } = controller;
     groups = [];
+    taxonomy = null;
     const requestedFilter = new URLSearchParams(root.location.search).get("filter");
     filter = ["all", "review", "started"].includes(requestedFilter) ? requestedFilter : "all";
     openIds.clear();
@@ -364,12 +373,11 @@
       }
       const [nodes, snapshot] = await Promise.all([
         root.mhPapiragramStudy.all(page => api.listTaxonomyNodes({ ...page, signal })),
-        analytics.loadTopicProgress({ signal })
+        analytics.load({ force: true })
       ]);
       if (current !== revision) return;
-      groups = groupByDiscipline(nodes, snapshot, pg.cycle.getIds(currentUserId));
-      renderSummary();
-      renderList();
+      taxonomy = nodes;
+      renderSnapshot(snapshot);
     } catch (error) {
       if (current !== revision) return;
       if (error.code === "AUTH_REQUIRED" || error.status === 401) showLogin();
@@ -386,6 +394,7 @@
   }
 
   doc.addEventListener("mh-auth-changed", load);
+  root.addEventListener("papiragram:analytics-updated", event => renderSnapshot(event.detail));
   root.addEventListener("pageshow", event => { if (event.persisted) load(); });
   load();
 })(typeof window !== "undefined" ? window : globalThis);
