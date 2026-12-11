@@ -221,11 +221,23 @@
       if (slide.verdict != null) out.verdict = text(slide.verdict, "slides.verdict");
       if (slide.reason != null) out.reason = text(slide.reason, "slides.reason");
       if (slide.cta_label != null) out.cta_label = text(slide.cta_label, "slides.cta_label");
+      if (slide.micro_check != null) {
+        const check = object(slide.micro_check, "slides.micro_check");
+        const question = text(check.question, "micro_check.question").trim();
+        const feedback = text(check.feedback_short, "micro_check.feedback_short").trim();
+        if (!question || !feedback || !["C", "E"].includes(check.correct_option)) throw invalid("micro_check");
+        out.micro_check = { question, correct_option: check.correct_option, feedback_short: feedback };
+      }
       return out;
     }).sort(function (left, right) { return left.ordem - right.ordem; });
 
     if (!slides.length || new Set(slides.map(function (slide) { return slide.ordem; })).size !== slides.length) {
       throw invalid("slides.ordem");
+    }
+    const checks = slides.filter(slide => slide.micro_check);
+    if (checks.length && (checks.length !== 1 || checks[0] !== slides.at(-1) ||
+        slides[0].layout !== "cover" || slides.length < 8 || slides.length > 10)) {
+      throw invalid("slides.micro_check");
     }
     const titulo = text(payload.titulo ?? payload.title ?? "", "titulo");
     return {
@@ -293,7 +305,11 @@
   function normalizePayload(cardType, payload) {
     if (!isCardType(cardType)) throw invalid("card_type");
     const type = isFlashcard({ card_type: cardType, content_payload: payload }) ? "flashcard" : cardType;
-    return NORMALIZE_PAYLOAD[type](object(payload, "content_payload"));
+    const normalized = NORMALIZE_PAYLOAD[type](object(payload, "content_payload"));
+    for (const key of ["sub_angle", "cluster_id"]) {
+      if (typeof payload[key] === "string" && payload[key].trim()) normalized[key] = payload[key].trim();
+    }
+    return normalized;
   }
 
   function normalizeCard(value, fromApprovedRpc) {

@@ -109,24 +109,45 @@
     }
   }
 
-  function appendInlineBold(target, text) {
-    const raw = String(text ?? "");
-    const parts = raw.split(/(\*\*[\s\S]+?\*\*)/g);
-    for (const part of parts) {
-      if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+  function appendInline(target, raw, allowBold) {
+    const math = /(?<![\\$])\$\$(?!\$)([\s\S]+?)(?<!\\)\$\$|(?<![\\$])\$(?!\$)([^\n]+?)(?<![\\$])\$(?!\$)/;
+    const tokens = new RegExp(math.source + "|`[^`]+`" + (allowBold ? "|\\*\\*([\\s\\S]+?)\\*\\*" : ""), "g");
+    let cursor = 0;
+    for (const token of raw.matchAll(tokens)) {
+      appendCodeAndText(target, raw.slice(cursor, token.index), allowBold);
+      if (token[3]) {
         const strong = document.createElement("strong");
-        appendCodeAndText(strong, part.slice(2, -2), false);
+        appendInline(strong, token[3], false);
         target.append(strong);
-      } else if (part) {
-        appendCodeAndText(target, part, true);
+      } else if (token[1] || token[2]) {
+        const runtime = typeof window !== "undefined" && window.katex;
+        const node = el("span", null, token[1] ? "ig-math ig-math-display" : "ig-math");
+        try {
+          if (!runtime) throw new Error("KaTeX indisponível");
+          runtime.render(token[1] ?? token[2], node, {
+            output: "mathml", displayMode: Boolean(token[1]), trust: false, maxExpand: 250, maxSize: 12, strict: "ignore"
+          });
+          target.append(node);
+        } catch (_) {
+          target.append(document.createTextNode(token[0]));
+        }
+      } else {
+        appendCodeAndText(target, token[0], allowBold);
       }
+      cursor = token.index + token[0].length;
     }
+    appendCodeAndText(target, raw.slice(cursor), allowBold);
+  }
+
+  function appendInlineBold(target, text) {
+    appendInline(target, String(text ?? ""), true);
     return target;
   }
 
   function appendRichText(container, text, { listClass = "ig-rich-list", paraClass = "ig-rich-p" } = {}) {
     let list = null;
-    for (const raw of String(text ?? "").split(/\r?\n/)) {
+    const lines = String(text ?? "").split(/((?<!\\)\$\$[\s\S]+?(?<!\\)\$\$)|\r?\n/);
+    for (const raw of lines.filter(value => value !== undefined)) {
       const line = raw.trim();
       if (!line) { list = null; continue; }
       const item = line.match(/^(?:[•\-*]|\d+[.)])\s+(.+)$/);

@@ -255,6 +255,21 @@
       recentLights.slice(-CADENCE_HISTORY_LIMIT).filter(light => !light).length >= MAX_HEAVY_IN_WINDOW;
   }
 
+  function editorialCadence(ranked, previous, objectiveCount) {
+    const prior = previous?.content_payload;
+    const alternatives = ranked.filter(({ entry }) => {
+      const next = entry.card.content_payload;
+      return !(prior?.cluster_id && prior.cluster_id === next?.cluster_id) &&
+        !(prior?.sub_angle && prior.sub_angle === next?.sub_angle);
+    });
+    const eligible = alternatives.length ? alternatives : ranked;
+    const carousel = eligible.filter(row => row.entry.card.card_type === "carousel" && !row.quotaCapped);
+    const other = eligible.filter(row => row.entry.card.card_type !== "carousel");
+    if (objectiveCount >= 5 && carousel.length) return carousel;
+    if (objectiveCount < 5 && other.some(row => !row.quotaCapped)) return other;
+    return eligible;
+  }
+
   function selectNextWithCadence(ranked, { lastComplexity = 0, recentLights = [], forceLight = false, recentDisciplines = [] } = {}) {
     if (!ranked.length) return null;
     const mustBeLight = forceLight || needsLightForBlock(recentLights);
@@ -315,12 +330,16 @@
     let errors = 0;
     let dense = 0;
     let lastComplexity = 0;
+    let previousCard = null;
+    let objectiveCount = 0;
     let lastShownAt = 0;
 
     function resetCadence() {
       errors = 0;
       dense = 0;
       lastComplexity = 0;
+      previousCard = null;
+      objectiveCount = 0;
       recentLights.length = 0;
       lastDisciplines.length = 0;
     }
@@ -390,6 +409,9 @@
       if (!adaptive) return;
       if (now - lastShownAt >= pause) resetCadence();
       lastShownAt = now;
+      previousCard = card;
+      if (card.card_type === "carousel") objectiveCount = 0;
+      if (card.card_type === "question" && !contracts.isFlashcard(card)) objectiveCount++;
       position++;
       if (lightTypes.includes(card.card_type)) {
         errors = 0;
@@ -450,11 +472,13 @@
         focusNodeId: focusFilter?.nodeId || null,
         focusQuery: focusFilter?.query || "",
         topicMap: focusFilter?.topicMap || null });
-      const candidates = flashcardRhythm && !ranked.some(row => row.reason === "validation")
-        ? flashcardCadence(ranked, row => row.entry.card, flashcardRhythm) : ranked;
-      const recentDisciplines = focusFilter || ranked.some(row => row.reason === "validation")
+      const hasValidation = ranked.some(row => row.reason === "validation");
+      const candidates = !flashcardRhythm || hasValidation
+        ? ranked : flashcardCadence(ranked, row => row.entry.card, flashcardRhythm);
+      const recentDisciplines = focusFilter || hasValidation
         ? [] : shuffleDiscipline ? [shuffleDiscipline] : lastDisciplines;
-      const chosen = selectNextWithCadence(candidates, {
+      const paced = hasValidation || needsBreak() ? candidates : editorialCadence(candidates, previousCard, objectiveCount);
+      const chosen = selectNextWithCadence(paced, {
         lastComplexity, recentLights, forceLight: needsBreak(), recentDisciplines
       });
       if (!chosen?.selected) return null;

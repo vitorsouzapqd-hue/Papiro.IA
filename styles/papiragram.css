@@ -6226,3 +6226,7 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 @media (prefers-reduced-motion: reduce) {
   .pg-auth-spinner { animation: none; }
 }
+.ig-math { font-variant-numeric: normal; }
+.ig-math-display { display: block; max-width: 100%; overflow-x: auto; }
+.ig-car-micro { display: grid; gap: 12px; }
+.ig-car-micro-answers { display: flex; flex-wrap: wrap; gap: 8px; }

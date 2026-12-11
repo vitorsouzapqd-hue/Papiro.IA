@@ -390,6 +390,8 @@
     if (moveFocus) active.focus();
     if (active.dataset.tab === "matrix") loadMatrix();
     if (active.dataset.tab === "curate") pg.studioCurate.load();
+    if (active.dataset.tab === "mrp") pg.studioFactory.loadMrp();
+    if (active.dataset.tab === "review") pg.studioFactory.loadReview();
   }
 
   tabs.forEach((tab, index) => {
@@ -473,6 +475,7 @@
         nodeName: id => snapshot?.topics.find(topic => topic.node_id === id)?.topic_name };
       pg.studioCurate.init(shared);
       pg.studioImport.init(shared);
+      pg.studioFactory.init({ ...shared, copy });
       access.hidden = true;
       host.hidden = false;
       doc.addEventListener("mh-auth-changed", () => {

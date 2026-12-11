@@ -93,8 +93,8 @@
             health.append(warning);
           } else health.textContent = "OK";
           const action = el("td");
-          if (t.draft_count) action.append(button("Aprovar rascunhos (" + number(t.draft_count) + ")", () => {
-            confirm("Aprovar rascunhos", number(t.draft_count) + " cards de " + t.topic_name + " vão entrar no feed.",
+          if (t.draft_count) action.append(button("Aprovar rascunhos avulsos", () => {
+            confirm("Aprovar rascunhos avulsos", "Os rascunhos avulsos de " + t.topic_name + " vão entrar no feed.",
               () => approveTopic(t.node_id, t.draft_count));
           }));
           line.append(health, action);

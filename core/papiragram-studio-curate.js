@@ -46,6 +46,8 @@
       control("edit-refs").value = (card.legal_refs || []).join(", ");
       editDifficulty.value = card.difficulty_tier || "";
       editStatus.value = card.status;
+      editStatus.querySelector('[value="aprovado"]').disabled = card.status !== "aprovado" &&
+        Boolean(card.content_payload?.sub_angle);
       editPayload.value = JSON.stringify(card.content_payload, null, 2);
       validateEdit();
       editDialog.showModal();
@@ -121,8 +123,7 @@
     function render() {
       const cards = result.cards;
       bulk.disabled = !result.draft_count;
-      bulk.textContent = "Aprovar todos os rascunhos do filtro" +
-        (result.draft_count ? " (" + number(result.draft_count) + ")" : "");
+      bulk.textContent = "Aprovar rascunhos avulsos";
       if (!cards.length) {
         notice(host, "Nenhum card neste recorte. Troque os filtros para continuar.");
         updateSelection();
@@ -154,7 +155,9 @@
         const actions = el("td");
         const row = el("div", null, "pg-studio-actions");
         row.append(button("Editar", () => openEdit(card)));
-        if (card.status !== "aprovado") row.append(button("Aprovar", () => setStatus([card.id], "approved")));
+        if (card.status !== "aprovado" && !card.content_payload?.sub_angle) {
+          row.append(button("Aprovar", () => setStatus([card.id], "approved")));
+        }
         if (card.status !== "arquivado") row.append(button("Arquivar", () => setStatus([card.id], "archived")));
         actions.append(row);
         const kind = contracts.isFlashcard(card) ? "flashcard" : card.content_payload?.formato;
@@ -221,8 +224,8 @@
       if (!result?.draft_count) return;
       const count = result.draft_count;
       const { p_query: query, p_reports: onlyReports } = filters;
-      confirm("Aprovar " + number(count) + (count === 1 ? " rascunho" : " rascunhos"),
-        "Todos os rascunhos deste recorte vão entrar no feed, incluindo os de outras páginas.",
+      confirm("Aprovar rascunhos avulsos",
+        "Os rascunhos avulsos deste recorte vão entrar no feed, incluindo os de outras páginas.",
         async () => {
           const changed = await client.approveDrafts({ query, reports: onlyReports, count });
           selected.clear();

@@ -74,6 +74,10 @@
     return {
       catalog: () => rpc("get_studio_catalog_summary", {}, undefined, userId),
       curate: (body, signal) => rpc("get_studio_curate_page", body, signal, userId),
+      listMrp: (body, signal) => rpc("factory_list_mrp", body, signal, userId),
+      reviewFactory: (body, signal) => rpc("factory_review_queue", body, signal, userId),
+      approveFactory: (body) => rpc("factory_approve_batch", body, undefined, userId),
+      archiveLegacy: (id) => rpc("archive_legacy_node_cards", { p_node_id: requiredId(id, "nodeId") }, undefined, userId),
       setStatus: (ids, status) => rpc("studio_batch_update_card_status", {
         p_card_ids: ids, p_new_status: status
       }, undefined, userId),

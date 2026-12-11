@@ -21,6 +21,10 @@ const fileGroups = {
   "assets/reels": /\.jpg$/,
   icons: /\.png$/
 };
+const dependencyAssets = {
+  "node_modules/katex/dist/katex.min.js": "design-system/vendor/katex.min.js",
+  "node_modules/katex/LICENSE": "design-system/vendor/katex.LICENSE"
+};
 const base = new URL("https://www.example.invalid/");
 const devBlock = /<!-- dev-only:start -->[\s\S]*?<!-- dev-only:end -->/g;
 const fingerprint = bytes => createHash("sha256").update(bytes).digest("hex").slice(0, 16);
@@ -32,7 +36,9 @@ function preparePublic() {
       if (entry.isFile() && pattern.test(entry.name)) names.push(folder + "/" + entry.name);
     }
   }
-  const files = new Map(names.sort().map(name => [name, fs.readFileSync(path.join(root, name))]));
+  names.push(...Object.values(dependencyAssets));
+  const assetSources = new Map(Object.entries(dependencyAssets).map(([source, target]) => [target, source]));
+  const files = new Map(names.sort().map(name => [name, fs.readFileSync(path.join(root, assetSources.get(name) || name))]));
   const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
   const releaseHash = createHash("sha256").update(worker).update(fs.readFileSync(__filename));
   for (const [name, data] of files) releaseHash.update(name + "\0").update(data).update("\n");
@@ -55,14 +61,15 @@ function preparePublic() {
         if (value.startsWith("#")) return attribute;
         const url = new URL(value, base);
         if (url.origin !== base.origin) return attribute;
-        const file = url.pathname.slice(1) || "index.html";
+        const source = url.pathname.slice(1) || "index.html";
+        const file = dependencyAssets[source] || source;
         if (!files.has(file)) throw Error(page + ": referência local ausente: " + value);
         if (!/\.(css|js)$/.test(file)) return attribute;
         url.searchParams.set("v", fingerprint(files.get(file)));
         assetVersions.set(file, url.search);
         precache.delete(file);
         precache.add(file + url.search);
-        return prefix + quote + value.split(/[?#]/)[0] + url.search + url.hash + quote;
+        return prefix + quote + (dependencyAssets[source] || value.split(/[?#]/)[0]) + url.search + url.hash + quote;
       }));
     files.set(page, Buffer.from(output));
   }

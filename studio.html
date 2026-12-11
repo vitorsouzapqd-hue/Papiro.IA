@@ -26,6 +26,7 @@
   <script src="core/sync-config.js" defer></script>
   <script src="core/sync.js?v=5" defer></script>
   <script src="core/papiragram-contracts.js?v=160" defer></script>
+  <script src="node_modules/katex/dist/katex.min.js" defer></script>
   <script src="core/papiragram-core.js" defer></script>
   <script src="core/papiragram-api.js?v=163" defer></script>
   <script src="core/papiragram-ui.js" defer></script>
@@ -38,6 +39,7 @@
   <script src="core/papiragram-studio-catalog.js?v=1" defer></script>
   <script src="core/papiragram-studio-import.js?v=1" defer></script>
   <script src="core/papiragram-studio-curate.js?v=1" defer></script>
+  <script src="core/papiragram-studio-factory.js" defer></script>
   <script src="core/papiragram-studio.js?v=1" defer></script>
   <script src="core/pwa.js?v=2" defer></script>
 </head>
@@ -68,6 +70,8 @@
       <nav class="pg-studio-tabs" role="tablist" aria-label="Áreas do Studio">
         <button type="button" role="tab" id="studio-tab-catalog" data-tab="catalog" aria-controls="studio-panel-catalog" aria-selected="true">Catálogo</button>
         <button type="button" role="tab" id="studio-tab-matrix" data-tab="matrix" aria-controls="studio-panel-matrix" aria-selected="false" tabindex="-1">Matriz P1/P2/P3</button>
+        <button type="button" role="tab" id="studio-tab-mrp" data-tab="mrp" aria-controls="studio-panel-mrp" aria-selected="false" tabindex="-1">MRP Editorial</button>
+        <button type="button" role="tab" id="studio-tab-review" data-tab="review" aria-controls="studio-panel-review" aria-selected="false" tabindex="-1">Fila de revisão</button>
         <button type="button" role="tab" id="studio-tab-import" data-tab="import" aria-controls="studio-panel-import" aria-selected="false" tabindex="-1">Importador JSON</button>
         <button type="button" role="tab" id="studio-tab-curate" data-tab="curate" aria-controls="studio-panel-curate" aria-selected="false" tabindex="-1">
           Radar &amp; Curadoria <span class="pg-studio-badge is-warning" id="studio-reports-count" hidden></span>
@@ -128,6 +132,26 @@
         <div id="studio-matrix-host"></div>
       </section>
 
+      <section class="pg-studio-panel" id="studio-panel-mrp" role="tabpanel" aria-labelledby="studio-tab-mrp" hidden>
+        <form class="pg-studio-toolbar" id="studio-mrp-form" role="search">
+          <label class="pg-studio-field pg-studio-search-field">Assunto
+            <input type="search" class="pg-studio-input" id="studio-mrp-search" placeholder="Nome ou UUID do assunto">
+          </label>
+          <button type="submit" class="pg-pill-btn">Buscar assuntos</button>
+        </form>
+        <div id="studio-mrp-host"></div>
+      </section>
+
+      <section class="pg-studio-panel" id="studio-panel-review" role="tabpanel" aria-labelledby="studio-tab-review" hidden>
+        <div class="pg-studio-toolbar">
+          <label class="pg-studio-field pg-studio-search-field">Lote
+            <select class="pg-studio-select" id="studio-review-batch"><option value="">Todos os lotes</option></select>
+          </label>
+          <button type="button" class="pg-pill-btn" id="studio-review-refresh">Atualizar fila</button>
+        </div>
+        <div id="studio-review-host"></div>
+      </section>
+
       <section class="pg-studio-panel" id="studio-panel-import" role="tabpanel" aria-labelledby="studio-tab-import" hidden>
         <div class="pg-studio-split">
           <div>
@@ -172,7 +196,7 @@
           </label>
           <button type="submit" class="pg-pill-btn">Buscar cards</button>
           <button type="button" class="pg-pill-btn" id="studio-curate-reports" aria-pressed="false">Denúncias</button>
-          <button type="button" class="pg-pill-btn" id="studio-curate-all-drafts" disabled>Aprovar todos os rascunhos do filtro</button>
+          <button type="button" class="pg-pill-btn" id="studio-curate-all-drafts" disabled>Aprovar rascunhos avulsos</button>
         </form>
         <div id="studio-curate-host"></div>
         <div class="pg-studio-batch" id="studio-curate-batch" hidden>

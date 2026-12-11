@@ -270,6 +270,24 @@
 .pg-studio-table td { overflow-wrap: anywhere; }
 #studio-catalog-host .pg-studio-table { min-width: 1140px; }
 #studio-curate-host .pg-studio-table { min-width: 820px; }
+#studio-mrp-host .pg-studio-table { min-width: 980px; }
+#studio-mrp-host .pg-studio-table small { display: block; color: var(--ig-text-muted); }
+#studio-mrp-host .pg-studio-table progress {
+  display: block;
+  width: 100%;
+  min-width: 72px;
+  height: 8px;
+  margin-block: 6px;
+  accent-color: var(--ig-accent-purple);
+}
+.pg-studio-review-section h2 { margin-block: 24px 12px; }
+.pg-studio-review-card { border-block-start: 1px solid var(--ig-border); }
+.pg-studio-review-card summary { padding: 12px 0; cursor: pointer; }
+.pg-studio-review-content { padding-block-end: 16px; }
+.pg-studio-review-flags { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 8px; }
+.pg-studio-review-flags .pg-studio-badge { white-space: normal; }
+.pg-studio-review-slide { border-block-start: 1px solid var(--ig-border); padding-block: 12px; }
+.pg-studio-review-ack { display: flex; align-items: center; gap: 8px; padding-block: 12px; }
 #studio-catalog-host .pg-studio-table td { text-align: end; white-space: nowrap; overflow-wrap: normal; }
 #studio-catalog-host .pg-studio-table thead th:not(:first-child) { text-align: end; }
 

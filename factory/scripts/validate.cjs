@@ -1,0 +1,12 @@
+"use strict";
+
+const { run, writeJson } = require("./lib/workspace.cjs");
+const { inspect } = require("./lib/batch.cjs");
+
+run({}, async ({ node }, dir) => {
+  const { report } = await inspect(dir, node);
+  await writeJson(dir, "06-validation-report.json", report);
+  for (const error of report.blocking_errors) console.error(error);
+  console.log(report.card_count + " cards conferidos, " + report.warnings.length + " com alertas.");
+  if (report.blocking_errors.length) throw new Error("Corrija os erros antes de enviar o lote.");
+});

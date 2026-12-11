@@ -1,0 +1,17 @@
+{
+  "name": "papiro-ia",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "factory:mrp": "node factory/scripts/mrp.cjs",
+    "factory:ingest": "node factory/scripts/ingest.cjs",
+    "factory:validate": "node factory/scripts/validate.cjs",
+    "factory:push": "node factory/scripts/push.cjs"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "@supabase/supabase-js": "2.120.0",
+    "katex": "0.19.1",
+    "pdfjs-dist": "6.5.438"
+  }
+}

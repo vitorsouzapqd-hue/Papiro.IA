@@ -38,6 +38,37 @@
     }
   }
 
+  function renderMicroCheck(check, item, getCurrent, complete) {
+    const block = el("div", null, "ig-car-micro");
+    const prompt = el("p", null, "ig-car-p");
+    appendInlineBold(prompt, check.question);
+    const answers = el("div", null, "ig-car-micro-answers");
+    const feedback = el("p", null, "ig-car-p");
+    feedback.setAttribute("role", "status");
+    const buttons = [["C", "Certo"], ["E", "Errado"]].map(([value, label]) => {
+      const button = el("button", label, "pg-pill-btn");
+      button.type = "button";
+      button.addEventListener("click", () => {
+        if (item.carouselMicroAnswer || getCurrent() !== item) return;
+        item.carouselMicroAnswer = value;
+        sync();
+        if (!item.resolved) complete();
+      });
+      answers.append(button);
+      return button;
+    });
+    function sync() {
+      const answer = item.carouselMicroAnswer;
+      if (!answer) return;
+      buttons.forEach(button => { button.disabled = true; });
+      feedback.replaceChildren();
+      appendInlineBold(feedback, (answer === check.correct_option ? "**Acertou.** " : "**Quase.** ") + check.feedback_short);
+    }
+    sync();
+    block.append(prompt, answers, feedback);
+    return block;
+  }
+
   function renderCarousel(cardEl, body, item, ctx) {
     const { ICONS, number, makePostFooter, onComplete, onAdvance, onReinforcementRead, getCurrent, hasPending } = ctx;
     body.classList.add("ig-post-body--media");
@@ -63,6 +94,7 @@
 
     const total = slides.length;
     const last = total - 1;
+    const hasMicroCheck = Boolean(slides[last]?.micro_check);
     item.slide = item.slide ?? 0;
 
     const wrap = el("div", null, "ig-car-wrap");
@@ -158,7 +190,8 @@
           appendInlineBold(callEl, sl.callout.text);
           panel.append(callEl);
         }
-        if (layout === "summary" && sl.cta_label) {
+        if (sl.micro_check) panel.append(renderMicroCheck(sl.micro_check, item, getCurrent, onComplete));
+        if (layout === "summary" && sl.cta_label && !hasMicroCheck) {
           const ctaBtn = el("button", sl.cta_label, "ig-demo-btn ig-car-summary-cta");
           ctaBtn.type = "button";
           ctaBtn.addEventListener("click", event => {
@@ -211,7 +244,7 @@
         item.analyticsCarouselSeen = true;
         root.Papiragram?.analytics?.recordCarousel(item.card.concept_key);
       }
-      if (at === last && at !== prev && !item.resolved && getCurrent() === item) onComplete();
+      if (!hasMicroCheck && at === last && at !== prev && !item.resolved && getCurrent() === item) onComplete();
     }
 
     let tapStart = null;
