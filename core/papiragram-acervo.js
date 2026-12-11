@@ -1238,7 +1238,7 @@
               verdictTxt = "Na mosca! (" + (isBin ? q.options[q.correct] : LETTERS[q.correct]) + ") A banca chorou nessa.";
             } else {
               verdictCls = "ig-comment__verdict--err";
-              verdictTxt = "Caiu na casca de banana. Era " + (isBin ? q.options[q.correct] : LETTERS[q.correct]) + ".";
+              verdictTxt = "Atenção · Gabarito: " + (isBin ? q.options[q.correct] : LETTERS[q.correct]);
             }
           }
           commentEl.innerHTML =

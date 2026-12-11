@@ -307,7 +307,8 @@ União discriminada por `style`:
   * `statement`: `string` (enunciado original).
   * `options`: array de `{ key: 'C'|'E'|'A'|'B'|'C'|'D'|'E', text: string }`.
   * `correct_option`: `string`.
-  * `commentary`: `{ verdict: string, legal_anchor: string, trap_alert: string, distractors_note?: string }` *(renderizado em blocos curtos, total ideal 350–450 chars)*.
+  * `commentary`: `{ verdict: string, legal_anchor: string, trap_alert: string, distractors_note?: string }`, renderizado em blocos escaneáveis. O macete fica em `content_payload.ponto_chave`.
+  * `content_payload.normative_basis`: campo opcional ou `null`, com `{ kind, ref, excerpt }`. Use `constituicao`, `lei`, `sumula`, `jurisprudencia` ou `normativo` em `kind`. Exiba somente no feedback após a resposta, entre o comentário e o macete.
   * `legal_ref`: `string | null`, `trap_type`: enum validado, `software_env`: `string | null`, `scratchpad_math`: `string | null` (obrigatório para RLM/Exatas), `source_exam_meta`: obrigatório apenas se `style === 'real_exam'` (`{ banca, ano, orgao, cargo }`).
 * **Carrossel (`carousel`):**
   * `node_id`, `sub_angle`, `cluster_id`, `style: 'carousel'`, `counts_for_proficiency: false`.
@@ -360,13 +361,13 @@ Executa validação Zod + regras de domínio e gera `06-validation-report.json`:
   6. Questão de Informática sem `software_env` preenchido ou sem citar o software/versão no enunciado.
   7. Questão de RLM/Exatas sem `scratchpad_math` preenchido ou com delimitadores KaTeX (`$` / `$$`) desbalanceados.
   8. `style === 'real_exam'` sem `source_exam_meta` completo (`banca`, `ano`, `orgao`).
-  9. `sub_angle` duplicado no lote ou presente em `blocked_sub_angles` do `00-order.json`.
+  9. Base normativa preenchida com formato inválido, referência vazia ou acima de 90 caracteres, trecho fora de 20 a 500 caracteres, placeholders ou negrito desbalanceado, colado em letras ou números ou fora da faixa de 2 a 6 palavras destacadas.
+  10. `sub_angle` duplicado no lote ou presente em `blocked_sub_angles` do `00-order.json`.
 * **Alertas Amarelos (`qa_flags` — permitem `push`, destacados no topo do Studio):**
   1. Proporção de gabarito `Certo` vs. `Errado` fora da faixa `40%–60%` no lote.
-  2. Comentário didático fora da faixa `280–520` caracteres.
-  3. Slide de carrossel com corpo acima de `240` caracteres.
-  4. Flashcard com frente `> 14` palavras ou Pílula `> 240` caracteres.
-  5. Card derivado de tópico que possua `normative_conflicts` no Dossiê (exige conferência humana rápida).
+  2. Slide de carrossel com corpo acima de `240` caracteres.
+  3. Flashcard com frente `> 14` palavras ou Pílula `> 240` caracteres.
+  4. Card derivado de tópico que possua `normative_conflicts` no Dossiê (exige conferência humana rápida).
 
 ### 7.4 `push.ts` (`npm run factory:push -- --node <node_id>`)
 1. Lê `06-validation-report.json`; aborta imediatamente se `blocking_errors.length > 0`.
@@ -399,7 +400,7 @@ Executa validação Zod + regras de domínio e gera `06-validation-report.json`:
 * **Saída:** `03-angles.json`.
 
 ### 8.3 `03-fabrica-questoes.md` (Submotores 2.1a–d, 2.2 e 2.3)
-* **Entradas:** `02-dossier.json` + `03-angles.json`.
+* **Entradas:** `02-dossier.json`, `03-angles.json` e o bloco sanitizado do tópico para conferir citações literais.
 * **Regra de Originalidade:** 100% fidelidade factual ao Dossiê, com redação 100% original (proibido copiar frases literais da apostila).
 * **Matriz Estilo × Dificuldade (eixos independentes):**
   * `papiragram` (**4–6s**): 1–2 linhas secas, direto ao ponto, foco em reflexo e fixação. **Proibido** em `is_divergent: true`. Pode ser `N1`, `N2` ou `N3` (ex.: `N3` cobra exceção sutil em 2 linhas).
@@ -411,11 +412,9 @@ Executa validação Zod + regras de domínio e gera `06-validation-report.json`:
   * *Português:* micro-textos de até 4 linhas no próprio enunciado (leitura < 25s).
   * *RLM/Exatas:* resolver passo a passo em `scratchpad_math` antes de definir `correct_option`; usar sintaxe KaTeX leve (`$...$`).
   * *Informática:* abrir o enunciado declarando o ambiente (*"No Microsoft Excel 365..."*, *"No Windows 11..."*) e preencher `software_env`.
-* **Anatomia Obrigatória do Comentário Didático (350–450 chars):**
-  1. `verdict`: 1 linha em negrito com a regra exata que resolve a questão.
-  2. `legal_anchor`: 1–2 linhas com o artigo/súmula ou exemplo curto.
-  3. `trap_alert`: 1 linha destacando a pegadinha clássica ou o mnemônico do Dossiê.
-  4. `distractors_note` *(apenas Múltipla Escolha)*: 1 linha apontando o erro central das incorretas.
+* **Comentário didático:** use `verdict` para a regra, `legal_anchor` para o raciocínio com a referência ou exemplo, `trap_alert` para a pegadinha e `distractors_note` para os erros das alternativas na múltipla escolha. Organize em blocos e bullets, com espaço para resolver questões complexas. Feche com o macete.
+* **Comprovação documental:** preencha `normative_basis` somente quando puder conferir a redação literal no material ingerido. Se houver apenas paráfrase, cite a referência no comentário e omita a transcrição. Omita também em tópicos sem texto normativo aplicável.
+* **Recorte:** use `[...]` nas supressões, preserve a redação da fonte e recorte somente o trecho decisivo. Mire 1 a 5 linhas e até 480 caracteres, com `**...**` nas 2 a 6 palavras decisivas.
 * **Saída:** `04-questions.json`.
 
 ### 8.4 `04-fabrica-retencao.md` (Submotores 3.1, 3.2 e 3.3)

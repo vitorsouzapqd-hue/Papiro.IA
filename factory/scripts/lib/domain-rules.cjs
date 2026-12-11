@@ -79,7 +79,7 @@ function validateText(value) {
   }
 }
 
-function validateQuestion(card, cardPayload, facts, conflicts, order, flags) {
+function validateQuestion(card, cardPayload, facts, conflicts, order) {
   const { enunciado, alternativas, formato, gabarito, commentary, scratchpad_math } = cardPayload;
   check(formato === "certo_errado" || formato === "multipla_escolha", "Formato de questão inválido.");
   check(text(enunciado) && alternativas.every(item => text(item.texto)) && traps.includes(card.trap_type), "Enunciado, alternativas ou trap_type inválidos.");
@@ -90,11 +90,11 @@ function validateQuestion(card, cardPayload, facts, conflicts, order, flags) {
       alternativas.every(item => /^[A-E]$/.test(item.id)), "Use de 3 a 5 IDs A–E.");
   }
   check(card.style !== "cebraspe" || formato === "certo_errado", "Cebraspe exige Certo/Errado.");
+  check(!["fgv", "fcc"].includes(card.style) || formato === "multipla_escolha", "FGV e FCC exigem múltipla escolha.");
   check(text(commentary?.verdict) && text(commentary.legal_anchor) && text(commentary.trap_alert) &&
     (formato === "certo_errado" || text(commentary.distractors_note)), "Complete os blocos do comentário.");
   const comentario = ["**" + commentary.verdict + "**", commentary.legal_anchor, commentary.trap_alert,
     ...(formato === "multipla_escolha" ? [commentary.distractors_note] : [])].join("\n");
-  if (length(comentario) < 280 || length(comentario) > 520) flags.push("Comentário fora da faixa de 280 a 520 caracteres.");
   const divergent = facts.some(fact => fact.is_divergent);
   check(!divergent || card.style !== "papiragram", "Papiragram não pode cobrar fato divergente.");
   if (divergent) check(/\b(?:segundo|conforme|para|de acordo com|nos termos d[ao])\s+\p{L}/iu.test(enunciado),
@@ -167,7 +167,7 @@ function validateCard(card, angle, facts, dossier, order) {
   const conflicts = dossier.normative_conflicts.filter(item => refs.has(fold(item.legal_ref)));
   const flags = conflicts.length ? ["Confira o conflito normativo deste tópico."] : [];
   const question = card.card_type === "question";
-  const expanded = question ? validateQuestion(card, payload, factList, conflicts, order, flags) :
+  const expanded = question ? validateQuestion(card, payload, factList, conflicts, order) :
     validateRetention(card.card_type, payload, flags);
   const normalized = contracts.normalizePayload(card.card_type, expanded);
   return {

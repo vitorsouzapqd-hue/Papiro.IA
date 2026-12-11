@@ -44,6 +44,7 @@
   ]);
   const CAROUSEL_LAYOUTS = Object.freeze(["cover", "standard", "comparison", "example", "summary"]);
   const QUESTION_FORMATS = ["certo_errado", "multipla_escolha"];
+  const NORMATIVE_BASIS_KINDS = ["constituicao", "lei", "sumula", "jurisprudencia", "normativo"];
   const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
   function isCardStatus(value) { return CARD_STATUSES.includes(value); }
@@ -128,6 +129,39 @@
     return { choices, gabarito };
   }
 
+  function normalizeNormativeBasis(value) {
+    const { kind, ref: rawRef, excerpt: rawExcerpt } = object(value, "normative_basis");
+    if (!NORMATIVE_BASIS_KINDS.includes(kind)) throw invalid("normative_basis.kind");
+
+    function field(raw, key, min, max) {
+      const name = "normative_basis." + key;
+      const clean = text(raw, name).trim();
+      const length = Array.from(raw).length;
+      const content = clean.replaceAll("**", "").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+      if (length > max || Array.from(clean).length < min || !content ||
+          /^(?:n\s*\/?\s*a|n[aã]o\s+se\s+aplica)$/iu.test(content)) {
+        throw invalid(name);
+      }
+      return clean;
+    }
+
+    const ref = field(rawRef, "ref", 1, 90);
+    const excerpt = field(rawExcerpt, "excerpt", 20, 500);
+    const parts = excerpt.split("**");
+    if (/\*{3,}/.test(excerpt) || parts.length % 2 === 0) throw invalid("normative_basis.excerpt (negrito desbalanceado)");
+    let pivotWords = 0;
+    for (let i = 1; i < parts.length; i += 2) {
+      const pivot = parts[i];
+      if (!pivot || pivot !== pivot.trim() || /[\p{L}\p{N}\p{M}]$/u.test(parts[i - 1]) ||
+          /^[\p{L}\p{N}\p{M}]/u.test(parts[i + 1])) {
+        throw invalid("normative_basis.excerpt (espaçamento do negrito)");
+      }
+      pivotWords += pivot.split(/\s+/).filter(word => /[\p{L}\p{N}]/u.test(word)).length;
+    }
+    if (pivotWords < 2 || pivotWords > 6) throw invalid("normative_basis.excerpt (destaque de 2 a 6 palavras)");
+    return { kind, ref, excerpt };
+  }
+
   function normalizeQuestion(payload) {
     const formato = payload.formato;
     if (!QUESTION_FORMATS.includes(formato)) throw invalid("formato");
@@ -142,7 +176,10 @@
       alternativas: choices,
       gabarito,
       comentario: text(payload.comentario, "comentario"),
-      ponto_chave: text(payload.ponto_chave ?? "", "ponto_chave")
+      ponto_chave: text(payload.ponto_chave ?? "", "ponto_chave"),
+      ...(payload.normative_basis === undefined ? {} : {
+        normative_basis: payload.normative_basis === null ? null : normalizeNormativeBasis(payload.normative_basis)
+      })
     };
   }
 

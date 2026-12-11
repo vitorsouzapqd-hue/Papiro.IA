@@ -809,6 +809,35 @@ html, body {
       color: var(--ig-text-muted);
     }
 
+    .ig-normative-basis {
+      padding: var(--space-2) var(--space-3);
+      border-inline-start: 2px solid var(--ig-border);
+      background: var(--ig-editorial-bg);
+      color: var(--ig-text-muted);
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .ig-normative-basis__kind {
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .ig-normative-basis > summary { cursor: pointer; }
+    .ig-normative-basis__toggle {
+      display: block;
+      color: var(--ig-text);
+      font-weight: 600;
+    }
+    .ig-normative-basis__excerpt {
+      margin: var(--space-1) 0 0;
+      color: var(--ig-text);
+      white-space: pre-wrap;
+    }
+    .ig-normative-basis__excerpt strong {
+      background: var(--ig-surface-hover);
+      border-radius: var(--radius-sm);
+    }
+
     /* Post estilo Print de Twitter / X */
     .ig-tweet-wrap {
       flex: 1;

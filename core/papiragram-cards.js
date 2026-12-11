@@ -161,7 +161,7 @@
         const movedPx = Math.hypot(event.clientX - downPos.x, event.clientY - downPos.y);
         downPos = null;
         const horizontalLock = Date.now() < (root.Papiragram?.__carouselAxisLockUntil || 0);
-        const blocked = Boolean(event.target.closest(ignoreSelector));
+        const blocked = Boolean(event.target.closest(ignoreSelector + ", .ig-normative-basis"));
         if (feedEngine?.shouldIgnoreDoubleTap
           ? feedEngine.shouldIgnoreDoubleTap({ closestBlocked: blocked, movedPx, isHorizontalLock: horizontalLock })
           : (blocked || movedPx > 12 || horizontalLock)) {
@@ -447,6 +447,7 @@
       wrap.append(optsEl);
 
       const commentEl = element("div", null, "ig-comment");
+      let normativeBlock;
       commentEl.hidden = !item.resolved;
       wrap.append(commentEl);
       body.append(wrap);
@@ -477,6 +478,7 @@
         commentEl.hidden = !showComment;
         if (!showComment) return;
 
+        let challengeBoard;
         if (item.challenge && item.resolved) {
           const sHit = item.challenge.senderHit;
           const board = element("div", null, "pg-challenge-scoreboard");
@@ -527,7 +529,7 @@
             continueBtn.addEventListener("click", () => ctx.onAdvance?.(item));
             boardWrap.append(continueBtn);
           }
-          commentEl.append(boardWrap);
+          challengeBoard = boardWrap;
         }
 
         const verdict = element("div", null, "ig-comment__verdict");
@@ -548,14 +550,8 @@
             verdictCls = "ig-comment__verdict--ok";
             verdictTxt = okPhrases[seed % okPhrases.length];
           } else {
-            const errPhrases = [
-              "Quase · O gabarito é " + answerLabel,
-              "Atenção · O certo aqui é " + answerLabel,
-              "Não foi dessa vez · Resposta " + answerLabel,
-              "Vale anotar · Gabarito " + answerLabel
-            ];
             verdictCls = "ig-comment__verdict--err";
-            verdictTxt = errPhrases[seed % errPhrases.length];
+            verdictTxt = "Atenção · Gabarito: " + answerLabel;
           }
         }
         verdict.classList.add(verdictCls);
@@ -571,6 +567,11 @@
         richInto(stepsBox, payload.comentario, { listClass: "ig-comment__steps", paraClass: "ig-rich-p" });
         commentEl.append(stepsBox);
 
+        if (item.resolved && payload.normative_basis) {
+          normativeBlock ??= root.Papiragram.normativeBasisBlock(payload.normative_basis);
+          if (normativeBlock) commentEl.append(normativeBlock);
+        }
+
         if (payload.ponto_chave) {
           const cleanTip = payload.ponto_chave.trim();
           const tipText = /^macete\s*:/i.test(cleanTip) ? cleanTip : "Macete: " + cleanTip;
@@ -578,6 +579,8 @@
           uiKit.appendHighlightedText(tipEl, tipText);
           commentEl.append(tipEl);
         }
+
+        if (challengeBoard) commentEl.append(challengeBoard);
 
         if (item.visitorChallenge && item.resolved && item.guestStage !== "mini_series") {
           const subjectLabel = item.guestSubjectLabel

@@ -497,7 +497,7 @@
       const nodeMap = new Map(activeNodes.map(node => [node.id, node]));
       const parents = new Set(activeNodes.map(node => node.parent_id).filter(Boolean));
       const disciplines = activeNodes.filter(node => node.level === 1)
-        .sort((a, b) => (a.sort_order ?? 999) - (b.sort_order ?? 999) || a.name.localeCompare(b.name, "pt-BR"));
+        .sort(root.Papiragram.compareTaxonomyNodes);
 
       function disciplineId(nodeId) {
         let node = nodeMap.get(nodeId);

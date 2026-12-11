@@ -21,6 +21,7 @@
     const editDifficulty = control("edit-tier");
     const editStatus = control("edit-status");
     const editPayload = control("edit-payload");
+    const editBasis = control("edit-basis");
     const editValidation = control("edit-validation");
     const editSave = control("edit-save");
     const selected = new Set();
@@ -55,9 +56,16 @@
 
     function validateEdit() {
       if (!editing || saving) return null;
+      editBasis.replaceChildren();
+      editBasis.hidden = true;
       try {
         const raw = JSON.parse(editPayload.value);
-        contracts.normalizePayload(editing.card_type, raw);
+        const normalized = contracts.normalizePayload(editing.card_type, raw);
+        const basis = pg.normativeBasisBlock(normalized.normative_basis, { expanded: true });
+        if (basis) {
+          editBasis.append(basis);
+          editBasis.hidden = false;
+        }
         editValidation.textContent = "Conteúdo válido.";
         editValidation.classList.remove("is-error");
         editSave.disabled = false;

@@ -1,6 +1,9 @@
 (function (root) {
   "use strict";
 
+  const { orderTaxonomyTree } = typeof module === "object" && module.exports
+    ? require("./papiragram-core.js")
+    : root.Papiragram;
   const stages = ["perito", "dominado", "consolidacao", "descoberta", "novo"];
   const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 
@@ -13,52 +16,22 @@
     return { disciplineId: readId("discipline"), nodeId: readId("node") };
   }
 
-  function buildOrderPath(nodeId, nodeMap) {
-    const path = [];
-    let cur = nodeMap.get(nodeId);
-    const seen = new Set();
-    while (cur && cur.level > 1 && !seen.has(cur.id)) {
-      seen.add(cur.id);
-      const order = Number(cur.sort_order);
-      path.unshift(Number.isFinite(order) ? order : 999999);
-      cur = cur.parent_id ? nodeMap.get(cur.parent_id) : null;
-    }
-    return path;
-  }
-
-  function compareOrderPaths(aPath, bPath, aTitle, bTitle) {
-    const len = Math.max(aPath.length, bPath.length);
-    for (let i = 0; i < len; i++) {
-      const av = aPath[i] ?? -1;
-      const bv = bPath[i] ?? -1;
-      if (av !== bv) return av - bv;
-    }
-    return String(aTitle || "").localeCompare(String(bTitle || ""), "pt-BR");
-  }
-
   function groupByDiscipline(nodes, disciplines, cycleIds) {
-    const nodeMap = new Map(nodes.map(node => [node.id, node]));
-    const active = new Map(nodes.filter(node => node.is_active !== false && node.level === 1).map(node => [node.id, node]));
+    const ordered = orderTaxonomyTree(nodes.filter(node => node.is_active !== false));
+    const byDiscipline = new Map(disciplines.map(discipline => [discipline.id, discipline]));
+    const position = new Map(ordered.map((node, index) => [node.id, index]));
     const selected = cycleIds == null ? null : new Set(cycleIds);
-    const result = disciplines.flatMap(discipline => {
-      const node = active.get(discipline.id);
-      if (!node || (selected && !selected.has(node.id))) return [];
-      if (!discipline.topics.length) return [];
-      const sortedTopics = [...discipline.topics].sort((a, b) =>
-        compareOrderPaths(
-          buildOrderPath(a.node_id, nodeMap),
-          buildOrderPath(b.node_id, nodeMap),
-          a.title,
-          b.title
-        )
-      );
-      return [{ ...node, topics: sortedTopics }];
-    });
-    return result.sort((a, b) => {
-      const sa = Number.isFinite(Number(a.sort_order)) ? Number(a.sort_order) : 999999;
-      const sb = Number.isFinite(Number(b.sort_order)) ? Number(b.sort_order) : 999999;
-      if (sa !== sb) return sa - sb;
-      return String(a.name || "").localeCompare(String(b.name || ""), "pt-BR");
+    return ordered.flatMap(node => {
+      if (node.level !== 1 || (selected && !selected.has(node.id))) return [];
+      const discipline = byDiscipline.get(node.id);
+      if (!discipline?.topics.length) return [];
+      const topics = [...discipline.topics].sort((a, b) => {
+        const left = position.get(a.node_id) ?? Infinity;
+        const right = position.get(b.node_id) ?? Infinity;
+        if (left !== right) return left < right ? -1 : 1;
+        return String(a.title ?? "").localeCompare(String(b.title ?? ""), "pt-BR");
+      });
+      return [{ ...node, topics }];
     });
   }
 
@@ -99,20 +72,8 @@
     return topics;
   }
 
-  function sortTopicsForFilter(topics, filter) {
-    if (filter === "all") return topics;
-    const rank = { consolidacao: 0, descoberta: 1, dominado: 2, perito: 3, novo: 4 };
-    return [...topics].sort((a, b) => {
-      if (Boolean(b.needs_review) !== Boolean(a.needs_review)) return b.needs_review ? 1 : -1;
-      const ra = rank[a.proficiency_level] ?? 4;
-      const rb = rank[b.proficiency_level] ?? 4;
-      if (ra !== rb) return ra - rb;
-      return (Number(b.total_attempts) || 0) - (Number(a.total_attempts) || 0);
-    });
-  }
-
   if (typeof module === "object" && module.exports) {
-    module.exports = { parseTarget, groupByDiscipline, summarize, filterTopics, sortTopicsForFilter };
+    module.exports = { parseTarget, groupByDiscipline, summarize, filterTopics };
     return;
   }
 
@@ -300,7 +261,7 @@
 
     header.append(ring, copy, chev, bar(summary));
     const rows = el("div", null, "pg-topic-rows");
-    rows.append(...sortTopicsForFilter(topics, filter).map(renderTopic));
+    rows.append(...topics.map(renderTopic));
     section.append(header, rows);
     return section;
   }
@@ -372,7 +333,7 @@
         return;
       }
       const [nodes, snapshot] = await Promise.all([
-        root.mhPapiragramStudy.all(page => api.listTaxonomyNodes({ ...page, signal })),
+        root.mhPapiragramStudy.all(page => api.listTaxonomyNodes({ ...page, includeUnpublished: true, signal })),
         analytics.load({ force: true })
       ]);
       if (current !== revision) return;

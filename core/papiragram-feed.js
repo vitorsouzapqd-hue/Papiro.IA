@@ -321,6 +321,7 @@
         }
         nodes = collected.filter(n => n && n.is_active !== false);
       }
+      nodes = root.Papiragram.orderTaxonomyTree(nodes);
       const nodeMap = new Map(nodes.map(n => [n.id, n]));
       const parents = new Set(nodes.map(n => n.parent_id).filter(Boolean));
       const rootDisciplineId = node => {
@@ -328,9 +329,7 @@
         while (cur?.parent_id && nodeMap.has(cur.parent_id)) cur = nodeMap.get(cur.parent_id);
         return cur?.id || null;
       };
-      const disciplines = nodes
-        .filter(n => n.level === 1 || !n.parent_id)
-        .sort((a, b) => (Number(a.sort_order) || 999) - (Number(b.sort_order) || 999) || String(a.title || a.name || "").localeCompare(String(b.title || b.name || ""), "pt-BR"));
+      const disciplines = nodes.filter(n => n.level === 1 || !n.parent_id);
       const topicsByDiscipline = new Map(disciplines.map(d => [d.id, []]));
       const leafTopics = [];
       for (const n of nodes) {
@@ -341,9 +340,6 @@
         if (!topicsByDiscipline.has(dId)) topicsByDiscipline.set(dId, []);
         topicsByDiscipline.get(dId).push(enriched);
         leafTopics.push(enriched);
-      }
-      for (const list of topicsByDiscipline.values()) {
-        list.sort((a, b) => (Number(a.sort_order) || 999) - (Number(b.sort_order) || 999) || a.displayTitle.localeCompare(b.displayTitle, "pt-BR"));
       }
       return { nodeMap, disciplines, topicsByDiscipline, leafTopics };
     }

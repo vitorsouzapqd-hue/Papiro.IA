@@ -122,6 +122,16 @@
         ...((card.legal_refs || []).length ? ["Base legal: " + card.legal_refs.join(", ")] : [])
       ].filter(Boolean).join("\n\n"));
       content.append(text);
+      if (card.card_type === "question") {
+        const basis = pg.normativeBasisBlock(payload.normative_basis, { expanded: true });
+        if (basis) content.append(basis);
+        if (payload.ponto_chave) {
+          const tip = el("p", null, "ig-comment__tip");
+          const wording = /^macete\s*:/i.test(payload.ponto_chave.trim()) ? payload.ponto_chave : "Macete: " + payload.ponto_chave;
+          pg.appendInlineBold(tip, wording);
+          content.append(tip);
+        }
+      }
       for (const [index, slide] of (payload.slides || []).entries()) {
         const block = el("section", null, "pg-studio-review-slide");
         block.append(el("h4", number(index + 1) + ". " + slide.heading));

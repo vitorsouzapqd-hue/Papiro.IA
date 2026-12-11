@@ -34,7 +34,7 @@ Opere a Fábrica de Conteúdo em @local-factory/workspaces/<UUID_DO_ASSUNTO>.
 
 1. Leia @factory/skills/01-extrator-dossie.md. Use 01-sanitized/block-XX.md e as imagens referenciadas para gravar 02-dossier.json com status "gerado_ia". Pause para o operador conferir os fatos atômicos e marcar o dossiê como "aprovado".
 2. Após a aprovação, leia @factory/skills/02-arquiteto-angulos.md e gere 03-angles.json com base nas metas, lacunas e ângulos em uso de 00-order.json.
-3. Leia @factory/skills/03-fabrica-questoes.md e gere 04-questions.json.
+3. Leia @factory/skills/03-fabrica-questoes.md e gere 04-questions.json. Confira qualquer transcrição em normative_basis contra o bloco sanitizado do tópico.
 4. Leia @factory/skills/04-fabrica-retencao.md e @core/papiragram-contracts.js. Gere 05-retention.json com carrosséis de 8 a 10 telas, contando a capa e o micro-check final, além de flashcards, pílulas e enquetes conforme a ordem. Escreva sem travessões.
 5. Rode npm run factory:validate -- --node <UUID_DO_ASSUNTO>. Corrija os checkpoints e rode novamente até 06-validation-report.json ter blocking_errors vazio. Leve os alertas restantes à Fila de revisão.
 ```

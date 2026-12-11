@@ -139,9 +139,51 @@
     appendCodeAndText(target, raw.slice(cursor), allowBold);
   }
 
-  function appendInlineBold(target, text) {
+  function appendInlineBold(target, text, { literal = false } = {}) {
+    if (literal) {
+      const parts = String(text ?? "").split(/(\*\*[\s\S]+?\*\*)/g);
+      parts.forEach((part, index) => {
+        if (index % 2) target.append(el("strong", part.slice(2, -2)));
+        else if (part) target.append(document.createTextNode(part));
+      });
+      return target;
+    }
     appendInline(target, String(text ?? ""), true);
     return target;
+  }
+
+  const normativeLabels = new Map([
+    ["constituicao", ["Constituição", "trecho da Constituição"]],
+    ["lei", ["Texto da lei", "texto da lei"]],
+    ["sumula", ["Súmula", "texto da súmula"]],
+    ["jurisprudencia", ["Jurisprudência", "trecho da decisão"]],
+    ["normativo", ["Norma oficial", "texto da norma"]]
+  ]);
+
+  function normativeBasisBlock(basis, { expanded = false } = {}) {
+    const labels = normativeLabels.get(basis?.kind);
+    if (!labels || typeof basis.ref !== "string" || typeof basis.excerpt !== "string" ||
+        !basis.ref.trim() || !basis.excerpt.trim()) return null;
+
+    const [label, source] = labels;
+    const collapsible = Array.from(basis.excerpt).length > 240;
+    const block = el(collapsible ? "details" : "div", null, "ig-normative-basis");
+    const heading = el(collapsible ? "summary" : "div");
+    heading.append(el("span", label + " · ", "ig-normative-basis__kind"), el("span", basis.ref));
+    if (collapsible) {
+      block.open = expanded;
+      const toggle = el("span", null, "ig-normative-basis__toggle");
+      function syncLabel() {
+        toggle.textContent = (block.open ? "Ocultar " : "Ver ") + source;
+      }
+      syncLabel();
+      block.addEventListener("toggle", syncLabel);
+      heading.append(toggle);
+    }
+    const excerpt = el("blockquote", null, "ig-normative-basis__excerpt");
+    appendInlineBold(excerpt, basis.excerpt, { literal: true });
+    block.append(heading, excerpt);
+    return block;
   }
 
   function appendRichText(container, text, { listClass = "ig-rich-list", paraClass = "ig-rich-p" } = {}) {
@@ -341,6 +383,7 @@
     clearNode,
     appendInlineBold,
     appendRichText,
+    normativeBasisBlock,
     renderFormattedText: appendInlineBold,
     levelFromXp,
     fluencyLabel,

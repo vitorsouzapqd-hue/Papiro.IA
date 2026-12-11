@@ -351,10 +351,14 @@
       const links = await allPages(opts => api.listExamTemplateNodes({ ...opts, templateId: matrixSelect.value }));
       if (revision !== matrixRevision) return;
       if (!links.length) return notice(matrix, "Esse edital ainda não tem assuntos cadastrados.");
-      links.sort((a, b) => a.priority_order - b.priority_order);
       const topics = new Map(snapshot.topics.map(row => [row.node_id, row]));
+      const byNode = new Map(links.map(row => [row.node_id, row]));
+      const ordered = [
+        ...snapshot.topics.map(topic => byNode.get(topic.node_id)).filter(Boolean),
+        ...links.filter(row => !topics.has(row.node_id))
+      ];
       const body = el("tbody");
-      for (const row of links) {
+      for (const row of ordered) {
         const topic = topics.get(row.node_id);
         const types = summarize((topic?.mix || []).filter(bucket => bucket.status === "aprovado")).types;
         const q = (types.certo_errado || 0) + (types.multipla_escolha || 0) + (types.question || 0) + (types.flashcard || 0);
@@ -369,7 +373,7 @@
           el("td", number(q) + " / " + target.q), el("td", number(types.carousel) + " / " + target.c),
           el("td", number(types.short_post) + " / " + target.t), status);
       }
-      matrix.replaceChildren(table(["Ordem", "Disciplina", "Assunto", "Régua", "Questões", "Carrosséis", "Posts curtos", "Cobertura"], body, "Cobertura por edital"));
+      matrix.replaceChildren(table(["Prioridade", "Disciplina", "Assunto", "Régua", "Questões", "Carrosséis", "Posts curtos", "Cobertura"], body, "Cobertura por edital"));
     } catch (err) {
       if (revision === matrixRevision) notice(matrix, "Não deu pra carregar a matriz. " + err.message, loadMatrix);
     }

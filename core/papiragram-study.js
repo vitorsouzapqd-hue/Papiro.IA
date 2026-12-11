@@ -4,6 +4,7 @@
   const DAY = 86_400_000;
   const FOCUS_SIZE = 4;
   const MASTERY = 7;
+  const CATALOG_VERSION = 3;
 
   async function all(fetchPage) {
     const rows = [];
@@ -70,14 +71,14 @@
         const raw = sessionStorage.getItem("mh-sync-study-" + examId);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
-        if (!parsed || Date.now() - parsed.ts > 300_000 || parsed.catalogVersion !== 2) return null;
+        if (!parsed || Date.now() - parsed.ts > 300_000 || parsed.catalogVersion !== CATALOG_VERSION) return null;
         return parsed;
       } catch (_) { return null; }
     }
 
     function writeStudyCache(examId, nodes, links) {
       try {
-        sessionStorage.setItem("mh-sync-study-" + examId, JSON.stringify({ ts: Date.now(), catalogVersion: 2, nodes, links }));
+        sessionStorage.setItem("mh-sync-study-" + examId, JSON.stringify({ ts: Date.now(), catalogVersion: CATALOG_VERSION, nodes, links }));
       } catch (_) {}
     }
 
@@ -91,29 +92,15 @@
             all(api.listNodeFsrs)
           ]);
       if (!cached) writeStudyCache(examId, nodes, links);
-      taxonomy = new Map(nodes.map(node => [node.id, node]));
-      const parents = new Set(nodes.map(node => node.parent_id));
+      const ordered = window.Papiragram.orderTaxonomyTree(nodes);
+      taxonomy = new Map(ordered.map(node => [node.id, node]));
+      const parents = new Set(ordered.map(node => node.parent_id));
       const linked = new Set(links.map(link => link.node_id));
-      const leaves = nodes.filter(node => node.level > 1 && !parents.has(node.id)).map(node => {
-        const discipline_id = disciplineFor(node);
-        const disciplineOrder = Number(taxonomy.get(discipline_id)?.sort_order) || 0;
-        const nodeOrder = Number(node.sort_order) || 0;
-        return {
-          node_id: node.id,
-          discipline_id,
-          in_exam: linked.has(node.id),
-          _dOrder: disciplineOrder,
-          _nOrder: nodeOrder,
-          _name: node.name || ""
-        };
-      });
-      leaves.sort((a, b) =>
-        a._dOrder - b._dOrder ||
-        Number(!a.in_exam) - Number(!b.in_exam) ||
-        a._nOrder - b._nOrder ||
-        a._name.localeCompare(b._name, "pt-BR")
-      );
-      catalogTopics = leaves.map(({ node_id, discipline_id, in_exam }) => ({ node_id, discipline_id, in_exam }));
+      catalogTopics = ordered.filter(node => node.level > 1 && !parents.has(node.id)).map(node => ({
+        node_id: node.id,
+        discipline_id: disciplineFor(node),
+        in_exam: linked.has(node.id)
+      }));
       topics = catalogTopics.filter(item => item.in_exam).map(({ node_id, discipline_id }) => ({ node_id, discipline_id }));
       state.clear();
       fsrs.forEach(row => state.set(row.node_id, row));
