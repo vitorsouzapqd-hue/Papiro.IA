@@ -190,21 +190,20 @@
   padding: 2.5px;
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--ig-story-grad);
-}
-
-#papiragram-official .pg-story-chip.is-cycle-chip .pg-story-ring {
-  background: var(--ig-border);
+  background: transparent;
 }
 
 #papiragram-official .pg-story-chip.is-active .pg-story-ring {
-  box-shadow: 0 0 0 2px var(--ig-verified);
+  background: var(--ig-story-grad);
 }
 
 #papiragram-official .pg-story-av {
-  border: 2px solid var(--ig-canvas);
   box-sizing: border-box;
   font-size: 14px;
+}
+
+#papiragram-official .pg-story-chip.is-active .pg-story-av {
+  border: 2px solid var(--ig-canvas);
 }
 
 .pg-story-add-badge {
@@ -232,6 +231,8 @@
 #papiragram-official .pg-story-lbl {
   max-width: 66px;
   font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ig-text-muted);
   text-align: center;
 }
 
