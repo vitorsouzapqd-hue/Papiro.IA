@@ -3314,10 +3314,20 @@ html, body {
 
 .pg-cycle-presets {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
   border-block-end: 1px solid var(--pg-hairline);
+}
+
+.pg-cycle-careers {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 0;
+}
+
+.pg-cycle-careers .pg-nf-chip {
+  flex: 0 0 auto;
 }
 
 .pg-cycle-select {

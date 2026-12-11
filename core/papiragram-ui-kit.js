@@ -387,14 +387,15 @@
     subtitle.id = "pg-cycle-description";
     const body = element("div", null, "pg-sheet-body pg-filter-body");
     const presets = element("div", null, "pg-cycle-presets");
-    const career = element("select", null, "pg-cycle-select");
+    const careers = element("div", null, "pg-nf-chips pg-cycle-careers");
+    let careerGroup = "";
     const exam = element("select", null, "pg-cycle-select");
-    career.setAttribute("aria-label", "Tipo de carreira");
+    careers.setAttribute("role", "group");
+    careers.setAttribute("aria-label", "Tipo de carreira");
     exam.setAttribute("aria-label", "Prova cadastrada");
-    career.append(new Option("Todas as carreiras", ""));
     exam.append(new Option("Carregando provas…", ""));
-    career.disabled = exam.disabled = true;
-    presets.append(career, exam);
+    exam.disabled = true;
+    presets.append(careers, exam);
 
     const tools = element("div", null, "pg-cycle-tools");
     const countLabel = element("span", "Carregando matérias…", "pg-cycle-count");
@@ -529,21 +530,29 @@
       const labels = { policial: "Policial", tribunais: "Tribunais", fiscal: "Fiscal", geral: "Geral" };
       const groups = [...new Set(templates.map(template => template.career_group).filter(Boolean))];
       groups.sort((a, b) => (labels[a] || a).localeCompare(labels[b] || b, "pt-BR"));
-      for (const group of groups) career.append(new Option(labels[group] || group, group));
-      career.disabled = !groups.length;
+      for (const group of ["", ...groups]) {
+        const chip = button(group ? labels[group] || group : "Todas", () => {
+          if (careerGroup === group) return;
+          careerGroup = group;
+          selectionRevision++;
+          for (const option of careers.children) {
+            option.setAttribute("aria-pressed", String(option === chip));
+          }
+          syncSelection();
+          filterExams();
+        });
+        chip.className = "pg-nf-chip";
+        chip.setAttribute("aria-pressed", String(!group));
+        careers.append(chip);
+      }
 
       function filterExams() {
-        const matches = templates.filter(template => !career.value || template.career_group === career.value);
+        const matches = templates.filter(template => !careerGroup || template.career_group === careerGroup);
         exam.replaceChildren(new Option(matches.length ? "Escolher prova" : "Nenhuma prova disponível", ""));
         for (const template of matches) exam.append(new Option(template.title || template.name, template.id));
         exam.disabled = !matches.length;
       }
 
-      career.addEventListener("change", () => {
-        selectionRevision++;
-        syncSelection();
-        filterExams();
-      });
       exam.addEventListener("change", async () => {
         const templateId = exam.value;
         const revision = ++selectionRevision;
