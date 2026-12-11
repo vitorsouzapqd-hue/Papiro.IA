@@ -264,7 +264,9 @@
     img.alt = "";
     img.decoding = "async";
     img.addEventListener("load", () => node.replaceChildren(img), { once: true });
-    img.addEventListener("error", () => img.remove(), { once: true });
+    img.addEventListener("error", () => {
+      if (avatarUrl && profile?.path && avatarUrl !== profile.path) img.src = profile.path;
+    }, { once: true });
     img.src = src;
   }
 
@@ -389,18 +391,22 @@
     const presets = element("div", null, "pg-cycle-presets");
     const careers = element("div", null, "pg-nf-chips pg-cycle-careers");
     let careerGroup = "";
-    const exam = element("select", null, "pg-cycle-select");
     careers.setAttribute("role", "group");
     careers.setAttribute("aria-label", "Tipo de carreira");
-    exam.setAttribute("aria-label", "Prova cadastrada");
-    exam.append(new Option("Carregando provas…", ""));
-    exam.disabled = true;
-    const examField = element("div", null, "pg-cycle-exam-field");
+    const examField = element("details", null, "pg-cycle-exam-field");
+    const exam = element("summary", null, "pg-cycle-select");
+    exam.setAttribute("aria-disabled", "true");
+    const examLabel = element("span", "Carregando provas…");
+    const examOptions = element("div", null, "pg-cycle-exam-options");
     const examIcon = ICONS.clipboard();
     const examChevron = ICONS.chevronDown();
     examIcon.setAttribute("aria-hidden", "true");
     examChevron.setAttribute("aria-hidden", "true");
-    examField.append(examIcon, exam, examChevron);
+    exam.append(examIcon, examLabel, examChevron);
+    examField.append(exam, examOptions);
+    exam.addEventListener("click", event => {
+      if (!examOptions.childElementCount) event.preventDefault();
+    });
     presets.append(careers, examField);
 
     const tools = element("div", null, "pg-cycle-tools");
@@ -461,9 +467,14 @@
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
+        if (examField.open && examField.contains(doc.activeElement)) {
+          examField.open = false;
+          exam.focus();
+          return;
+        }
         close();
       } else if (event.key === "Tab") {
-        const controls = [...sheet.querySelectorAll("button:not(:disabled), select:not(:disabled)")].filter(control => control.getClientRects().length);
+        const controls = [...sheet.querySelectorAll("button:not(:disabled), summary")].filter(control => control.getClientRects().length);
         const first = controls[0];
         const last = controls.at(-1);
         if ((event.shiftKey && doc.activeElement === first) || (!event.shiftKey && doc.activeElement === last)) {
@@ -564,16 +575,23 @@
 
       function filterExams() {
         const matches = templates.filter(template => !careerGroup || template.career_group === careerGroup);
-        exam.replaceChildren(new Option(matches.length ? "Escolher prova" : "Nenhuma prova disponível", ""));
-        for (const template of matches) exam.append(new Option(template.title || template.name, template.id));
-        exam.disabled = !matches.length;
+        examField.open = false;
+        examLabel.textContent = matches.length ? "Escolher prova" : "Nenhuma prova disponível";
+        exam.setAttribute("aria-disabled", String(!matches.length));
+        examOptions.replaceChildren(...matches.map(template => {
+          const title = template.title || template.name;
+          const option = button(title, () => chooseExam(template.id, title));
+          option.className = "pg-native-row";
+          return option;
+        }));
       }
 
-      exam.addEventListener("change", async () => {
-        const templateId = exam.value;
+      async function chooseExam(templateId, title) {
+        examField.open = false;
+        examLabel.textContent = title;
+        exam.focus();
         const revision = ++selectionRevision;
         syncSelection();
-        if (!templateId) return;
         countLabel.textContent = "Carregando matérias da prova…";
         try {
           const links = await allPages(page => api.listExamTemplateNodes({ ...page, templateId, signal }));
@@ -581,16 +599,16 @@
           const ids = new Set(links.map(link => disciplineId(link.node_id)).filter(id => rows.has(id)));
           if (ids.size) select(ids);
           else {
-            exam.value = "";
+            examLabel.textContent = "Escolher prova";
             countLabel.textContent = "Esta prova ainda não tem matérias no ciclo.";
           }
         } catch (_) {
           if (!signal.aborted && revision === selectionRevision) {
-            exam.value = "";
+            examLabel.textContent = "Escolher prova";
             countLabel.textContent = "Não deu pra carregar esta prova. Tenta de novo.";
           }
         }
-      });
+      }
       filterExams();
     } catch (_) {
       if (!signal.aborted) countLabel.textContent = "Não deu pra carregar as matérias. Tenta abrir o ciclo de novo.";

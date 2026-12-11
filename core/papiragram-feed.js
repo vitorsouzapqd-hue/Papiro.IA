@@ -171,19 +171,12 @@
           if (avatarKey) applyDisciplineAvatar(av, avatarKey, null, avatarUrl);
         }
         ring.append(av);
-        if (isCycleChip) {
-          const addBadge = element("span", null, "pg-story-add-badge");
-          addBadge.setAttribute("aria-hidden", "true");
-          if (ICONS.plus) addBadge.append(ICONS.plus());
-          else addBadge.textContent = "+";
-          ring.append(addBadge);
-        }
         btn.append(ring, element("span", label, "pg-story-lbl"));
         btn.onclick = onClick;
         items.push(btn);
       };
 
-      addChip("Personalizado", "", false, openCycle, true, null, ICONS.sliders());
+      addChip("Personalizado", "", false, openCycle, true, null, ICONS.stories());
 
       addChip("Mistura", "ALL", state.feedSource === "for_you", () => {
         if (state.feedSource !== "for_you") switchFeed("for_you");
