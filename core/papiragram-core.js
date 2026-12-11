@@ -297,6 +297,32 @@
     resolveActiveIds: resolveActiveCycleIds
   });
 
+  function compareTaxonomyNodes(a, b) {
+    const left = a.sort_order ?? Infinity;
+    const right = b.sort_order ?? Infinity;
+    if (left !== right) return left < right ? -1 : 1;
+    return String(a.name ?? a.title ?? "").localeCompare(String(b.name ?? b.title ?? ""), "pt-BR");
+  }
+
+  function orderTaxonomyTree(nodes) {
+    const ids = new Set(nodes.map(node => node.id));
+    const siblings = new Map();
+    for (const node of nodes) {
+      const parent = ids.has(node.parent_id) ? node.parent_id : null;
+      if (!siblings.has(parent)) siblings.set(parent, []);
+      siblings.get(parent).push(node);
+    }
+    const ordered = [];
+    function appendChildren(parent) {
+      for (const node of (siblings.get(parent) || []).sort(compareTaxonomyNodes)) {
+        ordered.push(node);
+        appendChildren(node.id);
+      }
+    }
+    appendChildren(null);
+    return ordered;
+  }
+
   const api = Object.freeze({
     state: Object.freeze({
       getProfile,
@@ -309,6 +335,8 @@
       data: stateData
     }),
     cycle,
+    compareTaxonomyNodes,
+    orderTaxonomyTree,
     el,
     clearNode,
     appendInlineBold,

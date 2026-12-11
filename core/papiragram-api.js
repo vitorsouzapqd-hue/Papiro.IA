@@ -5,6 +5,7 @@
   const EXPLORE_MODES = ["browse", "saved", "errors", "light_review"];
   const ANALYTICS_PERIODS = [7, 30, 90, 365];
   const CARD_COLUMNS = "id,card_type,status,discipline_id,primary_node_id,secondary_node_ids,difficulty_tier,content_payload,created_at,concept_key,legal_refs";
+  const TAXONOMY_ORDER = "sort_order.asc.nullslast,name.asc,id.asc";
   const LEADERBOARD_COLUMNS = "league_id,user_id,display_name,avatar_url,weekly_xp,tier_level,is_private,equipped_frame,equipped_title,equipped_badge";
   const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -181,11 +182,14 @@
     }, signal);
   }
 
-  function listTaxonomyNodes({ parentId, limit = 100, offset = 0, signal } = {}) {
-    const query = { is_active: "eq.true", order: "sort_order.asc,id.asc", ...page(limit, offset) };
+  function listTaxonomyNodes({ parentId, includeUnpublished = false, limit = 100, offset = 0, signal } = {}) {
+    const query = {
+      select: "id,parent_id,level,name,slug,handle,avatar_url,sort_order,is_active",
+      is_active: "eq.true", order: TAXONOMY_ORDER, ...page(limit, offset)
+    };
     if (parentId === null) query.parent_id = "is.null";
     else if (parentId !== undefined) query.parent_id = "eq." + requiredId(parentId, "parentId");
-    return rows("papiragram_student_taxonomy", query, signal);
+    return rows(includeUnpublished ? "taxonomy_nodes" : "papiragram_student_taxonomy", query, signal);
   }
 
   function listActiveNodes({ limit = 100, offset = 0, signal } = {}) {
@@ -598,7 +602,10 @@
     const unique = [...new Set((ids || []).filter(id => UUID.test(String(id || ""))))];
     if (!unique.length) return new Map();
     const rowsData = await publicRequest("taxonomy_nodes", {
-      query: { select: "id,name,slug", id: "in.(" + unique.join(",") + ")", is_active: "eq.true" }
+      query: {
+        select: "id,name,slug,sort_order", id: "in.(" + unique.join(",") + ")",
+        is_active: "eq.true", order: TAXONOMY_ORDER
+      }
     }).catch(() => []);
     return new Map((Array.isArray(rowsData) ? rowsData : []).map(r => [r.id, r]));
   }

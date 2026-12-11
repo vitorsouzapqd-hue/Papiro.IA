@@ -518,14 +518,22 @@
     const bottomPad = 72;
     const bodyBudget = 1560 - bodyOffset - footerH - bottomPad;
     const bodyScale = measuredBodyH > bodyBudget ? bodyBudget / measuredBodyH : 1;
-    const cardH = Math.max(1350, bodyOffset + Math.max(120, measuredBodyH * bodyScale) + bottomPad + footerH);
-    const cardY = Math.max(220, Math.round((canvas.height - cardH) / 2) - 20);
+    const contentH = bodyOffset + measuredBodyH * bodyScale + footerH;
+    const keepsLongQuestionLayout = data.type === "question" && !data.isBinary
+      && optLayouts.length > 0 && contentH + bottomPad >= 1350;
+    const cardH = contentH + (keepsLongQuestionLayout ? bottomPad : 32);
 
     // 3. Pílula discreta de prova social acima do card
     const streak = Number(profile?.streak_count || 0);
     const totalXp = Number(profile?.total_xp || 0);
     const lvl = root.Papiragram?.levelFromXp ? root.Papiragram.levelFromXp(totalXp).level : 1;
-    if (streak > 0 || lvl > 1) {
+    const hasStatus = streak > 0 || lvl > 1;
+    const pillH = 44;
+    const pillOffset = pillH + 24;
+    const cardY = keepsLongQuestionLayout
+      ? Math.max(220, Math.round((canvas.height - cardH) / 2) - 20)
+      : Math.round((canvas.height - cardH + (hasStatus ? pillOffset : 0)) / 2);
+    if (hasStatus) {
       const parts = [];
       if (streak > 0) parts.push("Ofensiva " + streak + (streak === 1 ? " dia" : " dias"));
       if (lvl > 1) parts.push("Nível " + lvl);
@@ -533,8 +541,8 @@
       ctx.font = "700 22px Inter, system-ui, sans-serif";
       const pillW = ctx.measureText(socialTxt).width + 52;
       const pillX = (canvas.width - pillW) / 2;
-      const pillY = cardY - 68;
-      drawRoundedRect(ctx, pillX, pillY, pillW, 44, 22);
+      const pillY = cardY - pillOffset;
+      drawRoundedRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
       ctx.fillStyle = pal.surface;
       ctx.fill();
       ctx.strokeStyle = pal.border;
@@ -822,7 +830,7 @@
     const ctaW = Math.min(bodyW * 0.42, ctx.measureText(data.ctaText).width + 36);
     const ctaH = 42;
     const ctaX = headX + bodyW - ctaW;
-    const footerTextY = footY + 112;
+    const footerTextY = footY + 122;
     const footerTextW = ctaX - headX - 20;
 
     ctx.textAlign = "left";
@@ -835,10 +843,6 @@
     ctx.fillStyle = pal.muted;
     const footerText = "Troque seu tempo de tela pela sua aprovação.";
     ctx.fillText(footerText, headX, footerTextY, footerTextW);
-    const footerMetrics = ctx.measureText(footerText);
-    const footerTextCenterY = footerTextY
-      - ((footerMetrics.actualBoundingBoxAscent ?? 16) - (footerMetrics.actualBoundingBoxDescent ?? 4)) / 2;
-
     ctx.font = "700 21px Inter, system-ui, sans-serif";
     const ctaY = footY + (footerH - ctaH) / 2;
     drawRoundedRect(ctx, ctaX, ctaY, ctaW, ctaH, ctaH / 2);
