@@ -375,15 +375,15 @@
     const handle = element("div", null, "pg-sheet-handle");
     handle.setAttribute("aria-hidden", "true");
     const head = element("header", null, "pg-native-header pg-nf-head");
-    const title = element("h2", "Meu ciclo de matérias", "pg-native-header-title");
+    const title = element("h2", "Feed Personalizado", "pg-native-header-title");
     title.id = "pg-cycle-title";
     const closeBtn = button(null, close);
     closeBtn.className = "pg-circle-btn pg-nf-close";
-    closeBtn.setAttribute("aria-label", "Fechar ciclo");
+    closeBtn.setAttribute("aria-label", "Fechar Feed Personalizado");
     closeBtn.append(ICONS.close());
     head.append(title, closeBtn);
 
-    const subtitle = element("p", "As matérias do seu ciclo aparecem no feed, nos Stories e no simulado.", "pg-nf-sub");
+    const subtitle = element("p", "Escolha uma prova pra marcar as matérias dela ou monte seu ciclo do seu jeito.", "pg-nf-sub");
     subtitle.id = "pg-cycle-description";
     const body = element("div", null, "pg-sheet-body pg-filter-body");
     const presets = element("div", null, "pg-cycle-presets");
@@ -395,7 +395,13 @@
     exam.setAttribute("aria-label", "Prova cadastrada");
     exam.append(new Option("Carregando provas…", ""));
     exam.disabled = true;
-    presets.append(careers, exam);
+    const examField = element("div", null, "pg-cycle-exam-field");
+    const examIcon = ICONS.clipboard();
+    const examChevron = ICONS.chevronDown();
+    examIcon.setAttribute("aria-hidden", "true");
+    examChevron.setAttribute("aria-hidden", "true");
+    examField.append(examIcon, exam, examChevron);
+    presets.append(careers, examField);
 
     const tools = element("div", null, "pg-cycle-tools");
     const countLabel = element("span", "Carregando matérias…", "pg-cycle-count");
@@ -528,6 +534,12 @@
         .filter(template => template.id && String(template.title || template.name || "").trim());
       if (signal.aborted) return;
       const labels = { policial: "Policial", tribunais: "Tribunais", fiscal: "Fiscal", geral: "Geral" };
+      const icons = {
+        fiscal: () => svgEl("0 0 24 24", [["rect", { x: 5, y: 3, width: 14, height: 18, rx: 2 }], ["path", { d: "M8 8h8m-8 4h2m4 0h2m-8 4h2m4 0h2" }]]),
+        policial: () => svgEl("0 0 24 24", [["path", { d: "M12 22s7-3 7-10V5l-7-3-7 3v7c0 7 7 10 7 10Z" }]]),
+        tribunais: () => svgEl("0 0 24 24", [["path", { d: "m3 9 9-5 9 5H3Zm1 11h16M7 10v6m5-6v6m5-6v6M3 17h18" }]]),
+        geral: ICONS.clipboard
+      };
       const groups = [...new Set(templates.map(template => template.career_group).filter(Boolean))];
       groups.sort((a, b) => (labels[a] || a).localeCompare(labels[b] || b, "pt-BR"));
       for (const group of ["", ...groups]) {
@@ -542,6 +554,10 @@
           filterExams();
         });
         chip.className = "pg-nf-chip";
+        chip.dataset.career = group;
+        const icon = (Object.hasOwn(icons, group) ? icons[group] : ICONS.grid)();
+        icon.setAttribute("aria-hidden", "true");
+        chip.prepend(icon);
         chip.setAttribute("aria-pressed", String(!group));
         careers.append(chip);
       }

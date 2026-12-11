@@ -183,7 +183,7 @@
         items.push(btn);
       };
 
-      addChip("Meu Ciclo", "", false, openCycle, true, null, ICONS.grid());
+      addChip("Personalizado", "", false, openCycle, true, null, ICONS.sliders());
 
       addChip("Mistura", "ALL", state.feedSource === "for_you", () => {
         if (state.feedSource !== "for_you") switchFeed("for_you");

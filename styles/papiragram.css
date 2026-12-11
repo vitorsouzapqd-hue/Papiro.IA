@@ -2678,8 +2678,17 @@ html, body {
 .pg-story-av[data-avatar-tone="4"] { background: var(--pg-avatar-grad-4); }
 .pg-story-av[data-avatar-tone="5"] { background: var(--pg-avatar-grad-5); }
 .pg-story-av.is-saved-av {
-  background: var(--ig-surface);
-  color: var(--ig-text);
+  background: var(--surface-info);
+  color: var(--text-info);
+  border: 1px solid var(--text-info);
+}
+
+.pg-story-chip.is-cycle-chip {
+  width: calc(var(--control-lg) + var(--space-6));
+}
+
+#papiragram-official .pg-story-chip.is-cycle-chip .pg-story-lbl {
+  max-width: 100%;
 }
 .pg-story-av svg {
   width: 18px;
@@ -3323,24 +3332,96 @@ html, body {
 .pg-cycle-careers {
   flex-wrap: nowrap;
   overflow-x: auto;
+  gap: var(--space-1);
   padding: 0;
 }
 
 .pg-cycle-careers .pg-nf-chip {
-  flex: 0 0 auto;
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: calc(var(--control-sm) - var(--space-2));
+  padding-inline: var(--space-2);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.pg-cycle-careers svg,
+.pg-cycle-exam-field > svg {
+  flex: none;
+  width: var(--space-3);
+  height: var(--space-3);
+}
+
+.pg-cycle-careers [data-career="fiscal"] {
+  background: var(--surface-success);
+  color: var(--text-success);
+}
+
+.pg-cycle-careers [data-career="policial"] {
+  background: var(--surface-info);
+  color: var(--text-info);
+}
+
+.pg-cycle-careers [data-career="tribunais"] {
+  background: var(--surface-danger);
+  color: var(--text-danger);
+}
+
+.pg-cycle-careers .pg-nf-chip[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.pg-cycle-careers .pg-nf-chip:focus-visible {
+  outline: 2px solid var(--text-info);
+  outline-offset: -2px;
+}
+
+.pg-cycle-exam-field {
+  position: relative;
+}
+
+.pg-cycle-exam-field > svg {
+  position: absolute;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--ig-text-muted);
+}
+
+.pg-cycle-exam-field > svg:first-child {
+  inset-inline-start: var(--space-3);
+}
+
+.pg-cycle-exam-field > svg:last-child {
+  inset-inline-end: var(--space-3);
 }
 
 .pg-cycle-select {
+  appearance: none;
+  width: 100%;
   min-inline-size: 0;
   min-block-size: var(--control-md);
-  padding-inline: var(--space-2);
-  border: 1px solid var(--pg-hairline);
-  border-radius: var(--radius-sm);
-  background: var(--ig-card);
+  padding-inline: var(--space-7);
+  border: 1px solid var(--ig-border);
+  border-radius: var(--radius-pill);
+  background: var(--ig-surface);
   color: var(--ig-text);
   font: inherit;
   font-size: 1rem;
   text-overflow: ellipsis;
+}
+
+.pg-cycle-select:focus {
+  outline: none;
+  border-color: var(--text-info);
+}
+
+.pg-cycle-select:focus-visible {
+  outline: 2px solid var(--text-info);
+  outline-offset: 1px;
 }
 
 .pg-cycle-select:disabled {
