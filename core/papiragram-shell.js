@@ -129,6 +129,7 @@
   let searchTimer = null;
   let catalogCache = null;
   let confirmSignOut = false;
+  let studioAccess;
 
   const bridge = () => pg.__shellBridge || null;
   let accountPhoto;
@@ -248,8 +249,9 @@
     return header;
   }
 
-  function buildNativeRow({ icon = null, title, desc = "", countText = "", badgeText = "", danger = false, rightControl = null, onClick = null }) {
-    const row = element(onClick ? "button" : "div", null, "pg-native-row" + (danger ? " is-danger" : ""));
+  function buildNativeRow({ icon = null, title, desc = "", countText = "", badgeText = "", danger = false, rightControl = null, onClick = null, href = "" }) {
+    const row = element(href ? "a" : onClick ? "button" : "div", null, "pg-native-row" + (danger ? " is-danger" : ""));
+    if (href) row.href = href;
     if (onClick) row.type = "button";
     if (icon) {
       const icoWrap = element("span", null, "pg-native-row-ico");
@@ -266,7 +268,7 @@
     if (countText) right.append(element("span", countText, "pg-native-row-val"));
     if (badgeText) right.append(element("span", badgeText, "pg-native-row-badge"));
     if (rightControl) right.append(rightControl);
-    else if (onClick && ICONS.chevronRight) {
+    else if ((onClick || href) && ICONS.chevronRight) {
       const chev = element("span", null, "pg-native-row-chev");
       chev.setAttribute("aria-hidden", "true");
       chev.append(ICONS.chevronRight());
@@ -791,6 +793,19 @@
     const accList = element("div", null, "pg-native-results-list");
 
     if (hasSession) {
+      const userId = root.mhSync.getSessionUserId();
+      const api = root.mhPapiragramApi;
+      if (api?.isAdmin) {
+        if (studioAccess?.userId !== userId) {
+          const request = api.isAdmin(userId).catch(() => false);
+          studioAccess = { userId, request };
+          request.finally(() => { if (studioAccess?.request === request) studioAccess = null; });
+        }
+        studioAccess.request.then(allowed => {
+          if (allowed !== true || !accList.isConnected || root.mhSync.getSessionUserId() !== userId) return;
+          accList.prepend(buildNativeRow({ icon: ICONS.clipboard(), title: "Studio Editorial", href: "/studio" }));
+        });
+      }
       accList.append(buildNativeRow({
         icon: ICONS.user ? ICONS.user() : ICONS.verified(),
         title: "E-mail e senha",

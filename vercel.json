@@ -5,6 +5,7 @@
     { "source": "/reels", "destination": "/reels.html", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/studio", "destination": "/studio.html" },
     { "source": "/desafio/:slug", "destination": "/api/desafio?slug=:slug" },
     { "source": "/d/:id", "destination": "/api/desafio?card=:id" },
     { "source": "/assets/avatars/:slug.png", "destination": "/assets/avatars/:slug.webp" }
@@ -20,6 +21,10 @@
     },
     {
       "source": "/",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache, must-revalidate" }]
+    },
+    {
+      "source": "/studio",
       "headers": [{ "key": "Cache-Control", "value": "no-cache, must-revalidate" }]
     },
     {

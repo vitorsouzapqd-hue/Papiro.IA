@@ -89,7 +89,7 @@ if (RELEASE) {
     if (url.origin !== BASE.origin || !url.pathname.startsWith(BASE.pathname)) return;
     const path = url.pathname.slice(BASE.pathname.length);
     const html = request.mode === "navigate" || request.headers.get("accept")?.includes("text/html");
-    const page = path === "reels" ? "reels.html" : path || "index.html";
+    const page = path === "reels" || path === "studio" ? path + ".html" : path || "index.html";
     if (html && pages.has(page)) {
       event.respondWith((async () => {
         const cache = await caches.open(cacheName);

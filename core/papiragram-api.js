@@ -66,6 +66,34 @@
     return request("rpc/" + name, { body, signal, expectedUserId });
   }
 
+  function isAdmin(userId) {
+    return rpc("is_papiragram_admin", {}, undefined, userId);
+  }
+
+  function createStudioClient(userId) {
+    return {
+      catalog: () => rpc("get_studio_catalog_summary", {}, undefined, userId),
+      curate: (body, signal) => rpc("get_studio_curate_page", body, signal, userId),
+      setStatus: (ids, status) => rpc("studio_batch_update_card_status", {
+        p_card_ids: ids, p_new_status: status
+      }, undefined, userId),
+      approveDrafts: ({ nodeId = null, query = "", reports = false, count }) =>
+        rpc("studio_approve_filtered_drafts", {
+          p_node_id: nodeId, p_query: query, p_reports: reports, p_expected_count: count
+        }, undefined, userId),
+      importCards: body => request("feed_cards", {
+        body, prefer: "return=minimal", expectedUserId: userId
+      }),
+      editCard: async (id, body) => {
+        const updated = await request("feed_cards", {
+          query: { id: "eq." + requiredId(id, "cardId"), select: "id" },
+          body, method: "PATCH", prefer: "return=representation", expectedUserId: userId
+        });
+        if (updated.length !== 1) throw new Error("O card não está disponível para edição.");
+      }
+    };
+  }
+
   function optionalId(value, field) {
     if (value == null) return null;
     if (typeof value !== "string" || !UUID.test(value)) throw new TypeError(field + " deve ser um UUID.");
@@ -668,6 +696,8 @@
   }
 
   window.mhPapiragramApi = Object.freeze({
+    isAdmin,
+    createStudioClient,
     getProfile,
     getProfilePhoto,
     saveProfilePhoto,
