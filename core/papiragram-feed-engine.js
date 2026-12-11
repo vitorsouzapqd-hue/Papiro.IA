@@ -243,18 +243,21 @@
       recentLights.slice(-CADENCE_HISTORY_LIMIT).filter(light => !light).length >= MAX_HEAVY_IN_WINDOW;
   }
 
-  function selectNextWithCadence(ranked, { lastComplexity = 0, recentLights = [], forceLight = false } = {}) {
+  function selectNextWithCadence(ranked, { lastComplexity = 0, recentLights = [], forceLight = false, avoidDiscipline = null } = {}) {
     if (!ranked.length) return null;
     const mustBeLight = forceLight || needsLightForBlock(recentLights);
+    const preferAnotherDiscipline = rows => rows.find(({ entry }) =>
+      avoidDiscipline && entry.card.discipline_id && entry.card.discipline_id !== avoidDiscipline) || rows[0];
     if (mustBeLight) {
-      const light = ranked.find(({ entry }) => isLightCard(entry.card));
+      const light = preferAnotherDiscipline(ranked.filter(({ entry }) => isLightCard(entry.card)));
       if (light) return { selected: light, adaptiveReason: forceLight ? "breather" : light.reason };
     }
     if (lastComplexity === 3) {
-      const nonHeavy = ranked.find(({ entry }) => getQuestionComplexity(entry.card) !== 3);
+      const nonHeavy = preferAnotherDiscipline(ranked.filter(({ entry }) => getQuestionComplexity(entry.card) !== 3));
       if (nonHeavy) return { selected: nonHeavy, adaptiveReason: nonHeavy.reason };
     }
-    return { selected: ranked[0], adaptiveReason: ranked[0].reason };
+    const selected = preferAnotherDiscipline(ranked);
+    return { selected, adaptiveReason: selected.reason };
   }
 
   function findReinforcement(origin, cards, seen) {
@@ -431,7 +434,11 @@
         topicMap: focusFilter?.topicMap || null });
       const candidates = flashcardRhythm && !ranked.some(row => row.reason === "validation")
         ? flashcardCadence(ranked, row => row.entry.card, flashcardRhythm) : ranked;
-      const chosen = selectNextWithCadence(candidates, { lastComplexity, recentLights, forceLight: needsBreak() });
+      const repeatedDiscipline = !focusFilter && !ranked.some(row => row.reason === "validation") &&
+        lastDisciplines.length === 2 && lastDisciplines[0] === lastDisciplines[1] ? lastDisciplines[1] : null;
+      const chosen = selectNextWithCadence(candidates, {
+        lastComplexity, recentLights, forceLight: needsBreak(), avoidDiscipline: repeatedDiscipline
+      });
       if (!chosen?.selected) return null;
       chosen.selected.entry.adaptiveReason = chosen.adaptiveReason;
       return chosen.selected.entry;
