@@ -994,6 +994,9 @@
           btn.innerHTML =
             '<span class="ig-story__ring"><span class="ig-story__inner">' + innerHtml + "</span>" + countHtml + "</span>" +
             '<span class="ig-story__lbl">' + lbl + "</span>";
+          if (subj === "Tudo") {
+            window.Papiragram?.uiKit?.applyDisciplineAvatar(btn.querySelector(".ig-story__inner"), "mistura");
+          }
 
           btn.addEventListener("click", function () {
             if (isRolling || isAnimating || activeSubject === subj) return;

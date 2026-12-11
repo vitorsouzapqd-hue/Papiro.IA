@@ -74,6 +74,7 @@
       "legislacao-interna-trt": "Leg. TRT",
       "legislacao-trt8": "Leg. TRT8",
       "legislacao-trt4": "Leg. TRT4",
+      "legislacao-de-transito": "Trânsito",
       "redacao": "Redação",
       "contabilidade-geral": "Contab"
     });
@@ -131,22 +132,27 @@
       return cycleApi.resolveActiveIds(fallbackList, publishedIds, ctx.getProfile()?.user_id);
     }
 
-    function renderStories() {
+    function renderStories(guestDisciplines = null) {
       const { storiesBar, subbar } = ctx.dom;
       if (!storiesBar) return;
+      const guestMode = guestDisciplines !== null;
       const profile = ctx.getProfile();
       const personalized = state.feedSource === "explore";
-      if (!profile || state.onboarding || state.focus || (!personalized && state.feedSource !== "for_you") || ctx.dom.app.classList.contains("is-setting-up") || ctx.dom.app.classList.contains("is-auth")) {
+      if (!guestMode && (!profile || state.onboarding || state.focus || (!personalized && state.feedSource !== "for_you") || ctx.dom.app.classList.contains("is-setting-up") || ctx.dom.app.classList.contains("is-auth"))) {
         storiesBar.hidden = true;
         if (subbar) subbar.classList.remove("has-stories");
         return;
       }
-      const cycleIds = activeCycleIds();
+      const cycleIds = guestMode ? [] : activeCycleIds();
       const cycleSet = new Set(cycleIds);
       const allNodeIds = study.allNodes ? study.allNodes().filter(n => n.level === 1 && n.is_active !== false).map(n => n.id) : [];
       const baseIds = [...new Set([...allNodeIds, ...study.topics().map(t => t.discipline_id)])];
       const selected = new Set([...(state.page.disciplineIds || []), state.page.disciplineId].filter(Boolean));
-      const discIds = personalized ? [...new Set([...baseIds, ...selected])] : baseIds.filter(id => cycleSet.has(id));
+      const discIds = guestMode ? guestDisciplines.map(d => d.id)
+        : personalized ? [...new Set([...baseIds, ...selected])]
+        : baseIds.filter(id => cycleSet.has(id) || study.node(id)?.slug === "legislacao-de-transito");
+      const guestById = new Map((guestDisciplines || []).map(d => [d.id, d]));
+      const guestNotice = () => ctx.showToast("Convidados não podem selecionar um feed personalizado. Cadastre-se Grátis");
       const existing = new Map([...storiesBar.children].map(button => [button.dataset.storyKey, button]));
       const items = [];
       const addChip = (label, abbr, active, onClick, isCycleChip = false, avatarKey = null, iconEl = null, avatarUrl = null, key = label) => {
@@ -176,21 +182,24 @@
         items.push(btn);
       };
 
-      addChip("Personalizado", "", false, openCycle, true, null, ICONS.stories());
+      addChip("Personalizado", "", false, guestMode ? guestNotice : openCycle, true, null, ICONS.stories());
 
-      addChip("Mistura", "ALL", state.feedSource === "for_you", () => {
+      addChip("Mistura", "ALL", !guestMode && state.feedSource === "for_you", guestMode ? guestNotice : () => {
         if (state.feedSource !== "for_you") switchFeed("for_you");
         else ctx.triggerRouletteShuffle("Mistura atualizada!");
       }, false, "Mistura");
 
       for (const dId of discIds) {
-        const dNode = study.node(dId);
+        const dNode = guestById.get(dId) || study.node(dId);
         const dName = dNode?.name || "Matéria";
-        const active = personalized && selected.has(dId);
-        addChip(storyShortLabel(dName, dNode?.slug), disciplineInitials(dName), active, () => {
+        const active = !guestMode && personalized && selected.has(dId);
+        addChip(storyShortLabel(dName, dNode?.slug), disciplineInitials(dName), active, guestMode ? guestNotice : () => {
           if (ctx.isBusy()) return;
-          if (!profile.is_pro) return ctx.block("PRO_REQUIRED");
           const topics = study.allTopics?.() || study.topics();
+          if (dNode?.slug === "legislacao-de-transito" && !topics.some(t => t.discipline_id === dId && t.node_id !== dId)) {
+            return ctx.showToast("As questões de Legislação de Trânsito chegam em breve.");
+          }
+          if (!profile.is_pro) return ctx.block("PRO_REQUIRED");
           const nodeIds = new Set(personalized ? state.page.nodeIds || [] : []);
           const disciplines = personalized ? new Set(selected) : new Set();
           for (const topic of topics) {
@@ -204,7 +213,7 @@
             nodeId: nodeIds.size === 1 && disciplines.size === 1 ? [...nodeIds][0] : null,
             disciplineIds: [...disciplines], nodeIds: [...nodeIds], offset: 0 };
           switchFeed("explore");
-        }, false, dName, null, dNode?.avatar_url, dId);
+        }, false, dNode?.slug || dName, null, dNode?.avatar_url, dId);
       }
 
       for (const obsolete of existing.values()) obsolete.remove();

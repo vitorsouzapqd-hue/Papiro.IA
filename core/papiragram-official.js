@@ -930,21 +930,32 @@
     onProfileChange: () => updateHUD()
   };
 
-  // Gaveta Pull-to-Refresh estilo Caca-Niquel
-  const SLOT_THRESHOLD = 52;
+  const guestSwipeHint = element("div", null, "pg-guest-swipe-hint");
+  const guestSwipeIcon = element("span", null, "pg-guest-swipe-ico");
+  guestSwipeIcon.setAttribute("aria-hidden", "true");
+  guestSwipeIcon.append(ICONS.chevronsUp());
+  guestSwipeHint.append(guestSwipeIcon, element("span", "Deslize para cima", "pg-guest-swipe-txt"));
+  stage.append(guestSwipeHint);
+
+  // Gaveta de embaralhamento do feed
+  const SLOT_THRESHOLD = 62;
   const SLOT_MAX_PULL = 110;
   const slotDrawer = element("div", null, "pg-slot-drawer");
   slotDrawer.setAttribute("aria-hidden", "true");
   const slotReelsWrap = element("div", null, "pg-slot-reels");
   const slotLabel = element("span", "Puxe para embaralhar", "pg-slot-label");
   const slotStrips = [
-    ["DC", "LP", "DA", "DP", "PP", "RL", "DC", "LP"],
-    ["CG", "DT", "AD", "PC", "DC", "LP", "CG", "DT"],
-    ["⚡", "🎠", "🎯", "⚡", "🎠", "🎯", "⚡", "🎠"]
-  ].map(symbols => {
+    ["direito-constitucional", "lingua-portuguesa", "direito-administrativo", "direito-penal", "processo-penal", "raciocinio-logico"],
+    ["contabilidade-geral", "direito-tributario", "administracao", "processo-civil", "direito-civil", "direito-do-trabalho"],
+    ["informatica", "direitos-humanos", "direitos-pcd", "orcamento-publico", "direito-ambiental", "redacao"]
+  ].map(disciplines => {
     const reel = element("div", null, "pg-slot-reel");
     const strip = element("div", null, "pg-slot-strip");
-    symbols.forEach(sym => strip.append(element("span", sym, "pg-slot-item")));
+    [...disciplines, disciplines[0]].forEach(slug => {
+      const avatar = element("span", null, "pg-slot-item");
+      pg.uiKit.applyDisciplineAvatar(avatar, slug);
+      strip.append(avatar);
+    });
     reel.append(strip);
     slotReelsWrap.append(reel);
     return { reel, strip };
@@ -963,7 +974,7 @@
     const progress = Math.min(1, clamped / SLOT_THRESHOLD);
     slotStrips.forEach(({ strip, reel }, idx) => {
       reel.classList.remove("is-spinning", "is-locked");
-      const offset = Math.round(progress * (90 + idx * 36));
+      const offset = Math.round(progress * (96 + idx * 32));
       strip.style.transform = "translate3d(0, -" + offset + "px, 0)";
     });
     if (!slotSpinning) slotLabel.textContent = ready ? "Solte para girar!" : "Puxe para embaralhar";
@@ -994,34 +1005,39 @@
     slotDrawer.classList.remove("is-ready");
     slotDrawer.style.height = SLOT_THRESHOLD + "px";
     slotDrawer.style.opacity = "1";
-    slotLabel.textContent = "Embaralhando ciclo…";
+    slotLabel.textContent = "embaralhando feed...";
     const slide = continuousModeActive ? deck : deck.querySelector(".ig-slide");
     if (slide) {
       slide.style.transition = "transform 0.18s ease";
       slide.style.transform = "translate3d(0, " + SLOT_THRESHOLD + "px, 0)";
     }
 
-    let tickTimer = null;
+    const lockReel = idx => {
+      const { reel, strip } = slotStrips[idx];
+      const index = Math.floor(Math.random() * (strip.children.length - 1));
+      const offset = strip.children[index].offsetTop;
+      reel.classList.remove("is-spinning");
+      reel.classList.add("is-locked");
+      strip.style.transform = "translate3d(0, -" + offset + "px, 0)";
+    };
     if (!reduced) {
       slotStrips.forEach(({ reel }) => reel.classList.add("is-spinning"));
-      tickTimer = setInterval(() => celebs?.playSlotTick?.(), 75);
+      const tickTimer = setInterval(() => celebs?.playSlotTick?.(), 75);
       const lockAt = (idx, ms) => new Promise(resolve => setTimeout(() => {
-        const { reel, strip } = slotStrips[idx];
-        reel.classList.remove("is-spinning");
-        reel.classList.add("is-locked");
-        strip.style.transform = "translate3d(0, -" + ((idx * 2 + 1) * 32) + "px, 0)";
+        lockReel(idx);
         celebs?.playSlotLock?.(idx);
         resolve();
       }, ms));
       await Promise.all([lockAt(0, 250), lockAt(1, 420), lockAt(2, 600)]);
-      if (tickTimer) clearInterval(tickTimer);
+      clearInterval(tickTimer);
     } else {
+      slotStrips.forEach((_, idx) => lockReel(idx));
       celebs?.playSlotLock?.(2);
     }
 
     await new Promise(resolve => setTimeout(resolve, reduced ? 80 : 60));
     try {
-      await triggerRouletteShuffle("Novo giro no ciclo!");
+      await triggerRouletteShuffle("Feed embaralhado!");
     } finally {
       resetSlotDrawer();
     }
@@ -1074,7 +1090,7 @@
 
   let drag = null;
   stage.addEventListener("pointerdown", e => {
-    if (continuousModeActive && e.pointerType === "touch") return;
+    if (e.pointerType === "touch" && (continuousModeActive || state.current?.visitorChallenge)) return;
     if (e.button && e.button !== 0) return;
     if (hasOpenOverlay()) return;
     if ((state.current?.visitorChallenge || state.current?.challenge) && !isGuestMiniSwipeUnlocked()) return;
@@ -1158,6 +1174,25 @@
     resetSlotDrawer();
   });
 
+  let guestSwipe = null;
+  stage.addEventListener("touchstart", event => {
+    const touch = event.touches[0];
+    guestSwipe = event.touches.length === 1 && isGuestMiniSwipeUnlocked() && isBodyAtBottom()
+      && !busy && !animating && !hasOpenOverlay()
+      ? { item: state.current, id: touch.identifier, x: touch.clientX, y: touch.clientY }
+      : null;
+  }, { passive: true });
+  stage.addEventListener("touchend", event => {
+    const start = guestSwipe;
+    guestSwipe = null;
+    if (!start || start.item !== state.current || hasOpenOverlay()) return;
+    const touch = Array.from(event.changedTouches).find(t => t.identifier === start.id);
+    if (!touch) return;
+    const up = start.y - touch.clientY;
+    if (up >= 55 && up > Math.abs(touch.clientX - start.x)) feedCtrl.next();
+  }, { passive: true });
+  stage.addEventListener("touchcancel", () => { guestSwipe = null; }, { passive: true });
+
   let touchPull = null;
   stage.addEventListener("touchstart", e => {
     if (!continuousModeActive || animating || busy || slotSpinning || !state.current) return;
@@ -1223,6 +1258,12 @@
     if (!state.current || busy || animating || slotSpinning) return;
     const now = Date.now();
     if (now < wheelLockUntil) return;
+    if (e.deltaY > 42 && isGuestMiniSwipeUnlocked() && isBodyAtBottom() && !hasOpenOverlay()) {
+      e.preventDefault();
+      wheelLockUntil = now + 350;
+      feedCtrl.next();
+      return;
+    }
     if (e.deltaY < -42 && isBodyAtTop()) {
       if (feedCtrl.canGoBack?.()) {
         e.preventDefault();
@@ -1311,7 +1352,7 @@
 
   const guest = pg.guest.create({
     api, study, state, app, controls, storiesBar, element, button, number, ICONS, network,
-    showStatus, showCurrentCard: options => feedCtrl.showCurrentCard?.(options),
+    showStatus, showCurrentCard: options => feedCtrl.showCurrentCard?.(options), renderStories: feedCtrl.renderStories,
     renderEmptyState, setGuestChallengeBodyClass, renderAuthGate, updateHUD,
     resolveIncomingChallenge, unavailableChallenge,
     enterGuestMode() {

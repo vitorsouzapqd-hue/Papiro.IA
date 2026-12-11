@@ -1038,7 +1038,7 @@
     if (!doc || !card?.id || doc.body?.classList?.contains("is-guest-challenge")) return;
 
     const existing = doc.getElementById("pg-share-choice-backdrop");
-    if (existing) existing.remove();
+    existing?.querySelector(".pg-share-close")?.click();
 
     const el = (tag, text, cls) => {
       const node = doc.createElement(tag);
@@ -1155,33 +1155,77 @@
     if (uiKit?.ICONS?.stories) storiesIco.append(uiKit.ICONS.stories());
     else if (uiKit?.ICONS?.camera) storiesIco.append(uiKit.ICONS.camera());
     const storiesCopy = el("span", null, "pg-share-primary-copy");
-    storiesCopy.append(
-      el("strong", "Compartilhar nos Stories", "pg-share-stories-title"),
-      el("span", "Baixe a imagem e abra o Instagram", "pg-share-stories-sub")
-    );
+    const storiesTitle = el("strong", "Compartilhar nos Stories", "pg-share-stories-title");
+    const storiesStatus = el("span", "Imagem pronta para publicar no Instagram", "pg-share-stories-sub");
+    storiesStatus.setAttribute("aria-live", "polite");
+    storiesCopy.append(storiesTitle, storiesStatus);
     storiesBtn.append(storiesIco, storiesCopy);
+    let pngUrl = null;
+    let storyFile = null;
+
+    async function tryNativeStoriesShare() {
+      try {
+        await root.navigator.share({ files: [storyFile] });
+        showStatus?.("Imagem compartilhada!");
+        close();
+      } catch (err) {
+        if (err?.name === "AbortError") return;
+        storiesBtn.remove();
+        body.querySelector("[download]")?.focus();
+      }
+    }
+
     storiesBtn.addEventListener("click", async () => {
       if (!onSharePng) return;
+      if (storyFile) {
+        storiesBtn.disabled = true;
+        try { await tryNativeStoriesShare(); }
+        finally { storiesBtn.disabled = false; }
+        return;
+      }
       storiesBtn.disabled = true;
-      const status = storiesCopy.lastElementChild;
-      status.setAttribute("role", "status");
-      status.textContent = "Preparando imagem…";
+      storiesStatus.textContent = "Preparando imagem…";
       try {
         const result = await onSharePng({ prepareOnly: true });
         if (!storiesBtn.isConnected) return;
         if (!result?.blob) throw Error("PNG indisponível");
-        const readyLink = el("a", null, "pg-share-stories-btn");
-        readyLink.href = "https://www.instagram.com/";
-        readyLink.target = "_blank";
-        readyLink.rel = "noopener noreferrer";
-        storiesCopy.firstElementChild.textContent = "Baixar PNG e abrir Instagram";
-        status.textContent = "Selecione a imagem ao criar o Story";
-        readyLink.append(storiesIco, storiesCopy);
-        readyLink.addEventListener("click", () => downloadBlob(result.blob, "papiragram-stories.png"));
-        storiesBtn.replaceWith(readyLink);
-        readyLink.focus();
+        const filename = "papiragram-stories.png";
+        pngUrl = URL.createObjectURL(result.blob);
+        const download = el("a", null, "pg-share-stories-btn");
+        download.href = pngUrl;
+        download.download = filename;
+        const downloadCopy = el("span", null, "pg-share-primary-copy");
+        downloadCopy.append(
+          el("strong", "Baixar imagem", "pg-share-stories-title"),
+          el("span", "PNG pronto para usar no Story", "pg-share-stories-sub")
+        );
+        download.append(storiesIco.cloneNode(true), downloadCopy);
+
+        const instagram = el("a", "Abrir Instagram", "pg-share-stories-btn");
+        instagram.href = "https://www.instagram.com/";
+        instagram.target = "_blank";
+        instagram.rel = "noopener noreferrer";
+        body.append(download, instagram);
+
+        try {
+          if (typeof root.File === "function" && typeof root.navigator?.share === "function") {
+            const file = new root.File([result.blob], filename, { type: "image/png" });
+            if (root.navigator.canShare?.({ files: [file] })) storyFile = file;
+          }
+        } catch (_) {}
+
+        if (storyFile) {
+          storiesTitle.textContent = "Compartilhar imagem";
+          storiesStatus.textContent = "Escolha o Instagram no menu";
+          if (root.navigator.userActivation?.isActive !== false) await tryNativeStoriesShare();
+          if (storiesBtn.isConnected) storiesBtn.focus();
+        } else {
+          storiesBtn.remove();
+          download.focus();
+        }
       } catch (_) {
-        status.textContent = "Não deu para gerar a imagem. Tente de novo.";
+        storiesStatus.textContent = "Não deu para gerar a imagem. Tente de novo.";
+      } finally {
         storiesBtn.disabled = false;
       }
     });
@@ -1193,6 +1237,7 @@
 
     function close() {
       backdrop.remove();
+      if (pngUrl) setTimeout(URL.revokeObjectURL, 4000, pngUrl);
     }
     closeBtn.addEventListener("click", close);
     backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });

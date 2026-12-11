@@ -2664,12 +2664,13 @@ html, body {
   color: var(--ig-on-grad);
   background: var(--pg-avatar-grad-0);
 }
-.ig-avatar-inner > img, .pg-story-av > img {
+.ig-avatar-inner > img, .pg-story-av > img, .ig-story__inner > img {
   position: absolute;
   inset: 0;
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
+  border-radius: inherit;
 }
 .pg-story-av[data-avatar-tone="0"] { background: var(--pg-avatar-grad-0); }
 .pg-story-av[data-avatar-tone="1"] { background: var(--pg-avatar-grad-1); }
@@ -3648,10 +3649,11 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  justify-content: flex-start;
+  gap: 4px;
+  padding-top: 8px;
+  box-sizing: border-box;
   background: var(--ig-canvas);
-  border-bottom: 1px solid var(--ig-border);
   pointer-events: none;
   transition: height 0.2s ease, opacity 0.2s ease;
 }
@@ -3664,24 +3666,25 @@ html, body {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .pg-slot-reel {
-  width: 44px;
+  width: 32px;
   height: 32px;
-  border-radius: var(--radius-md);
-  border: 1.5px solid var(--ig-border);
+  border-radius: var(--radius-pill);
+  outline: 1px solid var(--ig-border);
   background: var(--ig-card);
   overflow: hidden;
   position: relative;
 }
 
 .pg-slot-drawer.is-ready .pg-slot-reel {
-  border-color: var(--ig-verified);
+  outline-color: var(--ig-verified);
 }
 
 .pg-slot-reel.is-locked {
-  border-color: var(--text-success);
+  outline-color: var(--text-success);
   animation: pg-slot-settle 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -3697,18 +3700,22 @@ html, body {
 }
 
 .pg-slot-item {
-  width: 44px;
+  width: 32px;
   height: 32px;
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--ig-text);
+  display: block;
   flex-shrink: 0;
+}
+
+.pg-slot-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .pg-slot-label {
   font-size: 11px;
+  line-height: 14px;
   font-weight: 700;
   color: var(--ig-text-muted);
   letter-spacing: 0.01em;
@@ -5295,7 +5302,6 @@ html, body {
 /* Tela de Convidado (Funil 1 + 3 + Assinatura) */
 body.is-guest-challenge .pg-official-subbar,
 body.is-guest-challenge .pg-daily-goal-bar,
-body.is-guest-challenge #pg-official-stories,
 body.is-guest-challenge .mh-mobile-nav,
 body.is-guest-challenge .pg-topic-mastery-slot,
 body.is-guest-challenge .ig-free-pill,
@@ -5303,7 +5309,6 @@ body.is-guest-challenge .ig-card:not(.is-resolved) .ig-post-foot,
 body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 #papiragram-official.is-guest-challenge .pg-official-subbar,
 #papiragram-official.is-guest-challenge .pg-daily-goal-bar,
-#papiragram-official.is-guest-challenge #pg-official-stories,
 #papiragram-official.is-guest-challenge .pg-topic-mastery-slot,
 #papiragram-official.is-guest-challenge .ig-free-pill,
 #papiragram-official.is-guest-challenge .ig-card:not(.is-resolved) .ig-post-foot,
@@ -5380,24 +5385,35 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 }
 
 .pg-guest-swipe-hint {
-  display: flex;
-  flex-direction: column;
+  display: none;
+  position: absolute;
+  z-index: 5;
+  inset-inline: 0;
+  bottom: 12px;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 12px 14px;
-  border-radius: var(--radius-lg);
-  border: 1px dashed color-mix(in srgb, var(--ig-verified) 45%, var(--ig-border));
-  background: var(--surface-info);
-  color: var(--text-info);
-  text-align: center;
+  gap: 5px;
+  color: var(--ig-text-muted);
+  text-shadow: 0 0 5px var(--ig-card), 0 1px 2px var(--ig-card);
+  pointer-events: none;
+  animation: pg-swipe-up-nudge 1.5s ease-in-out infinite;
+}
+
+#papiragram-official.is-guest-challenge .pg-official-stage {
+  touch-action: pan-y;
+}
+
+#papiragram-official.is-guest-challenge .pg-official-stage:has(.ig-slide.is-guest-series:last-child .ig-card.is-resolved) .pg-guest-swipe-hint {
+  display: flex;
+}
+
+#papiragram-official.is-guest-challenge .pg-official-stage .ig-slide.is-guest-series:has(.ig-card.is-resolved) {
+  padding-bottom: 40px;
 }
 
 .pg-guest-swipe-ico {
   display: grid;
   place-items: center;
-  color: var(--ig-verified);
-  animation: pg-swipe-up-nudge 1.5s ease-in-out infinite;
 }
 
 .pg-guest-swipe-ico svg {
@@ -5406,13 +5422,13 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 }
 
 .pg-guest-swipe-txt {
-  font-size: 12.5px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1.3;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pg-guest-swipe-ico {
+  .pg-guest-swipe-hint {
     animation: none;
   }
 }

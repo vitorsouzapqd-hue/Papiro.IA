@@ -18,11 +18,41 @@
   });
 
   function createCardRenderer(ctx) {
+    let catalogAccount = null;
+    let catalogTopics = new Map();
+    let catalogRequest = null;
+    let catalogCheckedAt = 0;
+
     function updateMastery(slot) {
       const pg = root.Papiragram;
-      const stats = pg?.analytics?.getTopicStats(slot.dataset.nodeId);
-      const pill = stats && pg.charts?.renderTopicMasteryPill(stats);
-      slot.replaceChildren(pill || element("span", "Ver progresso"));
+      const account = ctx.getProfile()?.user_id || null;
+      if (account !== catalogAccount) {
+        catalogAccount = account;
+        catalogTopics = new Map();
+        catalogRequest = null;
+        catalogCheckedAt = 0;
+      }
+      const nodeId = slot.dataset.nodeId;
+      const current = pg?.analytics?.getTopicStats(nodeId);
+      const stats = current || catalogTopics.get(nodeId);
+      const pill = pg.charts?.renderTopicMasteryPill(stats);
+      if (pill) {
+        slot.replaceChildren(pill);
+        const level = pg.analytics.PROFICIENCY_CONFIG.stages.find(stage => stage.id === stats?.proficiency_level)?.label;
+        slot.setAttribute("aria-label", ["Proficiência por assunto", slot.dataset.topicLabel, level].filter(Boolean).join(" · "));
+      }
+      if (current || !account || catalogRequest || Date.now() - catalogCheckedAt < 30000) return;
+      catalogCheckedAt = Date.now();
+      const request = pg.analytics.loadTopicProgress();
+      catalogRequest = request;
+      request.then(disciplines => {
+        if (catalogRequest !== request || ctx.getProfile()?.user_id !== account) return;
+        catalogTopics = new Map(disciplines.flatMap(discipline => discipline.topics)
+          .map(topic => [topic.node_id, topic]));
+        document.querySelectorAll(".pg-topic-mastery-slot").forEach(updateMastery);
+      }).catch(() => {}).finally(() => {
+        if (catalogRequest === request) catalogRequest = null;
+      });
     }
 
     root.addEventListener?.("papiragram:analytics-updated", () => {
@@ -102,12 +132,12 @@
 
       const status = element("div", null, "pg-card-status");
       if (!item.visitorChallenge) {
-        const hasMastery = Boolean(item.card.primary_node_id && ["question", "carousel", "flashcard"].includes(item.card.card_type));
+        const hasMastery = Boolean(item.card.primary_node_id);
         if (hasMastery && !item.step) {
           const mastery = element("a", null, "pg-topic-mastery-slot");
           mastery.dataset.nodeId = item.card.primary_node_id;
           mastery.href = "progresso.html?" + new URLSearchParams({ discipline: item.card.discipline_id || "", node: item.card.primary_node_id });
-          mastery.setAttribute("aria-label", "Ver progresso por assunto" + (meta.caption ? " ? " + meta.caption : ""));
+          mastery.dataset.topicLabel = meta.caption || "";
           updateMastery(mastery);
           status.append(mastery);
         }
@@ -577,7 +607,7 @@
           commentEl.append(tipEl);
         }
 
-        if (item.visitorChallenge && item.resolved) {
+        if (item.visitorChallenge && item.resolved && item.guestStage !== "mini_series") {
           const subjectLabel = item.guestSubjectLabel
             || (item.card.primary_node_id ? ctx.study.node(item.card.primary_node_id)?.name : null)
             || item.card._topicName
@@ -585,31 +615,13 @@
             || item.card._disciplineName
             || "este assunto";
           const ctaBox = element("div", null, "pg-challenge-cta-box");
-          if (item.guestStage === "mini_series") {
-            const isLast = (Number(item.guestIndex || 0) + 1) >= Number(item.guestTotal || 3);
-            const hintWrap = element("div", null, "pg-guest-swipe-hint");
-            hintWrap.setAttribute("role", "status");
-            const hintIco = element("span", null, "pg-guest-swipe-ico");
-            hintIco.setAttribute("aria-hidden", "true");
-            hintIco.append(ICONS.chevronsUp());
-            hintWrap.append(
-              hintIco,
-              element(
-                "span",
-                isLast ? "Deslize para cima para ver seu resultado final" : "Deslize para cima para a próxima questão",
-                "pg-guest-swipe-txt"
-              )
-            );
-            ctaBox.append(hintWrap);
-          } else {
-            const ctaBtn = element("button", "Resolver mais 3 questões de " + subjectLabel, "ig-demo-btn");
-            ctaBtn.type = "button";
-            ctaBtn.addEventListener("click", () => {
-              if (typeof ctx.onStartGuestMiniSeries === "function") ctx.onStartGuestMiniSeries(item, ctaBtn);
-              else ctx.onVisitorSetup?.();
-            });
-            ctaBox.append(ctaBtn);
-          }
+          const ctaBtn = element("button", "Resolver mais 3 questões de " + subjectLabel, "ig-demo-btn");
+          ctaBtn.type = "button";
+          ctaBtn.addEventListener("click", () => {
+            if (typeof ctx.onStartGuestMiniSeries === "function") ctx.onStartGuestMiniSeries(item, ctaBtn);
+            else ctx.onVisitorSetup?.();
+          });
+          ctaBox.append(ctaBtn);
           commentEl.append(ctaBox);
         }
 
@@ -789,6 +801,7 @@
 
     function renderCard(item) {
       const slide = element("div", null, "ig-slide");
+      slide.classList.toggle("is-guest-series", item.visitorChallenge && item.guestStage === "mini_series");
       if (item?.card?.id) slide.dataset.cardId = item.card.id;
       const cardEl = element("article", null, "ig-card");
       cardEl.append(makeCardHeader(item));

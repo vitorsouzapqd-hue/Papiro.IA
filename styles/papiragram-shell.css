@@ -1598,17 +1598,12 @@ body.pg-subpage-body .pg-topic-progress,
   gap: 12px;
   min-height: 60px;
   padding: 12px 16px;
-  text-decoration: none;
   color: var(--ig-text);
   border-bottom: 1px solid var(--pg-native-divider-line);
 }
 
 .pg-topic-row:last-child {
   border-bottom: 0;
-}
-
-.pg-topic-row:active {
-  background: var(--ig-surface);
 }
 
 .pg-topic-row-main {
@@ -1645,20 +1640,6 @@ body.pg-subpage-body .pg-topic-progress,
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
-}
-
-.pg-topic-row-chev {
-  display: grid;
-  place-items: center;
-  color: var(--ig-text-muted);
-  flex-shrink: 0;
-}
-
-.pg-topic-row-chev svg {
-  width: 16px;
-  height: 16px;
-  stroke-width: 1.75;
-  display: block;
 }
 
 .pg-soft-pill {

@@ -12,3 +12,6 @@ desktop.ini
 /.tmp-*/
 .env
 .env.local
+node_modules/
+fontes/
+local-factory/

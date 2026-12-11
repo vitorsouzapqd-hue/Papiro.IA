@@ -594,6 +594,13 @@
     return new Map((Array.isArray(rowsData) ? rowsData : []).map(r => [r.id, r]));
   }
 
+  async function listGuestStoryDisciplines() {
+    const data = await publicRequest("taxonomy_nodes", {
+      query: { select: "id,name,slug,avatar_url", level: "eq.1", is_active: "eq.true", order: "sort_order.asc,name.asc" }
+    });
+    return Array.isArray(data) ? data : [];
+  }
+
   async function getApprovedCardById(cardId) {
     if (!UUID.test(String(cardId || ""))) return null;
     const data = await publicRequest("feed_cards", {
@@ -744,6 +751,7 @@
     listResolvedCardReports,
     getApprovedCardById,
     listGuestMiniSeriesQuestions,
+    listGuestStoryDisciplines,
     listNextChallengeQuestion
   });
 })();

@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.pdf
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+meu-acervo-papiro.json
+desktop.ini
+/dist/
+/.tmp-*/
+.env
+.env.local
+node_modules/
+fontes/
+local-factory/

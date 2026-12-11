@@ -239,9 +239,8 @@
   }
 
   function renderTopic(topic) {
-    const link = el("a", null, "pg-topic-row");
-    link.href = "reels.html?" + new URLSearchParams({ node: topic.node_id, foco: "1" });
-    link.dataset.nodeId = topic.node_id;
+    const row = el("div", null, "pg-topic-row");
+    row.dataset.nodeId = topic.node_id;
 
     const main = el("div", null, "pg-topic-row-main");
     main.append(el("strong", topic.title || "Assunto", "pg-topic-row-title"));
@@ -257,13 +256,8 @@
 
     const right = el("div", null, "pg-topic-row-right");
     right.append(renderLevelBadge(topic.proficiency_level));
-    const chev = el("span", null, "pg-topic-row-chev");
-    chev.setAttribute("aria-hidden", "true");
-    chev.append(ICONS.chevronRight());
-    right.append(chev);
-
-    link.append(main, right);
-    return link;
+    row.append(main, right);
+    return row;
   }
 
   function disciplineSubtitle(summary) {
@@ -333,9 +327,9 @@
     ]));
     if (pendingTarget) {
       pendingTarget = false;
-      const link = target.nodeId && list.querySelector('[data-node-id="' + target.nodeId + '"]');
-      const destination = link || (targetGroup && list.querySelector('[data-discipline-id="' + targetGroup.id + '"]'));
-      if (link) link.classList.add("is-highlighted");
+      const row = target.nodeId && list.querySelector('[data-node-id="' + target.nodeId + '"]');
+      const destination = row || (targetGroup && list.querySelector('[data-discipline-id="' + targetGroup.id + '"]'));
+      if (row) row.classList.add("is-highlighted");
       if (destination) root.requestAnimationFrame(() => destination.scrollIntoView({
         block: "nearest", behavior: root.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
       }));

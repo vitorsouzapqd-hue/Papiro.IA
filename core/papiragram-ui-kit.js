@@ -215,6 +215,7 @@
   }
 
   const disciplineAvatars = new Map([
+    ["mistura", "ALL", []],
     ["lingua-portuguesa", "LP", ["portugues"]],
     ["direito-constitucional", "DC", ["constitucional"]],
     ["direito-administrativo", "DA", ["administrativo"]],
@@ -223,6 +224,7 @@
     ["raciocinio-logico", "RL", ["raciociniologicomatematica", "raciociniologicomatematico", "matematica", "rlm"]],
     ["informatica", "IN", ["nocoesdeinformatica", "tecnologiadainformacao", "ti"]],
     ["direito-tributario", "DT", ["tributario"]],
+    ["contabilidade-geral", "CG", ["contabilidade"]],
     ["contabilidade-geral", "CG", ["contabilidade"]],
     ["direito-civil", "DC", ["civil"]],
     ["processo-civil", "PC", ["direitoprocessualcivil", "direitoprocessocivil", "processualcivil"]],
@@ -237,6 +239,7 @@
     ["direito-ambiental", "DA", ["ambiental", "direitoambientalesustentabilidade", "sustentabilidade"]],
     ["legislacao-trt8", "T8", ["trt8", "legislacaointernatrt8", "legislacaointernadotrt8", "legislacaointernatrt"]],
     ["legislacao-trt4", "T4", ["trt4", "legislacaointernatrt4", "legislacaointernadotrt4"]],
+    ["legislacao-de-transito", "LT", []],
     ["redacao", "RE", ["redacaoimbativel", "provadiscursiva"]]
   ].flatMap(([slug, initials, aliases]) => {
     const profile = { initials, path: "assets/avatars/" + slug + ".webp" };

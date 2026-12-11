@@ -1,91 +1,58 @@
-# AGENTS.md · Papiro IA
+# AGENTS.md · Papiro IA & Papiragram
 
-Projeto estático offline-first (HTML/CSS/JS puros, sem build) para estudo ativo de concursos (**Papiro IA**, marca do sistema). Estas instruções valem para qualquer agente (Codex, Claude Code, Antigravity) e priorizam precisão e economia de contexto.
+Projeto estático offline-first (**HTML/CSS/JS puros, sem transpilação TS**) para estudo ativo de concursos (**Papiro IA** + **Papiragram**). Estas instruções valem para qualquer agente (Codex, Claude Code, Antigravity) e priorizam economia extrema de tokens e zero regressão.
 
-## Mapa oficial do repositório (leia só o necessário)
-
+## 1. Mapa oficial do repositório (leia apenas os arquivos da tarefa)
 - **Acervo offline (Papiro IA):**
-  - `index.html`: Acervo principal (filtros, notas por assunto, modal de estatísticas, backup JSON).
-  - `caderno-erros.html`, `simulado.html`, `painel.html`, `guia.html`, `bateria.html`, `mapa.html`: Telas offline de treino focado, simulados, painel e leitura dinâmica.
-  - `core/bateria-engine.js`, `core/mapa-engine.js`, `core/estudos-runtime.js`, `core/library.js`, `core/catalog.js`: Engines e persistência local (`mh-estudos-*`).
-  - `core/sync.js` + `core/sync-config.js`: Sincronização opcional com Supabase (`user_state`, sem SDK). Passo a passo em `docs/supabase.md`.
-- **Ecossistema Papiragram:**
-  - `reels.html`: Feed oficial, login, onboarding em 4 etapas, trilha inicial e modo acervo (`?acervo=1`).
-  - `progresso.html`, `loja.html`, `ligas.html`: Telas satélite do Papiragram (shell mobile `480px`).
-  - `progresso.html?discipline=<uuid>&node=<uuid>`: Progresso por Assunto no ciclo ativo. Cada linha abre `reels.html?node=<uuid>&foco=1`. Dados e navegação em `docs/arquitetura-progresso.md`.
-  - `docs/padrao-visual-telas.md`: **Padrão Visual Oficial e Obrigatório** de todas as telas secundárias e subtelas (`.pg-native-*`, superfície plana contínua anti-caixas, divisores horizontais sutis, `.pg-native-header`, `.pg-native-row`, `.pg-insight-row`, `.pg-native-switch`). Toda nova tela, modal de página inteira, painel ou configuração criada no Papiragram deve seguir este documento, sendo proibido usar botões em caixa alta, cards pesados empilhados ou topbars legadas com `← FEED`.
-  - `core/papiragram-shell.js`: Módulo oficial de navegação compartilhado entre `reels.html` e `progresso.html` (topo `Papiragram ⌄`, dock inferior flutuante de 4 rotas e visões `Explorar` / `Perfil`). Arquitetura em `docs/arquitetura-navegacao-shell.md`.
-  - `studio.html`: Painel editorial administrativo (protegido por `is_papiragram_admin()`).
-  - `styles/papiragram.css`, `styles/papiragram-shell.css` e `styles/papiragram-studio.css`: estilos comuns, shell/perfil/progresso e Studio.
-  - `core/papiragram-*.js`: Módulos coesos de domínio (ordem obrigatória de carregamento detalhada em `docs/ARQUITETURA-ESCALA-PAPIRAGRAM.md`: `contracts` -> `core` -> `api` -> `analytics`/`study`/`ui`/`test-bank`/`onboarding-test`/`checkout*`/`paywall`/`economy`/`leagues`/`achievements`/`ui-kit`/`carousel`/`onboarding`/`cards`/`feed`/`acervo`/`official`).
-- **Infraestrutura, metodologia e banco:**
-  - `sw.js`: service worker PWA com cache por publicação. `tools/build-public.cjs` gera a saída estática e os hashes das dependências para a Vercel.
-  - `design-system/`: `tokens.css`, `componentes.css`, `papiragram-onboarding.css`, `papiragram-community.css`, `REGRAS.md`, `PADRAO-PAPIRAGRAM.md`, `CHECKLIST.md`, `fonts/`, `icons/`, `motion/`, `vendor/`, `tools/` (`check-design-system.py`, `check-bateria.py`, `check-catalog.py`, `check-papiragram-css.js`).
-  - `docs/`: Exclusivamente documentação oficial em Markdown (`.md`).
-  - `supabase/migrations/`: Migrations SQL aplicadas via Supabase MCP (`fase1` a `fase5`).
-  - `supabase/seeds/`: Seeds e lotes históricos de taxonomia e cards SQL (`.sql`).
+  - `index.html`, `caderno-erros.html`, `simulado.html`, `painel.html`, `guia.html`, `bateria.html`, `mapa.html`.
+  - `core/bateria-engine.js`, `core/mapa-engine.js`, `core/estudos-runtime.js`, `core/library.js`, `core/catalog.js` (persistência `mh-estudos-*`).
+  - `core/sync.js` + `core/sync-config.js`: Sincronização opcional (`user_state`, sem SDK; guia em `docs/supabase.md`).
+- **Ecossistema Papiragram (shell mobile 480px):**
+  - `reels.html` (feed, onboarding, modo acervo `?acervo=1`), `progresso.html`, `loja.html`, `ligas.html`.
+  - `studio.html`: Painel editorial administrativo (`is_papiragram_admin()`), MRP Editorial e fila de revisão.
+  - `core/papiragram-shell.js`: Topo e dock inferior de 4 rotas (`docs/arquitetura-navegacao-shell.md`).
+  - `core/papiragram-*.js`: Módulos coesos de domínio (~500 linhas máx. por arquivo). Ordem obrigatória detalhada em `docs/ARQUITETURA-ESCALA-PAPIRAGRAM.md`: `contracts -> core -> api -> analytics/study/ui/test-bank/onboarding-test/checkout*/paywall/economy/leagues/achievements/ui-kit/carousel/onboarding/cards/feed/acervo/official`.
+  - `styles/papiragram.css`, `styles/papiragram-shell.css`, `styles/papiragram-studio.css`.
+- **Infraestrutura, Design System, Banco e Fábrica Local:**
+  - `sw.js` + `tools/build-public.cjs`: Cache PWA e build estático em `dist/` para a Vercel.
+  - `design-system/`: `tokens.css`, `componentes.css`, `REGRAS.md`, `PADRAO-PAPIRAGRAM.md`, `tools/` (`check-design-system.py`, `check-bateria.py`, `check-catalog.py`, `check-papiragram-css.js`).
+  - `supabase/migrations/` e `supabase/seeds/`: Migrations SQL aplicadas via Supabase MCP.
   - `metodologia/`: Módulos didáticos, perfil de bancas e templates HTML.
-  - `assets/`: Ícones da marca (`brand/`) e fotos do feed (`reels/`).
+  - `factory/`: CLI local em Node/JS puro (`scripts/*.cjs`), validadores e skills (`skills/*.md`).
+  - `fontes/` e `local-factory/`: PDFs originais e workspaces locais (**ignorados no `.gitignore`; nunca versionar nem enviar ao Storage**).
 
-## Roteamento pedagógico e de UI (leia só o módulo necessário)
+## 2. Roteamento cirúrgico (NÃO leia docs fora da rota abaixo)
+- **Explicar assunto, analisar erros ou ler PDFs de `fontes/`:** leia `metodologia/pedagogia-grillme.md`.
+- **Gerar Bateria ou Mapa Mental:** leia `metodologia/padrao-baterias.md` (ou `padrao-mapas.md`), `metodologia/perfil-bancas.md`, `metodologia/padrao-formatacao-escaneavel.md` e o template HTML correspondente.
+- **Operar ou evoluir a Fábrica de Conteúdo / MRP:** leia `factory/skills/*.md` (apenas a skill da etapa) e `core/papiragram-contracts.js`.
+- **Editar Telas/UI do Papiragram (`reels.html`, `progresso.html`, `studio.html`, `loja.html`, `ligas.html`):** leia **apenas** `docs/padrao-visual-telas.md` e `design-system/PADRAO-PAPIRAGRAM.md` (mais `docs/ARQUITETURA-ESCALA-PAPIRAGRAM.md` somente se adicionar novo script `<script>`).
 
-Interprete a intenção natural do usuário sem exigir comandos técnicos (ele não precisa falar "GrillMe" nem "Extrair o Caldo"):
+## 3. Regras permanentes de arquitetura e domínio
+1. **Stack JS/Node pura:** Todo código de frontend (`core/*.js`) e CLI local (`factory/scripts/*.cjs`) deve ser JavaScript puro compatível com Node e navegador sem etapa de transpilação. Mantenha módulos JS abaixo de ~500 linhas.
+2. **Motor de Proficiência e Integridade de Dados:**
+   - Respeitar os contratos de `core/papiragram-contracts.js` e os valores de `status` já existentes no banco (usar arquivamento suave `'arquivado'`, nunca `DELETE` em massa).
+   - Agregação O(1) na escrita (proibido varrer `user_card_interactions` em leituras analíticas).
+   - Micro-checks do último slide de Carrosséis, Enquetes e cards Motivacionais não pontuam no cálculo de proficiência nem entram no Caderno de Erros.
+3. **Expansão MRP e Carrosséis v2:**
+   - Metas por assunto (`taxonomy_nodes`) seguem a densidade do tópico (`P`: 15–20Q + 2–3C; `M`: 35Q + 5–7C + 10FC + 5 Pílulas + 3 Enquetes; `G`: subdividir leis extensas em nós menores). Curva de dificuldade: `60% N1 / 30% N2 / 10% N3`.
+   - **Carrosséis (`docs/METODOLOGIA-CARROSSEIS.md`):** todo carrossel deve ter de **8 a 10 telas**, estruturadas em HTML/CSS nativo com gancho, regras agrupadas, exceção/pegadinha, exemplos práticos/leves (máx. 2 telas leves mantendo rigor técnico), resumo/mnemônico e micro-check interativo de 1 clique na última tela.
+4. **PDFs de cursinho (`fontes/`):**
+   - Nunca registrar arquivos de `fontes/` em `core/catalog.js` nem ler PDFs inteiros de uma vez (extrair por intervalo de páginas sanitizando rodapés/topos de copyright, dados pessoais e páginas em branco de anotação).
+5. **Design System e Padrão Visual (`docs/padrao-visual-telas.md`):**
+   - Superfície plana contínua anti-caixas (`.pg-native-*`, divisores horizontais sutis, `.pg-native-header`, `.pg-native-row`). Proibido botões em CAIXA ALTA, cards pesados empilhados ou topbars legadas com `← FEED`.
+   - Use apenas tokens `var(--...)` de `design-system/tokens.css` e classes `.ig-*` / `.pg-*` / `mh-*`. Proibido `#hex`, `rgb()`, `hsl()` ou fontes externas. Suporte obrigatório a `data-theme="light"` e `data-theme="dark"`.
+   - Parser único `Papiragram.appendRichText` / `fmtRich()` sem `innerHTML` dinâmico.
+6. **Formatação Escaneável e Microcopy:**
+   - Proibido blocão: no máximo 2 frases por parágrafo, uma ideia por bloco, listas com `•` ou `1.` e no máximo 1–2 termos em CAIXA ALTA por bloco.
+   - **Proibido usar travessões (—)** em textos corridos, explicações, questões ou telas (use vírgula, ponto ou parênteses).
+   - Formatos PT-BR (`1.200`, `1,40`, `dd/mm`). UI em tom franco de amigo concurseiro; enunciados e comentários técnicos em padrão formal de banca.
+7. **Persistência e Teclado:**
+   - Chaves `localStorage` começam com `mh-estudos-` (adicionar em `SYNC_KEYS` de `core/sync.js` se precisarem sincronizar). Atalhos de `keydown` ignoram `INPUT`, `TEXTAREA` e `SELECT`.
 
-1. **Explicar assunto do zero, analisar erros colados ou usar PDFs de `fontes/` (ou anexados no chat):**
-   - Leia `metodologia/pedagogia-grillme.md`.
-2. **Gerar Bateria (`Treino rápido`, `Nível banca` ou `Revisão completa`):**
-   - Leia `metodologia/padrao-baterias.md`, `metodologia/perfil-bancas.md` e o template (`metodologia/bateria-treino-rapido-template.html` ou `metodologia/bateria-nivel-banca-template.html`).
-3. **Gerar Mapa Mental interativo (`HTML`):**
-   - Leia `metodologia/padrao-mapas.md`, `metodologia/perfil-bancas.md` e `metodologia/mapa-mental-template.html`.
-4. **Qualquer conteúdo novo (mapas, baterias, carrosséis, posts):** além do módulo acima, leia sempre `metodologia/padrao-formatacao-escaneavel.md`.
-5. **Criar ou alterar telas, fluxos, cards, onboarding ou modais do Papiragram (`reels.html`, `core/papiragram-*.js`, `progresso.html`, `loja.html`, `ligas.html`, `studio.html`):**
-   - Leia obrigatoriamente `docs/metodologia-pedagogica.md`, `docs/METODOLOGIA-PAPIRAGRAM.md`, `docs/ARQUITETURA-ESCALA-PAPIRAGRAM.md`, `docs/arquitetura-navegacao-shell.md`, `docs/MODULO-PROGRESSO.md`, `docs/METODOLOGIA-CARROSSEIS.md`, `docs/ESPECIFICACAO-COMPLETA-PAPIRAGRAM.md`, `design-system/REGRAS.md` e `design-system/PADRAO-PAPIRAGRAM.md` antes de editar. Reutilize a moldura `.ig-app > .ig-frame`, os componentes `.ig-*`/`.pg-*` e os helpers em `core/papiragram-core.js`, `core/papiragram-ui-kit.js`, `core/papiragram-ui.js` e `core/motion.js` em vez de criar estruturas visuais paralelas. Nunca faça cálculos oficiais de economia/progresso no cliente em produção nem misture métricas do Papiragram com o acervo offline (`user_state`).
-   - **Regras permanentes da arquitetura:** expansão guiada por matérias (`taxonomy_nodes`, piso padrão de 9 cards por assunto folha: 6Q [4 Nível 1 / 1 Nível 2 / 1 Nível 3] + 2C + 1T), agregação O(1) na escrita (proibido varrer `user_card_interactions` em leituras analíticas), arquivamento suave (`status = 'arquivado'`, nunca `DELETE`), parser único `Papiragram.appendRichText` sem `innerHTML` dinâmico e teto recomendado de ~500 linhas por módulo JS.
-   - **Regra obrigatória de carrosséis (`docs/METODOLOGIA-CARROSSEIS.md`):** todo carrossel do Papiragram deve ter de **5 a 7 telas**, seguir um dos **7 arquétipos** (`versus`, `exceptions`, `trap_autopsy`, `process_flow`, `numbers_map`, `case_law`, `mnemonic_deep`) e usar layouts estruturados (`cover`, `standard`, `comparison`, `example`, `summary`) sem furos de conteúdo.
+## 4. Validação obrigatória antes de concluir
+- Toda mudança em `.html`, `.css` ou `core/*.js` exige rodar `node tools/build-public.cjs` para atualizar hashes/versão em `sw.js` e `dist/`.
+- Rode todos os validadores a partir da raiz e corrija qualquer erro até todos retornarem código 0:
 
-## Regras de arquitetura e prevenção de bugs
-
-1. **PDFs de cursinho (`fontes/`)**:
-   - Não registrar arquivos de `fontes/` em `core/catalog.js`.
-   - Nunca ler PDFs inteiros repetidamente: consulte só o tópico/páginas necessárias (ou mantenha um `*.indice.md` leve na mesma pasta, incluindo quadros "Importante/Atenção" e anotações/grifos extraídos do PDF).
-   - Use o PDF como base de escopo e linha do curso, cruzando criticamente com pegadinhas de banca e explicações simples (não repita a apostila mecanicamente).
-2. **Zero lógica duplicada em `materias/`**:
-   - Baterias devem apenas declarar os dados (`BANK`) e chamar `window.mhInitBateria({...})`.
-   - Mapas devem apenas declarar os dados e chamar `window.mhInitMapa({...})`.
-   - Alterações de comportamento global vão em `core/bateria-engine.js`, `core/mapa-engine.js` ou `core/estudos-runtime.js`.
-2. **Catálogo sincronizado**:
-   - Todo arquivo novo em `materias/` deve ser registrado em `core/catalog.js`.
-3. **Padrão de baterias**:
-   - Nomes de arquivo: `bateria-XX-treino-rapido-N.html`, `bateria-XX-nivel-banca-N.html`, `bateria-XX-revisao-completa-N.html`.
-   - Equilibrar distribuição de gabaritos (A–E e Certo/Errado) para evitar viés.
-4. **Design System e Reutilização de Telas (sem exceções)**:
-   - Use apenas tokens `var(--...)` de `design-system/tokens.css` e classes existentes (`mh-` em `design-system/componentes.css` no Acervo/Gestão, e `--ig-*` / `.ig-*` / `.pg-*` descritos em `design-system/PADRAO-PAPIRAGRAM.md` no Papiragram).
-   - Nunca invente layouts paralelos quando já existir componente reutilizável (`.ig-frame`, `.ig-topbar`, `.ig-empty-card`, `.ig-card`, `.ig-post-head`, `.ig-post-foot`, `.pg-setup`, `.pg-paywall`) ou helper (`window.mhPapiragramUi`, `window.mhMotion`).
-   - Nunca use cores soltas (`#hex`, `rgb()`, `hsl()`), fontes externas ou `font-family` literal.
-   - Suporte obrigatório a `data-theme="light"` e `data-theme="dark"` no `<html>`.
-   - **Formatos PT-BR.** Milhar com ponto (`1.200`), decimal com vírgula (`1,40`), datas `dd/mm`.
-   - **Sem travessões (`—`) em textos corridos:** use vírgula, ponto ou parênteses nas explicações e telas.
-5. **Teclado e modais**:
-   - Atalhos globais de `keydown` devem ignorar eventos quando o foco estiver em `INPUT`, `TEXTAREA` ou `SELECT`.
-6. **Persistência**:
-   - Novas chaves em `localStorage` devem começar com `mh-estudos-` para entrar automaticamente no backup/restore.
-   - Se a chave nova precisa acompanhar o aluno entre aparelhos, adicione-a à lista `SYNC_KEYS` em `core/sync.js`. Chaves `mh-sync-*` são internas da sincronização e nunca entram no backup.
-   - Toda página que lê ou grava progresso deve carregar `estudos-runtime.js`, `sync-config.js` e `sync.js` (nessa ordem).
-7. **Tom de comunicação e microcopy**:
-   - **Questões e explicações pedagógicas**: seguem padrão técnico, preciso e formal de prova/banca.
-   - **Interface, conquistas, avisos, erros e Papiragram**: tom franco de **amigo concurseiro** (zero linguagem institucional ou corporativa). Pode provocar, brincar, usar gírias típicas de concurseiro ("papirar", "banca maldosa", "chute consciente", "fila do banco") e ter humor ácido leve em nomes de conquistas, banners de combo, toasts, estados vazios e mensagens de erro.
-8. **Formatação escaneável (todo conteúdo novo)**:
-   - Leia `metodologia/padrao-formatacao-escaneavel.md` antes de gerar mapas, baterias, carrosséis ou qualquer texto de conteúdo.
-   - Proibido blocão: no máximo 2 frases por parágrafo, uma ideia por bloco, enumeração sempre em lista (`•` ou `1.`) com rótulo antes de `:`, quebras de linha reais (`\n`) e termo-chave em CAIXA ALTA (no máximo 1 ou 2 por bloco).
-   - Telas que injetam texto com `\n` devem converter para parágrafos e listas (ver `fmtRich()` em `reels.html`), nunca jogar dentro de um `<p>` cru.
-
-## Validação obrigatória antes de concluir
-
-- **Versionamento da PWA:** toda mudança em `.html`, `.css` ou `core/*.js` deve gerar um novo identificador em `sw.js` e novos `?v=` nos HTMLs afetados. `node tools/build-public.cjs` faz essa atualização automaticamente em `dist/`. Valide a saída e siga o checklist de `docs/arquitetura-pwa-atualizacoes.md` antes de publicar.
-
-Rode todos os validadores a partir da raiz do projeto e corrija qualquer erro até todos retornarem código `0`:
-
-```powershell
 Get-ChildItem core\*.js | ForEach-Object { node --check $_.FullName }
 node --check sw.js
 node design-system/tools/check-papiragram-css.js
@@ -93,6 +60,5 @@ python design-system/tools/check-design-system.py .
 python design-system/tools/check-bateria.py .
 python design-system/tools/check-catalog.py .
 node --test --test-isolation=none tests/*.test.cjs
-```
 
-- **Proibido rodar testes E2E autônomos (Playwright, Puppeteer ou navegador headless)**: após validar os scripts estáticos acima, entregue a alteração para o próprio usuário testar no navegador (só use a subagent `browser` se o usuário pedir explicitamente).
+- **Proibido rodar testes E2E autônomos** (Playwright, Puppeteer ou navegador headless) sem pedido explícito do usuário.

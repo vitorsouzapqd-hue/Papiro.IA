@@ -3,7 +3,7 @@
 
   function create({
     api, study, state, app, controls, storiesBar, element, button, number, ICONS, network,
-    showStatus, showCurrentCard, renderEmptyState, setGuestChallengeBodyClass,
+    showStatus, showCurrentCard, renderEmptyState, setGuestChallengeBodyClass, renderStories,
     renderAuthGate, enterGuestMode, updateHUD, resolveIncomingChallenge, unavailableChallenge
   }) {
     const pg = root.Papiragram;
@@ -132,8 +132,6 @@
       setGuestChallengeBodyClass(true);
       app.classList.remove("is-auth", "is-setting-up");
       controls.replaceChildren();
-      storiesBar.hidden = true;
-
       const answers = guestSession?.answers || [];
       const total = Math.max(1, answers.length);
       const hits = answers.filter(a => a.isCorrect).length;
@@ -244,6 +242,14 @@
         });
       }
       updateHUD();
+      const sessionCard = guestSession.initialCard;
+      const fallback = sessionCard.discipline_id && sessionCard._disciplineName ? [{
+        id: sessionCard.discipline_id, name: sessionCard._disciplineName, slug: sessionCard._disciplineSlug
+      }] : [];
+      renderStories?.(fallback);
+      api.listGuestStoryDisciplines?.().then(disciplines => {
+        if (guestSession?.initialCard === sessionCard && disciplines.length) renderStories?.(disciplines);
+      }).catch(() => {});
       if (guestSession.stage === "finish") return renderGuestConversionScreen();
       if (guestSession.stage === "mini_series" && guestSession.questions?.[guestSession.index]) {
         return showGuestSeriesQuestion();
