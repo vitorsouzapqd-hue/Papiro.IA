@@ -383,25 +383,23 @@
     closeBtn.append(ICONS.close());
     head.append(title, closeBtn);
 
-    const subtitle = element("p", "Escolha as matérias ativas. O feed, os Stories e o simulado seguem o seu ciclo.", "pg-nf-sub");
+    const subtitle = element("p", "As matérias do seu ciclo aparecem no feed, nos Stories e no simulado.", "pg-nf-sub");
     subtitle.id = "pg-cycle-description";
     const body = element("div", null, "pg-sheet-body pg-filter-body");
-    const presets = element("section", null, "pg-nf-sec");
+    const presets = element("details", null, "pg-cycle-presets");
     presets.hidden = true;
-    const presetHead = element("div", null, "pg-nf-sec-head");
-    presetHead.append(element("h3", "Atalhos por área ou edital", "pg-nf-sec-title"));
-    const chips = element("div", null, "pg-nf-chips");
-    presets.append(presetHead, chips);
-    const divider = element("div", null, "pg-section-divider");
-    divider.hidden = true;
-    divider.setAttribute("aria-hidden", "true");
+    const presetHead = element("summary", null, "pg-native-row pg-cycle-preset-toggle");
+    const presetChevron = element("span", null, "pg-native-row-chev");
+    presetChevron.setAttribute("aria-hidden", "true");
+    presetChevron.append(ICONS.chevronDown());
+    presetHead.append(element("span", "Atalhos por área ou edital"), presetChevron);
+    const presetList = element("div", null, "pg-cycle-preset-list");
+    presets.append(presetHead, presetList);
 
     const tools = element("div", null, "pg-cycle-tools");
     const countLabel = element("span", "Carregando matérias…", "pg-cycle-count");
     countLabel.setAttribute("role", "status");
-    const toggleAll = button("Selecionar todas", () => {
-      select(selected.size === rows.size ? [] : rows.keys());
-    });
+    const toggleAll = button("Selecionar todas", () => select(rows.keys()));
     toggleAll.className = "pg-nf-clear";
     toggleAll.disabled = true;
     tools.append(countLabel, toggleAll);
@@ -410,7 +408,7 @@
     const footer = element("footer", null, "pg-filter-footer");
     const clear = button("Limpar", () => select([]));
     clear.className = "pg-nf-clear";
-    const save = button("Salvar ciclo (0 matérias)", () => {
+    const save = button("Salvar ciclo", () => {
       if (!selected.size) return;
       const ids = [...rows.keys()].filter(id => selected.has(id));
       cycleApi.setIds(ids, profile?.user_id);
@@ -421,7 +419,7 @@
     clear.disabled = save.disabled = true;
     footer.append(clear, save);
 
-    body.append(presets, divider, tools, list);
+    body.append(presets, tools, list);
     sheet.append(handle, head, subtitle, body, footer);
     backdrop.append(sheet);
     doc.body.append(backdrop);
@@ -438,11 +436,10 @@
       for (const [id, { row, circle }] of rows) {
         setSelectionCheck(row, circle, selected.has(id) ? "all" : "none");
       }
-      countLabel.textContent = number(count) + " de " + number(total) + (total === 1 ? " matéria ativa" : " matérias ativas");
-      toggleAll.textContent = total && count === total ? "Limpar" : "Selecionar todas";
-      toggleAll.disabled = !total;
+      countLabel.textContent = total ? number(count) + " de " + number(total) +
+        (total === 1 ? " matéria selecionada" : " matérias selecionadas") : "Nenhuma matéria disponível.";
+      toggleAll.disabled = count === total;
       clear.disabled = save.disabled = !count;
-      save.textContent = "Salvar ciclo (" + number(count) + (count === 1 ? " matéria)" : " matérias)");
     }
 
     function select(ids) {
@@ -459,9 +456,9 @@
         event.stopPropagation();
         close();
       } else if (event.key === "Tab") {
-        const buttons = [...sheet.querySelectorAll("button:not(:disabled)")].filter(btn => btn.getClientRects().length);
-        const first = buttons[0];
-        const last = buttons.at(-1);
+        const controls = [...sheet.querySelectorAll("button:not(:disabled), summary")].filter(control => control.getClientRects().length);
+        const first = controls[0];
+        const last = controls.at(-1);
         if ((event.shiftKey && doc.activeElement === first) || (!event.shiftKey && doc.activeElement === last)) {
           event.preventDefault();
           (event.shiftKey ? last : first)?.focus();
@@ -531,27 +528,30 @@
       for (const template of templates) {
         const label = String(template.title || template.name || "").trim();
         if (!label) continue;
-        const chip = button(label, async () => {
-          if (chip.hasAttribute("aria-busy")) return;
+        const preset = button(label, async () => {
+          if (preset.hasAttribute("aria-busy")) return;
           const revision = ++selectionRevision;
-          chip.setAttribute("aria-busy", "true");
+          preset.setAttribute("aria-busy", "true");
           countLabel.textContent = "Carregando matérias do edital…";
           try {
             const links = await allPages(page => api.listExamTemplateNodes({ ...page, templateId: template.id, signal }));
             if (signal.aborted || revision !== selectionRevision) return;
             const ids = new Set(links.map(link => disciplineId(link.node_id)).filter(id => rows.has(id)));
-            if (ids.size) select(ids);
-            else countLabel.textContent = "Este edital ainda não tem matérias no ciclo.";
+            if (ids.size) {
+              select(ids);
+              if (presetList.contains(doc.activeElement)) presetHead.focus({ preventScroll: true });
+              presets.open = false;
+            } else countLabel.textContent = "Este edital ainda não tem matérias no ciclo.";
           } catch (_) {
             if (!signal.aborted && revision === selectionRevision) countLabel.textContent = "Não deu pra carregar este edital. Tenta de novo.";
           } finally {
-            chip.removeAttribute("aria-busy");
+            preset.removeAttribute("aria-busy");
           }
         });
-        chip.className = "pg-nf-chip";
-        chips.append(chip);
+        preset.className = "pg-native-row";
+        presetList.append(preset);
       }
-      presets.hidden = divider.hidden = !chips.childElementCount;
+      presets.hidden = !presetList.childElementCount;
     } catch (_) {
       if (!signal.aborted) countLabel.textContent = "Não deu pra carregar as matérias. Tenta abrir o ciclo de novo.";
     }
