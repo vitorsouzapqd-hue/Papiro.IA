@@ -106,10 +106,10 @@
     return (value > 0 ? "+" : "") + number.format(value) + " XP";
   }
 
-  function appendPhrase(node, phrase) {
+  function appendPhrase(node, phrase, tag = "p") {
     const parts = sentences ? [...sentences.segment(phrase)].map(part => part.segment) : [phrase];
     for (let index = 0; index < parts.length; index += 2) {
-      node.append(el("p", parts.slice(index, index + 2).join("").trim()));
+      node.append(el(tag, parts.slice(index, index + 2).join("").trim()));
     }
   }
 
@@ -137,42 +137,63 @@
     return tile;
   }
 
-  function trailRow(trail, metrics, unlocks) {
+  function trailRow(trail, metrics, unlocks, isOpen) {
     const done = trail.levels.filter(level => unlocks.has(level.id));
     const achieved = done.at(-1);
     const next = trail.levels.find(level => !unlocks.has(level.id));
     const target = next || achieved;
     const current = achieved && !next ? target.goal : Math.min(Number(metrics[trail.id]) || 0, target.goal);
     const section = el(done.length ? "details" : "article", null, "pg-ach-trail");
+    section.dataset.trail = trail.id;
     section.dataset.tier = String(achieved?.tier ?? 0);
     const head = el(done.length ? "summary" : "div", null, "pg-native-row pg-ach-trail-head");
     const copy = el("span", null, "pg-ach-copy");
-    const top = el("span", null, "pg-ach-title-line");
-    top.append(el("strong", trail.title));
+    copy.append(el("strong", trail.title),
+      el("small", next ? "Próximo nível · " + next.name : "Trilha concluída", "pg-ach-trail-caption"));
     const remaining = Math.max(0, target.goal - current);
     const units = goalUnits[trail.id];
     const goal = number.format(remaining) + (units ? " " + units[Number(remaining !== 1)] : "");
-    const caption = el("small", null, "pg-ach-trail-caption");
-    caption.append(el("span", next ? "Próximo nível · " + next.name : "Trilha concluída"));
     if (next) {
       const prefix = current === 0 ? "Meta: " : remaining === 1 ? "Falta " : "Faltam ";
-      caption.append(el("span", remaining > 0 ? prefix + goal : "Meta alcançada", "pg-ach-next"));
+      copy.append(el("small", remaining > 0 ? prefix + goal : "Meta alcançada", "pg-ach-next"));
     }
-    copy.append(top, caption);
-    if (done.length) copy.append(el("small", "Ver níveis alcançados", "pg-ach-trail-action"));
     head.append(renderAchievementBadge(achieved || { ...target, tier: 0 }, { showTier: true }), copy);
     section.append(head);
     if (!done.length) return section;
+
+    const { ICONS } = pg.uiKit;
+    const chevron = el("span", null, "pg-native-disclosure-chevron");
+    chevron.append(ICONS.chevronDown());
+    head.append(chevron);
+    const syncExpanded = () => head.setAttribute("aria-expanded", String(section.open));
+    section.open = isOpen;
+    syncExpanded();
+    section.addEventListener("toggle", syncExpanded);
+
     const list = el("ul", null, "pg-ach-steps");
+    list.setAttribute("role", "list");
     for (const level of done) {
       const unlock = unlocks.get(level.id);
       const step = el("li");
-      const action = el("button", "Nv. " + level.tier + " ✓ · " + level.name, "pg-ach-step-action");
+      const action = el("button", null, "pg-native-row pg-ach-step-action");
       action.type = "button";
+      action.setAttribute("aria-haspopup", "dialog");
       action.addEventListener("click", () => openCelebration(level, unlock, action));
+
+      const stepCopy = el("span", null, "pg-ach-copy");
+      const title = el("span", null, "pg-ach-step-title");
+      title.append(el("span", "Nv. " + level.tier, "pg-ach-step-level"), el("strong", level.name));
+      const description = el("span", null, "pg-ach-step-description");
+      appendPhrase(description, level.phrase, "span");
+      if (unlock.historical) description.append(el("span", "Histórico"));
+      stepCopy.append(title, description);
+
+      const meta = el("span", null, "pg-native-row-right pg-ach-step-meta");
+      const arrow = el("span", null, "pg-native-row-chev");
+      arrow.append(ICONS.chevronRight());
+      meta.append(el("span", reward(unlock)), arrow);
+      action.append(stepCopy, meta);
       step.append(action);
-      appendPhrase(step, level.phrase);
-      step.append(el("small", reward(unlock) + (unlock.historical ? " · Histórico" : "")));
       list.append(step);
     }
     section.append(list);
@@ -205,10 +226,7 @@
       list.dataset.layout = active === 0 ? "trails" : "grid";
       if (active === 0) {
         for (const trail of catalog.trails) {
-          const row = trailRow(trail, metrics, unlocks);
-          row.dataset.trail = trail.id;
-          row.open = open.includes(trail.id);
-          rows.push(row);
+          rows.push(trailRow(trail, metrics, unlocks, open.includes(trail.id)));
         }
       } else if (active === 1) {
         const ordered = [...catalog.secrets.filter(entry => unlocks.has(entry.id)),

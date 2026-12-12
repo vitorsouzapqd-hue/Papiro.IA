@@ -1564,7 +1564,7 @@ body.pg-subpage-body .pg-topic-progress,
   white-space: nowrap;
 }
 
-.pg-topic-chev {
+.pg-native-disclosure-chevron {
   width: 24px;
   height: 24px;
   display: grid;
@@ -1574,14 +1574,14 @@ body.pg-subpage-body .pg-topic-progress,
   transition: transform 0.2s ease;
 }
 
-.pg-topic-chev svg {
+.pg-native-disclosure-chevron svg {
   width: 19px;
   height: 19px;
   stroke-width: 1.75;
   display: block;
 }
 
-.pg-topic-discipline[open] .pg-topic-chev {
+details[open] > summary > .pg-native-disclosure-chevron {
   transform: rotate(180deg);
 }
 
@@ -1937,6 +1937,10 @@ body.pg-subpage-body .pg-topic-progress,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pg-native-disclosure-chevron {
+    transition: none;
+  }
+
   #papiragram-official .pg-official-header .pg-hud-stat.is-pulsing {
     animation: none;
   }

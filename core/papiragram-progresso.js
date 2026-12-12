@@ -265,7 +265,7 @@
     }
     copy.append(titleRow, el("small", disciplineSubtitle(summary)));
 
-    const chev = el("span", null, "pg-topic-chev");
+    const chev = el("span", null, "pg-native-disclosure-chevron");
     chev.setAttribute("aria-hidden", "true");
     chev.append(ICONS.chevronDown());
 

@@ -97,7 +97,8 @@ function makeDom(snapshot, analytics, shareCard) {
     setTimeout: (fn, ms) => { const id = timers.size + 1; timers.set(id, {fn,ms}); return id; },
     clearTimeout: id => timers.delete(id)
   });
-  for (const file of ["papiragram-achievements-view.js","papiragram-achievements.js","papiragram-celebrations.js"]) {
+  for (const file of ["papiragram-achievements-view.js", "papiragram-achievements.js",
+    "papiragram-ui-kit.js", "papiragram-celebrations.js"]) {
     vm.runInContext(readFileSync(path.join(__dirname,"../core",file),"utf8"),context);
   }
   return {
@@ -185,8 +186,27 @@ test("segredos só aparecem depois da confirmação, XP histórico é zero e fil
   assert.match(section.textContent, /4 de 135/);
   assert.match(section.textContent, /Faltam 18 cards/);
 
-  assert.match(section.textContent, /Nv\. 1 ✓/u);
   const [started, unstarted] = section.children.find(node => node.dataset.layout === "trails").children;
+  const [summary, reachedLevels] = started.children;
+  assert.equal(started.tagName, "details");
+  assert.equal(summary.tagName, "summary");
+  assert.equal(summary.attributes["aria-expanded"], "false");
+  assert.equal(summary.children.at(-1).children[0].children[0].attributes.d, "m6 9 6 6 6-6");
+  started.open = true;
+  started.events.toggle();
+  assert.equal(summary.attributes["aria-expanded"], "true");
+  started.open = false;
+  started.events.toggle();
+  assert.equal(summary.attributes["aria-expanded"], "false");
+  assert.equal(reachedLevels.tagName, "ul");
+  assert.equal(reachedLevels.children.length, 3);
+  assert.doesNotMatch(started.textContent, /Ver níveis alcançados|Ocultar níveis|✓/u);
+  const firstLevel = reachedLevels.children[0].children[0];
+  assert.equal(firstLevel.attributes["aria-haspopup"], "dialog");
+  assert.match(firstLevel.textContent, /Nv\. 1 .*Histórico.*0 XP/u);
+  assert.equal(unstarted.tagName, "article");
+  assert.equal(unstarted.children[0].attributes["aria-expanded"], undefined);
+  assert.equal(unstarted.children.length, 1);
   const getBadge = row => row.children[0].children[0];
   const startedFrame = getBadge(started).children[0];
   assert.equal(startedFrame.dataset.tier, "3");
@@ -244,11 +264,11 @@ test("medalhão mantém o tamanho entre SVG, imagem e cadeado", () => {
 });
 
 test("trilhas e secretas desbloqueadas chamam o gerador pelo mesmo modal", async () => {
-  const trail = catalog.byId.cards_2;
+  const [first, second] = catalog.trails.find(trail => trail.id === "combo").levels;
   const secret = catalog.byId.secret_early;
   const snapshot = {
-    metrics: { cards: trail.goal },
-    unlocks: [catalog.byId.cards_1, trail, secret].map(entry => ({ achievement_id: entry.id, xp: entry.xp }))
+    metrics: { combo: second.goal },
+    unlocks: [first, second, secret].map(entry => ({ achievement_id: entry.id, xp: entry.xp }))
   };
   const generated = [];
   const { view, getDialog } = makeDom(snapshot, null, {
@@ -262,25 +282,34 @@ test("trilhas e secretas desbloqueadas chamam o gerador pelo mesmo modal", async
   });
   const section = view.mount(new Element("section"), { initial: snapshot, legacy: [], legacyCalculated: [] });
   const list = section.children.at(-1);
-  const trailRow = list.children.find(row => row.dataset.trail === "cards");
-  trailRow.children[1].children.at(-1).children[0].click();
+  const trailRow = list.children.find(row => row.dataset.trail === "combo");
   const actions = () => getDialog().children[0].children;
-  assert.equal(actions()[0].textContent, "×");
-  assert.equal(actions()[0].attributes["aria-label"], "Fechar");
-  assert.equal(actions().at(-1).textContent, "Continuar estudando");
-  assert.equal(actions().at(-2).textContent, "Compartilhar conquista");
-  actions().at(-2).click();
+  for (const [index, step] of trailRow.children[1].children.entries()) {
+    const level = [first, second][index];
+    const [button] = step.children;
+    const meta = button.children.at(-1);
+    assert.equal(meta.children[0].textContent, "+" + level.xp + " XP");
+    assert.equal(meta.children[1].children[0].children[0].attributes.d, "m9 18 6-6-6-6");
+    button.click();
+    assert.equal(actions().find(node => node.tagName === "h2").textContent, level.name);
+    assert.equal(actions()[0].textContent, "×");
+    assert.equal(actions()[0].attributes["aria-label"], "Fechar");
+    assert.equal(actions().at(-1).textContent, "Continuar estudando");
+    assert.equal(actions().at(-2).textContent, "Compartilhar conquista");
+    actions().at(-2).click();
+  }
   section.children[1].children[1].click();
   list.children.find(tile => tile.tagName === "button").click();
   actions().at(-2).click();
   assert.deepEqual(generated.map(data => [data.title, data.criteria, data.description, data.xp,
     data.imageSrc, data.isSecret, data.trailLevel]), [
-    [trail.name, trail.condition, trail.phrase, trail.xp, trail.badge_image, false, 2],
+    [first.name, first.condition, first.phrase, first.xp, first.badge_image, false, 1],
+    [second.name, second.condition, second.phrase, second.xp, second.badge_image, false, 2],
     [secret.name, secret.condition, secret.phrase, secret.xp, secret.badge_image, true, 0]
   ]);
   view.openCelebration(catalog.byId.secret_night, null);
   assert.equal(getDialog().textContent, "Fechar");
-  view.openCelebration({ ...trail, tier: 0 }, null);
+  view.openCelebration({ ...second, tier: 0 }, null);
   assert.equal(getDialog().textContent, "Fechar");
 });
 
