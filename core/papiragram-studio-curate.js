@@ -9,7 +9,7 @@
   let load;
 
   function init(ui) {
-    const { control, el, button, table, notice, toast, pill, confirm, number, client, refreshCatalog,
+    const { control, el, button, table, notice, toast, confirm, number, client, draftApprovalCopy, refreshCatalog,
       types, statuses, tiers, addOptions, curatePageSize } = ui;
     const host = control("curate-host");
     const batch = control("curate-batch");
@@ -24,7 +24,12 @@
     const editBasis = control("edit-basis");
     const editValidation = control("edit-validation");
     const editSave = control("edit-save");
-    const selected = new Set();
+    const selected = new Map();
+    const canApprove = card => card.status !== "aprovado" &&
+      (card.dossier_id === null || Boolean(card.reviewed_by));
+    const canEdit = card => card.dossier_id === null ||
+      (Boolean(card.dossier_id) && card.status !== "aprovado" && !card.reviewed_by);
+    const canArchive = card => card.status !== "arquivado";
     const contracts = root.mhPapiragramContracts;
     let offset = 0;
     let filters;
@@ -47,8 +52,7 @@
       control("edit-refs").value = (card.legal_refs || []).join(", ");
       editDifficulty.value = card.difficulty_tier || "";
       editStatus.value = card.status;
-      editStatus.querySelector('[value="aprovado"]').disabled = card.status !== "aprovado" &&
-        Boolean(card.content_payload?.sub_angle);
+      editStatus.querySelector('[value="aprovado"]').disabled = card.status !== "aprovado" && !canApprove(card);
       editPayload.value = JSON.stringify(card.content_payload, null, 2);
       validateEdit();
       editDialog.showModal();
@@ -66,7 +70,10 @@
           editBasis.append(basis);
           editBasis.hidden = false;
         }
-        editValidation.textContent = "Conteúdo válido.";
+        const statusChange = editStatus.value !== editing.status ? editStatus.value : null;
+        editValidation.textContent = statusChange === "desatualizado"
+          ? "O card sai do feed. As respostas deixam de contar na proficiência e no Caderno de Erros."
+          : statusChange === "arquivado" ? "O card sai do feed e o histórico de estudo é preservado." : "Conteúdo válido.";
         editValidation.classList.remove("is-error");
         editSave.disabled = false;
         return raw;
@@ -81,7 +88,8 @@
     function setStatus(ids, value) {
       const label = value === "approved" ? "Aprovar" : "Arquivar";
       confirm(label + (ids.length === 1 ? " 1 card" : " " + number(ids.length) + " cards"),
-        value === "approved" ? "Os cards aprovados ficam disponíveis no feed." : "Os cards arquivados saem do feed.",
+        value === "approved" ? "Os cards aprovados ficam disponíveis no feed."
+          : "Os cards arquivados saem do feed. As respostas, o Caderno de Erros e a proficiência são preservados.",
         async () => {
           const changed = await client.setStatus(ids, value);
           ids.forEach(id => selected.delete(id));
@@ -96,9 +104,12 @@
       const selectPage = host.querySelector("[data-select-page]");
       batch.hidden = count === 0;
       control("curate-selection").textContent = number(count) + (count === 1 ? " selecionado" : " selecionados");
-      approve.textContent = "Aprovar selecionados (" + number(count) + ")";
-      archive.textContent = "Arquivar selecionados (" + number(count) + ")";
-      approve.disabled = archive.disabled = !result;
+      const approvable = [...selected.values()].filter(canApprove).length;
+      const archivable = [...selected.values()].filter(canArchive).length;
+      approve.textContent = "Aprovar selecionados (" + number(approvable) + ")";
+      archive.textContent = "Arquivar selecionados (" + number(archivable) + ")";
+      approve.disabled = !result || !approvable;
+      archive.disabled = !result || !archivable;
       if (selectPage && result) {
         const onPage = result.cards.filter(card => selected.has(card.id)).length;
         selectPage.checked = onPage === result.cards.length;
@@ -143,7 +154,9 @@
               for (const [status, label] of [["corrigido", "Marcar como corrigida"], ["anulado", "Anular questão"],
                 ["improcedente", "Marcar como improcedente"]]) {
                 actions.append(button(label, () => confirm(label,
-                  "A decisão encerra esta denúncia. Confira o conteúdo do card antes de confirmar.",
+                  status === "anulado"
+                    ? "A questão sai do feed. As respostas deixam de contar na proficiência e no Caderno de Erros."
+                    : "A decisão encerra esta denúncia. Confira o conteúdo do card antes de confirmar.",
                   async () => {
                     const resolution = await client.resolveReport(entry.id, status);
                     return Number(Boolean(resolution?.changed));
@@ -165,8 +178,9 @@
 
     function render() {
       const cards = result.cards;
-      bulk.disabled = !result.draft_count;
+      bulk.disabled = !(result.standalone_draft_count > 0);
       bulk.textContent = "Aprovar rascunhos avulsos";
+      bulk.title = result.factory_draft_count > 0 ? "Os rascunhos da Fábrica v2 ficam na Fila de revisão." : "";
       if (!cards.length) {
         notice(host, "Nenhum card neste recorte. Troque os filtros para continuar.");
         updateSelection();
@@ -176,7 +190,7 @@
       selectPage.dataset.selectPage = "";
       selectPage.addEventListener("change", () => {
         for (const card of cards) {
-          if (selectPage.checked) selected.add(card.id);
+          if (selectPage.checked) selected.set(card.id, card);
           else selected.delete(card.id);
         }
         for (const item of host.querySelectorAll("[data-card-check]")) item.checked = selectPage.checked;
@@ -190,18 +204,16 @@
         checkbox.dataset.cardCheck = "";
         checkbox.checked = selected.has(card.id);
         checkbox.addEventListener("change", () => {
-          if (checkbox.checked) selected.add(card.id);
+          if (checkbox.checked) selected.set(card.id, card);
           else selected.delete(card.id);
           updateSelection();
         });
         checkCell.append(checkbox);
         const actions = el("td");
         const row = el("div", null, "pg-studio-actions");
-        row.append(button("Editar", () => openEdit(card)));
-        if (card.status !== "aprovado" && !card.content_payload?.sub_angle) {
-          row.append(button("Aprovar", () => setStatus([card.id], "approved")));
-        }
-        if (card.status !== "arquivado") row.append(button("Arquivar", () => setStatus([card.id], "archived")));
+        if (canEdit(card)) row.append(button("Editar", () => openEdit(card)));
+        if (canApprove(card)) row.append(button("Aprovar", () => setStatus([card.id], "approved")));
+        if (canArchive(card)) row.append(button("Arquivar", () => setStatus([card.id], "archived")));
         actions.append(row);
         const kind = contracts.isFlashcard(card) ? "flashcard" : card.content_payload?.formato;
         tr.append(checkCell, el("th", card.concept_key || "Sem chave"), el("td", types[kind] || types[card.card_type] || card.card_type),
@@ -236,6 +248,7 @@
         if (at > 0 && !data.cards.length) return fetchPage(Math.max(0, Math.floor((data.total - 1) / curatePageSize) * curatePageSize));
         offset = at;
         result = data;
+        for (const card of data.cards) if (selected.has(card.id)) selected.set(card.id, card);
         render();
       } catch (err) {
         if (!current.signal.aborted) notice(host, "Não deu pra buscar os cards. " + err.message, () => fetchPage(at));
@@ -256,19 +269,25 @@
       reports.setAttribute("aria-pressed", String(reports.getAttribute("aria-pressed") !== "true"));
       applyFilters();
     });
-    control("curate-approve-selected").addEventListener("click", () => setStatus([...selected], "approved"));
-    control("curate-archive-selected").addEventListener("click", () => setStatus([...selected], "archived"));
+    control("curate-approve-selected").addEventListener("click", () => {
+      const ids = [...selected.values()].filter(canApprove).map(card => card.id);
+      if (result && ids.length) setStatus(ids, "approved");
+    });
+    control("curate-archive-selected").addEventListener("click", () => {
+      const ids = [...selected.values()].filter(canArchive).map(card => card.id);
+      if (result && ids.length) setStatus(ids, "archived");
+    });
     control("curate-clear").addEventListener("click", () => {
       selected.clear();
       for (const item of host.querySelectorAll("[data-card-check]")) item.checked = false;
       updateSelection();
     });
     bulk.addEventListener("click", () => {
-      if (!result?.draft_count) return;
-      const count = result.draft_count;
+      const count = result?.standalone_draft_count;
+      if (!(count > 0)) return;
       const { p_query: query, p_reports: onlyReports } = filters;
       confirm("Aprovar rascunhos avulsos",
-        "Os rascunhos avulsos deste recorte vão entrar no feed, incluindo os de outras páginas.",
+        draftApprovalCopy(count, result.factory_draft_count, "deste recorte, incluindo outras páginas"),
         async () => {
           const changed = await client.approveDrafts({ query, reports: onlyReports, count });
           selected.clear();
@@ -277,6 +296,7 @@
     });
 
     editPayload.addEventListener("input", validateEdit);
+    editStatus.addEventListener("change", validateEdit);
     control("edit-close").addEventListener("click", () => editDialog.close());
     control("edit-cancel").addEventListener("click", () => editDialog.close());
     editDialog.addEventListener("cancel", event => { if (saving) event.preventDefault(); });

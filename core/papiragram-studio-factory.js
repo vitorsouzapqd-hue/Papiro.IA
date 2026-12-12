@@ -35,7 +35,7 @@
         const subject = el("th");
         subject.scope = "row";
         subject.append(el("strong", order.topic_name), el("small", order.discipline_name));
-        const density = el("td", order.density_tier + " · " + order.priority);
+        const density = el("td", order.density_tier === "G" ? "G" : order.density_tier + " · " + order.priority);
         row.append(subject, density);
         for (const [key, label] of Object.entries(FORMATS)) {
           const cell = el("td");
@@ -66,7 +66,7 @@
           }));
           const archive = button("Arquivar legado do assunto", () => confirm(
             "Arquivar legado do assunto",
-            "Os cards antigos de " + order.topic_name + " saem do feed. O histórico de estudo fica disponível.",
+            "Os cards antigos de " + order.topic_name + " saem do feed. As respostas, o Caderno de Erros e a proficiência são preservados.",
             async () => {
               const count = await client.archiveLegacy(order.primary_node_id);
               await loadMrp();

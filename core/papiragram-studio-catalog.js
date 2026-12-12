@@ -5,7 +5,7 @@
   const { element: el, ICONS, applyDisciplineAvatar, disciplineInitials } = pg.uiKit;
 
   function createRenderer({ catalog, control, button, copy, toast, pill, confirm, approveTopic,
-    table, notice, rerender, number, catalogGroups, openGroups, TYPES, SHORT_TYPES, TIERS }) {
+    table, notice, rerender, number, catalogGroups, hasCatalogGoal, draftApprovalCopy, openGroups, TYPES, SHORT_TYPES, TIERS }) {
     function countCells(tr, counts, drafts, missing, hasGoal) {
       tr.append(el("td", number(counts.total)));
       for (const kind of Object.keys(TYPES)) tr.append(el("td", number(counts.types[kind])));
@@ -62,9 +62,10 @@
           label.setAttribute("aria-expanded", String(open));
         }
         label.append(avatar, el("span", d.discipline_name), ...(group.rows.length ? [ICONS.chevronDown()] : []));
+        if (d.discipline_is_active === false) label.append(pill("Inativa", "is-warning"));
         cell.append(label);
         tr.append(cell);
-        countCells(tr, group.counts, group.drafts, group.missing, group.rows.some(row => row.topic.is_leaf));
+        countCells(tr, group.counts, group.drafts, group.missing, group.rows.some(row => hasCatalogGoal(row.topic)));
         tr.append(el("td", number(group.rows.length) + " assuntos"), el("td"));
         section.append(tr);
         if (open) for (const row of group.rows) {
@@ -72,6 +73,7 @@
           const line = el("tr");
           const title = el("th", t.topic_name, "pg-studio-topic");
           title.scope = "row";
+          if (t.is_active === false) title.append(pill("Inativo", "is-warning"));
           const cid = button(null, async () => {
             try { await copy(t.node_id); toast("ID do assunto copiado."); }
             catch (_) { toast("Não deu pra copiar. Você pode selecionar o ID do assunto."); }
@@ -81,7 +83,7 @@
           cid.setAttribute("aria-label", "Copiar node_id " + t.node_id);
           title.append(cid);
           line.append(title);
-          countCells(line, row.counts, t.draft_count, row.missing, t.is_leaf);
+          countCells(line, row.counts, t.draft_count, row.missing, hasCatalogGoal(t));
           const health = el("td");
           if (row.alerts.length) {
             const warning = el("details", null, "pg-studio-health");
@@ -93,10 +95,12 @@
             health.append(warning);
           } else health.textContent = "OK";
           const action = el("td");
-          if (t.draft_count) action.append(button("Aprovar rascunhos avulsos", () => {
-            confirm("Aprovar rascunhos avulsos", "Os rascunhos avulsos de " + t.topic_name + " vão entrar no feed.",
-              () => approveTopic(t.node_id, t.draft_count));
+          const eligible = t.standalone_draft_count;
+          if (eligible > 0) action.append(button("Aprovar rascunhos avulsos", () => {
+            confirm("Aprovar rascunhos avulsos", draftApprovalCopy(eligible, t.factory_draft_count,
+              "de " + t.topic_name + ", em todos os formatos"), () => approveTopic(t.node_id, eligible));
           }));
+          else if (t.factory_draft_count > 0) action.textContent = "Rascunhos da Fábrica v2 na Fila de revisão.";
           line.append(health, action);
           section.append(line);
         }

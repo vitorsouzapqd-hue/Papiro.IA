@@ -21,6 +21,15 @@
   const format = new Intl.NumberFormat("pt-BR");
   const number = value => format.format(value ?? 0);
   const fold = value => String(value ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const hasCatalogGoal = topic => topic.is_leaf && topic.is_active !== false && topic.discipline_is_active !== false;
+
+  function draftApprovalCopy(count, factoryCount, scope) {
+    const drafts = count === 1 ? "1 rascunho avulso" : number(count) + " rascunhos avulsos";
+    const skipped = factoryCount === 1 ? "1 rascunho da Fábrica v2 fica" :
+      number(factoryCount) + " rascunhos da Fábrica v2 ficam";
+    return "Você vai aprovar " + drafts + " " + scope + "." +
+      (factoryCount ? " " + skipped + " na Fila de revisão." : "");
+  }
   const csvCell = value => {
     const text = String(value ?? "");
     const safe = typeof value === "string" && /^[\s]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
@@ -81,7 +90,7 @@
       if (!terms.every(term => haystack.includes(term))) continue;
       const mix = topic.mix.filter(matches);
       const counts = summarize(mix);
-      const missing = topic.is_leaf ? deficit(counts.total, filters.goal) : 0;
+      const missing = hasCatalogGoal(topic) ? deficit(counts.total, filters.goal) : 0;
       if (filters.incomplete && !missing) continue;
       if ((filters.kind || filters.level || (filters.status && filters.status !== "aprovado")) &&
           !counts.total && !filters.incomplete) continue;
@@ -164,7 +173,8 @@
   }
 
   if (typeof module === "object" && module.exports) {
-    module.exports = { deficit, healthAlerts, summarize, catalogGroups, makeCsv, makeMarkdown, evaluateCoverage };
+    module.exports = { deficit, healthAlerts, summarize, catalogGroups, makeCsv, makeMarkdown, evaluateCoverage,
+      hasCatalogGoal, draftApprovalCopy };
     return;
   }
 
@@ -281,7 +291,7 @@
 
   const renderCatalogView = pg.studioCatalog.createRenderer({
     catalog, control, button, copy, toast, pill, confirm, table, notice, rerender: renderCatalog,
-    number, catalogGroups, openGroups, TYPES, SHORT_TYPES, TIERS,
+    number, catalogGroups, hasCatalogGoal, draftApprovalCopy, openGroups, TYPES, SHORT_TYPES, TIERS,
     approveTopic: (nodeId, count) => client.approveDrafts({ nodeId, count })
   });
 
@@ -474,7 +484,8 @@
         return;
       }
       client = api.createStudioClient(userId);
-      const shared = { el, control, button, table, notice, toast, pill, confirm, number, client, refreshCatalog: refreshAfterMutation,
+      const shared = { el, control, button, table, notice, toast, pill, confirm, number, client, draftApprovalCopy,
+        refreshCatalog: refreshAfterMutation,
         types: TYPES, statuses: STATUSES, tiers: TIERS, addOptions, curatePageSize: CURATE_PAGE_SIZE,
         nodeName: id => snapshot?.topics.find(topic => topic.node_id === id)?.topic_name };
       pg.studioCurate.init(shared);

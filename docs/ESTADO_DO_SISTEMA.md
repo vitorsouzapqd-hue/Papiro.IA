@@ -104,11 +104,17 @@ Há índices parciais para cards aprovados por nó e disciplina. O histórico de
 | Aprendizado | `submit_card_answer`, `get_latest_card_interactions`, `get_error_notebook`, `set_papiragram_topic_focus`, `get_user_analytics_snapshot`, `get_user_analytics_dashboard` |
 | Simulado | `start_papiragram_mock_exam`, `finish_papiragram_mock_exam`, `get_papiragram_mock_exams` |
 | Economia | `purchase_store_item`, `open_papiro_vault`, `join_private_league` |
-| Studio | `is_papiragram_admin`, `get_studio_catalog_summary`, `get_studio_curate_page`, `studio_batch_update_card_status`, `studio_approve_filtered_drafts` |
+| Studio | `is_papiragram_admin`, `get_studio_catalog_summary`, `get_studio_curate_page`, `studio_batch_update_card_status`, `studio_approve_filtered_drafts`, `resolve_papiragram_card_report` |
 | Fábrica | `get_mrp_production_order`, `factory_list_mrp`, `factory_stage_batch`, `factory_review_queue`, `factory_approve_batch`, `archive_legacy_node_cards` |
 
 - A API do navegador passa `p_client_event_id`, `p_after_carousel` e `p_answered_at` a `submit_card_answer`. Há três assinaturas dessa RPC no catálogo. O snapshot de analytics também tem três assinaturas, com parâmetros diferentes.
 - `factory_stage_batch` é a RPC de envio do CLI com `service_role`. As operações editoriais no Studio usam a sessão do admin. A permissão `EXECUTE` de uma RPC pode coexistir com checagens de autorização na função.
+
+### Etapa 1 do Studio Editorial (arquivo `20261212044949`, registro remoto `20261212050034`)
+
+- Arquivamento manual e substituição pelo MRP retiram o card do Feed e preservam respostas, Caderno de Erros e proficiência. A quarentena `revisao` preserva o histórico enquanto a denúncia é analisada. `desatualizado` ou denúncia `anulado` invalidam as interações e recalculam a proficiência.
+- Os indicadores de assuntos cobertos e zerados usam folhas ativas, definidas pela ausência de filhos ativos. Assuntos inativos com cards seguem visíveis no Catálogo. O MRP mantém a ordem canônica e trata pais ativos com filhos ativos como `G` quando não há meta explícita, sem produção ou arquivamento direto nesse grupo.
+- O Catálogo apresenta rascunhos avulsos por assunto e o Radar conta os avulsos em todo o filtro da Curadoria. A aprovação em lote verifica a contagem elegível no banco. A Curadoria usa `dossier_id` e `reviewed_by` para liberar as ações e encaminha rascunhos novos da Fábrica v2 à Fila de revisão.
 - Interações acionam `trg_papiragram_analytics_insert`, `trg_papiragram_topic_insert`, `trg_sync_user_daily_stats` e `trg_sync_papiragram_error_notebook`. O caminho normal atualiza agregados na escrita. Invalidação usa `papiragram_private.on_card_invalidated` e recomputação pontual.
 - `trg_evaluate_card_report_quarantine` considera denúncias qualificadas de usuários distintos e suas tentativas. `trg_topic_report_annulled` e `trg_topic_card_invalidated` tratam mudanças de validade. `factory_guard_card_update` protege cards com dossiê.
 - `trg_auto_promote_owner` roda na inserção de perfil. `trg_protect_profile_columns` roda na atualização. `set_updated_at` mantém carimbos em cards e perfis.
@@ -149,7 +155,7 @@ Os PDFs ficam em `fontes/` e os checkpoints em `local-factory/workspaces/<UUID>/
 
 ## 6. Pendências Conhecidas e Pontos de Atenção
 
-- **11/12/2026 · Crítico, privilégio administrativo.** `authenticated` tem `INSERT` e `UPDATE` sobre `papiragram_profiles.is_admin`, e a política permite gerenciar a própria linha. O trigger de atualização protege `is_pro`, `coins` e `freeze_fragments`, mas deixa `is_admin` fora. O trigger de inserção promove o proprietário configurado e preserva o valor recebido nos outros casos. `is_papiragram_admin()` usa esse campo no controle editorial. Evidência verificada pelo catálogo e pelas definições, sem alterar registros. A migration `20261212003500` restringe criação e edição aos campos autorizados e aguarda aplicação. A auditoria remota contou um administrador, correspondente à promoção de proprietário configurada.
+- **12/12/2026 · Privilégio administrativo corrigido.** A migration de conquistas restringiu a criação e a edição de `papiragram_profiles` aos campos autorizados. A inspeção posterior confirmou que `authenticated` perdeu a permissão de atualizar `is_admin` e de alterar denúncias diretamente.
 - **11/12/2026 · Privacidade do ranking.** `league_leaderboard` é de `postgres`, está sem `security_invoker` e permite `SELECT` a `anon` e `authenticated`. Sua definição inclui ligas privadas sem conferir o vínculo do solicitante, retornando identificador, nome de exibição, avatar e XP. A regra de acesso da tabela `leagues` não é aplicada nessa view.
 - **11/12/2026 · Compatibilidade de status.** `arquivado` e `revisao` são válidos no banco e usados no Studio e na quarentena. `CARD_STATUSES` é uma lista menor. Antes de ampliar o uso do validador JS, confira se a tela precisa aceitar o enum completo.
 - **11/12/2026 · Publicação da Fábrica.** As RPCs e a fila de revisão estão presentes. A contagem remota de zero dossiês deixa sem evidência, nesta fotografia, um lote novo publicado pelo fluxo v2.
@@ -161,6 +167,6 @@ Os achados de segurança acima foram avaliados por permissões e definições at
 - **12/12/2026 (Manaus)**. Retorno ao topo do Feed conferido em `core/papiragram-shell.js` e `core/papiragram-official.js`. Metas das trilhas e faixas do mapa de atividade verificadas em `tests/achievements.test.cjs`.
 - **11/12/2026 (Manaus)**. Código verificado no commit `ba41389` (`Add normative basis rendering and align taxonomy ordering`).
 - **11/12/2026 (Manaus)**. Catálogo do Progresso conferido em `taxonomy_nodes` e na RPC `get_user_analytics_snapshot`: Raciocínio Lógico tem 18 assuntos ativos e a RPC retorna proficiência para 1.
-- Última migration no repositório e no histórico do MCP: `20261211235110_canonical_taxonomy_order.sql` (`canonical_taxonomy_order`). Fábrica v2 conferida nas migrations `20261211193055` e `20261211193956`.
-- **11/12/2026 (Manaus)**. A migration de conquistas `20261212003500_papiragram_achievements.sql` foi validada em Postgres local com dados de teste. O projeto ativo permanece na migration remota acima.
+- **12/12/2026 (Manaus)**. Após a validação em Postgres local com `tests/achievements-database.test.cjs` e `tests/studio-editorial-database.test.cjs`, o Supabase ativo registrou `papiragram_achievements` em `20261212050025` (arquivo `20261212003500`) e `studio_editorial_stage_one` em `20261212050034` (arquivo `20261212044949`).
+- **12/12/2026 (Manaus)**. A verificação posterior no Supabase ativo confirmou a RPC de resolução, as permissões de moderação e os gatilhos de quarentena e invalidação. A árvore tinha 550 folhas ativas, dois agrupamentos automáticos no MRP e uma denúncia pendente.
 - O inventário remoto foi conferido por metadados de tabelas, colunas, RLS, grants, views, funções, triggers, Storage, migrations e Edge Functions, mais contagens agregadas de catálogo. A inspeção foi somente leitura.
