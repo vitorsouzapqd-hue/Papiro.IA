@@ -186,7 +186,10 @@ test("heatmap desenha 84 quadrados e compartilha a data anterior selecionada", (
   assert.equal(calls[0][0].snapshot, snapshot);
   assert.equal(calls[0][0].heatmap, heatmap);
   assert.equal(calls[0][1], share);
-  assert.equal(shareProfile.textContent, "Compartilhar perfil");
+  assert.equal(share.textContent.trim(), "Compartilhar dia");
+  assert.equal(shareProfile.textContent.trim(), "Compartilhar perfil");
+  assert.equal(share.children[0].tagName, "svg");
+  assert.equal(shareProfile.children[0].tagName, "svg");
   squares[11 * 7 + 4].click();
   assert.equal(share.disabled, true);
   shareProfile.click();

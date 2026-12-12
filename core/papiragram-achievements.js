@@ -635,20 +635,24 @@
         const inspector = domEl("div", "", "pg-gam-hm-inspector");
         inspector.setAttribute("aria-live", "polite");
         const stories = window.Papiragram?.progressStories;
-        const shareDay = stories ? domEl("button", "Compartilhar este dia", "pg-nf-apply pg-progress-share-day") : null;
+        const shareDay = stories ? domEl("button", null, "pg-nf-apply pg-progress-share-action") : null;
         const shareProfile = stories && profile?.user_id && window.mhSync.getSessionUserId?.() === profile.user_id
-          ? domEl("button", "Compartilhar perfil", "mh-btn mh-btn--secondary pg-progress-share-day") : null;
+          ? domEl("button", null, "mh-btn mh-btn--secondary pg-progress-share-action") : null;
         if (shareDay) {
           shareDay.type = "button";
           shareDay.disabled = true;
           const icon = window.Papiragram.uiKit?.ICONS?.stories?.();
-          if (icon) shareDay.replaceChildren(icon, domEl("span", "Compartilhar este dia"));
+          if (icon) shareDay.append(icon);
+          shareDay.append(domEl("span", "Compartilhar dia"));
           shareDay.addEventListener("click", () => {
             if (selection?.day.count > 0) stories.openDay({ key: selection.day.key, snapshot, heatmap: hm, profile }, shareDay);
           });
         }
         if (shareProfile) {
           shareProfile.type = "button";
+          const icon = window.Papiragram.uiKit?.ICONS?.user?.();
+          if (icon) shareProfile.append(icon);
+          shareProfile.append(domEl("span", "Compartilhar perfil"));
           shareProfile.addEventListener("click", () => stories.openProfile({ profile, meta: pgMeta, streak, snapshot }, shareProfile));
         }
         const ns = "http://www.w3.org/2000/svg";
