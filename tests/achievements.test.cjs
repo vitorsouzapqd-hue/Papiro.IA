@@ -18,7 +18,6 @@ test("catálogo e dados SQL têm os mesmos 135 IDs, eventos, metas e XP", () => 
     assert.deepEqual(trail.levels.map(level => level.xp), [15,25,40,70,110,175,300]);
   }
   for (const entry of catalog.entries) {
-    assert.equal(entry.badge_image, null);
     assert.ok(entry.name && entry.condition && entry.phrase && entry.icon_key);
     assert.doesNotMatch(entry.phrase, /—/u);
   }

@@ -16,6 +16,7 @@ const fileGroups = {
   "design-system/icons": /^lucide\.min\.js$/,
   "design-system/motion": /^motion\.min\.js$/,
   "design-system/vendor": /^tailwindcss\.min\.js$/,
+  "assets/achievements": /\.webp$/,
   "assets/avatars": /\.webp$/,
   "assets/brand": /\.png$/,
   "assets/reels": /\.jpg$/,

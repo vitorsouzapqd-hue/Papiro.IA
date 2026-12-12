@@ -151,26 +151,26 @@
     ["sunday", "answer", 50, "Domingo de gente grande", "Bater a meta diária num domingo", "Domingo pago. A prova acontece no domingo, né? Estudar só de segunda a sexta nunca fez sentido."],
     ["weekend", "answer", 120, "Fim de semana amassado", "Bater a meta no sábado e no domingo do mesmo fim de semana", "Sábado e domingo na conta. Se alguém falar que passar é sorte, tá liberado revirar o olho."],
     ["double_goal", "answer", 80, "Dobrou a meta", "Responder o dobro da meta diária num único dia", "A meta já tava paga e você continuou. Finalmente um vício que não te quebra nem te dá ressaca."],
-    ["fifty", "answer", 120, "Cadê o freio?", "Responder 50 cards num único dia", "50 cards num dia só. O algoritmo do Instagram vai precisar fazer terapia depois desse abandono."],
-    ["comeback", "answer", 80, "Voltou das cinzas", "Atingir 3 dias de ofensiva após já ter perdido uma ofensiva anterior", "Perdeu a ofensiva e voltou sem fazer textão dramático de recomeço. Apenas sentou e resolveu."],
-    ["rebound", "answer", 80, "Tomou 3 e devolveu 3", "Errar 3 questões seguidas e acertar 3 seguidas na mesma sessão", "Apanhou três vezes, não tacou o celular na parede e meteu três acertos na volta. Queixo de aço."],
-    ["chaos", "answer", 80, "Só funciona no caos", "Errar uma Fácil (N1) e acertar uma Difícil (N3) logo em seguida", "Escorregou na fácil e macetou a difícil. Seu cérebro só liga o motor quando o negócio fica feio."],
-    ["same_discipline", "answer", 50, "Lê o comentário, pô!", "Acertar uma questão imediatamente após errar uma da mesma matéria", "Errou, leu a explicação em vez de rolar com raiva e já acertou a próxima. Milagre raro."],
-    ["rancor", "answer", 80, "Rancor produtivo", "Acertar na revisão uma questão que tinha errado em outro dia", "Lembra daquela questão que estragou seu humor? Hoje você passou por cima dela sorrindo."],
-    ["fgv_run", "answer", 120, "Frio na FGV", "Acertar 5 questões Padrão FGV seguidas sem errar", "5 da FGV em sequência sem coringar. Já pode botar \"saúde mental de ferro\" no currículo."],
-    ["cebraspe_run", "answer", 120, "O CEBRASPE chorou", "Acertar 8 questões Padrão CEBRASPE seguidas sem errar", "8 do CEBRASPE limpas. Nem aquela paranoia de \"tá fácil demais, deve ter pegadinha\" te travou."],
-    ["fcc_run", "answer", 120, "Limpeza na FCC", "Acertar 5 questões Padrão FCC seguidas sem errar", "5 da FCC na lata. A letra seca hoje tá descendo mais suave que água gelada."],
-    ["all_boards", "answer", 120, "Bateu nas três grandes", "Acertar pelo menos 1 FGV, 1 FCC e 1 CEBRASPE no mesmo dia", "Amassou FGV, FCC e CEBRASPE no mesmo dia. Venha a banca que vier, o susto já vai ser menor."],
-    ["four_disciplines", "answer", 80, "Salada de edital", "Responder cards de 4 matérias diferentes no mesmo dia", "4 matérias no mesmo dia sem misturar crase com competência da União. Cérebro tá rodando liso."],
-    ["filter_run", "answer", 80, "Na força do ódio", "Responder 15 cards seguidos da mesma matéria sem trocar de filtro", "15 seguidos na mesma disciplina. Ou você ama isso ou tá com raiva suficiente pra aprender na marra."],
-    ["mix", "answer", 80, "Sobreviveu à Mistura", "Responder 15 cards usando o feed \"Mistura\" numa única sessão", "15 no modo Mistura, pulando de Português pra Penal sem aviso. Caótico igual a prova real."],
-    ["personalize", "personalize", 50, "Sem matéria inútil", "Personalizar as disciplinas do feed pelo botão \"Personalizar\"", "Filtrou o feed pro seu edital. Chega de ficar acertando matéria que nem cai só pra inflar o ego."],
-    ["progress", "progress", 50, "Encarou a realidade", "Abrir a tela de Progresso e expandir os assuntos de 3 matérias diferentes", "Foi olhar os números reais em vez de viver na ilusão do \"tô indo bem\". Coragem de poucos."],
-    ["save_error", "save", 50, "Abraçou o próprio erro", "Salvar no Caderno uma questão que acabou de errar", "Salvou a questão que errou em vez de fingir que nunca aconteceu e rolar bem rápido. Maturidade rara."],
-    ["saved_review", "answer", 80, "O caderno não mofou", "Revisar e acertar 5 cards que estavam salvos no Caderno", "Não salvou só pra acalmar a consciência: voltou lá, revisou e acertou. Espécie em extinção."],
-    ["carousel_next", "answer", 50, "Foco de mais de 8s", "Chegar ao último slide de um carrossel e acertar a questão seguinte", "Leu o carrossel até o último slide e já acertou a questão. A cura do TikTok é real."],
-    ["report", "report", 120, "Fiscal de edital", "Ter 1 sinalização de erro validada pela equipe", "Achou erro de verdade e ainda ajudou o app. O tipo de pessoa que lê até o rodapé do edital."],
-    ["share_n3", "share", 80, "Biscoito merecido", "Compartilhar um card logo depois de acertar uma questão Difícil (N3)", "Acertou uma difícil e mandou pros amigos \"só pra mostrar uma coisa\". A gente sabe o que você fez aí."],
+    ["fifty", "answer", 120, "Cadê o freio?", "Responder 50 cards num único dia", "50 cards num dia só. O algoritmo do Instagram vai precisar fazer terapia depois desse abandono.", 11],
+    ["comeback", "answer", 80, "Voltou das cinzas", "Atingir 3 dias de ofensiva após já ter perdido uma ofensiva anterior", "Perdeu a ofensiva e voltou sem fazer textão dramático de recomeço. Apenas sentou e resolveu.", 12],
+    ["rebound", "answer", 80, "Tomou 3 e devolveu 3", "Errar 3 questões seguidas e acertar 3 seguidas na mesma sessão", "Apanhou três vezes, não tacou o celular na parede e meteu três acertos na volta. Queixo de aço.", 13],
+    ["chaos", "answer", 80, "Só funciona no caos", "Errar uma Fácil (N1) e acertar uma Difícil (N3) logo em seguida", "Escorregou na fácil e macetou a difícil. Seu cérebro só liga o motor quando o negócio fica feio.", 14],
+    ["same_discipline", "answer", 50, "Lê o comentário, pô!", "Acertar uma questão imediatamente após errar uma da mesma matéria", "Errou, leu a explicação em vez de rolar com raiva e já acertou a próxima. Milagre raro.", 15],
+    ["rancor", "answer", 80, "Rancor produtivo", "Acertar na revisão uma questão que tinha errado em outro dia", "Lembra daquela questão que estragou seu humor? Hoje você passou por cima dela sorrindo.", 16],
+    ["fgv_run", "answer", 120, "Frio na FGV", "Acertar 5 questões Padrão FGV seguidas sem errar", "5 da FGV em sequência sem coringar. Já pode botar \"saúde mental de ferro\" no currículo.", 17],
+    ["cebraspe_run", "answer", 120, "O CEBRASPE chorou", "Acertar 8 questões Padrão CEBRASPE seguidas sem errar", "8 do CEBRASPE limpas. Nem aquela paranoia de \"tá fácil demais, deve ter pegadinha\" te travou.", 18],
+    ["fcc_run", "answer", 120, "Limpeza na FCC", "Acertar 5 questões Padrão FCC seguidas sem errar", "5 da FCC na lata. A letra seca hoje tá descendo mais suave que água gelada.", 19],
+    ["all_boards", "answer", 120, "Bateu nas três grandes", "Acertar pelo menos 1 FGV, 1 FCC e 1 CEBRASPE no mesmo dia", "Amassou FGV, FCC e CEBRASPE no mesmo dia. Venha a banca que vier, o susto já vai ser menor.", 20],
+    ["four_disciplines", "answer", 80, "Salada de edital", "Responder cards de 4 matérias diferentes no mesmo dia", "4 matérias no mesmo dia sem misturar crase com competência da União. Cérebro tá rodando liso.", 21],
+    ["filter_run", "answer", 80, "Na força do ódio", "Responder 15 cards seguidos da mesma matéria sem trocar de filtro", "15 seguidos na mesma disciplina. Ou você ama isso ou tá com raiva suficiente pra aprender na marra.", 22],
+    ["mix", "answer", 80, "Sobreviveu à Mistura", "Responder 15 cards usando o feed \"Mistura\" numa única sessão", "15 no modo Mistura, pulando de Português pra Penal sem aviso. Caótico igual a prova real.", 23],
+    ["personalize", "personalize", 50, "Sem matéria inútil", "Personalizar as disciplinas do feed pelo botão \"Personalizar\"", "Filtrou o feed pro seu edital. Chega de ficar acertando matéria que nem cai só pra inflar o ego.", 24],
+    ["progress", "progress", 50, "Encarou a realidade", "Abrir a tela de Progresso e expandir os assuntos de 3 matérias diferentes", "Foi olhar os números reais em vez de viver na ilusão do \"tô indo bem\". Coragem de poucos.", 25],
+    ["save_error", "save", 50, "Abraçou o próprio erro", "Salvar no Caderno uma questão que acabou de errar", "Salvou a questão que errou em vez de fingir que nunca aconteceu e rolar bem rápido. Maturidade rara.", 26],
+    ["saved_review", "answer", 80, "O caderno não mofou", "Revisar e acertar 5 cards que estavam salvos no Caderno", "Não salvou só pra acalmar a consciência: voltou lá, revisou e acertou. Espécie em extinção.", 27],
+    ["carousel_next", "answer", 50, "Foco de mais de 8s", "Chegar ao último slide de um carrossel e acertar a questão seguinte", "Leu o carrossel até o último slide e já acertou a questão. A cura do TikTok é real.", 28],
+    ["report", "report", 120, "Fiscal de edital", "Ter 1 sinalização de erro validada pela equipe", "Achou erro de verdade e ainda ajudou o app. O tipo de pessoa que lê até o rodapé do edital.", 29],
+    ["share_n3", "share", 80, "Biscoito merecido", "Compartilhar um card logo depois de acertar uma questão Difícil (N3)", "Acertou uma difícil e mandou pros amigos \"só pra mostrar uma coisa\". A gente sabe o que você fez aí.", 30],
   ];
 
   const trails = trailData.map(([id, event, icon_key, title, condition, goals]) => Object.freeze({
@@ -180,9 +180,9 @@
       xp: levelXp[index], name, phrase, condition, icon_key, badge_image: null
     })))
   }));
-  const secrets = secretData.map(([id, event, xp, name, condition, phrase]) => Object.freeze({
+  const secrets = secretData.map(([id, event, xp, name, condition, phrase, badgeNumber]) => Object.freeze({
     id: "secret_" + id, metric: id, event, tier: "secret", goal: 1, xp, name, condition, phrase,
-    icon_key: "star", badge_image: null
+    icon_key: "star", badge_image: badgeNumber ? `assets/achievements/s${badgeNumber}.webp` : null
   }));
   const entries = Object.freeze([...trails.flatMap(trail => trail.levels), ...secrets]);
   const byId = Object.freeze(Object.fromEntries(entries.map(entry => [entry.id, entry])));

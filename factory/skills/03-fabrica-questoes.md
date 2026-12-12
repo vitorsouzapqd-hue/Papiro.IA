@@ -8,7 +8,7 @@ Use `trap_type` entre `conceito_direto`, `inversao_prazo`, `troca_pode_deve`, `e
 
 • `papiragram`: questão Certo/Errado com enunciado direto, resposta em 4 a 6 segundos e regra definida.
 • `cebraspe`: assertiva Certo/Errado. Busque metade dos gabaritos em cada lado do lote.
-• `fgv`: múltipla escolha com caso prático curto e dados que orientam a decisão.
+• `fgv`: múltipla escolha com caso prático e dados que orientam a decisão. Para questões jurídicas, siga a rubrica FGV abaixo.
 • `fcc`: múltipla escolha com literalidade técnica e diferenças entre institutos.
 
 Em pontos divergentes, declare a fonte no enunciado. Em conflitos constitucionais, explicite o conflito. Em Informática, informe o ambiente e a versão em `software_env` e cite-os no enunciado.
@@ -18,6 +18,36 @@ Em `content_payload` use `formato` (`certo_errado` ou `multipla_escolha`), `enun
 Faça da explicação comentada o centro do feedback. Organize a regra em `commentary.verdict`, o raciocínio com a referência ou exemplo em `legal_anchor` e a pegadinha em `trap_alert`. Use bullets quando ajudarem a escanear o raciocínio e preencha `distractors_note` na múltipla escolha.
 
 Desenvolva questões complexas em quantos blocos forem necessários. O validador monta `comentario` na ordem de leitura. Feche com o macete em `content_payload.ponto_chave`.
+
+## FGV em questões jurídicas
+
+1. **Caso e fato decisivo.** Construa um caso concreto que exija enquadrar o fato antes de aplicar a norma. Use personagens e lugares fictícios quando ajudarem a definir papéis, competência ou jurisdição.
+
+   Inclua naturalmente o fato que define a resposta, com “Registre-se que…” quando couber. Na revisão, retire esse fato mentalmente e confirme que a resposta muda ou fica indeterminada.
+
+2. **Comando e gabarito.** Use cinco alternativas, de A a E, com uma única resposta defensável. Distribua as letras corretas pelo lote sem padrão previsível.
+
+   Varie o comando conforme a matéria, mantendo a múltipla escolha. Peça para completar uma frase, classificar condutas em ordem, preencher lacunas, combinar itens, selecionar uma sequência V/F ou identificar a exceção.
+
+   Quando couber, use “Nesse cenário, considerando as disposições da Lei nº X, é correto afirmar que…”.
+
+3. **Distratores.** Escreva opções que alguém com conhecimento parcial poderia escolher. Selecione a armadilha que fizer sentido para o ângulo aprovado.
+
+   Varie entre troca de competência, prazo ou número de dispositivo próximo, regra geral aplicada a caso especial, classificação vizinha e requisito acrescido ou omitido. Use também termo absoluto onde há exceção, verbo ou conectivo que altera o sentido, instituto incompatível ou conclusão plausível com fundamento errado.
+
+   Na revisão, identifique em `distractors_note` o fato do caso e a regra que refutam cada alternativa incorreta. Reescreva qualquer item que admita duas respostas defensáveis.
+
+4. **Redação e feedback.** Formule a correta com redação legal ou paráfrase fiel aplicada aos fatos. Mantenha comprimento, nível de detalhe e estrutura semelhantes nas cinco alternativas para evitar pistas de gabarito.
+
+   No comentário, explique como a regra se aplica ao fato decisivo. Feche com o macete do fluxo atual, ligado ao critério que resolveu o caso.
+
+5. **Vigência e fontes.** Priorize alterações legislativas relevantes ao edital que estejam verificadas no dossiê aprovado. Informe a data do caso quando ela definir a vigência, a transição ou a norma aplicável.
+
+   Confira o texto vigente em fonte oficial e exclua dispositivos revogados. Use jurisprudência do STF ou do STJ e cruzamentos com outros diplomas somente quando a fonte oficial estiver verificada, a matéria estiver no recorte do edital e a referência constar do dossiê aprovado.
+
+   Em precedentes, confira a tese aplicável, seus limites e eventual superação. Sinalize fontes faltantes ou conflitos pendentes para a etapa de dossiê antes de usar a matéria.
+
+6. **Vínculo e contrato.** Preserve o vínculo com o fato e o ângulo aprovados, o contrato da Fábrica e a classificação `trap_type` definida acima. Quando couber `content_payload.normative_basis`, siga a regra abaixo para conferir a referência objetiva e o excerto literal exibido no feedback após a resposta.
 
 ## Base normativa opcional
 

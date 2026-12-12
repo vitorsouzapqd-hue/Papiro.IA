@@ -4,6 +4,7 @@ const { webcrypto } = require("node:crypto");
 const { test } = require("node:test");
 const vm = require("node:vm");
 const { preparePublic } = require("../tools/build-public.cjs");
+const { entries } = require("../core/papiragram-achievements-catalog.js");
 
 const origin = "https://papiragram.example";
 const { files, release } = preparePublic();
@@ -74,6 +75,12 @@ test("saída estática só inclui arquivos públicos e protege a rota curta", ()
   }
   assert.ok(release.precache.some(name => /^core\/papiragram-progresso\.js\?v=/.test(name)));
   assert.ok(!release.precache.some(name => name.startsWith("core/papiragram-progress.js")));
+  const medals = entries.map(entry => entry.badge_image).filter(Boolean);
+  assert.deepEqual(medals, Array.from({ length: 20 }, (_, index) => `assets/achievements/s${index + 11}.webp`));
+  for (const medal of medals) {
+    assert.equal(files.get(medal).toString("ascii", 8, 12), "WEBP");
+    assert.ok(release.precache.includes(medal), medal);
+  }
   assert.ok(release.precache.reduce((size, name) => size + files.get(name.split("?")[0]).length, 0) < 5 * 1024 * 1024);
 });
 
@@ -85,6 +92,7 @@ test("shell e scripts da mesma publicação funcionam offline sem misturar vers�
   const avatar = "/assets/avatars/lingua-portuguesa.webp";
   assert.equal((await app.request(avatar)).status, 200);
   app.setOffline();
+  assert.equal((await app.request("/assets/achievements/s11.webp")).status, 200);
   assert.equal((await app.request(avatar)).status, 200);
   const page = await app.request("/progresso.html?node=123", "navigate");
   assert.equal(await page.text(), files.get("progresso.html").toString());
