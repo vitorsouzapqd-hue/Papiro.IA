@@ -633,69 +633,75 @@
           domEl("span", "Últimos " + fmt(hm?.totalDays || 84) + " dias · " + fmt(hmTotal) + (hmTotal === 1 ? " questão" : " questões"), "pg-gam-hm-meta")
         );
 
-        const hmScroll = domEl("div", null, "pg-gam-hm-scroll");
-        const hmWrap = domEl("div", null, "pg-gam-hm-wrap");
-
-        const monthRow = domEl("div", null, "pg-gam-hm-months");
-        monthRow.append(domEl("span", "", "pg-gam-hm-row-spacer"));
-        const monthTrack = domEl("div", null, "pg-gam-hm-month-track");
-        for (let w = 0; w < (hm?.weeks || 12); w++) {
-          const found = hm?.monthLabels?.find(m => m.weekIndex === w);
-          monthTrack.append(domEl("span", found ? found.label : "", "pg-gam-hm-month-lbl"));
-        }
-        monthRow.append(monthTrack);
-
-        const gridBody = domEl("div", null, "pg-gam-hm-body");
-        const dayLabelsCol = domEl("div", null, "pg-gam-hm-day-labels");
-        for (const lbl of (hm?.rowLabels || ["S", "", "Q", "", "S", "", "D"])) {
-          dayLabelsCol.append(domEl("span", lbl, "pg-gam-hm-day-lbl"));
-        }
-        const colsWrap = domEl("div", null, "pg-gam-hm-cols");
         const inspector = domEl("div", "", "pg-gam-hm-inspector");
+        inspector.setAttribute("aria-live", "polite");
+        const ns = "http://www.w3.org/2000/svg";
+        const svgNode = (tag, attrs) => {
+          const node = document.createElementNS(ns, tag);
+          for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, String(value));
+          return node;
+        };
+        const columns = hm?.columns || [];
+        const pitch = 22;
+        const firstX = 18;
+        const firstY = 18;
+        const chart = svgNode("svg", {
+          class: "pg-gam-hm-chart", viewBox: "0 0 " + (firstX + pitch * (columns.length || 12)) + " 172",
+          role: "group", "aria-label": "Calendário de atividade diária"
+        });
+        const label = (text, x, y) => {
+          if (!text) return;
+          const node = svgNode("text", { x, y, "aria-hidden": "true" });
+          node.textContent = text;
+          chart.append(node);
+        };
+        for (const month of hm?.monthLabels || []) label(month.label, firstX + month.weekIndex * pitch, 11);
+        (hm?.rowLabels || []).forEach((day, row) => label(day, 1, firstY + row * pitch + 12));
 
-        const formatDayReadout = cell => {
-          const n = Number(cell?.count || 0);
-          const countTxt = n === 0 ? "Nenhuma questão" : n === 1 ? "1 questão resolvida" : fmt(n) + " questões resolvidas";
-          return (cell?.labelDate || "") + " · " + countTxt;
+        const cells = [];
+        let selection = null;
+        const selectDay = (item, focus = false) => {
+          if (selection) {
+            selection.node.setAttribute("tabindex", "-1");
+            selection.node.setAttribute("aria-pressed", "false");
+          }
+          selection = item;
+          item.node.setAttribute("tabindex", "0");
+          item.node.setAttribute("aria-pressed", "true");
+          inspector.textContent = item.label;
+          if (focus) item.node.focus();
         };
 
-        let selectedBtn = null;
-        let todayBtn = null;
-        let todayCell = null;
-        for (const colCells of (hm?.columns || [])) {
-          const colEl = domEl("div", null, "pg-gam-hm-col");
-          for (const cell of colCells) {
-            const cellBtn = domEl("button", null, "pg-gam-hm-cell" + (cell.isFuture ? " is-future" : ""));
-            cellBtn.type = "button";
-            cellBtn.dataset.level = String(cell.level || 0);
-            cellBtn.setAttribute("aria-label", formatDayReadout(cell));
-            if (cell.isFuture) {
-              cellBtn.disabled = true;
-            } else {
-              cellBtn.addEventListener("click", () => {
-                if (selectedBtn) selectedBtn.classList.remove("is-selected");
-                selectedBtn = cellBtn;
-                cellBtn.classList.add("is-selected");
-                inspector.textContent = formatDayReadout(cell);
-              });
+        columns.forEach((week, column) => week.forEach((day, row) => {
+          const node = svgNode("rect", {
+            x: firstX + column * pitch, y: firstY + row * pitch, width: 17, height: 17, rx: 3,
+            class: "pg-gam-hm-cell", "data-level": day.isFuture ? "future" : day.level
+          });
+          chart.append(node);
+          if (day.isFuture) { node.setAttribute("aria-hidden", "true"); return; }
+          const count = Number(day.count) || 0;
+          const description = count === 0 ? "Nenhuma questão" : count === 1 ? "1 questão resolvida" : fmt(count) + " questões resolvidas";
+          const item = { node, index: column * 7 + row, label: day.labelDate + " · " + description };
+          cells.push(item);
+          node.setAttribute("role", "button");
+          node.setAttribute("tabindex", "-1");
+          node.setAttribute("aria-pressed", "false");
+          node.setAttribute("aria-label", item.label);
+          node.addEventListener("click", () => selectDay(item));
+          node.addEventListener("keydown", event => {
+            const offsets = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
+            if (event.key === " " || event.key === "Enter") {
+              event.preventDefault();
+              selectDay(item);
+            } else if (Object.hasOwn(offsets, event.key)) {
+              event.preventDefault();
+              const next = cells.find(candidate => candidate.index === item.index + offsets[event.key]);
+              if (next) selectDay(next, true);
             }
-            if (cell.isToday) {
-              todayBtn = cellBtn;
-              todayCell = cell;
-            }
-            colEl.append(cellBtn);
-          }
-          colsWrap.append(colEl);
-        }
-        if (todayBtn && todayCell) {
-          selectedBtn = todayBtn;
-          todayBtn.classList.add("is-selected");
-          inspector.textContent = formatDayReadout(todayCell);
-        }
-
-        gridBody.append(dayLabelsCol, colsWrap);
-        hmWrap.append(monthRow, gridBody);
-        hmScroll.append(hmWrap);
+          });
+          if (day.isToday) selectDay(item);
+        }));
+        if (!selection && cells.length) selectDay(cells.at(-1));
 
         const hmFoot = domEl("div", null, "pg-gam-hm-foot");
         const legendScale = domEl("div", null, "pg-gam-hm-scale");
@@ -708,7 +714,7 @@
         legendScale.append(domEl("span", "60+", "pg-gam-hm-scale-lbl"));
         hmFoot.append(inspector, legendScale);
 
-        hmSec.append(hmHead, hmScroll, hmFoot);
+        hmSec.append(hmHead, chart, hmFoot);
         blocks.push(hmSec);
 
         const div2 = domEl("div", null, "pg-section-divider");
@@ -776,7 +782,6 @@
         statusRow.append(dot, domEl("span", statusText));
 
         const weekWrap = domEl("div", null, "pg-gam-week-flat");
-        weekWrap.append(domEl("span", "Semana atual", "pg-gam-week-title"));
         const weekGrid = domEl("div", null, "pg-gam-week-grid");
         weekGrid.setAttribute("role", "group");
         weekGrid.setAttribute("aria-label", "Metas da semana");
@@ -806,10 +811,8 @@
           const streak = domEl("section", null, "pg-ach-streak");
           const summary = domEl("div", null, "pg-ach-streak-meta");
           const heading = domEl("h3", "Ofensiva", "pg-gam-sec-title");
-          const weekDetails = domEl("details", null, "pg-ach-streak-week");
-          weekDetails.append(domEl("summary", "Ver semana", "pg-ach-streak-toggle"), weekWrap);
           summary.append(statusRow);
-          streak.append(heading, top, summary, weekDetails);
+          streak.append(heading, top, summary, weekWrap);
           const legacy = PG_FAMILIES.flatMap(fam => fam.tiers.flatMap((tier, index) => {
             const id = fam.id + "_" + (tier.statKey || tier.target);
             return pgMeta.unlocked[id] ? [{

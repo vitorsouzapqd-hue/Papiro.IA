@@ -6289,22 +6289,7 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   padding: var(--space-3) var(--space-5);
   border-block: 1px solid var(--pg-hairline);
 }
-.pg-ach-streak-toggle {
-  width: fit-content;
-  min-height: 32px;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--ig-verified);
-  font-size: .8125rem;
-  cursor: pointer;
-  list-style: none;
-}
-.pg-ach-streak-toggle::after { content: "⌄"; }
-.pg-ach-streak-week[open] .pg-ach-streak-toggle::after { transform: rotate(180deg); }
-.pg-ach-streak-toggle::-webkit-details-marker,
 .pg-ach-trail-head::-webkit-details-marker { display: none; }
-.pg-ach-streak-week .pg-gam-week-flat { margin-block: var(--space-2); }
 .pg-ach-panel .pg-ach-filters {
   margin: 0;
   padding: var(--space-2) var(--space-5);
@@ -6459,4 +6444,31 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 .pg-ach-toast-action .pg-ach-pill { background: var(--pg-ach-gold); color: var(--pg-ach-ink); }
 .pg-ach-toast-close { width: 44px; height: 44px; text-align: center; font-size: 1.25rem; }
 .pg-ach-toast :focus-visible { outline: 2px solid var(--pg-ach-gold); outline-offset: -3px; }
-.pg-ach-trail-head:focus-visible, .pg-ach-streak-toggle:focus-visible, .pg-ach-filters button:focus-visible { outline: 2px solid var(--ig-verified); outline-offset: -2px; }
+.pg-ach-trail-head:focus-visible, .pg-ach-filters button:focus-visible { outline: 2px solid var(--ig-verified); outline-offset: -2px; }
+
+.pg-ach-medal-face[data-obscured="true"] :is(img, svg) {
+  filter: blur(calc(var(--pg-ach-size) * .13));
+}
+button.pg-ach-secret {
+  appearance: none;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ig-text);
+  font: inherit;
+  cursor: pointer;
+}
+button.pg-ach-secret:focus-visible { outline: 2px solid var(--ig-verified); outline-offset: -2px; }
+.pg-ach-secret-dialog {
+  width: min(320px, calc(100% - var(--space-6)));
+  box-sizing: border-box;
+  padding: var(--space-5);
+  border: 1px solid var(--ig-border);
+  border-radius: var(--radius-lg);
+  background: var(--pg-native-bg);
+  color: var(--ig-text);
+  text-align: center;
+}
+.pg-ach-secret-dialog h3 { margin: var(--space-3) 0 var(--space-2); }
+.pg-ach-secret-dialog p { margin: 0 0 var(--space-2); color: var(--ig-text-muted); }
+.pg-ach-secret-dialog button { display: block; margin: var(--space-3) auto 0; }

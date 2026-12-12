@@ -57,6 +57,7 @@ class Element {
 }
 
 function makeDom(snapshot, analytics) {
+  let openDialog;
   const window = {
     Papiragram: { achievementCatalog: catalog, achievementClient: { load: async () => snapshot }, analytics },
     document: {
@@ -65,6 +66,13 @@ function makeDom(snapshot, analytics) {
       getElementById: () => null
     },
     mhSync: { readPapiragramMeta: () => ({ days: {}, shieldedDays: {}, unlocked: {}, stats: {} }) }
+  };
+  window.mhPapiragramUi = {
+    dialog() {
+      const panel = new Element("dialog");
+      panel.showModal = () => { openDialog = panel; };
+      return { root: panel, close: new Element("button") };
+    }
   };
   const timers = new Map();
   const context = vm.createContext({
@@ -75,7 +83,7 @@ function makeDom(snapshot, analytics) {
   for (const file of ["papiragram-achievements-view.js","papiragram-achievements.js"]) {
     vm.runInContext(readFileSync(path.join(__dirname,"../core",file),"utf8"),context);
   }
-  return { view: window.Papiragram.achievementView, engine: window.mhPapiragramAchievements, timers };
+  return { view: window.Papiragram.achievementView, engine: window.mhPapiragramAchievements, timers, getDialog: () => openDialog };
 }
 
 test("XP exibe nível, saldo e atividade mesmo quando só há histórico local", () => {
@@ -102,6 +110,24 @@ test("heatmap usa cinco intensidades e reserva o verde máximo para 60 questões
     [0, 1, 1, 2, 2, 3, 3, 4, 4, 5]);
 });
 
+test("heatmap desenha 84 quadrados separados dentro da área visível", () => {
+  const columns = Array.from({ length: 12 }, (_, column) =>
+    Array.from({ length: 7 }, (_, row) => ({ labelDate: column + "/" + row, isToday: column === 11 && row === 4, level: 0 })));
+  const { engine } = makeDom(null, { buildDailyActivityHeatmap: () => ({ columns }) });
+  const body = new Element("div");
+  engine.create({ sheetBackdropEl: new Element("div"), sheetBodyEl: body }).openSheet({ tab: "xp" });
+  const section = body.children.find(node => node.className === "pg-gam-hm-sec");
+  const svg = section.children.find(node => node.tagName === "svg");
+  const squares = svg.children.filter(node => node.tagName === "rect");
+  const [, , width, height] = svg.attributes.viewBox.split(" ").map(Number);
+  assert.equal(squares.length, 84);
+  assert.equal(new Set(squares.map(({ attributes: a }) => a.x + "," + a.y)).size, 84);
+  assert.ok(squares.every(({ attributes: a }) => +a.width === +a.height &&
+    +a.x + +a.width < width && +a.y + +a.height < height));
+  assert.equal(+squares[7].attributes.x - +squares[0].attributes.x - +squares[0].attributes.width, 5);
+  assert.equal(squares.filter(node => node.attributes.tabindex === "0").length, 1);
+});
+
 test("segredos só aparecem depois da confirmação, XP histórico é zero e filtros são acessíveis", () => {
   const first = catalog.secrets[0];
   const hidden = catalog.secrets[1];
@@ -113,7 +139,7 @@ test("segredos só aparecem depois da confirmação, XP histórico é zero e fil
       { achievement_id: first.id, xp: first.xp, historical: false }
     ]
   };
-  const { view } = makeDom(snapshot);
+  const { view, getDialog } = makeDom(snapshot);
   const section = view.mount(new Element("section"), {
     legacy: [{ title: "Título antigo", desc: "Persistido" }],
     legacyCalculated: [], initial: snapshot, userId: "a"
@@ -127,11 +153,16 @@ test("segredos só aparecem depois da confirmação, XP histórico é zero e fil
   secrets.click();
   assert.equal(secrets.attributes["aria-pressed"], "true");
   assert.match(section.textContent, new RegExp(first.name));
-  assert.ok(section.textContent.includes(first.condition));
+  assert.ok(!section.textContent.includes(first.condition));
+  const grid = section.children.find(node => node.dataset.layout === "grid");
+  grid.children.find(node => node.tagName === "button").click();
+  assert.ok(getDialog().textContent.includes(first.condition));
   assert.ok(!section.textContent.includes(hidden.name));
   assert.ok(!section.textContent.includes(hidden.condition));
   assert.equal(section.textContent.split("Bloqueada").length - 1, 29);
   completed.click();
+  assert.match(section.textContent, /Minhas Conquistas/);
+  assert.doesNotMatch(section.textContent, /Marcos calculados|vão aparecer aqui/);
   assert.match(section.textContent, /0 XP/);
   assert.match(section.textContent, /Histórico/);
   assert.match(section.textContent, /Título antigo/);

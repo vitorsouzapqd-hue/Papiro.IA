@@ -48,9 +48,10 @@
     const wrap = el("span", null, "pg-ach-medal");
     wrap.dataset.size = String(size);
     const circle = el("span", null, "pg-ach-medal-face");
-    circle.dataset.tier = locked ? "locked" : String(entry?.tier || 1);
+    circle.dataset.tier = locked && !entry ? "locked" : String(entry?.tier || 1);
+    if (locked && entry) circle.dataset.obscured = "true";
     circle.setAttribute("aria-hidden", "true");
-    if (entry?.badge_image && !locked) {
+    if (entry?.badge_image) {
       const image = el("img");
       image.alt = "";
       image.src = entry.badge_image;
@@ -58,9 +59,9 @@
       image.addEventListener("error", () => image.replaceWith(fallback), { once: true });
       circle.append(image);
     } else {
-      circle.append(icon(locked ? "lock" : entry?.icon_key));
+      circle.append(icon(entry?.icon_key || (locked ? "lock" : undefined)));
     }
-    if (locked) circle.append(el("span", "?", "pg-ach-medal-question"));
+    if (locked && !entry) circle.append(el("span", "?", "pg-ach-medal-question"));
     if (showTier) wrap.append(el("span", "Nv. " + entry.tier + "/7", "pg-ach-medal-tag"));
     wrap.prepend(circle);
     return wrap;
@@ -95,6 +96,26 @@
       el("span", reward(unlock), "pg-ach-pill" + (unlock.historical ? " is-historical" : "")));
     if (unlock.historical) copy.append(el("small", "Histórico"));
     return row;
+  }
+
+  function secretTile(entry, unlock) {
+    const tile = el(unlock ? "button" : "div", null, "pg-native-row pg-ach-revealed pg-ach-secret");
+    tile.append(renderAchievementBadge(entry, { locked: !unlock }),
+      el("strong", unlock ? entry.name : "Bloqueada", "pg-ach-copy"));
+    if (!unlock) return tile;
+
+    tile.type = "button";
+    tile.addEventListener("click", () => {
+      const dialog = root.mhPapiragramUi?.dialog("pg-ach-secret-dialog", entry.name);
+      if (!dialog) return;
+      const { root: panel, close } = dialog;
+      panel.append(renderAchievementBadge(entry), el("h3", entry.name), el("p", entry.condition));
+      appendPhrase(panel, entry.phrase);
+      panel.append(el("strong", reward(unlock)), close);
+      panel.addEventListener("close", () => { if (tile.isConnected) tile.focus(); }, { once: true });
+      panel.showModal();
+    });
+    return tile;
   }
 
   function trailRow(trail, metrics, unlocks) {
@@ -169,29 +190,20 @@
           rows.push(row);
         }
       } else if (active === 1) {
-        for (const entry of catalog.secrets.filter(entry => unlocks.has(entry.id))) rows.push(revealed(entry, unlocks.get(entry.id)));
-        for (const entry of catalog.secrets.filter(entry => !unlocks.has(entry.id))) {
-          const row = el("div", null, "pg-native-row pg-ach-revealed");
-          row.append(renderAchievementBadge(null, { locked: true }),
-            el("span", "Bloqueada", "pg-ach-copy"));
-          rows.push(row);
-        }
+        const ordered = [...catalog.secrets.filter(entry => unlocks.has(entry.id)),
+          ...catalog.secrets.filter(entry => !unlocks.has(entry.id))];
+        for (const entry of ordered) rows.push(secretTile(entry, unlocks.get(entry.id)));
       } else {
-        for (const entry of catalog.entries.filter(entry => unlocks.has(entry.id))) rows.push(revealed(entry, unlocks.get(entry.id)));
-        if (!unlocks.size) rows.push(el("p", "As conquistas concluídas vão aparecer aqui.", "pg-ach-empty"));
-        if (legacy.length || legacyCalculated.length) {
-          rows.push(el("h3", "Legado", "pg-ach-legacy-title"));
-          for (const [heading, items] of [["Títulos registrados", legacy], ["Marcos calculados", legacyCalculated]]) {
-            if (!items.length) continue;
-            rows.push(el("h4", heading, "pg-ach-legacy-title"));
-            for (const item of items) {
-              const row = el("div", null, "pg-native-row pg-ach-revealed");
-              const copy = el("span", null, "pg-ach-copy");
-              copy.append(el("strong", item.title), el("small", item.desc));
-              row.append(renderAchievementBadge({ icon_key: item.icon }), copy);
-              rows.push(row);
-            }
-          }
+        rows.push(el("h3", "Minhas Conquistas", "pg-ach-legacy-title"));
+        for (const entry of catalog.entries.filter(entry => unlocks.has(entry.id))) {
+          rows.push(entry.tier === "secret" ? secretTile(entry, unlocks.get(entry.id)) : revealed(entry, unlocks.get(entry.id)));
+        }
+        for (const item of [...legacy, ...legacyCalculated]) {
+          const row = el("div", null, "pg-native-row pg-ach-revealed");
+          const copy = el("span", null, "pg-ach-copy");
+          copy.append(el("strong", item.title), el("small", item.desc));
+          row.append(renderAchievementBadge({ icon_key: item.icon }), copy);
+          rows.push(row);
         }
       }
       list.replaceChildren(...rows);
