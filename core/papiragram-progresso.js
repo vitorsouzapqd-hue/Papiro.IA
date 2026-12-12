@@ -112,6 +112,15 @@
   const loading = [...list.children].map(node => node.cloneNode(true));
   const openIds = new Set();
   let currentUserId = null;
+  const achievementEngine = root.mhPapiragramAchievements?.create({ expanded: true });
+  root.addEventListener("papiragram:achievements-confirmed", ({ detail }) => {
+    if (detail.userId === currentUserId) achievementEngine?.announce(detail.added, currentUserId);
+  });
+  root.addEventListener("papiragram:offline-settled", ({ detail }) => {
+    if (!detail.handled && detail.entry.userId === currentUserId) {
+      pg.achievementClient?.confirmed(currentUserId, detail.result);
+    }
+  });
   let filter = "all";
   let groups = [];
   let taxonomy = null;
@@ -350,6 +359,7 @@
         showLogin();
         return;
       }
+      pg.achievementClient?.load(currentUserId).catch(() => {});
       const [nodes, snapshot] = await Promise.all([
         root.mhPapiragramStudy.all(page => api.listTaxonomyNodes({ ...page, includeUnpublished: true, signal })),
         analytics.load({ force: true })

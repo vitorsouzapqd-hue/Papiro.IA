@@ -80,9 +80,9 @@
       [10, "\"Pode\" virou \"deve\"", "10 da FCC. A banca trocou uma palavra achando que era o Coringa e levou um não na cara."],
       [20, "Lei seca pura sem gelo", "20 da FCC. Cinco alternativas gigantes de texto legal e você não deu um único bocejo."],
       [40, "Caçador de rodapé", "40 da FCC. A banca desenterrou o inciso que ninguém lê e deu de cara com você sentado lá."],
-      [80, "Adeus \"fiquei entre duas\"", "80 da FCC. Eliminou as quatro erradas sem aquele sofrimento eterno entre a B e a D."],
-      [150, "Vade Mecum de carne e osso", "150 da FCC. Você já lê a alternativa errada xingando o artigo certo de cabeça."],
-      [300, "Sócio dos tribunais", "300 na FCC. Se sair edital de tribunal com essa banca, já pode até abrir um sorriso de canto."]
+      [50, "Adeus \"fiquei entre duas\"", "50 da FCC. Eliminou as quatro erradas sem aquele sofrimento eterno entre a B e a D."],
+      [60, "Vade Mecum de carne e osso", "60 da FCC. Você já lê a alternativa errada xingando o artigo certo de cabeça."],
+      [65, "Sócio dos tribunais", "65 na FCC. Se sair edital de tribunal com essa banca, já pode até abrir um sorriso de canto."]
     ]],
     ["recover", "answer", "shield", "Virada de chave", "Acertar questões que já tinha errado antes", "t10-virada-de-chave", [
       [1, "Pagou a vergonha", "Errou antes, acertou agora. Nada como dar o troco na questão que te humilhou."],

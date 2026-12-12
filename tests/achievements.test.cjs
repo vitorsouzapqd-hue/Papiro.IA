@@ -28,9 +28,12 @@ test("catálogo e dados SQL têm os mesmos 135 IDs, eventos, metas e XP", () => 
     assert.doesNotMatch(entry.phrase, /—/u);
   }
   const sql = readFileSync(path.join(__dirname, "../supabase/migrations/20261212003500_papiragram_achievements.sql"), "utf8");
+  const fccMigration = readFileSync(path.join(__dirname, "../supabase/migrations/20261212200504_papiragram_achievement_fcc_targets.sql"), "utf8");
+  const revisedTargets = new Map([...fccMigration.matchAll(/\('(fcc_\d+)', (\d+)\)/g)]
+    .map(([, id, goal]) => [id, Number(goal)]));
   const ruleInsert = sql.match(/insert into papiragram_private\.achievement_rules values\s+([^;]+);/)[1];
   const actual = [...ruleInsert.matchAll(/\('([^']+)', '([^']+)', '([^']+)', (\d+), (\d+)\)/g)]
-    .map(([, id, event, metric, goal, xp]) => [id, event, metric, Number(goal), Number(xp)]);
+    .map(([, id, event, metric, goal, xp]) => [id, event, metric, revisedTargets.get(id) ?? Number(goal), Number(xp)]);
   assert.deepEqual(actual, catalog.entries.map(({id,event,metric,goal,xp}) => [id,event,metric,goal,xp]));
 });
 
@@ -341,9 +344,9 @@ test("modal de nível mantém o CTA e compartilha os dados da subida atual", () 
   assert.equal(data.message, "Bora manter o ritmo.");
 });
 
-test("modal celebra desbloqueios confirmados em fila e ignora histórico e replays", () => {
+test("modal celebra desbloqueios em fila sem depender do banner do Feed", () => {
   const { engine, getDialog } = makeDom(null);
-  const app = engine.create({ bannerEl: new Element("div"), expanded: true });
+  const app = engine.create({ expanded: true });
   const rows = [
     { achievement_id: "cards_1", xp: 15 },
     { achievement_id: "cards_2", xp: 25 },
@@ -357,6 +360,8 @@ test("modal celebra desbloqueios confirmados em fila e ignora histórico e repla
   assert.equal(getFrame(first).dataset.size, "lg");
   assert.equal(getFrame(first).dataset.tier, "1");
   assert.equal(getFrame(first).children[0].children[0].children[0].src, catalog.byId.cards_1.badge_image);
+  app.announce(rows, "a");
+  assert.equal(getDialog(), first);
   first.events.close();
   const second = getDialog();
   assert.match(second.textContent, /Cura do brainrot/);

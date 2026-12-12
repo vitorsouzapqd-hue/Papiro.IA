@@ -354,6 +354,9 @@
     achEngine?.announce(detail.added, detail.userId);
     updateHUD();
   });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) pg.achievementClient?.load(profile?.user_id).catch(() => {});
+  });
 
   function updateHUD() {
     if (profile && pg.state?.setProfile) pg.state.setProfile(profile);

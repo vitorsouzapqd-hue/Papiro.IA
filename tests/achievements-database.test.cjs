@@ -29,6 +29,16 @@ test("migration de conquistas no Postgres local", { skip: !pglite }, async () =>
     await db.query("insert into public.user_card_interactions (user_id,card_id,is_correct,answered_at,feed_source) values ($1,$2,true,now()- interval '2 days','for_you')", [oldAccount,fcc]);
     await db.exec(readFileSync(path.join(__dirname, "../supabase/migrations/20261212003500_papiragram_achievements.sql"), "utf8"));
     const one = async (sql, params) => (await db.query(sql,params)).rows[0]?.value;
+    const fccAccount = randomUUID();
+    await db.query("insert into auth.users(id) values ($1)", [fccAccount]);
+    await db.query("insert into public.papiragram_profiles(user_id) values ($1)", [fccAccount]);
+    await db.query("insert into papiragram_private.achievement_state(user_id, fcc) values ($1,65)", [fccAccount]);
+    assert.equal((await one("select papiragram_private.achievement_credit($1,'answer','{\"fcc\":65}') value", [fccAccount])).achievement_xp, 150);
+    const fccMigration = readFileSync(path.join(__dirname, "../supabase/migrations/20261212200504_papiragram_achievement_fcc_targets.sql"), "utf8");
+    await db.exec(fccMigration);
+    await db.exec(fccMigration);
+    assert.equal(await one("select total_xp value from public.papiragram_profiles where user_id=$1", [fccAccount]), 735);
+    assert.equal(await one("select count(*)::int value from papiragram_private.achievement_unlocks where user_id=$1", [fccAccount]), 7);
     const act = async id => {
       await db.exec("reset role");
       await db.query("select set_config('request.jwt.claim.sub', $1, false)",[id]);
@@ -193,6 +203,13 @@ test("migration de conquistas no Postgres local", { skip: !pglite }, async () =>
     await act(other);
     assert.deepEqual(await one("select public.get_papiragram_achievements() value"), previousOther);
     await db.exec("reset role");
+
+    await db.exec(readFileSync(path.join(__dirname, "fixtures", "achievement-coverage.sql"), "utf8"));
+    const coverage = await one("select public.get_papiragram_achievements() value");
+    const catalog = require("../core/papiragram-achievements-catalog.js");
+    assert.deepEqual(coverage.unlocks.map(row => row.achievement_id).sort(), catalog.entries.map(entry => entry.id).sort());
+    assert.equal(coverage.total_xp, catalog.entries.reduce((total, entry) => total + entry.xp, 0));
+    assert.ok(coverage.unlocks.every(row => !row.historical && row.xp === catalog.byId[row.achievement_id].xp));
 
     const rollbackUser = randomUUID();
     await db.query("insert into auth.users (id) values ($1)", [rollbackUser]);

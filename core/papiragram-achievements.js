@@ -323,18 +323,23 @@
 
     function showNextBanner() {
       const elAchBanner = getBannerEl();
-      if (achBusy || !achQueue.length || !elAchBanner) return;
+      const next = achQueue[0];
+      const view = next?.unlock && window.Papiragram?.achievementView;
+      if (achBusy || !next || (!view && !elAchBanner)) return;
       achBusy = true;
       const genericToast = document.getElementById("mh-estudos-toast");
       if (genericToast) genericToast.hidden = true;
       const item = achQueue.shift();
-      if (item.unlock && window.Papiragram?.achievementView) {
-        const view = window.Papiragram.achievementView;
+      if (view) {
         dismissBanner = view.openCelebration(item.entry, item.unlock, null, () => {
           dismissBanner = null;
           achBusy = false;
           showNextBanner();
         });
+        announced.add(item.entry.id);
+        try { localStorage.setItem(bannerStorage + bannerAccount, JSON.stringify([...announced])); }
+        catch (_) { /* Memory still deduplicates during this visit. */ }
+        window.Papiragram.achievementClient?.acknowledge?.(bannerAccount, item.entry.id);
         return;
       }
       elAchBanner.setAttribute("data-tier", item.tier);
@@ -370,18 +375,20 @@
       if (bannerAccount !== userId) {
         achQueue.length = 0;
         announced.clear();
-        try {
-          for (const id of JSON.parse(localStorage.getItem(bannerStorage + userId) || "[]")) announced.add(id);
-        } catch (_) { /* Memory still deduplicates during this visit. */ }
         dismissBanner?.();
         bannerAccount = userId;
       }
+      try {
+        for (const id of JSON.parse(localStorage.getItem(bannerStorage + userId) || "[]")) announced.add(id);
+      } catch (_) { /* Memory still deduplicates during this visit. */ }
       for (const unlock of rows || []) {
         const entry = window.Papiragram?.achievementCatalog?.byId[unlock.achievement_id];
-        if (!entry || unlock.historical || announced.has(entry.id)) continue;
-        announced.add(entry.id);
-        try { localStorage.setItem(bannerStorage + userId, JSON.stringify([...announced])); }
-        catch (_) { /* Memory still deduplicates during this visit. */ }
+        if (!entry || unlock.historical) continue;
+        if (announced.has(entry.id)) {
+          window.Papiragram.achievementClient?.acknowledge?.(userId, entry.id);
+          continue;
+        }
+        if (achQueue.some(item => item.entry?.id === entry.id)) continue;
         enqueueAch({ entry, unlock });
       }
     }
