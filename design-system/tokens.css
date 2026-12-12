@@ -566,7 +566,9 @@
   --pg-trail-frame-shadow: inset 0 1px 1px rgba(255, 255, 255, .65), 0 4px 10px rgba(0, 0, 0, .35);
   --pg-trail-frame-edge: rgba(255, 255, 255, .30);
   --pg-trail-frame-etch: rgba(0, 0, 0, .40);
-  --pg-trail-art-glass: linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 42%, rgba(0, 0, 0, .22));
+  --pg-trail-art-enamel: radial-gradient(circle at 35% 25%, #1E2433 0%, var(--pg-trail-obsidian) 100%);
+  --pg-trail-art-shadow: 0 4px 8px rgba(0, 0, 0, .55);
+  --pg-trail-art-glass: linear-gradient(180deg, rgba(255, 255, 255, .14) 0%, transparent 45%, rgba(0, 0, 0, .22) 100%);
 }
 
 /* Acabamento do medalhão de nível e da moldura de celebração */

@@ -6564,6 +6564,7 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   overflow: hidden;
   position: relative;
 }
+.pg-ach-medal-face[data-tier="0"],
 .pg-ach-medal-face:not([data-tier="locked"], :has(img)) {
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pg-ach-white) 48%, transparent);
 }
@@ -6582,8 +6583,9 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   color: var(--ig-text-muted);
   border-style: dashed;
 }
-.pg-ach-medal-face img, .pg-ach-trail-center img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.pg-ach-medal-face:has(img) { border: 0; }
+.pg-ach-medal-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pg-ach-medal-face:not([data-tier="0"]):has(img) { border: 0; }
+.pg-ach-medal-face[data-tier="0"] img { margin: auto; width: 78%; height: 78%; object-fit: contain; filter: grayscale(1); opacity: .6; }
 .pg-ach-medal-face svg, .pg-ach-trail-center svg { width: 48%; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
 .pg-ach-stage .pg-ach-trail-center svg { fill: none; }
 
@@ -6665,12 +6667,22 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   overflow: hidden;
   border-radius: 50%;
   color: var(--pg-ach-white);
-  background: var(--pg-trail-obsidian);
+  background: var(--pg-trail-art-enamel);
+}
+.pg-ach-trail-center img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+  filter: drop-shadow(var(--pg-trail-art-shadow));
 }
 .pg-ach-trail-center::after {
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   pointer-events: none;
   background: var(--pg-trail-art-glass);
 }

@@ -75,9 +75,11 @@ test("saída estática só inclui arquivos públicos e protege a rota curta", ()
   }
   assert.ok(release.precache.some(name => /^core\/papiragram-progresso\.js\?v=/.test(name)));
   assert.ok(!release.precache.some(name => name.startsWith("core/papiragram-progress.js")));
-  const medals = entries.map(entry => entry.badge_image).filter(Boolean);
-  assert.deepEqual(medals, Array.from({ length: 30 }, (_, index) =>
+  const secrets = entries.filter(entry => entry.tier === "secret").map(entry => entry.badge_image);
+  assert.deepEqual(secrets, Array.from({ length: 30 }, (_, index) =>
     `assets/achievements/s${String(index + 1).padStart(2, "0")}.webp`));
+  const medals = new Set(entries.map(entry => entry.badge_image));
+  assert.equal(medals.size, 45);
   for (const medal of medals) {
     assert.equal(files.get(medal).toString("ascii", 8, 12), "WEBP");
     assert.ok(release.precache.includes(medal), medal);
@@ -94,6 +96,7 @@ test("shell e scripts da mesma publicação funcionam offline sem misturar vers�
   assert.equal((await app.request(avatar)).status, 200);
   app.setOffline();
   assert.equal((await app.request("/assets/achievements/s11.webp")).status, 200);
+  assert.equal((await app.request("/assets/achievements/t01-detox-de-algoritmo.webp")).status, 200);
   assert.equal((await app.request(avatar)).status, 200);
   const page = await app.request("/progresso.html?node=123", "navigate");
   assert.equal(await page.text(), files.get("progresso.html").toString());

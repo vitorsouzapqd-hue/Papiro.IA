@@ -13,10 +13,15 @@ test("catálogo e dados SQL têm os mesmos 135 IDs, eventos, metas e XP", () => 
   assert.equal(catalog.secrets.length, 30);
   assert.equal(catalog.entries.length, 135);
   assert.equal(new Set(catalog.entries.map(entry => entry.id)).size, 135);
+  assert.equal(new Set(catalog.trails.map(trail => trail.levels[0].badge_image)).size, 15);
   for (const trail of catalog.trails) {
     assert.equal(trail.levels.length, 7);
     assert.deepEqual(trail.levels.map(level => level.xp), [15,25,40,70,110,175,300]);
     assert.equal(new Set(trail.levels.map(level => level.badge_image)).size, 1);
+    const badgeImage = trail.levels[0].badge_image;
+    assert.match(badgeImage, /^assets\/achievements\/t\d{2}-[a-z-]+\.webp$/);
+    const image = readFileSync(path.join(__dirname, "..", badgeImage));
+    assert.equal(image.toString("ascii", 8, 12), "WEBP");
   }
   for (const entry of catalog.entries) {
     assert.ok(entry.name && entry.condition && entry.phrase && entry.icon_key);
@@ -166,6 +171,14 @@ test("segredos só aparecem depois da confirmação, XP histórico é zero e fil
   assert.match(section.textContent, /Faltam 18 cards/);
 
   assert.match(section.textContent, /Nv\. 1 ✓/u);
+  const [started, unstarted] = section.children.find(node => node.dataset.layout === "trails").children;
+  const getBadge = row => row.children[0].children[0];
+  const startedFrame = getBadge(started).children[0];
+  assert.equal(startedFrame.dataset.tier, "3");
+  assert.equal(startedFrame.children[0].children[0].children[0].src, catalog.byId.cards_3.badge_image);
+  const unstartedFace = getBadge(unstarted).children[0];
+  assert.equal(unstartedFace.dataset.tier, "0");
+  assert.equal(unstartedFace.children[0].src, catalog.byId.goal_streak_1.badge_image);
   const [trails, secrets, completed] = section.children.find(node => node.className?.split(" ").includes("pg-ach-filters")).children;
   assert.equal(trails.attributes["aria-pressed"], "true");
   secrets.click();
@@ -190,8 +203,8 @@ test("segredos só aparecem depois da confirmação, XP histórico é zero e fil
 test("medalhão mantém o tamanho entre SVG, imagem e cadeado", () => {
   const { view } = makeDom(null);
   const entry = catalog.trails[0].levels[6];
-  const fallback = view.renderAchievementBadge(entry, { showTier: true });
-  const image = view.renderAchievementBadge({ ...entry, badge_image: "/assets/amulet.webp" }, { showTier: true });
+  const fallback = view.renderAchievementBadge({ ...entry, badge_image: null }, { showTier: true });
+  const image = view.renderAchievementBadge(entry, { showTier: true });
   const locked = view.renderAchievementBadge(null, { size: 44, locked: true });
   const unstarted = view.renderAchievementBadge({ tier: 0, icon_key: "zap" }, { showTier: true });
   const [frame, chip] = image.children;
@@ -201,7 +214,7 @@ test("medalhão mantém o tamanho entre SVG, imagem e cadeado", () => {
   assert.equal(frame.dataset.tier, "7");
   assert.equal(center(fallback).children[0].tagName, "svg");
   const art = center(image).children[0];
-  assert.equal(art.src, "/assets/amulet.webp");
+  assert.equal(art.src, entry.badge_image);
   assert.equal(art.alt, entry.name);
   art.replaceWith = replacement => center(image).replaceChildren(replacement);
   art.events.error();
@@ -230,6 +243,7 @@ test("modal celebra desbloqueios confirmados em fila e ignora histórico e repla
   const getFrame = dialog => dialog.children[1].children[0].children.at(-1).children[0];
   assert.equal(getFrame(first).dataset.size, "lg");
   assert.equal(getFrame(first).dataset.tier, "1");
+  assert.equal(getFrame(first).children[0].children[0].children[0].src, catalog.byId.cards_1.badge_image);
   first.events.close();
   const second = getDialog();
   assert.match(second.textContent, /Cura do brainrot/);

@@ -157,7 +157,7 @@
     }
     copy.append(top, caption);
     if (done.length) copy.append(el("small", "Ver níveis alcançados", "pg-ach-trail-action"));
-    head.append(renderAchievementBadge(achieved || { tier: "0", icon_key: target.icon_key }, { showTier: true }), copy);
+    head.append(renderAchievementBadge(achieved || { ...target, tier: 0 }, { showTier: true }), copy);
     section.append(head);
     if (!done.length) return section;
     const list = el("ul", null, "pg-ach-steps");

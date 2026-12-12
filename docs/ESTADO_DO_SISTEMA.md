@@ -89,7 +89,7 @@ Há índices parciais para cards aprovados por nó e disciplina. O histórico de
 ### Conquistas expandidas (migration 20261212003500 no repositório)
 
 - **12/12/2026**. Desbloqueios confirmados abrem em fila o modal de celebração. A consulta pela coleção usa o mesmo modal em silêncio. Referências: `core/papiragram-achievements-view.js` e `core/papiragram-celebrations.js`.
-- **12/12/2026 (Manaus)**. Os níveis 1 a 7 das trilhas usam a moldura do nível na lista, na coleção e no modal. Cada trilha pode compartilhar um único miolo entre todos os níveis e exibe o ícone SVG enquanto a arte estiver ausente. Referências: `core/papiragram-achievements-catalog.js`, `core/papiragram-achievements-view.js` e `design-system/tokens.css`.
+- **12/12/2026 (Manaus)**. Cada uma das 15 trilhas usa um WebP transparente de `assets/achievements/`, incluído no cache offline. O nível 0 exibe a arte em cinza. Os níveis 1 a 7 aplicam a moldura do nível e o miolo esmaltado na lista, na coleção e no modal. Referências: `core/papiragram-achievements-catalog.js`, `core/papiragram-achievements-view.js` e `design-system/tokens.css`.
 
 - O painel mostra quanto falta para o próximo nível de cada trilha. A ofensiva exibe o resumo e permite expandir a semana. O mapa de atividade usa cinco intensidades para dias com questões, com a mais forte a partir de 60.
 - O catálogo está em `core/papiragram-achievements-catalog.js`, com 15 trilhas de 7 níveis e 30 secretas. O modal usa o catálogo após o cache por conta e o servidor guarda critérios e recompensas em `papiragram_private`. As secretas bloqueadas ficam ocultas no modal, mas suas definições podem ser inspecionadas no JavaScript baixado pelo navegador.

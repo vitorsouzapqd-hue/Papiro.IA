@@ -3,7 +3,7 @@
 
   const levelXp = [15, 25, 40, 70, 110, 175, 300];
   const trailData = [
-    ["cards", "answer", "zap", "Detox de algoritmo", "Total de cards respondidos", [
+    ["cards", "answer", "zap", "Detox de algoritmo", "Total de cards respondidos", "t01-detox-de-algoritmo", [
       [1, "Primeiro sinal de vida", "1 card feito. Já rendeu mais que suas últimas 3 horas vendo gente lavando tapete encardido no Reels."],
       [10, "Cura do brainrot", "10 cards sem precisar de um vídeo de Subway Surfers rodando embaixo pra segurar a atenção."],
       [25, "A Meta tá carente", "25 cards. O Instagram já subiu notificação de \"Fulano postou pela primeira vez em 2 anos\" no desespero."],
@@ -12,7 +12,7 @@
       [350, "Fuga da escala 6x1", "350 cards. Trocar dancinha por questão é o jeito mais digno de fugir de chefe mandando áudio no domingo."],
       [750, "Pesadelo do Zuckerberg", "750 cards. A Meta já colocou seu CPF no Serasa por derrubar a retenção do trimestre."]
     ]],
-    ["goal_streak", "answer", "flame", "Ofensiva sem desculpa", "Dias seguidos batendo a meta", [
+    ["goal_streak", "answer", "flame", "Ofensiva sem desculpa", "Dias seguidos batendo a meta", "t02-ofensiva-sem-desculpa", [
       [2, "Sobreviveu ao dia 2", "2 dias seguidos. Já durou mais que aquele cronograma perfeito no Notion que você montou no domingo."],
       [3, "Quebrou a maldição", "3 dias na sequência. A clássica promessa do \"segunda eu volto com tudo\" foi de arrasta."],
       [5, "Semana paga sem drama", "5 dias seguidos sem depender de vídeo motivacional com música do Interstellar no fundo."],
@@ -21,7 +21,7 @@
       [30, "Um mês sem migué", "30 dias seguidos. Tá liberado julgar em silêncio quem diz \"não tenho tempo\" com 6h diárias de TikTok."],
       [60, "Skin de nomeado", "60 dias sem falhar. Farmando aura de quem vai pedir demissão sorrindo e sem olhar pra trás."]
     ]],
-    ["goal_days", "answer", "calendar", "Cartão de ponto", "Dias totais com meta batida, não precisa ser seguido", [
+    ["goal_days", "answer", "calendar", "Cartão de ponto", "Dias totais com meta batida, não precisa ser seguido", "t03-cartao-de-ponto", [
       [1, "Hoje a culpa folgou", "Primeira meta paga. Tá liberado deitar no sofá sem aquela voz na cabeça te chamando de vagabundo."],
       [4, "Mais que na academia", "4 dias pagos. Já rendeu muito mais que o plano anual da academia que você só pisou em janeiro."],
       [10, "Dez dias na conta", "10 metas batidas. Enquanto isso, seu concorrente tá vendo o décimo review de caneta Stabilo pastel."],
@@ -30,7 +30,7 @@
       [60, "Sessenta sem caô", "60 dias pagos. Esse tipo de preparo não tem como fingir tomando 4 latas de energético na véspera."],
       [100, "Almoço de família em paz", "100 metas batidas. Quando a tia perguntar \"e o concurso?\", você já responde olhando no olho."]
     ]],
-    ["correct", "answer", "award", "Mão calibrada", "Total de questões acertadas", [
+    ["correct", "answer", "award", "Mão calibrada", "Total de questões acertadas", "t04-mao-calibrada", [
       [3, "Eu sabo", "3 acertos. Já bateu aquele surto de 10 segundos achando que a posse sai mês que vem."],
       [10, "Chute com diploma", "10 acertos. Pelo menos metade já não foi no famoso \"vou na C que é de Cristo\"."],
       [25, "Pegou a maldade", "25 acertos. Já tá olhando pra alternativa absurda e rindo da cara de pau da banca."],
@@ -39,7 +39,7 @@
       [250, "Taxa que dá retorno", "250 acertos. Sua inscrição finalmente parou de ser doação pro churrasco de fim de ano da banca."],
       [500, "Quinhentos na lata", "500 acertos. Não sobrou absolutamente nada pro concorrente que assiste aula deitado em 2x."]
     ]],
-    ["combo", "answer", "zap", "Sequência quente", "Recorde de acertos seguidos sem errar", [
+    ["combo", "answer", "zap", "Sequência quente", "Recorde de acertos seguidos sem errar", "t05-sequencia-quente", [
       [3, "Trinca respeitável", "3 seguidas. Calma, calabreso, não vai financiar o Honda Civic ainda não."],
       [5, "Mão pegando fogo", "5 em fila. Agora dá até um frio na espinha de clicar na próxima e estragar o clima."],
       [8, "Bugou o sistema", "8 seguidas. Nesse ponto você já começou a desconfiar que o app travou no modo fácil."],
@@ -48,7 +48,7 @@
       [22, "Alguém chama o VAR", "22 seguidas sem errar. O examinador já tá cavucando um decreto de 1941 pra tentar te derrubar."],
       [30, "Trinta sem piscar", "30 acertos seguidos. Ou você virou o Vade Mecum ambulante ou vazou o gabarito no seu zap."]
     ]],
-    ["n3", "answer", "shield", "Sem medo de enunciado feio", "Acertos em questões Difíceis - N3", [
+    ["n3", "answer", "shield", "Sem medo de enunciado feio", "Acertos em questões Difíceis - N3", "t06-sem-medo-de-enunciado-feio", [
       [1, "Encarou o textão", "1 difícil acertada. Metade dos candidatos ainda tá tentando achar o verbo da primeira frase."],
       [3, "Leu sem pedir resumo", "3 N3 no bolso. Leu 12 linhas inteiras sem jogar no ChatGPT pedindo \"resume pra mim\"."],
       [8, "Filtro de turista", "8 difíceis acertadas. É aqui que a galera do \"vou fazer só por experiência\" vai de arrasta."],
@@ -57,7 +57,7 @@
       [60, "Imune a trauma", "60 N3 acertadas. A sala saindo dizendo \"tava fora do edital\" e você já calculando sua posição."],
       [120, "Boss final da banca", "120 difíceis resolvidas. Pode mandar textão de meia página que você já mastiga no café da manhã."]
     ]],
-    ["cebraspe", "answer", "book", "Domador do CEBRASPE", "Acertos em questões Padrão CEBRASPE", [
+    ["cebraspe", "answer", "book", "Domador do CEBRASPE", "Acertos em questões Padrão CEBRASPE", "t07-domador-do-cebraspe", [
       [3, "Fui tapeado? Hoje não", "3 do CEBRASPE sem tropeçar num \"salvo\" escondido depois da quarta vírgula."],
       [10, "Alérgico a \"sempre\"", "10 do CEBRASPE. Viu \"exclusivamente\" na frase e sua sobrancelha subiu no automático."],
       [20, "Sem doar ponto", "20 acertos. O CEBRASPE tentou levar seu ponto igual mão leve no ônibus lotado e ficou sem nada."],
@@ -66,7 +66,7 @@
       [150, "Quebrou a banca", "150 do CEBRASPE. A banca inverteu o conceito achando que era gênio e você só deu risada."],
       [300, "Dono do Certo e Errado", "300 no CEBRASPE. Uma errada anula uma certa? Problema de quem erra, meu chapa."]
     ]],
-    ["fgv", "answer", "book", "Psicólogo da FGV", "Acertos em questões Padrão FGV", [
+    ["fgv", "answer", "book", "Psicólogo da FGV", "Acertos em questões Padrão FGV", "t08-psicologo-da-fgv", [
       [3, "Entendeu o caso do Alfa", "3 da FGV acertadas sem coringar com o drama de João, Maria e o Município Alfa."],
       [10, "Fluente em FGVês", "10 da FGV. Você já aceitou que entre duas certas ganha a que o examinador escolheu depois do almoço."],
       [20, "Nem Freud explica", "20 da FGV. Passou pelo português freestyle da banca sem precisar marcar terapia de emergência."],
@@ -75,7 +75,7 @@
       [150, "Coringou a FGV", "150 da FGV. Pela primeira vez foi o examinador que ficou confuso olhando o seu resultado."],
       [300, "Pós-doutor em FGV", "300 na FGV. Já adivinha o que o autor quis dizer mesmo quando nem o autor sabia."]
     ]],
-    ["fcc", "answer", "book", "Decifrador da FCC", "Acertos em questões Padrão FCC", [
+    ["fcc", "answer", "book", "Decifrador da FCC", "Acertos em questões Padrão FCC", "t09-decifrador-da-fcc", [
       [3, "Ctrl+C não te engana", "3 da FCC. A banca copiou e colou a lei seca achando que ia passar batido, mas não passou."],
       [10, "\"Pode\" virou \"deve\"", "10 da FCC. A banca trocou uma palavra achando que era o Coringa e levou um não na cara."],
       [20, "Lei seca pura sem gelo", "20 da FCC. Cinco alternativas gigantes de texto legal e você não deu um único bocejo."],
@@ -84,7 +84,7 @@
       [150, "Vade Mecum de carne e osso", "150 da FCC. Você já lê a alternativa errada xingando o artigo certo de cabeça."],
       [300, "Sócio dos tribunais", "300 na FCC. Se sair edital de tribunal com essa banca, já pode até abrir um sorriso de canto."]
     ]],
-    ["recover", "answer", "shield", "Virada de chave", "Acertar questões que já tinha errado antes", [
+    ["recover", "answer", "shield", "Virada de chave", "Acertar questões que já tinha errado antes", "t10-virada-de-chave", [
       [1, "Pagou a vergonha", "Errou antes, acertou agora. Nada como dar o troco na questão que te humilhou."],
       [3, "Cai duas vezes quem quer", "3 erros corrigidos. Errar uma vez é normal; cair no mesmo golpe duas vezes já é fetiche."],
       [6, "Sem massagem no ego", "6 questões recuperadas. Ficar só fazendo matéria que você já sabe é confortável, mas não aprova."],
@@ -93,7 +93,7 @@
       [50, "Reciclagem de trauma", "50 erros convertidos em acerto. Seu histórico de derrotas finalmente começou a dar lucro."],
       [100, "Vingança servida gelada", "100 questões recuperadas. A pegadinha voltou se achando esperta e saiu sem dente."]
     ]],
-    ["theory", "theory", "book", "Teoria sem sono", "Carrosséis e Revisões Rápidas concluídos no feed", [
+    ["theory", "theory", "book", "Teoria sem sono", "Carrosséis e Revisões Rápidas concluídos no feed", "t11-teoria-sem-sono", [
       [1, "Sobreviveu sem capotar", "Primeira revisão lida até o fim. Bem mais humano que abrir um PDF de 240 páginas e chorar."],
       [5, "Estudou esperando o iFood", "5 revisões fechadas enquanto o entregador tava \"saindo pra entrega\" há meia hora."],
       [12, "Sem enrolação", "12 revisões rápidas. Sem três páginas de história da Grécia Antiga que nunca caiu em prova."],
@@ -102,7 +102,7 @@
       [100, "Polegar de ouro", "100 revisões concluídas. Seu dedo finalmente trabalha pro seu holerite, não pro engajamento alheio."],
       [200, "Enciclopédia de bolso", "200 revisões lidas. Trocou fofoca de famoso por súmula do STJ e nem sentiu abstinência."]
     ]],
-    ["mastered", "answer", "star", "Assunto fechado", "Assuntos alcançando status \"Dominado\"", [
+    ["mastered", "answer", "star", "Assunto fechado", "Assuntos alcançando status \"Dominado\"", "t12-assunto-fechado", [
       [1, "Um trauma a menos", "1 assunto em Dominado. Já pode riscar esse da lista de coisas que te dão gastrite."],
       [2, "Saiu da recuperação", "2 assuntos dominados. A tela de Progresso finalmente parou de parecer boletim de fim de ano."],
       [4, "Fim da ilusão", "4 assuntos em Dominado. A diferença brutal entre \"assisti a aula\" e \"acerto quando cai\"."],
@@ -111,7 +111,7 @@
       [18, "Sobrevivente real", "18 assuntos dominados. A maioria larga no terceiro e vai pesquisar \"como ganhar em dólar sem saber inglês\"."],
       [25, "Tarde demais pra desistir", "25 assuntos dominados. Agora já estudou demais pra largar tudo e abrir uma hamburgueria artesanal."]
     ]],
-    ["expert", "answer", "crown", "Nível perito", "Assuntos alcançando status \"Perito\"", [
+    ["expert", "answer", "crown", "Nível perito", "Assuntos alcançando status \"Perito\"", "t13-nivel-perito", [
       [1, "Dono da fase", "1 assunto em Perito. Se cair no domingo, esse ponto já entra no bolso antes de terminar de ler."],
       [2, "Não foi cagada não", "2 assuntos em Perito. Já não dá pra falar que deu sorte nas questões, você sabe mesmo."],
       [3, "Sorriso de canto", "3 assuntos no teto. Caiu na prova, você sorri baixinho enquanto metade da sala começa a suar."],
@@ -120,7 +120,7 @@
       [12, "Vaga imediata vibes", "12 assuntos em Perito. Zero cara de quem fica rezando pra chamarem o cadastro reserva em 2030."],
       [18, "Já pode vender curso", "18 assuntos no teto. A banca vai ter que aprovar uma emenda constitucional na madrugada pra te segurar."]
     ]],
-    ["saved", "save", "bookmark", "Caderno cirúrgico", "Cards salvos para revisão", [
+    ["saved", "save", "bookmark", "Caderno cirúrgico", "Cards salvos para revisão", "t14-caderno-cirurgico", [
       [1, "Chega de print perdido", "1 card salvo. Bem melhor que tirar print e perder no meio de 4.000 memes e fotos de boleto."],
       [3, "Arquivo crescendo", "3 cards no caderno. Seu eu desesperado da véspera da prova já mandou um obrigado."],
       [7, "Museu de pegadinhas", "7 cards salvos. Só as maldades que derrubam distraído, zero linguiça."],
@@ -129,7 +129,7 @@
       [50, "Só falta abrir depois", "50 cards salvos. Promete que vai revisar isso aqui e não deixar mofando igual pasta de PDF baixado."],
       [100, "Cofre do aprovado", "100 cards selecionados. O resumo mais eficiente da sua vida e sem gastar 300 reais em papelaria."]
     ]],
-    ["shared", "share", "share", "Boca a boca do Papiro", "Cards compartilhados / Desafios enviados", [
+    ["shared", "share", "share", "Boca a boca do Papiro", "Cards compartilhados / Desafios enviados", "t15-boca-a-boca-do-papiro", [
       [1, "Mandou a braba no zap", "1 card compartilhado. Vamos ver se o amigo acerta ou manda aquele clássico \"depois eu vejo\"."],
       [2, "Melhor que bom dia", "2 cards enviados. Prestando um serviço muito melhor pro grupo do que figurinha de bom dia com flor."],
       [4, "Terror do WhatsApp", "4 compartilhamentos. O grupo já trava quando vê \"digitando...\" com seu nome."],
@@ -173,11 +173,11 @@
     ["share_n3", "share", 80, "Biscoito merecido", "Compartilhar um card logo depois de acertar uma questão Difícil (N3)", "Acertou uma difícil e mandou pros amigos \"só pra mostrar uma coisa\". A gente sabe o que você fez aí.", 30],
   ];
 
-  const trails = trailData.map(([id, event, icon_key, title, condition, goals, badge_image = null]) => Object.freeze({
+  const trails = trailData.map(([id, event, icon_key, title, condition, badgeName, goals]) => Object.freeze({
     id, title, condition, icon_key,
     levels: Object.freeze(goals.map(([goal, name, phrase], index) => Object.freeze({
       id: id + "_" + (index + 1), metric: id, event, tier: index + 1, goal,
-      xp: levelXp[index], name, phrase, condition, icon_key, badge_image
+      xp: levelXp[index], name, phrase, condition, icon_key, badge_image: `assets/achievements/${badgeName}.webp`
     })))
   }));
   const secrets = secretData.map(([id, event, xp, name, condition, phrase, badgeNumber]) => Object.freeze({
