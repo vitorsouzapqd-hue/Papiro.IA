@@ -120,8 +120,8 @@
 
     function submit(user, type, payload, onResult) {
       if (!user || getUser() !== user) throw new Error("Entre na mesma conta para enviar esta ação.");
-      const id = type === "answer" ? payload.clientEventId : createId();
-      if (!id || !["answer", "saved"].includes(type)) throw new Error("Não deu para guardar esta ação.");
+      const id = type === "answer" ? payload.clientEventId : type === "achievements" ? payload[0]?.id : createId();
+      if (!id || !["answer", "saved", "achievements"].includes(type)) throw new Error("Não deu para guardar esta ação.");
       if (storage.getItem(key(user, id))) {
         flush();
         return Promise.resolve({ queued: true });
@@ -180,10 +180,15 @@
       }
       root.dispatchEvent(new CustomEvent("papiragram:offline-" + kind, { detail }));
     },
-    transport: (entry, signal) => entry.type === "answer"
-      ? api.submitCardAnswer({ ...entry.payload, answeredAt: entry.payload.answeredAt ?? entry.created_at,
-        signal, expectedUserId: entry.userId })
-      : api.setCardSaved(entry.payload.cardId, entry.payload.saved, { signal, expectedUserId: entry.userId })
+    transport: (entry, signal) => {
+      const options = { signal, expectedUserId: entry.userId };
+      if (entry.type === "answer") return api.submitCardAnswer({
+        ...entry.payload, answeredAt: entry.payload.answeredAt ?? entry.created_at,
+        achievementContext: entry.payload.achievementContext || { ignore_clock: true }, ...options
+      });
+      if (entry.type === "achievements") return api.recordAchievementEvents(entry.payload, options);
+      return api.setCardSaved(entry.payload.cardId, entry.payload.saved, { ...options, answerEvent: entry.payload.answerEvent });
+    }
   });
   channel?.addEventListener("message", event => queue.settle(event.data));
   root.addEventListener("online", queue.flush);

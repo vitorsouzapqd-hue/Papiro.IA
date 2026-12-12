@@ -123,6 +123,41 @@
           reasons.append(el("li", (REASONS[reason] || reason) + " · " + number(count)));
         }
         detail.append(reasons);
+        const pending = el("div");
+        pending.setAttribute("aria-live", "polite");
+        detail.append(pending);
+        detail.addEventListener("toggle", async () => {
+          if (!detail.open || pending.childElementCount) return;
+          pending.append(el("p", "Buscando denúncias…"));
+          try {
+            const entries = await client.cardReports(card.id, request?.signal);
+            if (!detail.isConnected) return;
+            pending.replaceChildren();
+            if (!entries.length) pending.append(el("p", "Nenhuma denúncia pendente."));
+            for (const entry of entries) {
+              const row = el("div", null, "pg-native-row");
+              const copy = el("div", null, "pg-native-row-copy");
+              copy.append(el("strong", REASONS[entry.reason] || entry.reason));
+              if (entry.details) copy.append(el("small", entry.details));
+              const actions = el("div", null, "pg-studio-actions");
+              for (const [status, label] of [["corrigido", "Marcar como corrigida"], ["anulado", "Anular questão"],
+                ["improcedente", "Marcar como improcedente"]]) {
+                actions.append(button(label, () => confirm(label,
+                  "A decisão encerra esta denúncia. Confira o conteúdo do card antes de confirmar.",
+                  async () => {
+                    const resolution = await client.resolveReport(entry.id, status);
+                    return Number(Boolean(resolution?.changed));
+                  })));
+              }
+              copy.append(actions);
+              row.append(copy);
+              pending.append(row);
+            }
+          } catch (_) {
+            pending.replaceChildren();
+            toast("Não deu pra carregar as denúncias deste card.");
+          }
+        });
         td.append(detail);
       } else td.textContent = "—";
       return td;

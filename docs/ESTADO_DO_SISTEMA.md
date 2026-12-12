@@ -85,6 +85,15 @@ A coluna de acesso resume políticas e grants de `anon` e `authenticated`. **Don
 
 Há índices parciais para cards aprovados por nó e disciplina. O histórico de tentativas tem índices para evento do cliente, consulta por usuário/card e recomputação de proficiência.
 
+### Conquistas expandidas (migration 20261212003500 no repositório)
+
+- O catálogo está em `core/papiragram-achievements-catalog.js`, com 15 trilhas de 7 níveis e 30 secretas. O modal usa o catálogo após o cache por conta e o servidor guarda critérios e recompensas em `papiragram_private`. As secretas bloqueadas ficam ocultas no modal, mas suas definições podem ser inspecionadas no JavaScript baixado pelo navegador.
+- A migration acrescenta um overload de `submit_card_answer` que transporta contexto da sessão, aplica o bônus em `total_xp` e mantém as três assinaturas anteriores. `get_papiragram_achievements` hidrata o modal, `record_papiragram_achievement_events` aceita lotes de sinais do app, `set_papiragram_card_saved` grava os salvos e `resolve_papiragram_card_report` registra a decisão autenticada do Studio.
+- A trilha de teoria conta o último slide e a confirmação de leitura de resumos na Revisão Leve. As janelas horárias usam o fuso IANA declarado pelo dispositivo. O dia da meta segue o fuso do perfil, conserva a meta da primeira resposta do dia e fixa o horário da primeira conclusão confirmada.
+- Depois de uma aplicação autorizada, execute `select papiragram_private.backfill_achievements(25);` como operador do banco, uma transação por chamada até retornar zero. Cada conta migrada é ativada sob o bloqueio do perfil. A carga usa evidência do banco, registra XP histórico como zero e deixa metas antigas, fuso da origem, filtro e eventos de interface sem histórico onde não há prova.
+- Para ilustrar um amuleto, preencha `badge_image` na entrada correspondente do catálogo com o caminho de um asset publicado. `renderAchievementBadge` preserva o círculo de 54 px no modal e 44 px no banner. O campo começa em `null` e usa o SVG do medalhão.
+- **11/12/2026 (Manaus)**. Inspeção remota somente leitura encontrou 2.119 questões objetivas aprovadas, com 422 N3, 1.055 CEBRASPE, 445 FGV e 75 FCC. Das objetivas marcadas `fcc_outras`, 35 têm outra banca explícita. O catálogo editorial foi preservado.
+
 ### RPCs em uso e rotinas internas
 
 | Área | RPCs principais presentes no schema ativo |
@@ -139,7 +148,7 @@ Os PDFs ficam em `fontes/` e os checkpoints em `local-factory/workspaces/<UUID>/
 
 ## 6. Pendências Conhecidas e Pontos de Atenção
 
-- **11/12/2026 · Crítico, privilégio administrativo.** `authenticated` tem `INSERT` e `UPDATE` sobre `papiragram_profiles.is_admin`, e a política permite gerenciar a própria linha. O trigger de atualização protege `is_pro`, `coins` e `freeze_fragments`, mas deixa `is_admin` fora. O trigger de inserção promove o proprietário configurado e preserva o valor recebido nos outros casos. `is_papiragram_admin()` usa esse campo no controle editorial. Evidência verificada pelo catálogo e pelas definições, sem alterar registros.
+- **11/12/2026 · Crítico, privilégio administrativo.** `authenticated` tem `INSERT` e `UPDATE` sobre `papiragram_profiles.is_admin`, e a política permite gerenciar a própria linha. O trigger de atualização protege `is_pro`, `coins` e `freeze_fragments`, mas deixa `is_admin` fora. O trigger de inserção promove o proprietário configurado e preserva o valor recebido nos outros casos. `is_papiragram_admin()` usa esse campo no controle editorial. Evidência verificada pelo catálogo e pelas definições, sem alterar registros. A migration `20261212003500` restringe criação e edição aos campos autorizados e aguarda aplicação. A auditoria remota contou um administrador, correspondente à promoção de proprietário configurada.
 - **11/12/2026 · Privacidade do ranking.** `league_leaderboard` é de `postgres`, está sem `security_invoker` e permite `SELECT` a `anon` e `authenticated`. Sua definição inclui ligas privadas sem conferir o vínculo do solicitante, retornando identificador, nome de exibição, avatar e XP. A regra de acesso da tabela `leagues` não é aplicada nessa view.
 - **11/12/2026 · Compatibilidade de status.** `arquivado` e `revisao` são válidos no banco e usados no Studio e na quarentena. `CARD_STATUSES` é uma lista menor. Antes de ampliar o uso do validador JS, confira se a tela precisa aceitar o enum completo.
 - **11/12/2026 · Publicação da Fábrica.** As RPCs e a fila de revisão estão presentes. A contagem remota de zero dossiês deixa sem evidência, nesta fotografia, um lote novo publicado pelo fluxo v2.
@@ -151,4 +160,5 @@ Os achados de segurança acima foram avaliados por permissões e definições at
 - **11/12/2026 (Manaus)**. Código verificado no commit `ba41389` (`Add normative basis rendering and align taxonomy ordering`).
 - **11/12/2026 (Manaus)**. Catálogo do Progresso conferido em `taxonomy_nodes` e na RPC `get_user_analytics_snapshot`: Raciocínio Lógico tem 18 assuntos ativos e a RPC retorna proficiência para 1.
 - Última migration no repositório e no histórico do MCP: `20261211235110_canonical_taxonomy_order.sql` (`canonical_taxonomy_order`). Fábrica v2 conferida nas migrations `20261211193055` e `20261211193956`.
+- **11/12/2026 (Manaus)**. A migration de conquistas `20261212003500_papiragram_achievements.sql` foi validada em Postgres local com dados de teste. O projeto ativo permanece na migration remota acima.
 - O inventário remoto foi conferido por metadados de tabelas, colunas, RLS, grants, views, funções, triggers, Storage, migrations e Edge Functions, mais contagens agregadas de catálogo. A inspeção foi somente leitura.

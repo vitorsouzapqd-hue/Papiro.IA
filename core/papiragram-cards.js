@@ -253,6 +253,7 @@
       }
       saveBtn.addEventListener("click", () => {
         if (ctx.isBusy()) return;
+        const answerEvent = item.achievementAnswer;
         const revision = ++saveRevision;
         const nextSaved = !item.saved;
         syncSave(nextSaved);
@@ -270,11 +271,11 @@
           if (item.onSavedChange) item.onSavedChange(nextSaved);
         };
         if (outbox && userId) {
-          try { outbox.submit(userId, "saved", { cardId: item.card.id, saved: nextSaved }, settled); return; }
+          try { outbox.submit(userId, "saved", { cardId: item.card.id, saved: nextSaved, answerEvent }, settled); return; }
           catch (error) { if (root.navigator?.onLine === false) { settled(null, error); return; } }
         }
         saveBtn.disabled = true;
-        ctx.api.setCardSaved(item.card.id, nextSaved).then(settled, error => settled(null, error))
+        ctx.api.setCardSaved(item.card.id, nextSaved, { answerEvent }).then(settled, error => settled(null, error))
           .finally(() => { saveBtn.disabled = false; });
       });
       leftActs.append(saveBtn);
@@ -286,32 +287,41 @@
         const sendCountEl = element("span", number(baseCounts.sends + (item.sent ? 1 : 0)), "ig-act-count");
         sendBtn.append(ICONS.send(), sendCountEl);
         sendBtn.addEventListener("click", () => {
-          if (!item.sent) {
-            item.sent = true;
-            sendCountEl.textContent = number(baseCounts.sends + 1);
-          }
-          if (root.mhMotion?.pop) root.mhMotion.pop(sendBtn, "success");
           const meta = cardMeta(item);
           const disciplineNode = item.card.discipline_id ? ctx.study.node(item.card.discipline_id) : null;
           const topicNode = item.card.primary_node_id ? ctx.study.node(item.card.primary_node_id) : null;
           const disciplineName = disciplineNode?.name || item.card._disciplineName || "";
           const disciplineSlug = disciplineNode?.slug || item.card._disciplineSlug || "";
           const topicName = topicNode?.name || item.card._topicName || "";
+          const onShared = method => {
+            if (!item.sent) {
+              item.sent = true;
+              sendCountEl.textContent = number(baseCounts.sends + 1);
+            }
+            root.mhMotion?.pop?.(sendBtn, "success");
+            ctx.onAchievementEvent?.("share", item, { method, answer: item.achievementAnswer });
+          };
           const sharePng = async ({ prepareOnly = false } = {}) => {
             try {
               if (root.Papiragram?.share?.shareCardAsPng) {
-                return await root.Papiragram.share.shareCardAsPng(item, meta, {
+                const result = await root.Papiragram.share.shareCardAsPng(item, meta, {
                   showStatus: ctx.showStatus,
                   profile: ctx.getProfile?.() || null,
                   prepareOnly
                 });
+                if (!prepareOnly && result?.shared && result.mode === "native") onShared("native");
+                return result;
               }
               const shareText = item.card.content_payload?.front || item.card.content_payload?.enunciado || item.card.content_payload?.titulo || item.card.content_payload?.texto || "Papiragram · Papiro IA";
-              if (root.navigator?.share) await root.navigator.share({ title: "Papiragram · Papiro IA", text: shareText });
-              else if (root.navigator?.clipboard?.writeText) await root.navigator.clipboard.writeText(shareText);
+              if (root.navigator?.share) {
+                await root.navigator.share({ title: "Papiragram · Papiro IA", text: shareText });
+                onShared("native");
+              } else if (root.navigator?.clipboard?.writeText) {
+                await root.navigator.clipboard.writeText(shareText);
+              }
               ctx.showStatus("Card pronto para compartilhar!");
-            } catch (_) {
-              if (prepareOnly) return null;
+            } catch (error) {
+              if (prepareOnly || error?.name === "AbortError") return null;
               ctx.showStatus("Não deu pra gerar a imagem agora. Tenta de novo.");
             }
           };
@@ -323,6 +333,7 @@
               disciplineSlug,
               topicName,
               onSharePng: sharePng,
+              onShared,
               showStatus: ctx.showStatus
             });
           } else {
@@ -713,7 +724,11 @@
       const readBtn = element("button", item.resolved ? "Leitura concluída" : "Marcar como lido", "ig-demo-btn");
       readBtn.type = "button";
       readBtn.disabled = item.resolved;
-      readBtn.addEventListener("click", () => ctx.onComplete(null, null, item));
+      readBtn.addEventListener("click", () => {
+        if (ctx.isBusy() || item.resolved) return;
+        item.achievementQuickReview = true;
+        ctx.onComplete(null, null, item);
+      });
       actionsRow.append(readBtn);
 
       box.append(top, textEl, meta, stats, actionsRow);
@@ -748,7 +763,11 @@
       finishBtn.type = "button";
       finishBtn.style.marginTop = "10px";
       finishBtn.disabled = item.resolved;
-      finishBtn.addEventListener("click", () => ctx.onComplete(null, null, item));
+      finishBtn.addEventListener("click", () => {
+        if (ctx.isBusy() || item.resolved) return;
+        item.achievementQuickReview = true;
+        ctx.onComplete(null, null, item);
+      });
       caption.append(finishBtn);
 
       body.append(photoBox, caption);
@@ -798,6 +817,7 @@
             onComplete: () => ctx.onComplete(null, null, item),
             onAdvance: () => ctx.onAdvance(item),
             onReinforcementRead: () => ctx.onReinforcementRead?.(item),
+            onLastSlide: () => ctx.onAchievementEvent?.("carousel", item),
             getCurrent: ctx.getCurrent,
             hasPending: ctx.hasPending
           });

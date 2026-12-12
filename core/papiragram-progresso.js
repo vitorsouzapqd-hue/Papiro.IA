@@ -273,6 +273,14 @@
     const rows = el("div", null, "pg-topic-rows");
     rows.append(...topics.map(renderTopic));
     section.append(header, rows);
+    header.addEventListener("click", event => {
+      if (event.defaultPrevented || section.open) return;
+      setTimeout(() => {
+        if (section.isConnected && section.open) {
+          pg.achievementClient?.progressExpanded(root.mhSync?.getSessionUserId?.(), group.id);
+        }
+      }, 0);
+    });
     return section;
   }
 

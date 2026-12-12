@@ -1035,6 +1035,7 @@
     disciplineSlug = "",
     topicName = "",
     onSharePng,
+    onShared,
     showStatus
   } = {}) {
     const doc = root.document;
@@ -1148,7 +1149,7 @@
         senderHit: currentSenderHit(),
         showStatus
       });
-      if (res?.shared) close();
+      if (res?.shared) { onShared?.(res.mode); close(); }
     });
 
     // 3. Botao Secundario "Compartilhar nos Stories"
@@ -1171,6 +1172,7 @@
       try {
         await root.navigator.share({ files: [storyFile] });
         showStatus?.("Imagem compartilhada!");
+        onShared?.("native");
         close();
       } catch (err) {
         if (err?.name === "AbortError") return;

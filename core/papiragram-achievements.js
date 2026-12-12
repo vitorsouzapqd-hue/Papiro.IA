@@ -262,6 +262,10 @@
     let pgMetaSnapshot;
     const achQueue = [];
     let achBusy = false;
+    let bannerAccount = null;
+    let dismissBanner = null;
+    const announced = new Set();
+    const bannerStorage = "mh-estudos-papiragram-achievement-banners-v1:";
     let triggerEl = null;
 
     function loadMeta() {
@@ -324,6 +328,23 @@
       const genericToast = document.getElementById("mh-estudos-toast");
       if (genericToast) genericToast.hidden = true;
       const item = achQueue.shift();
+      if (item.unlock && window.Papiragram?.achievementView) {
+        const view = window.Papiragram.achievementView;
+        let timer;
+        const dismiss = () => {
+          clearTimeout(timer);
+          elAchBanner.hidden = true;
+          elAchBanner.replaceChildren();
+          dismissBanner = null;
+          achBusy = false;
+          showNextBanner();
+        };
+        dismissBanner = dismiss;
+        view.renderToast(elAchBanner, item.entry, item.unlock, options.openAchievement, dismiss);
+        elAchBanner.hidden = false;
+        timer = setTimeout(dismiss, 3800);
+        return;
+      }
       elAchBanner.setAttribute("data-tier", item.tier);
       elAchBanner.setAttribute("data-fam", item.fam || "c1");
       elAchBanner.innerHTML =
@@ -351,6 +372,26 @@
     function enqueueAch(item) {
       achQueue.push(item);
       showNextBanner();
+    }
+
+    function announce(rows, userId) {
+      if (bannerAccount !== userId) {
+        achQueue.length = 0;
+        announced.clear();
+        try {
+          for (const id of JSON.parse(localStorage.getItem(bannerStorage + userId) || "[]")) announced.add(id);
+        } catch (_) { /* Memory still deduplicates during this visit. */ }
+        dismissBanner?.();
+        bannerAccount = userId;
+      }
+      for (const unlock of rows || []) {
+        const entry = window.Papiragram?.achievementCatalog?.byId[unlock.achievement_id];
+        if (!entry || unlock.historical || announced.has(entry.id)) continue;
+        announced.add(entry.id);
+        try { localStorage.setItem(bannerStorage + userId, JSON.stringify([...announced])); }
+        catch (_) { /* Memory still deduplicates during this visit. */ }
+        enqueueAch({ entry, unlock });
+      }
     }
 
     function evaluate(silent) {
@@ -381,7 +422,7 @@
         });
       });
       if (changed) saveMeta();
-      newlyUnlocked.forEach(enqueueAch);
+      if (!options.expanded) newlyUnlocked.forEach(enqueueAch);
     }
 
     function checkTimeOfDayTag() {
@@ -501,6 +542,16 @@
           tablist = domEl("div", null, "pg-gam-tabs");
           tablist.setAttribute("role", "tablist");
           tablist.setAttribute("aria-label", "Seções de progresso");
+          tablist.addEventListener("keydown", event => {
+            const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+            if (!keys.includes(event.key)) return;
+            event.preventDefault();
+            const tabs = [...tablist.querySelectorAll("button")];
+            const index = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+              : (tabs.indexOf(event.target) + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+            tabs[index].click();
+            tabs[index].focus();
+          });
           const tabXp = domEl("button", "XP e Níveis", "pg-gam-tab");
           tabXp.type = "button";
           tabXp.setAttribute("role", "tab");
@@ -515,6 +566,7 @@
         buttons.forEach(btn => {
           const isSel = btn.dataset.gamTab === activeTab;
           btn.setAttribute("aria-selected", String(isSel));
+          btn.tabIndex = isSel ? 0 : -1;
           btn.classList.toggle("is-active", isSel);
           btn.onclick = () => {
             if (btn.dataset.gamTab === activeTab) return;
@@ -724,6 +776,22 @@
         blocks.push(divStreak);
 
         const achSec = domEl("section", null, "pg-gam-flat-sec");
+        const expanded = options.expanded && profile?.user_id && !window.PAPIRAGRAM_LOCAL_ONBOARDING &&
+          window.Papiragram?.achievementView;
+        if (expanded) {
+          const legacy = PG_FAMILIES.flatMap(fam => fam.tiers.flatMap((tier, index) => {
+            const id = fam.id + "_" + (tier.statKey || tier.target);
+            return pgMeta.unlocked[id] ? [{
+              title: tier.customTitle || fam.name + " " + ROMAN[index],
+              desc: fam.desc + " (" + tier.label + ")",
+              icon: tier.icon || fam.icon
+            }] : [];
+          }));
+          blocks.push(expanded.mount(achSec, {
+            legacy, legacyCalculated: data.achievements.filter(item => item.unlocked),
+            initial: window.Papiragram.achievementClient.cached(profile.user_id), userId: profile.user_id
+          }));
+        } else {
         const unlockedN = data.achievements.filter(a => a.unlocked).length;
         const achHead = domEl("div", null, "pg-section-head");
         achHead.append(
@@ -760,6 +828,7 @@
         }
         achSec.append(achHead, list);
         blocks.push(achSec);
+        }
       }
 
       sheetBodyEl.classList.add("pg-gam-body");
@@ -791,13 +860,17 @@
           closeSheet();
         }
         if (event.key === "Tab" && sheetBodyEl && sheetCloseEl) {
-          const last = sheetBodyEl.querySelector("summary, a, button") || sheetBodyEl;
-          if (event.shiftKey && document.activeElement === sheetCloseEl) {
+          const dialog = sheetBackdropEl.querySelector(".pg-sheet");
+          const focusable = [...(dialog?.querySelectorAll("summary, a[href], button:not([disabled])") || [])]
+            .filter(node => node.tabIndex >= 0 && node.getClientRects().length);
+          const first = focusable[0] || sheetCloseEl;
+          const last = focusable.at(-1) || first;
+          if (event.shiftKey && document.activeElement === first) {
             event.preventDefault();
             last.focus();
           } else if (!event.shiftKey && document.activeElement === last) {
             event.preventDefault();
-            sheetCloseEl.focus();
+            first.focus();
           }
         }
       });
@@ -815,6 +888,7 @@
       getMeta: () => loadMeta(),
       computeStreak,
       recordAction,
+      announce,
       evaluate,
       openSheet,
       closeSheet

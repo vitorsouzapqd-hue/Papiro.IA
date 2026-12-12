@@ -1,0 +1,150 @@
+
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const catalog = require("../core/papiragram-achievements-catalog.js");
+
+test("catálogo e dados SQL têm os mesmos 135 IDs, eventos, metas e XP", () => {
+  assert.equal(catalog.trails.length, 15);
+  assert.equal(catalog.secrets.length, 30);
+  assert.equal(catalog.entries.length, 135);
+  assert.equal(new Set(catalog.entries.map(entry => entry.id)).size, 135);
+  for (const trail of catalog.trails) {
+    assert.equal(trail.levels.length, 7);
+    assert.deepEqual(trail.levels.map(level => level.xp), [15,25,40,70,110,175,300]);
+  }
+  for (const entry of catalog.entries) {
+    assert.equal(entry.badge_image, null);
+    assert.ok(entry.name && entry.condition && entry.phrase && entry.icon_key);
+    assert.doesNotMatch(entry.phrase, /—/u);
+  }
+  const sql = readFileSync(path.join(__dirname, "../supabase/migrations/20261212003500_papiragram_achievements.sql"), "utf8");
+  const ruleInsert = sql.match(/insert into papiragram_private\.achievement_rules values\s+([^;]+);/)[1];
+  const actual = [...ruleInsert.matchAll(/\('([^']+)', '([^']+)', '([^']+)', (\d+), (\d+)\)/g)]
+    .map(([, id, event, metric, goal, xp]) => [id, event, metric, Number(goal), Number(xp)]);
+  assert.deepEqual(actual, catalog.entries.map(({id,event,metric,goal,xp}) => [id,event,metric,goal,xp]));
+});
+
+class Element {
+  constructor(tag) {
+    this.tagName = tag;
+    this.dataset = {};
+    this.attributes = {};
+    this.children = [];
+    this.events = {};
+    this.ownText = "";
+    this.isConnected = true;
+  }
+  set textContent(text) { this.ownText = text; this.children = []; }
+  get textContent() { return this.ownText + this.children.map(child => child.textContent).join(" "); }
+  append(...nodes) { this.children.push(...nodes); }
+  prepend(...nodes) { this.children.unshift(...nodes); }
+  replaceChildren(...nodes) { this.children = nodes; }
+  setAttribute(name,value) { this.attributes[name] = value; }
+  addEventListener(name, fn) { this.events[name] = fn; }
+  click() { this.events.click?.(); }
+  querySelectorAll(selector) {
+    const matches = node => selector === "details[open]" && node.tagName === "details" && node.open;
+    return this.children.flatMap(child => [...(matches(child) ? [child] : []), ...child.querySelectorAll(selector)]);
+  }
+}
+
+function makeDom(snapshot) {
+  const window = {
+    Papiragram: { achievementCatalog: catalog, achievementClient: { load: async () => snapshot } },
+    document: {
+      createElement: tag => new Element(tag),
+      createElementNS: (namespaceURI, tag) => Object.assign(new Element(tag), { namespaceURI }),
+      getElementById: () => null
+    },
+    mhSync: { readPapiragramMeta: () => ({ days: {}, shieldedDays: {}, unlocked: {}, stats: {} }) }
+  };
+  const timers = new Map();
+  const context = vm.createContext({
+    window, document: window.document, localStorage: { getItem: () => null, setItem() {} },
+    setTimeout: (fn, ms) => { const id = timers.size + 1; timers.set(id, {fn,ms}); return id; },
+    clearTimeout: id => timers.delete(id)
+  });
+  for (const file of ["papiragram-achievements-view.js","papiragram-achievements.js"]) {
+    vm.runInContext(readFileSync(path.join(__dirname,"../core",file),"utf8"),context);
+  }
+  return { view: window.Papiragram.achievementView, engine: window.mhPapiragramAchievements, timers };
+}
+
+test("segredos só aparecem depois da confirmação, XP histórico é zero e filtros são acessíveis", () => {
+  const first = catalog.secrets[0];
+  const hidden = catalog.secrets[1];
+  const snapshot = {
+    active: true, metrics: { cards: 42 }, unlocks: [
+      { achievement_id: "cards_1", xp: 0, historical: true },
+      { achievement_id: "cards_2", xp: 25 },
+      { achievement_id: "cards_3", xp: 40 },
+      { achievement_id: first.id, xp: first.xp, historical: false }
+    ]
+  };
+  const { view } = makeDom(snapshot);
+  const section = view.mount(new Element("section"), {
+    legacy: [{ title: "Título antigo", desc: "Persistido" }],
+    legacyCalculated: [], initial: snapshot, userId: "a"
+  });
+  assert.match(section.textContent, /4 de 135/);
+  assert.match(section.textContent, /42 \/ 60/);
+  assert.match(section.textContent, /Nv\. 1 ✓/u);
+  const [trails, secrets, completed] = section.children[2].children;
+  assert.equal(trails.attributes["aria-pressed"], "true");
+  secrets.click();
+  assert.equal(secrets.attributes["aria-pressed"], "true");
+  assert.match(section.textContent, new RegExp(first.name));
+  assert.ok(section.textContent.includes(first.condition));
+  assert.ok(!section.textContent.includes(hidden.name));
+  assert.ok(!section.textContent.includes(hidden.condition));
+  assert.equal(section.textContent.split("Continue no feed para revelar").length - 1, 29);
+  completed.click();
+  assert.match(section.textContent, /0 XP/);
+  assert.match(section.textContent, /Histórico/);
+  assert.match(section.textContent, /Título antigo/);
+  assert.match(section.textContent, /4 de 135/);
+});
+
+test("medalhão mantém o tamanho entre SVG, imagem e cadeado", () => {
+  const { view } = makeDom(null);
+  const entry = catalog.trails[0].levels[6];
+  const fallback = view.renderAchievementBadge(entry, { showTier: true });
+  const image = view.renderAchievementBadge({ ...entry, badge_image: "/assets/amulet.webp" }, { showTier: true });
+  const locked = view.renderAchievementBadge(null, { size: 44, locked: true });
+  assert.equal(fallback.dataset.size, "54");
+  assert.equal(image.dataset.size, "54");
+  assert.equal(fallback.children[0].children[0].tagName, "svg");
+  assert.equal(image.children[0].children[0].src, "/assets/amulet.webp");
+  assert.equal(locked.dataset.size, "44");
+  assert.equal(locked.children[0].dataset.tier, "locked");
+  assert.match(locked.textContent, /\?/);
+});
+
+test("banner confirmado usa fila, pode dispensar e ignora histórico e replays", () => {
+  const { engine, timers } = makeDom(null);
+  const banner = new Element("div");
+  let opened = 0;
+  const app = engine.create({ bannerEl: banner, expanded: true, openAchievement: () => opened++ });
+  const rows = [
+    { achievement_id: "cards_1", xp: 15 },
+    { achievement_id: "cards_2", xp: 25 },
+    { achievement_id: "cards_3", xp: 0, historical: true }
+  ];
+  app.announce(rows, "a");
+  assert.match(banner.textContent, /Primeiro sinal de vida/);
+  assert.equal(timers.values().next().value.ms, 3800);
+  banner.children[1].click();
+  assert.match(banner.textContent, /Cura do brainrot/);
+  assert.equal(banner.children[0].children[0].dataset.size, "44");
+  banner.children[0].click();
+  assert.equal(opened, 1);
+  assert.equal(banner.hidden, true);
+  app.announce(rows, "a");
+  assert.equal(banner.hidden, true);
+});
+

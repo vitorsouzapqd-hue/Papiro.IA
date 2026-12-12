@@ -377,16 +377,28 @@
   }
   achEngine = window.mhPapiragramAchievements ? window.mhPapiragramAchievements.create({
     bannerEl: achBanner,
+    expanded: true,
+    openAchievement: () => openOfficialSheet(app.querySelector(".ig-streak-pill") || stage, "streak"),
     sheetBackdropEl: document.getElementById("pg-sheet-backdrop"),
     sheetBodyEl: document.getElementById("pg-sheet-body"),
     sheetCloseEl: document.getElementById("btn-pg-sheet-close"),
     skipMeta: () => false,
     onMetaChange: () => { if (profile) updateHUD(); }
   }) : null;
-  if (achBanner) achBanner.addEventListener("click", () => openOfficialSheet(achBanner, "streak"));
+  window.addEventListener("papiragram:achievements-confirmed", ({ detail }) => {
+    if (profile?.user_id !== detail.userId) return;
+    if (detail.totalXp != null) profile.total_xp = Math.max(Number(profile.total_xp || 0), Number(detail.totalXp));
+    achEngine?.announce(detail.added, detail.userId);
+    updateHUD();
+  });
 
   function updateHUD() {
     if (profile && pg.state?.setProfile) pg.state.setProfile(profile);
+    const target = Number(profile?.daily_goal);
+    const currentGoal = pg.celebrations?.getDailyGoalState?.();
+    if ([5, 15, 30].includes(target) && currentGoal && currentGoal.target !== target) {
+      pg.celebrations.setDailyGoalTarget(target);
+    }
     const guestChallenge = document.body.classList.contains("is-guest-challenge") || app.classList.contains("is-guest-challenge");
     if (guestChallenge && !profile) {
       syncBrandMenu(false);
@@ -742,6 +754,7 @@
     onComplete: (optId, btn, targetItem) => feedCtrl.complete(optId, btn, targetItem),
     onAdvance: () => (continuousModeActive ? scrollContinuousCard(1) : feedCtrl.next()),
     onReinforcementRead: item => feedCtrl.reinforcementRead(item),
+    onAchievementEvent: (type, item, extra) => feedCtrl.recordAchievementEvent(type, item, extra),
     observeFlashcardTimer,
     onVisitorSetup: () => openVisitorSetup(),
     onStartGuestMiniSeries: (item, btn) => guest.startGuestMiniSeries(item, btn)
@@ -1421,6 +1434,7 @@
         return;
       }
       profile = await api.ensureProfile();
+      pg.achievementClient?.load(profile?.user_id).catch(() => {});
       if (!profile) {
         return panel("Seu perfil ainda não apareceu", "Entre de novo ou atualize para buscar seu perfil.", button("Buscar perfil", start, true));
       }
@@ -1476,7 +1490,9 @@
   window.addEventListener("online", () => { if (!profile) start(); });
   window.addEventListener("papiragram:offline-settled", event => {
     const { entry, result, error, handled } = event.detail;
-    if (handled || entry.userId !== profile?.user_id) return;
+    if (entry.userId !== profile?.user_id) return;
+    if (!handled) pg.achievementClient?.confirmed(entry.userId, result);
+    if (handled) return;
     if (error || result?.success === false) {
       showStatus("Uma ação pendente não pôde ser sincronizada.");
       return;

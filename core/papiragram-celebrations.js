@@ -5,7 +5,7 @@
   const PROFICIENCY_LEVELS = contracts.PROFICIENCY_LEVELS || ["novo", "descoberta", "consolidacao", "dominado", "perito"];
   const SOUND_KEY = "mh-estudos-papiragram-sound-v1";
   const GOAL_KEY = "mh-estudos-papiragram-daily-goal-v1";
-  const ALLOWED_TARGETS = [10, 15, 25];
+  const ALLOWED_TARGETS = [5, 10, 15, 25, 30];
 
   let audioCtx = null;
   let audioBound = false;

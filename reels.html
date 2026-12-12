@@ -46,7 +46,7 @@
   <script src="core/papiragram-contracts.js?v=161" defer></script>
   <script src="node_modules/katex/dist/katex.min.js" defer></script>
   <script src="core/papiragram-core.js" defer></script>
-  <script src="core/papiragram-api.js?v=164" defer></script>
+  <script src="core/papiragram-api.js?v=165" defer></script>
   <script src="core/papiragram-reports.js" defer></script>
   <script src="core/papiragram-sync.js" defer></script>
   <script src="core/papiragram-offline-queue.js" defer></script>
@@ -63,7 +63,10 @@
   <script src="core/papiragram-checkout-config.js" defer></script>
   <script src="core/papiragram-checkout.js" defer></script>
   <script src="core/papiragram-paywall.js" defer></script>
-  <script src="core/papiragram-achievements.js?v=157" defer></script>
+  <script src="core/papiragram-achievements-catalog.js" defer></script>
+  <script src="core/papiragram-achievements-client.js" defer></script>
+  <script src="core/papiragram-achievements-view.js" defer></script>
+  <script src="core/papiragram-achievements.js?v=158" defer></script>
   <script src="core/papiragram-ui-kit.js?v=167" defer></script>
   <script src="core/papiragram-auth.js?v=125" defer></script>
   <script src="core/papiragram-carousel.js" defer></script>
@@ -111,7 +114,7 @@
         <section id="pg-error-notebook" class="pg-notebook" aria-label="Caderno de Erros e revisões programadas" tabindex="-1" hidden></section>
         <section id="pg-mock-exam" class="pg-exam" aria-label="Simulados do Papiragram" tabindex="-1" hidden></section>
         <div id="pg-official-combo" class="ig-combo-banner" aria-live="polite"></div>
-        <button id="pg-official-ach-banner" type="button" class="ig-ach-banner" aria-live="polite" hidden></button>
+        <div id="pg-official-ach-banner" class="pg-ach-toast" aria-live="polite" hidden></div>
         <div id="pg-official-deck" class="ig-deck">
           <div class="ig-empty-wrap">
             <div class="pg-boot-card" aria-busy="true" role="status">

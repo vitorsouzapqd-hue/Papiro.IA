@@ -244,7 +244,10 @@
         item.analyticsCarouselSeen = true;
         root.Papiragram?.analytics?.recordCarousel(item.card.concept_key);
       }
-      if (!hasMicroCheck && at === last && at !== prev && !item.resolved && getCurrent() === item) onComplete();
+      if (at === last && at !== prev && getCurrent() === item) {
+        ctx.onLastSlide?.();
+        if (!hasMicroCheck && !item.resolved) onComplete();
+      }
     }
 
     let tapStart = null;

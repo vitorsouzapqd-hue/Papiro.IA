@@ -17,6 +17,9 @@
     let inFlightSubmit = false;
     let nextExplorePage = null;
     let feedRevision = 0;
+    let achievementSession = null;
+    let lastAchievementActivity = 0;
+    let achievementFilter = root.Papiragram?.generateClientEventId?.();
     let mixCursor = 0;
     const mixOffsets = new Map();
     let streakAccount = null;
@@ -1011,8 +1014,10 @@
       });
       applyBtn.addEventListener("click", () => {
         if (!selectedNodes.size) return;
+        const prior = [...new Set([...(state.page.disciplineIds || []), state.page.disciplineId].filter(Boolean))].sort().join(",");
         const nodeIds = [...selectedNodes];
         const discIdsSel = [...new Set(nodeIds.map(nid => topicMeta.get(nid)?.discipline_id).filter(Boolean))];
+        const disciplinesChanged = prior !== [...discIdsSel].sort().join(",");
         state.page = {
           mode: draftMode,
           disciplineId: discIdsSel.length === 1 && nodeIds.length === topicsByDiscipline.get(discIdsSel[0]).length ? discIdsSel[0] : null,
@@ -1024,6 +1029,7 @@
           offset: 0
         };
         closeFilterModal();
+        if (disciplinesChanged) recordAchievementEvent("personalize");
         switchFeed("explore");
       });
 
@@ -1059,6 +1065,7 @@
 
     async function loadFeed(source, { pendingChallenge = null, focusNodeId = null } = {}) {
       feedRevision++;
+      achievementFilter = root.Papiragram?.generateClientEventId?.();
       if (focusNodeId) await configureFocus({ nodeId: focusNodeId });
       adaptive.setContext(ctx.getProfile());
       adaptive.setActiveDisciplines?.(activeCycleIds());
@@ -1399,6 +1406,7 @@
 
     function refresh() {
       feedRevision++;
+      achievementFilter = root.Papiragram?.generateClientEventId?.();
       sessionHistory.clear();
       state.pending = [];
       if (state.feedSource === "explore" && state.exhausted) resetExplorePager();
@@ -1533,6 +1541,23 @@
       }
     }
 
+    function activeAchievementSession() {
+      const now = Date.now();
+      if (!achievementSession || now - lastAchievementActivity > 30 * 60 * 1000) {
+        achievementSession = root.Papiragram?.generateClientEventId?.();
+      }
+      lastAchievementActivity = now;
+      return achievementSession;
+    }
+
+    function recordAchievementEvent(type, item, extra) {
+      const client = root.Papiragram?.achievementClient;
+      const userId = ctx.getProfile()?.user_id;
+      if (!client || !userId || item?.visitorChallenge) return;
+      const session = activeAchievementSession();
+      client.events(userId, [client.fact(type, session, item?.card?.id, extra)]);
+    }
+
     function reinforcementRead(item) {
       if ((state.current === item || ctx.isContinuousMode?.()) && state.feedSource === "for_you" && !state.onboarding) {
         adaptive.readReinforcement(item);
@@ -1623,8 +1648,18 @@
       }
 
       // 3. Reconciliação silenciosa em segundo plano com o servidor (Zero Trust)
+      item.achievementAnswer = clientEventId;
+      const session = activeAchievementSession();
       const answer = {
         cardId: card.id,
+        timezone: root.Papiragram?.achievementClient?.localZone(),
+        achievementContext: {
+          session,
+          filter: achievementFilter,
+          mode: recoverySession ? "errors" : state.feedSource === "explore" ? state.page.mode
+            : state.feedSource === "for_you" && !state.focus && !state.onboarding && !item.challenge ? "mix" : "other",
+          quick: item.achievementQuickReview === true
+        },
         cardType: card.card_type,
         feedSource: recoverySession ? "explore" : state.feedSource,
         optionId,
@@ -1793,12 +1828,14 @@
     }
 
     function openCycle() {
+      const prior = [...activeCycleIds()].sort().join(",");
       uiKit.openCycleModal?.({
         api,
         study,
         analytics,
         profile: ctx.getProfile(),
-        onSave: () => {
+        onSave: ids => {
+          if (prior !== [...ids].sort().join(",")) recordAchievementEvent("personalize");
           adaptive.setActiveDisciplines?.(activeCycleIds());
           renderStories();
           if (state.feedSource === "for_you" && !state.onboarding) {
@@ -1833,6 +1870,7 @@
       ensureTaxonomyCatalog,
       openCycle,
       openSavedMode,
+      recordAchievementEvent,
       loadFeed,
       loadMoreContinuous,
       showCurrentCard: ctx.showCurrentCard,

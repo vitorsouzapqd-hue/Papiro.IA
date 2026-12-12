@@ -75,6 +75,14 @@
     return {
       catalog: () => rpc("get_studio_catalog_summary", {}, undefined, userId),
       curate: (body, signal) => rpc("get_studio_curate_page", body, signal, userId),
+      cardReports: (id, signal) => request("card_reports", {
+        query: { select: "id,reason,details,status", card_id: "eq." + requiredId(id, "cardId"),
+          status: "in.(aberto,em_revisao)", order: "created_at.asc", limit: 20 },
+        expectedUserId: userId, signal
+      }),
+      resolveReport: (id, status) => rpc("resolve_papiragram_card_report", {
+        p_report_id: requiredId(id, "reportId"), p_status: status
+      }, undefined, userId),
       listMrp: (body, signal) => rpc("factory_list_mrp", body, signal, userId),
       reviewFactory: (body, signal) => rpc("factory_review_queue", body, signal, userId),
       approveFactory: (body) => rpc("factory_approve_batch", body, undefined, userId),
@@ -439,7 +447,7 @@
   }
 
   function submitCardAnswer({ cardId, cardType, feedSource, optionId = null, isCorrect = null, elapsedMs = null,
-    clientEventId = null, afterCarousel, answeredAt, signal, expectedUserId }) {
+    clientEventId = null, afterCarousel, answeredAt, timezone, achievementContext, signal, expectedUserId }) {
     if (!contracts.isFeedSource(feedSource)) throw new TypeError("Origem do feed inválida.");
     const timedOut = feedSource === "weekend_challenge" && isCorrect === false && optionId === null &&
       Number.isInteger(elapsedMs) && elapsedMs >= 90000 && elapsedMs <= 2147483647;
@@ -450,17 +458,26 @@
     const eventId = clientEventId || window.Papiragram?.generateClientEventId?.() || null;
     const selfAssessment = cardType === "flashcard" ||
       (cardType == null && ["lembrei", "esqueci"].includes(optionId));
-    return rpc("submit_card_answer", {
+    const userId = expectedUserId || window.mhSync?.getSessionUserId?.();
+    const body = {
       p_card_id: requiredId(cardId, "cardId"),
       p_feed_source: feedSource,
       p_is_correct: selfAssessment ? isCorrect : null,
       p_response_time_ms: elapsedMs,
       p_selected_option: optionId,
-      p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      p_tz: timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
       p_client_event_id: eventId,
       p_after_carousel: Boolean(afterCarousel),
       p_answered_at: answeredAt == null ? null : new Date(answeredAt).toISOString()
-    }, signal, expectedUserId);
+    };
+    const submitted = achievementContext
+      ? rpc("submit_card_answer", { ...body, p_achievement_context: achievementContext }, signal, userId)
+        .catch(error => {
+          if (error.code !== "PGRST202") throw error;
+          return rpc("submit_card_answer", body, signal, userId);
+        })
+      : rpc("submit_card_answer", body, signal, userId);
+    return submitted.then(result => window.Papiragram?.achievementClient?.confirmed(userId, result) || result);
   }
 
   async function getFocusCatalogCounts({ signal } = {}) {
@@ -545,10 +562,20 @@
 
   function setCardSaved(cardId, saved, options = {}) {
     const id = requiredId(cardId, "cardId");
-    if (saved) return upsertOwnRows("user_saved_cards", "user_id,card_id", [{ card_id: id }], "ignore-duplicates", options);
-    return request("user_saved_cards", {
-      method: "DELETE", userScoped: true, query: { card_id: "eq." + id }, prefer: "return=minimal", ...options
-    });
+    const { signal, answerEvent, expectedUserId } = options;
+    const userId = expectedUserId || window.mhSync?.getSessionUserId?.();
+    return rpc("set_papiragram_card_saved", {
+      p_card_id: id, p_saved: Boolean(saved), p_answer_event: answerEvent || null
+    }, signal, userId).then(result => window.Papiragram?.achievementClient?.confirmed(userId, result) || result)
+      .catch(error => {
+        if (error.code !== "PGRST202") throw error;
+        if (saved) return upsertOwnRows("user_saved_cards", "user_id,card_id",
+          [{ card_id: id }], "ignore-duplicates", { signal, expectedUserId: userId });
+        return request("user_saved_cards", {
+          method: "DELETE", userScoped: true, query: { card_id: "eq." + id },
+          prefer: "return=minimal", signal, expectedUserId: userId
+        });
+      });
   }
 
   async function publicRequest(path, { query, body, method, prefer, extraHeaders = {} } = {}) {
@@ -762,6 +789,10 @@
     addActiveNodes,
     upsertNodeFsrs,
     setCardSaved,
+    getAchievements: userId => rpc("get_papiragram_achievements", {}, undefined, userId),
+    recordAchievementEvents: (facts, { signal, expectedUserId } = {}) =>
+      rpc("record_papiragram_achievement_events", { p_events: facts }, signal, expectedUserId)
+        .then(result => window.Papiragram?.achievementClient?.confirmed(expectedUserId, result) || result),
     submitCardReport,
     listResolvedCardReports,
     getApprovedCardById,

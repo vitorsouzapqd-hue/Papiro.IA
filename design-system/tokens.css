@@ -529,3 +529,17 @@
 .t-land-lead { font-family: var(--font-sans); font-size: 18px; line-height: 1.5; font-weight: 400; }
 .t-land-body { font-family: var(--font-sans); font-size: 16px; line-height: 1.6; font-weight: 400; }
 .t-land-eyebrow { font-family: var(--font-sans); font-size: 14px; line-height: 1.3; font-weight: 700; }
+
+/* Medalhões e avisos de conquista */
+:root {
+  --pg-ach-ink: #132135;
+  --pg-ach-white: #FFFFFF;
+  --pg-ach-silver: #CDD4DF;
+  --pg-ach-sky: #B7D9F5;
+  --pg-ach-royal: #2859B8;
+  --pg-ach-bronze: #CE925F;
+  --pg-ach-emerald: #087657;
+  --pg-ach-ember: #FFBD57;
+  --pg-ach-navy: #0D2240;
+  --pg-ach-gold: #D4A017;
+}

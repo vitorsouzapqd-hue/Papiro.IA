@@ -26,7 +26,7 @@ Projeto estático offline-first (**HTML/CSS/JS puros, sem transpilação TS**) p
 - **Gerar Bateria ou Mapa Mental:** leia `metodologia/padrao-baterias.md` (ou `padrao-mapas.md`), `metodologia/perfil-bancas.md`, `metodologia/padrao-formatacao-escaneavel.md` e o template HTML correspondente.
 - **Operar ou evoluir a Fábrica de Conteúdo / MRP:** leia `factory/skills/*.md` (apenas a skill da etapa) e `core/papiragram-contracts.js`.
 - **Editar Telas/UI do Papiragram (`reels.html`, `progresso.html`, `studio.html`, `loja.html`, `ligas.html`):** leia **apenas** `docs/padrao-visual-telas.md` e `design-system/PADRAO-PAPIRAGRAM.md` (mais `docs/ARQUITETURA-ESCALA-PAPIRAGRAM.md` somente se adicionar novo script `<script>`).
-- **Aconselhamento técnico (`/aconselhador`):** siga `.agents/workflows/aconselhador.md` e comece por `docs/ESTADO_DO_SISTEMA.md`.
+- **Aconselhamento técnico:** `/aconselhador` no Antigravity e `$aconselhador` no Codex. Se a interface receber `/aconselhador`, `$aconselhador` ou `Ative o aconselhador` como texto, trate a frase como ativação explícita. Leia `.agents/skills/aconselhador/SKILL.md`, comece por `docs/ESTADO_DO_SISTEMA.md` e mantenha o modo somente leitura durante o chat.
 
 ## 3. Regras permanentes de arquitetura e domínio
 1. **Stack JS/Node pura:** Todo código de frontend (`core/*.js`) e CLI local (`factory/scripts/*.cjs`) deve ser JavaScript puro compatível com Node e navegador sem etapa de transpilação. Mantenha módulos JS abaixo de ~500 linhas.
