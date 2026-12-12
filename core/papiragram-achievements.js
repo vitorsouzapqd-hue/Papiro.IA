@@ -719,18 +719,38 @@
         const xpHead = domEl("div", null, "pg-section-head");
         xpHead.append(domEl("h3", "Como ganhar XP", "pg-gam-sec-title"));
         const xpList = domEl("div", null, "pg-gam-flat-list");
-        const rewards = [
-          { label: "Para você", detail: "Acerte uma questão ou marque que lembrou de um flashcard.", xp: "+10 XP" },
-          { label: "Explorar", detail: "Acerte uma questão ou marque que lembrou de um flashcard.", xp: "+2 XP" },
-          { label: "Leituras e enquetes", detail: "Conclua uma leitura ou participe de uma enquete pela primeira vez.", xp: "+2 ou +3 XP" },
-          { label: "Conquistas", detail: "Desbloqueie um nível de trilha ou uma conquista secreta.", xp: "Varia" }
-        ];
-        for (const r of rewards) {
+
+        const addReward = (label, detail, amount) => {
           const row = domEl("div", null, "pg-native-row pg-gam-xp-flat-row");
           const copy = domEl("span", null, "pg-native-row-copy");
-          copy.append(domEl("strong", r.label), domEl("small", r.detail));
-          row.append(copy, domEl("span", r.xp, "pg-gam-xp-val"));
+          copy.append(domEl("strong", label), domEl("small", detail));
+          row.append(copy, domEl("span", amount, "pg-gam-xp-val"));
           xpList.append(row);
+        };
+
+        addReward("Acertos no Para Você", "Por questão certa ou flashcard marcado como lembrado.", "10 XP");
+        addReward("Acertos no Explorar", "Por questão certa ou flashcard marcado como lembrado.", "2 XP");
+        addReward("Desafio de fim de semana", "Por questão certa.", "10 XP");
+        addReward("Carrosséis e posts", "Ao concluir cada card pela primeira vez.", "3 XP");
+        addReward("Enquetes", "Ao votar pela primeira vez em cada enquete.", "2 XP");
+        addReward("XP em dobro", "Enquanto o bônus estiver ativo, os valores acima dobram.", "2×");
+
+        const catalog = window.Papiragram?.achievementCatalog;
+        if (options.expanded && catalog) {
+          const bonusHead = domEl("div", null, "pg-section-head");
+          bonusHead.append(domEl("h4", "Bônus de conquistas", "pg-gam-sec-title"));
+          xpList.append(bonusHead);
+          const active = window.Papiragram.achievementClient?.cached?.(profile?.user_id)?.active;
+          const bonusNote = active
+            ? "O XP entra uma vez por desbloqueio e mantém o mesmo valor com XP em dobro."
+            : "Esses valores valem quando o bônus estiver ativo na sua conta. O crédito é único por desbloqueio.";
+          const range = entries => {
+            const values = entries.map(entry => entry.xp);
+            return fmt(Math.min(...values)) + " a " + fmt(Math.max(...values)) + " XP";
+          };
+          xpList.append(domEl("p", bonusNote, "pg-gam-xp-note"));
+          addReward("Trilhas", "Por nível desbloqueado, do nível 1 ao 7.", range(catalog.trails[0].levels));
+          addReward("Secretas", "Por conquista revelada.", range(catalog.secrets));
         }
         xpSec.append(xpHead, xpList);
         blocks.push(xpSec);

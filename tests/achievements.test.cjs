@@ -85,11 +85,14 @@ test("XP exibe nível, saldo e atividade mesmo quando só há histórico local",
   const { engine } = makeDom(null, {
     buildDailyActivityHeatmap: ({ daysMap }) => ({ totalAnswered: Object.keys(daysMap).length, totalDays: 84 })
   });
-  engine.create({ sheetBackdropEl: backdrop, sheetBodyEl: body }).openSheet({ tab: "xp", totalXp: 42 });
+  engine.create({ sheetBackdropEl: backdrop, sheetBodyEl: body, expanded: true }).openSheet({ tab: "xp", totalXp: 42 });
   assert.match(body.textContent, /Nível 1/);
   assert.match(body.textContent, /42 XP total/);
   assert.match(body.textContent, /Atividade diária/);
   assert.match(body.textContent, /Como ganhar XP/);
+  assert.match(body.textContent, /15 a 300 XP/);
+  assert.match(body.textContent, /50 a 120 XP/);
+  assert.match(body.textContent, /quando o bônus estiver ativo na sua conta/);
   assert.equal(body.attributes["aria-labelledby"], "pg-gam-tab-xp");
 });
 

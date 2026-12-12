@@ -2615,6 +2615,12 @@ button.pg-profile-avatar-lg {
   padding-bottom: 6px;
 }
 
+.pg-gam-xp-note {
+  margin: 0 var(--space-4) var(--space-2);
+  color: var(--ig-text-muted);
+  font-size: .8125rem;
+}
+
 .pg-gam-flat-list {
   display: block;
 }
