@@ -6261,48 +6261,36 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 .ig-car-micro-answers { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Conquistas do feed */
-/* The catalog keeps a continuous surface, with color reserved for progress and levels. */
-.pg-gam-sheet:has(.pg-ach-panel),
-.pg-gam-sheet:has(.pg-ach-panel) .pg-sheet-head { background: var(--pg-native-bg); }
-.pg-ach-panel { padding-block: var(--space-2); }
-.pg-ach-overall {
-  padding: var(--space-4);
-  margin-block-end: var(--space-2);
-  background: var(--ig-surface);
-  border: 1px solid var(--ig-border);
-  border-radius: var(--radius-lg);
-  --pg-ach-fill: var(--pg-ach-gold);
-  --pg-ach-track: var(--pg-ach-navy);
+/* Conquistas e ofensiva no painel de progresso */
+.pg-ach-panel .pg-ach-overall {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
 }
-.pg-ach-overall h2 {
-  margin: 0 0 var(--space-3);
-  color: var(--ig-text);
-  font-size: 1.125rem;
-  font-weight: 730;
-  font-variant-numeric: tabular-nums;
-}
+.pg-ach-overall .pg-ach-progress { height: var(--space-1); }
 .pg-ach-progress {
   display: block;
   width: 100%;
   min-width: 0;
-  height: var(--space-2);
-  accent-color: var(--pg-ach-fill, var(--pg-ach-royal));
+  height: 3px;
+  accent-color: var(--pg-profile-xp-fill);
   appearance: none;
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--pg-ach-track, var(--surface-muted));
+  background: var(--ig-surface);
   overflow: hidden;
 }
-.pg-ach-progress::-webkit-progress-bar { background: var(--pg-ach-track, var(--surface-muted)); }
-.pg-ach-progress::-webkit-progress-value { background: var(--pg-ach-fill, var(--pg-ach-royal)); border-radius: var(--radius-pill); }
-.pg-ach-progress::-moz-progress-bar { background: var(--pg-ach-fill, var(--pg-ach-royal)); border-radius: var(--radius-pill); }
-.pg-ach-streak { margin-block-end: var(--space-3); border-bottom: 1px solid var(--ig-border); }
+.pg-ach-progress::-webkit-progress-bar { background: var(--ig-surface); }
+.pg-ach-progress::-webkit-progress-value { background: var(--pg-profile-xp-fill); border-radius: var(--radius-pill); }
+.pg-ach-progress::-moz-progress-bar { background: var(--pg-profile-xp-fill); border-radius: var(--radius-pill); }
+.pg-ach-streak { border-block: 1px solid var(--pg-hairline); }
+.pg-ach-streak .pg-gam-flat-hero { padding-block-start: 0; }
 .pg-ach-streak-toggle {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-height: 44px;
-  padding-inline: var(--space-1);
+  padding-inline: var(--space-5);
   color: var(--ig-text);
   font-size: .8125rem;
   cursor: pointer;
@@ -6319,53 +6307,27 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 .pg-ach-streak .pg-gam-streak-top { justify-content: flex-end; }
 .pg-ach-streak .pg-gam-streak-left { display: none; }
 .pg-ach-streak .pg-gam-week-flat { margin-block-end: var(--space-2); }
-.pg-ach-filters {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: var(--space-1);
-  margin-block-end: var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--ig-surface);
+.pg-ach-panel .pg-ach-filters {
+  margin: 0;
+  padding: var(--space-2) var(--space-5);
+  border-block-end: 1px solid var(--pg-hairline);
 }
-.pg-ach-filters button {
-  width: 100%;
-  min-height: 44px;
-  padding: var(--space-1);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--ig-text-muted);
-  font-size: .8125rem;
-  font-weight: 670;
-  white-space: normal;
-}
-.pg-ach-filters button[aria-pressed="true"] { background: var(--pg-ach-navy); color: var(--pg-ach-white); }
-[data-theme="dark"] .pg-ach-filters button[aria-pressed="true"] {
-  background: var(--pg-ach-white);
-  color: var(--pg-ach-navy);
-}
-.pg-ach-trail {
-  --pg-ach-fill: var(--ig-silver);
-  border-block-end: 1px solid var(--ig-border);
-}
-.pg-ach-trail[data-tier="2"] { --pg-ach-fill: var(--ig-verified); }
-.pg-ach-trail[data-tier="3"] { --pg-ach-fill: var(--pg-ach-royal); }
-.pg-ach-trail[data-tier="4"] { --pg-ach-fill: var(--ig-bronze); }
-.pg-ach-trail[data-tier="5"] { --pg-ach-fill: var(--pg-ach-emerald); }
-.pg-ach-trail[data-tier="6"] { --pg-ach-fill: var(--ig-gold); }
-.pg-ach-trail[data-tier="7"] { --pg-ach-fill: var(--pg-ach-gold); }
+.pg-ach-filters button { min-height: 44px; }
+.pg-ach-trail { border-block-end: 1px solid var(--pg-hairline); }
 .pg-ach-trail .pg-ach-trail-head {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-1);
+  padding: var(--space-3) var(--space-5);
   margin: 0;
   border: 0;
   cursor: pointer;
   list-style: none;
 }
 .pg-ach-revealed { display: flex; align-items: center; gap: var(--space-3); }
+.pg-ach-panel :is(.pg-ach-empty, .pg-ach-legacy-title) { margin: var(--space-3) var(--space-5); }
+.pg-ach-trail .pg-ach-empty { margin-inline-start: calc(54px + var(--space-3) + var(--space-5)); }
 .pg-ach-copy { flex: 1; min-width: 0; display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
 .pg-ach-copy :is(p, small) { margin: 0; color: var(--ig-text-muted); }
 .pg-ach-title-line, .pg-ach-track { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
@@ -6384,14 +6346,14 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   font-weight: 650;
 }
 .pg-ach-trail .pg-ach-pill {
-  background: color-mix(in srgb, var(--pg-ach-fill) 16%, var(--pg-native-bg));
-  color: color-mix(in srgb, var(--pg-ach-fill) 50%, var(--ig-text));
+  background: var(--ig-surface);
+  color: var(--ig-text-muted);
 }
 .pg-ach-pill.is-historical { font-weight: 500; }
 .pg-ach-levels { display: flex; gap: var(--space-1); margin-block: var(--space-1); }
-.pg-ach-levels span { width: var(--space-2); height: var(--space-2); border-radius: 50%; background: var(--surface-muted); }
-.pg-ach-levels [data-complete="true"] { background: var(--pg-ach-fill); }
-.pg-ach-steps { margin: 0; padding: 0 0 var(--space-2) calc(54px + var(--space-3)); list-style: none; }
+.pg-ach-levels span { width: var(--space-2); height: var(--space-2); border-radius: 50%; background: var(--ig-surface); }
+.pg-ach-levels [data-complete="true"] { background: var(--ig-text-muted); }
+.pg-ach-steps { margin: 0; padding: 0 var(--space-5) var(--space-2) calc(54px + var(--space-3) + var(--space-5)); list-style: none; }
 .pg-ach-steps li { padding-block: var(--space-2); border-block-start: 1px solid var(--pg-native-divider-line); }
 .pg-ach-steps p { margin-block: var(--space-1); }
 .pg-ach-steps small, .pg-ach-empty, .pg-ach-legacy-title { color: var(--ig-text-muted); }
@@ -6442,8 +6404,7 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   padding-inline: var(--space-1);
   font-size: .6875rem;
   font-weight: 650;
-  border: 1px solid var(--pg-ach-fill, var(--ig-border));
-  background: color-mix(in srgb, var(--pg-ach-fill, var(--ig-surface)) 22%, var(--pg-native-bg));
+  border: 1px solid var(--ig-border);
 }
 
 .pg-ach-toast {
@@ -6474,4 +6435,4 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 .pg-ach-toast-action .pg-ach-pill { background: var(--pg-ach-gold); color: var(--pg-ach-ink); }
 .pg-ach-toast-close { width: 44px; height: 44px; text-align: center; font-size: 1.25rem; }
 .pg-ach-toast :focus-visible { outline: 2px solid var(--pg-ach-gold); outline-offset: -3px; }
-.pg-ach-trail-head:focus-visible, .pg-ach-streak-toggle:focus-visible, .pg-ach-filters button:focus-visible { outline: 2px solid var(--pg-ach-royal); outline-offset: -2px; }
+.pg-ach-trail-head:focus-visible, .pg-ach-streak-toggle:focus-visible, .pg-ach-filters button:focus-visible { outline: 2px solid var(--ig-verified); outline-offset: -2px; }

@@ -530,7 +530,7 @@
       if (headEl) headEl.classList.add("pg-native-header", "pg-gam-native-head");
       if (titleEl) {
         titleEl.classList.add("pg-native-header-title");
-        titleEl.textContent = activeTab === "xp" ? "XP e Níveis" : "Ofensivas e Conquistas";
+        titleEl.textContent = "Seu progresso";
       }
       if (sheetCloseEl) {
         sheetCloseEl.className = "pg-circle-btn pg-gam-close";
@@ -556,9 +556,11 @@
           tabXp.type = "button";
           tabXp.setAttribute("role", "tab");
           tabXp.dataset.gamTab = "xp";
+          tabXp.id = "pg-gam-tab-xp";
           const tabStreak = domEl("button", "Ofensivas e Conquistas", "pg-gam-tab");
           tabStreak.type = "button";
           tabStreak.dataset.gamTab = "streak";
+          tabStreak.id = "pg-gam-tab-streak";
           tablist.append(tabXp, tabStreak);
           headEl.insertAdjacentElement("afterend", tablist);
         }
@@ -566,6 +568,7 @@
         buttons.forEach(btn => {
           const isSel = btn.dataset.gamTab === activeTab;
           btn.setAttribute("aria-selected", String(isSel));
+          btn.setAttribute("aria-controls", sheetBodyEl.id);
           btn.tabIndex = isSel ? 0 : -1;
           btn.classList.toggle("is-active", isSel);
           btn.onclick = () => {
@@ -576,20 +579,27 @@
         });
       }
 
+      sheetBodyEl.setAttribute("role", "tabpanel");
+      sheetBodyEl.setAttribute("aria-labelledby", "pg-gam-tab-" + activeTab);
+
       const fmt = n => Number(n || 0).toLocaleString("pt-BR");
       const blocks = [];
 
       if (activeTab === "xp") {
         const lvl = data.levelInfo;
-        const hero = domEl("section", null, "pg-gam-flat-hero");
+        const hero = domEl("section", null, "pg-gam-flat-hero pg-gam-level");
         hero.setAttribute("aria-label", "Patamar atual de XP");
         const top = domEl("div", null, "pg-gam-hero-top");
         const left = domEl("div", null, "pg-gam-hero-left");
-        left.append(
-          domEl("strong", "Nível " + fmt(lvl.level), "pg-gam-lvl-title"),
-          domEl("span", lvl.phase || "Fase de Entrada", "pg-gam-phase-lbl")
-        );
-        top.append(left, domEl("strong", fmt(data.xp) + " XP", "pg-gam-xp-total"));
+        const level = domEl("div", null, "pg-native-row-copy");
+        level.append(domEl("h3", "Nível " + fmt(lvl.level), "pg-gam-lvl-title"),
+          domEl("span", lvl.phase || "Fase de Entrada", "pg-gam-phase-lbl"));
+        const icon = domEl("span", null, "pg-gam-level-icon");
+        icon.append(gamIconNode("zap", 22));
+        left.append(icon, level);
+        const total = domEl("div", null, "pg-gam-level-total");
+        total.append(domEl("strong", fmt(data.xp), "pg-gam-xp-total"), domEl("small", "XP total"));
+        top.append(left, total);
 
         const track = domEl("div", null, "pg-profile-xp-track-thin");
         track.setAttribute("role", "progressbar");
@@ -598,17 +608,17 @@
         track.setAttribute("aria-valuemax", "100");
         track.setAttribute("aria-valuenow", String(lvl.pct));
         const fill = domEl("span", null, "pg-profile-xp-fill-thin");
-        fill.style.width = (lvl.pct === 0 ? 0 : Math.max(4, lvl.pct)) + "%";
+        fill.style.width = lvl.pct + "%";
         track.append(fill);
 
         const legendRow = domEl("div", null, "pg-profile-xp-legend");
         legendRow.append(
-          domEl("span", "Nível " + fmt(lvl.level) + " → Nível " + fmt(data.nextLevelTarget)),
+          domEl("span", "Próximo nível · " + fmt(data.nextLevelTarget)),
           domEl("span", "Faltam " + fmt(data.nextLevelRemaining) + " XP")
         );
-        const progressLink = domEl("a", "Ver progresso por assunto", "pg-pill-btn");
+        const progressLink = domEl("a", "Ver progresso por assunto", "pg-gam-progress-link");
         progressLink.href = view.progressHref || "progresso.html";
-        hero.append(top, track, legendRow, progressLink);
+        hero.append(top, legendRow, track);
         blocks.push(hero);
 
         const div1 = domEl("div", null, "pg-section-divider");
@@ -616,7 +626,7 @@
         blocks.push(div1);
 
         // Bloco Central: Heatmap de Atividade Diária
-        const hm = data.heatmap || analytics?.buildDailyActivityHeatmap?.({ daysMap: meta.days || {}, dailySeries: view.snapshot?.daily_series || [] });
+        const hm = data.heatmap || analytics?.buildDailyActivityHeatmap?.({ daysMap: pgMeta.days || {}, dailySeries: view.snapshot?.daily_series || [] });
         const hmSec = domEl("section", null, "pg-gam-hm-sec");
         const hmHead = domEl("div", null, "pg-gam-hm-head");
         const hmTotal = Number(hm?.totalAnswered || 0);
@@ -700,7 +710,7 @@
         legendScale.append(domEl("span", "Mais", "pg-gam-hm-scale-lbl"));
         hmFoot.append(inspector, legendScale);
 
-        hmSec.append(hmHead, hmScroll, hmFoot);
+        hmSec.append(hmHead, hmScroll, hmFoot, progressLink);
         blocks.push(hmSec);
 
         const div2 = domEl("div", null, "pg-section-divider");
@@ -709,7 +719,7 @@
 
         const xpSec = domEl("section", null, "pg-gam-flat-sec");
         const xpHead = domEl("div", null, "pg-section-head");
-        xpHead.append(domEl("h2", "Como ganhar XP"));
+        xpHead.append(domEl("h3", "Como ganhar XP", "pg-gam-sec-title"));
         const xpList = domEl("div", null, "pg-gam-flat-list");
         const rewards = contracts.XP_REWARDS || [
           { label: "Fixação Rápida (Nível 1)", xp: 10 },

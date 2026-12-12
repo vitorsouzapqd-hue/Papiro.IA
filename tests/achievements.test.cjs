@@ -36,6 +36,8 @@ class Element {
     this.attributes = {};
     this.children = [];
     this.events = {};
+    this.style = {};
+    this.classList = { add() {} };
     this.ownText = "";
     this.isConnected = true;
   }
@@ -47,15 +49,16 @@ class Element {
   setAttribute(name,value) { this.attributes[name] = value; }
   addEventListener(name, fn) { this.events[name] = fn; }
   click() { this.events.click?.(); }
+  querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
   querySelectorAll(selector) {
     const matches = node => selector === "details[open]" && node.tagName === "details" && node.open;
     return this.children.flatMap(child => [...(matches(child) ? [child] : []), ...child.querySelectorAll(selector)]);
   }
 }
 
-function makeDom(snapshot) {
+function makeDom(snapshot, analytics) {
   const window = {
-    Papiragram: { achievementCatalog: catalog, achievementClient: { load: async () => snapshot } },
+    Papiragram: { achievementCatalog: catalog, achievementClient: { load: async () => snapshot }, analytics },
     document: {
       createElement: tag => new Element(tag),
       createElementNS: (namespaceURI, tag) => Object.assign(new Element(tag), { namespaceURI }),
@@ -74,6 +77,21 @@ function makeDom(snapshot) {
   }
   return { view: window.Papiragram.achievementView, engine: window.mhPapiragramAchievements, timers };
 }
+
+test("XP exibe nível, saldo e atividade mesmo quando só há histórico local", () => {
+  const body = new Element("div");
+  body.id = "pg-sheet-body";
+  const backdrop = new Element("div");
+  const { engine } = makeDom(null, {
+    buildDailyActivityHeatmap: ({ daysMap }) => ({ totalAnswered: Object.keys(daysMap).length, totalDays: 84 })
+  });
+  engine.create({ sheetBackdropEl: backdrop, sheetBodyEl: body }).openSheet({ tab: "xp", totalXp: 42 });
+  assert.match(body.textContent, /Nível 1/);
+  assert.match(body.textContent, /42 XP total/);
+  assert.match(body.textContent, /Atividade diária/);
+  assert.match(body.textContent, /Como ganhar XP/);
+  assert.equal(body.attributes["aria-labelledby"], "pg-gam-tab-xp");
+});
 
 test("segredos só aparecem depois da confirmação, XP histórico é zero e filtros são acessíveis", () => {
   const first = catalog.secrets[0];
@@ -95,7 +113,7 @@ test("segredos só aparecem depois da confirmação, XP histórico é zero e fil
   assert.match(section.textContent, /42 \/ 60/);
   assert.match(section.textContent, /Próximo: 60 cards/);
   assert.match(section.textContent, /Nv\. 1 ✓/u);
-  const [trails, secrets, completed] = section.children.find(node => node.className === "pg-ach-filters").children;
+  const [trails, secrets, completed] = section.children.find(node => node.className?.split(" ").includes("pg-ach-filters")).children;
   assert.equal(trails.attributes["aria-pressed"], "true");
   secrets.click();
   assert.equal(secrets.attributes["aria-pressed"], "true");

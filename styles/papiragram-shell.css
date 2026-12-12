@@ -2309,10 +2309,8 @@ button.pg-profile-avatar-lg {
 }
 
 .pg-gam-sheet .pg-gam-native-head {
-  height: 50px;
-  min-height: 50px;
+  background: var(--pg-native-bg);
   border-bottom: 0;
-  padding: 0 12px;
 }
 
 .pg-gam-sheet .pg-gam-native-head .pg-native-header-title {
@@ -2403,6 +2401,38 @@ button.pg-profile-avatar-lg {
   color: var(--ig-text);
 }
 
+.pg-gam-level .pg-gam-hero-left { flex-wrap: nowrap; }
+.pg-gam-level .pg-gam-lvl-title { margin: 0; }
+.pg-gam-level-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ig-surface);
+  color: var(--ig-text);
+}
+.pg-gam-level-total {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  color: var(--ig-text-muted);
+}
+.pg-gam-level .pg-profile-xp-legend {
+  flex-wrap: wrap;
+  margin: 0;
+}
+.pg-gam-progress-link {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ig-verified);
+  font-size: .875rem;
+  font-weight: 600;
+}
+.pg-gam-hm-head { flex-wrap: wrap; }
 .pg-gam-hm-sec {
   padding: 16px 20px;
   display: grid;

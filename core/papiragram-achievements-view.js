@@ -142,10 +142,10 @@
   function mount(section, { legacy, legacyCalculated, initial, userId, streak }) {
     section.classList?.add("pg-ach-panel");
     const overall = el("div", null, "pg-ach-overall");
-    const count = el("h2");
+    const count = el("h3", null, "pg-gam-sec-title");
     const track = el("div");
     overall.append(count, track);
-    const filters = el("div", null, "pg-ach-filters");
+    const filters = el("div", null, "pg-native-chips pg-ach-filters");
     filters.setAttribute("role", "group");
     filters.setAttribute("aria-label", "Filtrar conquistas");
     const list = el("div", null, "pg-gam-flat-list");
@@ -202,7 +202,7 @@
     }
 
     for (const [index, label] of ["Trilhas (15)", "Secretas (30)", "Concluídas"].entries()) {
-      const button = el("button", label, "pg-pill-btn");
+      const button = el("button", label, "pg-native-chip");
       button.type = "button";
       button.addEventListener("click", () => { active = index; render(); });
       filters.append(button);
