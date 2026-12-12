@@ -109,21 +109,16 @@
     const copy = el("span", null, "pg-ach-copy");
     const top = el("span", null, "pg-ach-title-line");
     top.append(el("strong", trail.title));
-    const marks = el("span", null, "pg-ach-levels");
-    marks.setAttribute("aria-hidden", "true");
-    for (const level of trail.levels) {
-      const mark = el("span");
-      if (unlocks.has(level.id)) mark.dataset.complete = "true";
-      marks.append(mark);
-    }
-    const track = el("span", null, "pg-ach-track");
+    const remaining = Math.max(0, target.goal - current);
     const units = goalUnits[trail.id];
-    const goal = units ? number.format(target.goal) + " " + units[Number(target.goal !== 1)] : number.format(target.goal);
-    track.append(progress(current, target.goal, trail.title + " · " + trail.condition), el("small", number.format(current) + " / " + number.format(target.goal)));
+    const goal = number.format(remaining) + (units ? " " + units[Number(remaining !== 1)] : "");
     const caption = el("small", null, "pg-ach-trail-caption");
-    caption.append(el("span", next ? next.name : "Trilha concluída"),
-      el("span", next ? "Próximo: " + goal : null, "pg-ach-next"));
-    copy.append(top, caption, marks, track);
+    caption.append(el("span", next ? "Próximo nível · " + next.name : "Trilha concluída"));
+    if (next) {
+      const prefix = current === 0 ? "Meta: " : remaining === 1 ? "Falta " : "Faltam ";
+      caption.append(el("span", remaining > 0 ? prefix + goal : "Meta alcançada", "pg-ach-next"));
+    }
+    copy.append(top, caption);
     if (done.length) copy.append(el("small", "Ver níveis alcançados", "pg-ach-trail-action"));
     head.append(renderAchievementBadge(achieved || { tier: "0", icon_key: target.icon_key }, { showTier: true }), copy);
     section.append(head);
@@ -154,7 +149,6 @@
     const buttons = [];
     let data = initial;
     let active = 0;
-    let failed = false;
 
     function render() {
       const metrics = data?.metrics || {};
@@ -166,8 +160,7 @@
       const open = [...list.querySelectorAll("details[open]")].map(item => item.dataset.trail);
       const rows = [];
       list.dataset.layout = active === 0 ? "trails" : "grid";
-      if (failed && !data) rows.push(el("p", "Entre no feed com conexão para carregar seu progresso.", "pg-ach-empty"));
-      else if (data && !data.active) rows.push(el("p", "O progresso das trilhas aparecerá quando o catálogo estiver ativo na sua conta.", "pg-ach-empty"));
+      if (data && !data.active) rows.push(el("p", "O progresso das trilhas aparecerá quando o catálogo estiver ativo na sua conta.", "pg-ach-empty"));
       if (active === 0) {
         for (const trail of catalog.trails) {
           const row = trailRow(trail, metrics, unlocks);
@@ -217,7 +210,7 @@
     render();
     pg.achievementClient.load(userId).then(next => {
       if (next && section.isConnected) { data = next; render(); }
-    }).catch(() => { if (section.isConnected) { failed = true; render(); } });
+    }).catch(() => {});
     section.addEventListener("focusout", event => {
       if (event.relatedTarget && section.contains(event.relatedTarget)) return;
       const cached = pg.achievementClient.cached(userId);

@@ -6283,34 +6283,40 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 .pg-ach-progress::-webkit-progress-bar { background: var(--ig-surface); }
 .pg-ach-progress::-webkit-progress-value { background: var(--pg-profile-xp-fill); border-radius: var(--radius-pill); }
 .pg-ach-progress::-moz-progress-bar { background: var(--pg-profile-xp-fill); border-radius: var(--radius-pill); }
-.pg-ach-streak { border-block: 1px solid var(--pg-hairline); }
-.pg-ach-streak .pg-gam-flat-hero { padding-block-start: 0; }
+.pg-ach-streak {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-block: 1px solid var(--pg-hairline);
+}
 .pg-ach-streak-toggle {
+  width: fit-content;
+  min-height: 32px;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 44px;
-  padding-inline: var(--space-5);
-  color: var(--ig-text);
+  color: var(--ig-verified);
   font-size: .8125rem;
   cursor: pointer;
   list-style: none;
 }
-.pg-ach-streak-toggle svg { flex: none; color: var(--ig-accent-orange); }
-.pg-ach-streak-count { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
-.pg-ach-streak-toggle::after { content: "⌄"; color: var(--ig-text-muted); }
-.pg-ach-streak[open] .pg-ach-streak-toggle::after { transform: rotate(180deg); }
+.pg-ach-streak-toggle::after { content: "⌄"; }
+.pg-ach-streak-week[open] .pg-ach-streak-toggle::after { transform: rotate(180deg); }
 .pg-ach-streak-toggle::-webkit-details-marker,
 .pg-ach-trail-head::-webkit-details-marker { display: none; }
-.pg-ach-streak .pg-gam-streak-top { justify-content: flex-end; }
-.pg-ach-streak .pg-gam-streak-left { display: none; }
-.pg-ach-streak .pg-gam-week-flat { margin-block-end: var(--space-2); }
+.pg-ach-streak-week .pg-gam-week-flat { margin-block: var(--space-2); }
 .pg-ach-panel .pg-ach-filters {
   margin: 0;
   padding: var(--space-2) var(--space-5);
   border-block-end: 1px solid var(--pg-hairline);
 }
-.pg-ach-panel .pg-ach-filters button { min-height: 32px; padding-inline: var(--space-2); font-size: .75rem; }
+.pg-ach-panel .pg-ach-filters button {
+  min-height: 26px;
+  height: auto;
+  padding: 2px var(--space-2);
+  line-height: 1.2;
+  font-size: .75rem;
+}
 .pg-ach-trail { border-block-end: 1px solid var(--pg-hairline); }
 .pg-ach-trail .pg-ach-trail-head {
   display: grid;
@@ -6325,14 +6331,6 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 }
 .pg-ach-panel article .pg-ach-trail-head { cursor: default; }
 .pg-ach-trail .pg-ach-trail-action { color: var(--ig-verified); }
-.pg-ach-streak-meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-  padding: 0 var(--space-5) var(--space-3);
-}
 .pg-ach-streak-meta .pg-gam-status-line { margin: 0; }
 .pg-ach-revealed { display: flex; align-items: center; gap: var(--space-3); }
 .pg-ach-panel [data-layout="grid"] {
@@ -6360,12 +6358,11 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 .pg-ach-trail .pg-ach-empty { margin-inline-start: calc(54px + var(--space-3) + var(--space-5)); }
 .pg-ach-copy { flex: 1; min-width: 0; display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
 .pg-ach-copy :is(p, small) { margin: 0; color: var(--ig-text-muted); }
-.pg-ach-title-line, .pg-ach-track { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.pg-ach-title-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .pg-ach-title-line strong { font-size: .9375rem; line-height: 1.25; }
 .pg-ach-trail-caption { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); line-height: 1.35; font-size: .75rem; }
 .pg-ach-next { white-space: nowrap; }
-.pg-ach-track small, .pg-ach-pill { white-space: nowrap; }
-.pg-ach-track small { color: var(--ig-text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pg-ach-pill { white-space: nowrap; }
 .pg-ach-pill {
   flex: none;
   padding: var(--space-1) var(--space-2);
@@ -6380,9 +6377,6 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   color: var(--ig-text-muted);
 }
 .pg-ach-pill.is-historical { font-weight: 500; }
-.pg-ach-levels { display: flex; gap: var(--space-1); margin-block: var(--space-1); }
-.pg-ach-levels span { width: var(--space-2); height: var(--space-2); border-radius: 50%; background: var(--ig-surface); }
-.pg-ach-levels [data-complete="true"] { background: var(--ig-text-muted); }
 .pg-ach-steps { margin: 0; padding: 0 var(--space-5) var(--space-2) calc(54px + var(--space-3) + var(--space-5)); list-style: none; }
 .pg-ach-steps li { padding-block: var(--space-2); border-block-start: 1px solid var(--pg-native-divider-line); }
 .pg-ach-steps p { margin-block: var(--space-1); }

@@ -28,7 +28,7 @@ node --test --test-isolation=none tests/*.test.cjs
 | Área | Arquivos principais | Responsabilidade |
 | --- | --- | --- |
 | Acervo offline | `index.html`, `bateria.html`, `mapa.html`, `caderno-erros.html`, `simulado.html`, `painel.html`, `guia.html` | Catálogo, estudo local e revisão do acervo. Motores em `core/bateria-engine.js`, `core/mapa-engine.js` e `core/estudos-runtime.js`. |
-| Feed e Explorar | `reels.html`, `core/papiragram-shell.js`, `core/papiragram-official.js`, `core/papiragram-feed.js`, `core/papiragram-feed-engine.js` | Navegação, Stories, busca, modo foco e feed. Explorar e Perfil são abas do shell em `reels.html`. O build não tem uma página `explorar.html`. |
+| Feed e Explorar | `reels.html`, `core/papiragram-shell.js`, `core/papiragram-official.js`, `core/papiragram-feed.js`, `core/papiragram-feed-engine.js` | Navegação, Stories, busca, modo foco e feed. Explorar e Perfil são abas do shell em `reels.html`. O build não tem uma página `explorar.html`. O dock atualiza o Feed ao tocar na aba já ativa, após rolar até o primeiro post. |
 | Sessão e dados | `core/sync-config.js`, `core/sync.js`, `core/papiragram-api.js`, `core/papiragram-auth.js`, `core/papiragram-sync.js`, `core/papiragram-guest.js`, `core/papiragram-offline-queue.js` | Configuração pública, sessão, REST/RPC, modo visitante, persistência e fila offline. |
 | Cards | `core/papiragram-contracts.js`, `core/papiragram-cards.js`, `core/papiragram-carousel.js`, `core/papiragram-flashcard.js`, `core/papiragram-ui-kit.js` | Normalização, renderização, feedback e parser de texto rico. |
 | Progresso e revisão | `progresso.html`, `core/papiragram-progresso.js`, `core/papiragram-proficiency.js`, `core/papiragram-analytics.js`, `core/papiragram-notebook.js`, `core/papiragram-exam.js` | O Progresso lista a taxonomia ativa na ordem canônica e associa a proficiência por ID. Assuntos ausentes na RPC aparecem como Novo. Caderno de Erros e simulados têm fluxos próprios. |
@@ -87,6 +87,7 @@ Há índices parciais para cards aprovados por nó e disciplina. O histórico de
 
 ### Conquistas expandidas (migration 20261212003500 no repositório)
 
+- O painel mostra quanto falta para o próximo nível de cada trilha. A ofensiva exibe o resumo e permite expandir a semana. O mapa de atividade usa cinco intensidades para dias com questões, com a mais forte a partir de 60.
 - O catálogo está em `core/papiragram-achievements-catalog.js`, com 15 trilhas de 7 níveis e 30 secretas. O modal usa o catálogo após o cache por conta e o servidor guarda critérios e recompensas em `papiragram_private`. As secretas bloqueadas ficam ocultas no modal, mas suas definições podem ser inspecionadas no JavaScript baixado pelo navegador.
 - A migration acrescenta um overload de `submit_card_answer` que transporta contexto da sessão, aplica o bônus em `total_xp` e mantém as três assinaturas anteriores. `get_papiragram_achievements` hidrata o modal, `record_papiragram_achievement_events` aceita lotes de sinais do app, `set_papiragram_card_saved` grava os salvos e `resolve_papiragram_card_report` registra a decisão autenticada do Studio.
 - A trilha de teoria conta o último slide e a confirmação de leitura de resumos na Revisão Leve. As janelas horárias usam o fuso IANA declarado pelo dispositivo. O dia da meta segue o fuso do perfil, conserva a meta da primeira resposta do dia e fixa o horário da primeira conclusão confirmada.
@@ -157,6 +158,7 @@ Os achados de segurança acima foram avaliados por permissões e definições at
 
 ## 7. Última Atualização
 
+- **12/12/2026 (Manaus)**. Retorno ao topo do Feed conferido em `core/papiragram-shell.js` e `core/papiragram-official.js`. Metas das trilhas e faixas do mapa de atividade verificadas em `tests/achievements.test.cjs`.
 - **11/12/2026 (Manaus)**. Código verificado no commit `ba41389` (`Add normative basis rendering and align taxonomy ordering`).
 - **11/12/2026 (Manaus)**. Catálogo do Progresso conferido em `taxonomy_nodes` e na RPC `get_user_analytics_snapshot`: Raciocínio Lógico tem 18 assuntos ativos e a RPC retorna proficiência para 1.
 - Última migration no repositório e no histórico do MCP: `20261211235110_canonical_taxonomy_order.sql` (`canonical_taxonomy_order`). Fábrica v2 conferida nas migrations `20261211193055` e `20261211193956`.

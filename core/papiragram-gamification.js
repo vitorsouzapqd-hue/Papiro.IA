@@ -51,10 +51,11 @@
   function heatmapIntensity(countVal) {
     const n = Math.max(0, Number(countVal) || 0);
     if (n === 0) return 0;
-    if (n <= 3) return 1;
-    if (n <= 8) return 2;
-    if (n <= 15) return 3;
-    return 4;
+    if (n < 5) return 1;
+    if (n < 15) return 2;
+    if (n < 30) return 3;
+    if (n < 60) return 4;
+    return 5;
   }
 
   function buildDailyActivityHeatmap({ daysMap = {}, dailySeries = [], weeks = 12, now = new Date() } = {}) {

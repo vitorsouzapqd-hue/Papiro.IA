@@ -1108,16 +1108,37 @@
   let drag = null;
   let touchPull = null;
 
-  function refreshFromTop() {
-    if (hasOpenOverlay()) return;
-    stage.scrollTo({ top: 0, behavior: "instant" });
-    if (!continuousModeActive) {
-      getScrollableContainer()?.scrollTo({ top: 0, behavior: "instant" });
+  let returningToTop = false;
+  async function refreshFromTop() {
+    if (returningToTop || stage.hidden || hasOpenOverlay()) return;
+    returningToTop = true;
+    try {
+      const scrollers = [...new Set([stage, continuousModeActive ? null : getScrollableContainer()])]
+        .filter(node => node && node.scrollTop > 0);
+      const offsets = scrollers.map(node => node.scrollTop);
+      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (scrollers.length && !reduced) {
+        const start = performance.now();
+        await new Promise(resolve => {
+          function frame(now) {
+            if (stage.hidden || hasOpenOverlay()) { resolve(); return; }
+            const t = Math.min(1, (now - start) / 220);
+            scrollers.forEach((node, index) => node.scrollTo({ top: offsets[index] * (1 - t) ** 3, behavior: "instant" }));
+            if (t < 1) requestAnimationFrame(frame);
+            else resolve();
+          }
+          requestAnimationFrame(frame);
+        });
+      } else {
+        scrollers.forEach(node => node.scrollTo({ top: 0, behavior: "instant" }));
+      }
+      if (stage.hidden || hasOpenOverlay() || !state.current || !canShuffleFeed() || slotSpinning || busy || animating) return;
+      drag = null;
+      touchPull = null;
+      await runSlotRefresh();
+    } finally {
+      returningToTop = false;
     }
-    if (!state.current || !canShuffleFeed() || slotSpinning || busy || animating) return;
-    drag = null;
-    touchPull = null;
-    return runSlotRefresh();
   }
 
   stage.addEventListener("pointerdown", e => {

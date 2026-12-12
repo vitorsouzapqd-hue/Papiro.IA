@@ -917,8 +917,11 @@
       pill.append(ico);
       btn.append(pill, element("span", r.label, "pg-dock-lbl"));
       btn.addEventListener("click", () => {
+        if (r.id === "feed" && activeTab === "feed" && !isProgressoPage) {
+          bridge()?.refreshFromTop?.();
+          return;
+        }
         navigate(r.id);
-        if (r.id === "feed" && !isProgressoPage) bridge()?.refreshFromTop?.();
       });
       dockEl.append(btn);
     }

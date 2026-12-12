@@ -93,6 +93,12 @@ test("XP exibe nível, saldo e atividade mesmo quando só há histórico local",
   assert.equal(body.attributes["aria-labelledby"], "pg-gam-tab-xp");
 });
 
+test("heatmap usa cinco intensidades e reserva o verde máximo para 60 questões", () => {
+  const { heatmapIntensity } = require("../core/papiragram-gamification.js");
+  assert.deepEqual([0, 1, 4, 5, 14, 15, 29, 30, 59, 60].map(heatmapIntensity),
+    [0, 1, 1, 2, 2, 3, 3, 4, 4, 5]);
+});
+
 test("segredos só aparecem depois da confirmação, XP histórico é zero e filtros são acessíveis", () => {
   const first = catalog.secrets[0];
   const hidden = catalog.secrets[1];
@@ -110,8 +116,8 @@ test("segredos só aparecem depois da confirmação, XP histórico é zero e fil
     legacyCalculated: [], initial: snapshot, userId: "a"
   });
   assert.match(section.textContent, /4 de 135/);
-  assert.match(section.textContent, /42 \/ 60/);
-  assert.match(section.textContent, /Próximo: 60 cards/);
+  assert.match(section.textContent, /Faltam 18 cards/);
+
   assert.match(section.textContent, /Nv\. 1 ✓/u);
   const [trails, secrets, completed] = section.children.find(node => node.className?.split(" ").includes("pg-ach-filters")).children;
   assert.equal(trails.attributes["aria-pressed"], "true");

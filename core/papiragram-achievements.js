@@ -700,12 +700,12 @@
         const hmFoot = domEl("div", null, "pg-gam-hm-foot");
         const legendScale = domEl("div", null, "pg-gam-hm-scale");
         legendScale.append(domEl("span", "Menos", "pg-gam-hm-scale-lbl"));
-        for (let lv = 0; lv <= 4; lv++) {
+        for (let lv = 0; lv <= 5; lv++) {
           const sq = domEl("span", null, "pg-gam-hm-mini");
           sq.dataset.level = String(lv);
           legendScale.append(sq);
         }
-        legendScale.append(domEl("span", "Mais", "pg-gam-hm-scale-lbl"));
+        legendScale.append(domEl("span", "60+", "pg-gam-hm-scale-lbl"));
         hmFoot.append(inspector, legendScale);
 
         hmSec.append(hmHead, hmScroll, hmFoot);
@@ -783,14 +783,13 @@
         const expanded = options.expanded && profile?.user_id && !window.PAPIRAGRAM_LOCAL_ONBOARDING &&
           window.Papiragram?.achievementView;
         if (expanded) {
-          const streak = domEl("details", null, "pg-ach-streak");
-          const streakToggle = domEl("summary", null, "pg-ach-streak-toggle");
-          streakToggle.append(gamIconNode("flame", 16), domEl("span", "Ofensiva"),
-            domEl("strong", countLabel, "pg-ach-streak-count"));
+          const streak = domEl("section", null, "pg-ach-streak");
           const summary = domEl("div", null, "pg-ach-streak-meta");
-          summary.append(statusRow, record);
-          streakHero.replaceChildren(weekWrap);
-          streak.append(streakToggle, summary, streakHero);
+          const heading = domEl("h3", "Ofensiva", "pg-gam-sec-title");
+          const weekDetails = domEl("details", null, "pg-ach-streak-week");
+          weekDetails.append(domEl("summary", "Ver semana", "pg-ach-streak-toggle"), weekWrap);
+          summary.append(statusRow);
+          streak.append(heading, top, summary, weekDetails);
           const legacy = PG_FAMILIES.flatMap(fam => fam.tiers.flatMap((tier, index) => {
             const id = fam.id + "_" + (tier.statKey || tier.target);
             return pgMeta.unlocked[id] ? [{
