@@ -59,7 +59,7 @@
   }
   bindFirstGesture();
 
-  function playNote(ctx, freq, startAt, duration, peak = 0.08, type = "triangle") {
+  function playNote(ctx, freq, startAt, duration, peak = 0.08, type = "triangle", destination = ctx.destination) {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = type;
@@ -68,9 +68,28 @@
     gain.gain.exponentialRampToValueAtTime(peak, startAt + 0.018);
     gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(destination);
     osc.start(startAt);
     osc.stop(startAt + duration + 0.02);
+  }
+
+  function playAchievementFanfare() {
+    const ctx = ensureAudio();
+    if (!ctx || ctx.state === "suspended") return;
+    const master = ctx.createGain();
+    master.gain.value = 0.18;
+    master.connect(ctx.destination);
+    const now = ctx.currentTime;
+    for (const [freq, offset, duration] of [[587.33, 0, .22], [739.99, .09, .22], [880, .18, .24], [1174.66, .28, .95]]) {
+      playNote(ctx, freq, now + offset, duration, .5, "triangle", master);
+      playNote(ctx, freq * 2, now + offset, duration, .08, "sine", master);
+    }
+    playNote(ctx, 1760, now + .28, 1.07, .04, "sine", master);
+    root.setTimeout(() => master.disconnect(), 1600);
+  }
+
+  function triggerSubtleHaptic() {
+    root.navigator?.vibrate?.([18, 45, 28]);
   }
 
   // Fanfarra curta (~900ms) em 4 notas ascendentes (C5 - E5 - G5 - C6)
@@ -220,74 +239,209 @@
     return true;
   }
 
-  function showXpLevelUp({ previous, current, header, anchor, icon, effects = true }) {
-    const ui = root.mhPapiragramUi;
-    if (!ui || !header?.isConnected || current.level <= previous.level) return;
-    const major = current.phase !== previous.phase;
-    const fmt = value => Number(value).toLocaleString("pt-BR");
-    const title = major ? current.phase : "Nível " + fmt(current.level) + " alcançado";
+  const fmtXp = value => Number(value).toLocaleString("pt-BR");
+
+  const LEVEL_MEDALLION_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" class="pg-levelup-coin" aria-hidden="true">
+    <defs>
+      <linearGradient id="pgSilverRim" x1="15%" y1="10%" x2="85%" y2="90%">
+        <stop offset="0%" stop-color="var(--pg-ach-white)" />
+        <stop offset="28%" stop-color="var(--pg-levelup-rim-light)" />
+        <stop offset="55%" stop-color="var(--pg-levelup-rim-mid)" />
+        <stop offset="82%" stop-color="var(--pg-levelup-rim-reflection)" />
+        <stop offset="100%" stop-color="var(--pg-levelup-rim-dark)" />
+      </linearGradient>
+      <linearGradient id="pgInnerBevel" x1="85%" y1="90%" x2="15%" y2="10%">
+        <stop offset="0%" stop-color="var(--pg-levelup-bevel-light)" />
+        <stop offset="50%" stop-color="var(--pg-levelup-bevel-mid)" />
+        <stop offset="100%" stop-color="var(--pg-levelup-bevel-dark)" />
+      </linearGradient>
+      <radialGradient id="pgEnamelCore" cx="35%" cy="25%" r="75%">
+        <stop offset="0%" stop-color="var(--pg-levelup-enamel-light)" />
+        <stop offset="55%" stop-color="var(--pg-levelup-enamel-mid)" />
+        <stop offset="100%" stop-color="var(--pg-levelup-enamel-dark)" />
+      </radialGradient>
+      <linearGradient id="pgLaurelMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="var(--pg-ach-white)" />
+        <stop offset="45%" stop-color="var(--pg-levelup-laurel-mid)" />
+        <stop offset="100%" stop-color="var(--pg-levelup-laurel-dark)" />
+      </linearGradient>
+    </defs>
+    <circle cx="60" cy="60" r="56" fill="url(#pgSilverRim)" />
+    <circle cx="60" cy="60" r="50.5" fill="url(#pgInnerBevel)" />
+    <circle cx="60" cy="60" r="47.5" fill="url(#pgEnamelCore)" />
+    <circle cx="60" cy="60" r="45.5" fill="none" stroke="var(--pg-ach-white)" stroke-opacity="0.16" stroke-width="0.75" />
+    <path d="M 24 38 A 42 42 0 0 1 96 38 A 48 28 0 0 0 24 38 Z" fill="var(--pg-ach-white)" fill-opacity="0.10" />
+    <g id="pgLaurelBranch" transform="translate(6 35) scale(.56)" fill="url(#pgLaurelMetal)" opacity=".60">
+      <path d="M 48 96 C 34 89, 25 75, 25 58 C 25 46, 30 35, 38 27" fill="none" stroke="url(#pgLaurelMetal)" stroke-width="1.6" stroke-linecap="round" />
+      <path d="M 45 94 C 37 95, 32 91, 34 86 C 39 87, 43 90, 45 94 Z" />
+      <path d="M 36 86 C 28 85, 24 80, 27 75 C 32 77, 35 81, 36 86 Z" />
+      <path d="M 30 75 C 22 72, 20 66, 24 62 C 28 65, 30 70, 30 75 Z" />
+      <path d="M 27 62 C 20 58, 20 51, 25 48 C 28 52, 28 57, 27 62 Z" />
+      <path d="M 28 49 C 23 44, 25 37, 30 35 C 32 40, 31 45, 28 49 Z" />
+      <path d="M 33 37 C 30 31, 33 25, 38 25 C 39 30, 37 34, 33 37 Z" />
+      <path d="M 44 92 C 41 85, 43 80, 48 81 C 48 86, 46 90, 44 92 Z" />
+      <path d="M 36 83 C 34 76, 37 71, 42 73 C 41 78, 39 81, 36 83 Z" />
+      <path d="M 31 72 C 30 65, 34 61, 38 63 C 37 68, 34 70, 31 72 Z" />
+      <path d="M 29 59 C 30 52, 34 49, 38 52 C 36 56, 32 58, 29 59 Z" />
+      <path d="M 31 46 C 33 40, 38 38, 41 42 C 38 45, 34 46, 31 46 Z" />
+    </g>
+    <use href="#pgLaurelBranch" transform="translate(120, 0) scale(-1, 1)" />
+  </svg>`;
+  const LEVEL_RAYS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" class="pg-levelup-rays" aria-hidden="true">
+      <path id="pgLevelRay" d="M 58 47 L 60 0 L 62 47 Z" />
+      ${Array.from({ length: 11 }, (_, i) =>
+        `<use href="#pgLevelRay" transform="rotate(${(i + 1) * 30} 60 60)" />`).join("")}
+  </svg>`;
+  let medallionId = 0;
+
+  function createLevelMedallion(level, element) {
+    const medallion = element("div", null, "pg-levelup-medallion");
+    const face = element("div", null, "pg-levelup-medallion-face");
+    const text = element("div", null, "pg-levelup-medallion-text");
+    const levelText = fmtXp(level);
+    const numeral = element("span", levelText, "pg-levelup-number");
+    if (String(level).length >= 3) numeral.classList.add("pg-levelup-number--compact");
+    if (String(level).length >= 4) {
+      numeral.classList.add("pg-levelup-number--wide");
+      numeral.style.setProperty("--pg-levelup-digits", String(levelText.length));
+    }
+
+    const id = ++medallionId;
+    const parser = new root.DOMParser();
+    const parseSvg = source => parser.parseFromString(
+      source.replace(/pg(?:SilverRim|InnerBevel|EnamelCore|LaurelMetal|LaurelBranch|LevelRay)/g, name => name + id),
+      "image/svg+xml"
+    ).documentElement;
+    text.append(element("span", "Nível", "pg-levelup-medallion-label"), numeral);
+    face.append(parseSvg(LEVEL_MEDALLION_SVG), text);
+    medallion.append(parseSvg(LEVEL_RAYS_SVG), element("span", null, "pg-levelup-wave"), face);
+    return medallion;
+  }
+
+  function openLevelUpDialog({ level, phaseName, totalXp, progressPercent, message, onClose, icon }, ui) {
+    const title = "Subiu de nível!";
+    root.document.querySelector("dialog.pg-levelup-dialog[open]")?.close();
+    const { root: dialog, close } = ui.dialog("pg-levelup-dialog", title);
+    const { element } = ui;
+    const panel = element("div", null, "pg-levelup-panel");
+    const medallion = createLevelMedallion(level, element);
+    const status = element("p", null, "pg-levelup-status");
+    if (icon) {
+      icon.setAttribute("aria-hidden", "true");
+      status.append(icon);
+    }
+    status.append(element("span", phaseName + " • " + fmtXp(totalXp) + " XP acumulados"));
+
+    const nextLevel = fmtXp(level + 1);
+    const progress = element("div", null, "pg-levelup-transition");
+    const labels = element("div", null, "pg-levelup-transition-labels");
+    labels.append(element("span", "Nv. " + fmtXp(level)), element("span", "Nv. " + nextLevel));
+    const track = element("div", null, "pg-levelup-track");
+    const pct = Math.min(100, Math.max(0, Number(progressPercent) || 0));
+    track.setAttribute("role", "progressbar");
+    track.setAttribute("aria-label", "Progresso rumo ao nível " + nextLevel);
+    track.setAttribute("aria-valuenow", String(pct));
+    const fill = element("div", null, "pg-levelup-fill");
+    fill.style.width = pct + "%";
+    track.append(fill);
+    progress.append(labels, track);
+
+    close.textContent = "Continuar papirando";
+    close.className = "pg-levelup-close";
+    panel.append(medallion, element("h2", title, "pg-levelup-heading"), status, progress,
+      element("p", message, "pg-levelup-message"), close);
+    dialog.append(panel);
+    let pointerStartedOutside = false;
+    dialog.addEventListener("pointerdown", event => {
+      pointerStartedOutside = event.target === dialog;
+    });
+    dialog.addEventListener("click", event => {
+      if (pointerStartedOutside && event.target === dialog) dialog.close();
+      pointerStartedOutside = false;
+    });
+    dialog.addEventListener("close", onClose, { once: true });
+    dialog.showModal();
+    return medallion;
+  }
+
+  function showLevelUpBanner({ current, header, icon }, ui) {
     const { element } = ui;
     const mark = element("span", null, "pg-levelup-mark");
     if (icon) mark.append(icon);
     mark.setAttribute("aria-hidden", "true");
 
-    const heading = element("strong", title, "pg-levelup-title");
+    const heading = element("strong", "Nível " + fmtXp(current.level) + " alcançado", "pg-levelup-title");
     const top = element("div", null, "pg-levelup-line");
     const stats = element("div", null, "pg-levelup-stats");
-    stats.append(element("span", fmt(current.xp) + " XP no total"),
-      element("span", "Faltam " + fmt(current.remaining) + " XP para o nível " + fmt(current.level + 1)));
+    stats.append(element("span", fmtXp(current.xp) + " XP no total"),
+      element("span", "Faltam " + fmtXp(current.remaining) + " XP para o nível " + fmtXp(current.level + 1)));
     const bar = element("progress", null, "pg-levelup-progress");
     bar.max = 100;
     bar.value = current.pct;
-    bar.setAttribute("aria-label", "Progresso rumo ao nível " + fmt(current.level + 1));
+    bar.setAttribute("aria-label", "Progresso rumo ao nível " + fmtXp(current.level + 1));
     const copy = element("div", null, "pg-levelup-body");
     copy.append(heading, stats, bar);
     top.append(mark, copy);
 
+    const banner = element("div", null, "pg-levelup-banner");
+    const status = element("div");
+    status.setAttribute("role", "status");
+    const close = ui.button("×", () => { clearTimeout(timer); banner.remove(); });
+    close.className = "pg-levelup-dismiss";
+    close.setAttribute("aria-label", "Dispensar aviso de nível");
+    banner.append(status, close);
+    header.after(banner);
+    status.append(top);
+    const timer = setTimeout(() => banner.remove(), 4500);
+    return mark;
+  }
+
+  function playLevelMedallionChime() {
+    const ctx = ensureAudio();
+    if (!ctx || ctx.state !== "running") return;
+    const now = ctx.currentTime + 0.01;
+    playNote(ctx, 440, now, 0.22, 0.055, "sine");
+    playNote(ctx, 659.25, now + 0.08, 0.23, 0.06, "triangle");
+    playNote(ctx, 880, now + 0.17, 0.36, 0.055, "sine");
+    playNote(ctx, 1108.73, now + 0.24, 0.31, 0.027, "sine");
+  }
+
+  function showXpLevelUp({ previous, current, header, anchor, icon, effects = true,
+    message = "Cada questão resolvida aqui fica travada na memória de longo prazo. Bora manter o ritmo." }) {
+    const ui = root.mhPapiragramUi;
+    if (!ui || !header?.isConnected || current.level <= previous.level) return;
+    const major = current.phase !== previous.phase;
     header.parentElement.querySelector(".pg-levelup-banner")?.remove();
-    let host;
-    if (major) {
-      root.document.querySelector("dialog.pg-levelup-dialog")?.close();
-      const dialog = ui.dialog("pg-levelup-dialog", title);
-      host = dialog.root;
-      const close = dialog.close;
-      close.textContent = "Continuar estudando";
-      close.className = "pg-pill-btn pg-levelup-close";
-      heading.setAttribute("role", "heading");
-      heading.setAttribute("aria-level", "2");
-      stats.prepend(element("span", "Nível " + fmt(current.level), "pg-levelup-phase"));
-      host.append(top, close);
-      host.addEventListener("close", () => {
+    const mark = major ? openLevelUpDialog({
+      level: current.level,
+      phaseName: current.phase,
+      totalXp: current.xp,
+      progressPercent: current.pct,
+      message,
+      icon,
+      onClose: () => {
+        if (root.document.querySelector("dialog.pg-levelup-dialog[open]")) return;
         const chip = header.querySelector(".pg-xp-mini");
         (chip || anchor)?.focus({ preventScroll: true });
-      }, { once: true });
-      host.showModal();
-    } else {
-      const banner = element("div", null, "pg-levelup-banner");
-      const status = element("div");
-      status.setAttribute("role", "status");
-      const close = ui.button("×", () => { clearTimeout(timer); banner.remove(); });
-      close.className = "pg-levelup-dismiss";
-      close.setAttribute("aria-label", "Dispensar aviso de nível");
-      banner.append(status, close);
-      header.after(banner);
-      status.append(top);
-      const timer = setTimeout(() => banner.remove(), 4500);
-    }
+      }
+    }, ui) : showLevelUpBanner({ current, header, icon }, ui);
 
     if (anchor && !prefersReducedMotion()) {
       const numeral = anchor.querySelector(".pg-xp-mini-top span");
       numeral?.animate?.([{ opacity: .25, transform: "translateY(4px)" }, { opacity: 1, transform: "translateY(0)" }],
         { duration: 250, easing: "ease-out" });
     }
-    if (effects) {
-      const rect = (major ? mark : anchor || mark).getBoundingClientRect();
-      playLevelUpFanfare({ short: !major });
-      if (major) vibrateLevelUp();
-      else vibrate([18, 24, 26]);
-      launchConfetti({ count: major ? 52 : 22, durationMs: major ? 1600 : 950,
-        origin: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }, host });
+    if (!effects) return;
+    if (major) {
+      playLevelMedallionChime();
+      if (!prefersReducedMotion()) vibrate(12);
+      return;
     }
+    const rect = (anchor || mark).getBoundingClientRect();
+    playLevelUpFanfare({ short: true });
+    vibrate([18, 24, 26]);
+    launchConfetti({ count: 22, durationMs: 950,
+      origin: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } });
   }
 
   function detectLevelChange(prevLevel, nextLevel) {
@@ -394,6 +548,8 @@
     toggleSound,
     prefersReducedMotion,
     playLevelUpFanfare,
+    playAchievementFanfare,
+    triggerSubtleHaptic,
     showXpLevelUp,
     playDailyGoalChord,
     playQuickHitTone,

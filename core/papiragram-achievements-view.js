@@ -88,7 +88,9 @@
   }
 
   function revealed(entry, unlock) {
-    const row = el("article", null, "pg-native-row pg-ach-revealed");
+    const row = el("button", null, "pg-native-row pg-ach-revealed");
+    row.type = "button";
+    row.addEventListener("click", () => openCelebration(entry, unlock, row));
     const copy = el("div", null, "pg-ach-copy");
     copy.append(el("strong", entry.name), el("small", entry.condition));
     appendPhrase(copy, entry.phrase);
@@ -105,16 +107,7 @@
     if (!unlock) return tile;
 
     tile.type = "button";
-    tile.addEventListener("click", () => {
-      const dialog = root.mhPapiragramUi?.dialog("pg-ach-secret-dialog", entry.name);
-      if (!dialog) return;
-      const { root: panel, close } = dialog;
-      panel.append(renderAchievementBadge(entry), el("h3", entry.name), el("p", entry.condition));
-      appendPhrase(panel, entry.phrase);
-      panel.append(el("strong", reward(unlock)), close);
-      panel.addEventListener("close", () => { if (tile.isConnected) tile.focus(); }, { once: true });
-      panel.showModal();
-    });
+    tile.addEventListener("click", () => openCelebration(entry, unlock, tile));
     return tile;
   }
 
@@ -230,22 +223,47 @@
     return section;
   }
 
-  function renderToast(container, entry, unlock, open, dismiss) {
-    const main = el("button", null, "pg-ach-toast-action");
-    main.type = "button";
-    const words = el("span", null, "pg-ach-copy");
-    const level = Number(entry.tier);
-    words.append(el("small", "Conquista desbloqueada" + (level ? " · Nv. " + level : "")),
-      el("strong", entry.name), el("span", entry.phrase, "pg-ach-toast-phrase"));
-    main.append(renderAchievementBadge(entry, { size: 44 }), words, el("span", reward(unlock), "pg-ach-pill"));
-    const close = el("button", "×", "pg-ach-toast-close");
-    close.type = "button";
-    close.setAttribute("aria-label", "Dispensar conquista");
-    main.addEventListener("click", () => { open(main); dismiss(); });
-    close.addEventListener("click", dismiss);
-    container.replaceChildren(main, close);
+  function ornament(path, box = "0 0 24 24") {
+    const svg = icon("star");
+    svg.setAttribute("viewBox", box);
+    svg.children[0].setAttribute("d", path);
+    return svg;
   }
 
-  pg.achievementView = Object.freeze({ mount, renderAchievementBadge, renderToast });
-})(window);
+  function openCelebration(entry, unlock, trigger, onDismiss) {
+    const dialog = root.mhPapiragramUi.dialog("pg-ach-secret-dialog", entry.name);
+    const panel = dialog.root;
+    const ribbon = el("div", null, "pg-ach-ribbon");
+    const fold = "M0 0h20v18H0l5-9z M14 18l6 5v-5z";
+    ribbon.append(ornament(fold), icon("award"),
+      el("span", entry.tier === "secret" ? "Conquista secreta desbloqueada" : "Conquista desbloqueada"), ornament(fold));
+    ribbon.children[1].children[0].setAttribute("d", "M6 2h12v3h4v3c0 3-3 5-6 5a6 6 0 0 1-3 2v4h4v3H7v-3h4v-4a6 6 0 0 1-3-2c-3 0-6-2-6-5V5h4zm0 5H4v1c0 1 1 2 3 3zm12 0-1 4c2-1 3-2 3-3V7z");
+    const stage = el("div", null, "pg-ach-stage");
+    const rays = ornament(Array.from({length: 16}, (_, i) => {
+      const angle = i * Math.PI / 8;
+      const point = (r, a) => [50 + r * Math.cos(a), 50 + r * Math.sin(a)].join(" ");
+      return "M50 50L" + point(48, angle) + "L" + point(48, angle + .065) + "Z";
+    }).join(" "), "0 0 100 100");
+    stage.append(rays, el("i", null, "pg-ach-orbit"), el("i", null, "pg-ach-sparks"), renderAchievementBadge(entry));
+    const leaves = "M18 32C11 27 7 19 8 8c1 4 3 7 6 9-2-3-2-7 0-11 1 4 3 7 6 8-3-1-5 1-6 4 2-2 5-2 7 0-3 0-5 2-5 5 2-2 4-2 6 0-3 1-4 3-4 6 2-1 4-1 5 1-3 0-5 1-5 2z";
+    const criterion = el("div", null, "pg-ach-criterion");
+    criterion.append(ornament(leaves, "0 0 24 36"), el("span", entry.condition), ornament(leaves, "0 0 24 36"));
+    const prize = el("strong", null, "pg-ach-prize");
+    prize.append(ornament("M6 3h12l5 7-11 12L1 10zm2 2 4 12 4-12z"), el("span", unlock.xp > 0 ? reward(unlock) : "Selo exclusivo"));
+    const card = el("div", null, "pg-ach-celebration-card");
+    card.append(stage, el("h3", entry.name), criterion, el("p", "“" + entry.phrase + "”"), prize, dialog.close);
+    panel.append(ribbon, card);
+    panel.addEventListener("close", () => {
+      if (trigger?.isConnected) trigger.focus();
+      onDismiss?.();
+    }, { once: true });
+    panel.showModal();
+    if (onDismiss) {
+      pg.celebrations?.playAchievementFanfare();
+      pg.celebrations?.triggerSubtleHaptic();
+    }
+    return () => { if (panel.open) panel.close(); };
+  }
 
+  pg.achievementView = Object.freeze({ mount, renderAchievementBadge, openCelebration });
+})(window);

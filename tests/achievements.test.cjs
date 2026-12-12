@@ -201,26 +201,22 @@ test("medalhão mantém o tamanho entre SVG, imagem e cadeado", () => {
   assert.match(locked.textContent, /\?/);
 });
 
-test("banner confirmado usa fila, pode dispensar e ignora histórico e replays", () => {
-  const { engine, timers } = makeDom(null);
-  const banner = new Element("div");
-  let opened = 0;
-  const app = engine.create({ bannerEl: banner, expanded: true, openAchievement: () => opened++ });
+test("modal celebra desbloqueios confirmados em fila e ignora histórico e replays", () => {
+  const { engine, getDialog } = makeDom(null);
+  const app = engine.create({ bannerEl: new Element("div"), expanded: true });
   const rows = [
     { achievement_id: "cards_1", xp: 15 },
     { achievement_id: "cards_2", xp: 25 },
     { achievement_id: "cards_3", xp: 0, historical: true }
   ];
   app.announce(rows, "a");
-  assert.match(banner.textContent, /Primeiro sinal de vida/);
-  assert.equal(timers.values().next().value.ms, 3800);
-  banner.children[1].click();
-  assert.match(banner.textContent, /Cura do brainrot/);
-  assert.equal(banner.children[0].children[0].dataset.size, "44");
-  banner.children[0].click();
-  assert.equal(opened, 1);
-  assert.equal(banner.hidden, true);
+  const first = getDialog();
+  assert.match(first.textContent, /Primeiro sinal de vida/);
+  assert.match(first.textContent, /\+15 XP/);
+  first.events.close();
+  const second = getDialog();
+  assert.match(second.textContent, /Cura do brainrot/);
+  second.events.close();
   app.announce(rows, "a");
-  assert.equal(banner.hidden, true);
+  assert.equal(getDialog(), second);
 });
-

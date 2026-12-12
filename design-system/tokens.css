@@ -545,3 +545,47 @@
   --pg-ach-navy: #0D2240;
   --pg-ach-gold: #D4A017;
 }
+
+/* Acabamento do medalhão de nível e da moldura de celebração */
+:root {
+  --pg-levelup-accent: #0095F6;
+  --pg-levelup-glow: radial-gradient(circle, color-mix(in srgb, var(--ig-verified, var(--pg-levelup-accent)) 32%, transparent), transparent 70%);
+  --pg-levelup-backdrop: rgba(0, 0, 0, 0.65);
+  --pg-levelup-shadow-light: 0 24px 48px -12px rgba(15, 20, 25, 0.22);
+  --pg-levelup-shadow-dark: 0 28px 64px -12px rgba(0, 0, 0, 0.85);
+  --pg-levelup-coin-shadow: 0 12px 22px rgba(0, 0, 0, 0.38);
+  --pg-levelup-silver-muted: #B8C0CC;
+  --pg-levelup-number: linear-gradient(#FFFFFF, #F2F4F7 50%, #98A2B3);
+  --pg-levelup-number-shadow: 0 2px 4px rgba(0, 0, 0, 0.75);
+  --pg-levelup-rim-light: #D8DEE6;
+  --pg-levelup-rim-mid: #8E96A4;
+  --pg-levelup-rim-reflection: #E5E9F0;
+  --pg-levelup-rim-dark: #656D7A;
+  --pg-levelup-bevel-light: #F5F7FA;
+  --pg-levelup-bevel-mid: #7A8290;
+  --pg-levelup-bevel-dark: #2A303C;
+  --pg-levelup-enamel-light: #252C3A;
+  --pg-levelup-enamel-mid: #12161F;
+  --pg-levelup-enamel-dark: #080A0F;
+  --pg-levelup-laurel-mid: #D0D5DD;
+  --pg-levelup-laurel-dark: #7D8592;
+}
+:root {
+  --pg-medal-frame: linear-gradient(var(--pg-medal-light), var(--pg-ach-gold), var(--pg-medal-edge));
+  --pg-medal-surface: radial-gradient(circle at 50% 18%, var(--pg-medal-glow), transparent 65%), var(--pg-medal-base);
+  --pg-medal-ribbon: linear-gradient(var(--pg-medal-light),var(--pg-ach-gold),var(--pg-medal-edge));
+  --pg-medal-aura: radial-gradient(circle,color-mix(in srgb,var(--pg-ach-gold) 38%,transparent),color-mix(in srgb,var(--ig-verified) 12%,transparent) 45%,transparent 72%);
+  --pg-medal-sheen: linear-gradient(115deg,transparent 42%,color-mix(in srgb,var(--pg-medal-light) 48%,transparent),transparent 58%);
+  --pg-medal-title: linear-gradient(var(--pg-medal-light),var(--pg-ach-gold));
+  --pg-medal-prize: linear-gradient(var(--pg-medal-ink),color-mix(in srgb,var(--pg-medal-ink) 90%,var(--pg-ach-gold)));
+  --pg-medal-light: #fce694;
+  --pg-medal-ink: #1a1202;
+  --pg-medal-edge: #a67818;
+  --pg-medal-backdrop: rgb(0 0 0 / 70%);
+  --pg-medal-glow: rgb(212 160 23 / 15%);
+  --pg-medal-base: var(--pg-native-bg, #fff);
+}
+[data-theme="dark"] {
+  --pg-medal-glow: rgb(22 52 48 / 65%);
+  --pg-medal-base: #0c1017;
+}

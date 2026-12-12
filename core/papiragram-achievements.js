@@ -330,19 +330,11 @@
       const item = achQueue.shift();
       if (item.unlock && window.Papiragram?.achievementView) {
         const view = window.Papiragram.achievementView;
-        let timer;
-        const dismiss = () => {
-          clearTimeout(timer);
-          elAchBanner.hidden = true;
-          elAchBanner.replaceChildren();
+        dismissBanner = view.openCelebration(item.entry, item.unlock, null, () => {
           dismissBanner = null;
           achBusy = false;
           showNextBanner();
-        };
-        dismissBanner = dismiss;
-        view.renderToast(elAchBanner, item.entry, item.unlock, options.openAchievement, dismiss);
-        elAchBanner.hidden = false;
-        timer = setTimeout(dismiss, 3800);
+        });
         return;
       }
       elAchBanner.setAttribute("data-tier", item.tier);

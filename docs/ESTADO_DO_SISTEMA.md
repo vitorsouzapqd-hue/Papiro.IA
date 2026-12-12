@@ -88,12 +88,14 @@ Há índices parciais para cards aprovados por nó e disciplina. O histórico de
 
 ### Conquistas expandidas (migration 20261212003500 no repositório)
 
+- **12/12/2026**. Desbloqueios confirmados abrem em fila o modal de celebração. A consulta pela coleção usa o mesmo modal em silêncio. Referências: `core/papiragram-achievements-view.js` e `core/papiragram-celebrations.js`.
+
 - O painel mostra quanto falta para o próximo nível de cada trilha. A ofensiva exibe o resumo e permite expandir a semana. O mapa de atividade usa cinco intensidades para dias com questões, com a mais forte a partir de 60.
 - O catálogo está em `core/papiragram-achievements-catalog.js`, com 15 trilhas de 7 níveis e 30 secretas. O modal usa o catálogo após o cache por conta e o servidor guarda critérios e recompensas em `papiragram_private`. As secretas bloqueadas ficam ocultas no modal, mas suas definições podem ser inspecionadas no JavaScript baixado pelo navegador.
 - A migration acrescenta um overload de `submit_card_answer` que transporta contexto da sessão, aplica o bônus em `total_xp` e mantém as três assinaturas anteriores. `get_papiragram_achievements` hidrata o modal, `record_papiragram_achievement_events` aceita lotes de sinais do app, `set_papiragram_card_saved` grava os salvos e `resolve_papiragram_card_report` registra a decisão autenticada do Studio.
 - A trilha de teoria conta o último slide e a confirmação de leitura de resumos na Revisão Leve. As janelas horárias usam o fuso IANA declarado pelo dispositivo. O dia da meta segue o fuso do perfil, conserva a meta da primeira resposta do dia e fixa o horário da primeira conclusão confirmada.
 - Depois de uma aplicação autorizada, execute `select papiragram_private.backfill_achievements(25);` como operador do banco, uma transação por chamada até retornar zero. Cada conta migrada é ativada sob o bloqueio do perfil. A carga usa evidência do banco, registra XP histórico como zero e deixa metas antigas, fuso da origem, filtro e eventos de interface sem histórico onde não há prova.
-- **12/12/2026 (Manaus)**. As secretas S11 a S30 têm ilustrações WebP em `assets/achievements/`, vinculadas por `badge_image` no catálogo e incluídas no cache offline por `tools/build-public.cjs`. O componente usa as imagens no modal e no banner e recorre ao SVG quando a entrada não tem arte ou a imagem falha.
+- **12/12/2026 (Manaus)**. As secretas S11 a S30 têm ilustrações WebP em `assets/achievements/`, vinculadas por `badge_image` no catálogo e incluídas no cache offline por `tools/build-public.cjs`. O componente usa as imagens no modal de celebração e na coleção e recorre ao SVG quando a entrada não tem arte ou a imagem falha.
 - **11/12/2026 (Manaus)**. Inspeção remota somente leitura encontrou 2.119 questões objetivas aprovadas, com 422 N3, 1.055 CEBRASPE, 445 FGV e 75 FCC. Das objetivas marcadas `fcc_outras`, 35 têm outra banca explícita. O catálogo editorial foi preservado.
 
 ### RPCs em uso e rotinas internas
