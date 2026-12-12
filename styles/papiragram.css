@@ -6627,9 +6627,6 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 .pg-ach-toast :focus-visible { outline: 2px solid var(--pg-ach-gold); outline-offset: -3px; }
 .pg-ach-trail-head:focus-visible, .pg-ach-filters button:focus-visible { outline: 2px solid var(--ig-verified); outline-offset: -2px; }
 
-.pg-ach-medal-face[data-obscured="true"] :is(img, svg) {
-  filter: blur(calc(var(--pg-ach-size) * .0234));
-}
 button.pg-ach-secret {
   appearance: none;
   margin: 0;

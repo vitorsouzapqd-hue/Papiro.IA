@@ -49,7 +49,6 @@
     wrap.dataset.size = String(size);
     const circle = el("span", null, "pg-ach-medal-face");
     circle.dataset.tier = locked && !entry ? "locked" : String(entry?.tier || 1);
-    if (locked && entry) circle.dataset.obscured = "true";
     circle.setAttribute("aria-hidden", "true");
     if (entry?.badge_image) {
       const image = el("img");
