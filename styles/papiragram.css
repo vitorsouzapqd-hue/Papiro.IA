@@ -6543,13 +6543,14 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   color: var(--ig-text-muted);
 }
 .pg-ach-pill.is-historical { font-weight: 500; }
-.pg-ach-steps { margin: 0; padding: 0 var(--space-5) var(--space-2) calc(54px + var(--space-3) + var(--space-5)); list-style: none; }
+.pg-ach-steps { margin: 0; padding: 0 var(--space-5) var(--space-2) calc(64px + var(--space-3) + var(--space-5)); list-style: none; }
 .pg-ach-steps li { padding-block: var(--space-2); border-block-start: 1px solid var(--pg-native-divider-line); }
 .pg-ach-steps p { margin-block: var(--space-1); }
 .pg-ach-steps small, .pg-ach-empty, .pg-ach-legacy-title { color: var(--ig-text-muted); }
 
 .pg-ach-medal { --pg-ach-size: 54px; flex: none; display: inline-grid; justify-items: center; width: var(--pg-ach-size); }
 .pg-ach-medal[data-size="44"] { --pg-ach-size: 44px; }
+.pg-ach-medal:has(> .pg-ach-trail-frame) { width: auto; }
 .pg-ach-medal-face {
   box-sizing: border-box;
   width: var(--pg-ach-size);
@@ -6581,9 +6582,99 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   color: var(--ig-text-muted);
   border-style: dashed;
 }
-.pg-ach-medal-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pg-ach-medal-face img, .pg-ach-trail-center img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pg-ach-medal-face:has(img) { border: 0; }
-.pg-ach-medal-face svg { width: 48%; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.pg-ach-medal-face svg, .pg-ach-trail-center svg { width: 48%; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.pg-ach-stage .pg-ach-trail-center svg { fill: none; }
+
+.pg-ach-trail-frame {
+  --pg-trail-size: 64px;
+  --pg-trail-rim-width: 4px;
+  --pg-trail-ring-width: 2px;
+  --pg-trail-rim: var(--pg-trail-bronze-rim);
+  --pg-trail-ring: var(--pg-trail-bronze-ring);
+  --pg-trail-glow: 0 0 transparent;
+  --pg-trail-edge: transparent;
+  box-sizing: border-box;
+  display: grid;
+  position: relative;
+  width: var(--pg-trail-size);
+  aspect-ratio: 1;
+  padding: var(--pg-trail-rim-width);
+  border-radius: 50%;
+  background: var(--pg-trail-rim);
+  box-shadow: var(--pg-trail-frame-shadow), var(--pg-trail-glow);
+}
+.pg-ach-trail-frame[data-size="md"] {
+  --pg-trail-size: 84px;
+  --pg-trail-rim-width: 5px;
+}
+.pg-ach-trail-frame[data-size="lg"] {
+  --pg-trail-size: 120px;
+  --pg-trail-rim-width: 7px;
+  --pg-trail-ring-width: 3px;
+}
+.pg-ach-trail-frame:not([data-tier="1"]) { --pg-trail-edge: var(--pg-trail-frame-edge); }
+.pg-ach-trail-frame[data-tier="2"] {
+  --pg-trail-rim: var(--pg-trail-silver-rim);
+  --pg-trail-ring: var(--pg-trail-silver-ring);
+}
+.pg-ach-trail-frame[data-tier="3"] {
+  --pg-trail-rim: var(--pg-trail-gold-rim);
+  --pg-trail-ring: var(--pg-trail-gold-ring);
+  --pg-trail-glow: var(--pg-trail-gold-glow);
+}
+.pg-ach-trail-frame:is([data-tier="4"], [data-tier="5"]) { --pg-trail-rim: var(--pg-trail-gem-rim); }
+.pg-ach-trail-frame[data-tier="4"] {
+  --pg-trail-ring: var(--pg-trail-sapphire-ring);
+  --pg-trail-glow: var(--pg-trail-sapphire-glow);
+}
+.pg-ach-trail-frame[data-tier="5"] {
+  --pg-trail-ring: var(--pg-trail-emerald-ring);
+  --pg-trail-glow: var(--pg-trail-emerald-glow);
+}
+.pg-ach-trail-frame[data-tier="6"] {
+  --pg-trail-rim: var(--pg-trail-platinum-rim);
+  --pg-trail-ring: var(--pg-trail-ruby-ring);
+  --pg-trail-glow: var(--pg-trail-ruby-glow);
+}
+.pg-ach-trail-frame[data-tier="7"] {
+  --pg-trail-rim: var(--pg-trail-obsidian-rim);
+  --pg-trail-ring: var(--pg-trail-obsidian-ring);
+  --pg-trail-glow: var(--pg-trail-obsidian-glow);
+}
+.pg-ach-trail-frame[data-tier="5"]::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border: 1px dotted var(--pg-trail-frame-etch);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.pg-ach-trail-ring {
+  display: grid;
+  padding: var(--pg-trail-ring-width);
+  border-radius: 50%;
+  background: var(--pg-trail-ring);
+  box-shadow: inset 0 0 0 1px var(--pg-trail-edge);
+}
+.pg-ach-trail-center {
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  border-radius: 50%;
+  color: var(--pg-ach-white);
+  background: var(--pg-trail-obsidian);
+}
+.pg-ach-trail-center::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--pg-trail-art-glass);
+}
+
 .pg-ach-medal-question { position: absolute; inset: auto var(--space-1) var(--space-1) auto; font-size: .75rem; }
 .pg-ach-medal-tag {
   position: relative;

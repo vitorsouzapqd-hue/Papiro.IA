@@ -16,6 +16,7 @@ test("catálogo e dados SQL têm os mesmos 135 IDs, eventos, metas e XP", () => 
   for (const trail of catalog.trails) {
     assert.equal(trail.levels.length, 7);
     assert.deepEqual(trail.levels.map(level => level.xp), [15,25,40,70,110,175,300]);
+    assert.equal(new Set(trail.levels.map(level => level.badge_image)).size, 1);
   }
   for (const entry of catalog.entries) {
     assert.ok(entry.name && entry.condition && entry.phrase && entry.icon_key);
@@ -192,10 +193,23 @@ test("medalhão mantém o tamanho entre SVG, imagem e cadeado", () => {
   const fallback = view.renderAchievementBadge(entry, { showTier: true });
   const image = view.renderAchievementBadge({ ...entry, badge_image: "/assets/amulet.webp" }, { showTier: true });
   const locked = view.renderAchievementBadge(null, { size: 44, locked: true });
-  assert.equal(fallback.dataset.size, "54");
-  assert.equal(image.dataset.size, "54");
-  assert.equal(fallback.children[0].children[0].tagName, "svg");
-  assert.equal(image.children[0].children[0].src, "/assets/amulet.webp");
+  const unstarted = view.renderAchievementBadge({ tier: 0, icon_key: "zap" }, { showTier: true });
+  const [frame, chip] = image.children;
+  const center = badge => badge.children[0].children[0].children[0];
+  assert.equal(fallback.dataset.size, "sm");
+  assert.equal(image.dataset.size, "sm");
+  assert.equal(frame.dataset.tier, "7");
+  assert.equal(center(fallback).children[0].tagName, "svg");
+  const art = center(image).children[0];
+  assert.equal(art.src, "/assets/amulet.webp");
+  assert.equal(art.alt, entry.name);
+  art.replaceWith = replacement => center(image).replaceChildren(replacement);
+  art.events.error();
+  assert.equal(center(image).children[0].tagName, "svg");
+  assert.equal(chip.textContent, "Nv. 7/7");
+  assert.equal(unstarted.children[0].className, "pg-ach-medal-face");
+  assert.equal(unstarted.children[0].dataset.tier, "0");
+  assert.match(unstarted.textContent, /Nv\. 0\/7/);
   assert.equal(locked.dataset.size, "44");
   assert.equal(locked.children[0].dataset.tier, "locked");
   assert.match(locked.textContent, /\?/);
@@ -213,9 +227,13 @@ test("modal celebra desbloqueios confirmados em fila e ignora histórico e repla
   const first = getDialog();
   assert.match(first.textContent, /Primeiro sinal de vida/);
   assert.match(first.textContent, /\+15 XP/);
+  const getFrame = dialog => dialog.children[1].children[0].children.at(-1).children[0];
+  assert.equal(getFrame(first).dataset.size, "lg");
+  assert.equal(getFrame(first).dataset.tier, "1");
   first.events.close();
   const second = getDialog();
   assert.match(second.textContent, /Cura do brainrot/);
+  assert.equal(getFrame(second).dataset.tier, "2");
   second.events.close();
   app.announce(rows, "a");
   assert.equal(getDialog(), second);

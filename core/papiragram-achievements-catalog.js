@@ -173,11 +173,11 @@
     ["share_n3", "share", 80, "Biscoito merecido", "Compartilhar um card logo depois de acertar uma questão Difícil (N3)", "Acertou uma difícil e mandou pros amigos \"só pra mostrar uma coisa\". A gente sabe o que você fez aí.", 30],
   ];
 
-  const trails = trailData.map(([id, event, icon_key, title, condition, goals]) => Object.freeze({
+  const trails = trailData.map(([id, event, icon_key, title, condition, goals, badge_image = null]) => Object.freeze({
     id, title, condition, icon_key,
     levels: Object.freeze(goals.map(([goal, name, phrase], index) => Object.freeze({
       id: id + "_" + (index + 1), metric: id, event, tier: index + 1, goal,
-      xp: levelXp[index], name, phrase, condition, icon_key, badge_image: null
+      xp: levelXp[index], name, phrase, condition, icon_key, badge_image
     })))
   }));
   const secrets = secretData.map(([id, event, xp, name, condition, phrase, badgeNumber]) => Object.freeze({

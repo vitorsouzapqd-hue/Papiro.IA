@@ -44,23 +44,47 @@
     return svg;
   }
 
-  function renderAchievementBadge(entry, { size = 54, locked = false, showTier = false } = {}) {
-    const wrap = el("span", null, "pg-ach-medal");
-    wrap.dataset.size = String(size);
-    const circle = el("span", null, "pg-ach-medal-face");
-    circle.dataset.tier = locked && !entry ? "locked" : String(entry?.tier || 1);
-    circle.setAttribute("aria-hidden", "true");
-    if (entry?.badge_image) {
+  function appendBadgeArt(container, imageSrc, alt, iconKey) {
+    const fallback = icon(iconKey);
+    if (imageSrc) {
       const image = el("img");
-      image.alt = "";
-      image.src = entry.badge_image;
-      const fallback = icon(entry.icon_key);
+      image.alt = alt;
       image.addEventListener("error", () => image.replaceWith(fallback), { once: true });
-      circle.append(image);
+      image.src = imageSrc;
+      container.append(image);
     } else {
-      circle.append(icon(entry?.icon_key || (locked ? "lock" : undefined)));
+      container.append(fallback);
     }
-    if (locked && !entry) circle.append(el("span", "?", "pg-ach-medal-question"));
+  }
+
+  function renderTrailBadgeFrame({ level, imageSrc, alt, size = "sm", iconKey }) {
+    const frame = el("span", null, "pg-ach-trail-frame");
+    frame.dataset.tier = String(Math.min(7, Math.max(1, Math.trunc(Number(level)) || 1)));
+    frame.dataset.size = size;
+    const ring = el("span", null, "pg-ach-trail-ring");
+    const center = el("span", null, "pg-ach-trail-center");
+    appendBadgeArt(center, imageSrc, alt, iconKey);
+    ring.append(center);
+    frame.append(ring);
+    return frame;
+  }
+
+  function renderAchievementBadge(entry, { size, locked = false, showTier = false } = {}) {
+    const wrap = el("span", null, "pg-ach-medal");
+    let circle;
+    if (!locked && Number(entry?.tier) > 0) {
+      circle = renderTrailBadgeFrame({
+        level: entry.tier, imageSrc: entry.badge_image, alt: entry.name, size, iconKey: entry.icon_key
+      });
+      wrap.dataset.size = circle.dataset.size;
+    } else {
+      wrap.dataset.size = String(size ?? 54);
+      circle = el("span", null, "pg-ach-medal-face");
+      circle.dataset.tier = locked && !entry ? "locked" : String(entry?.tier ?? 1);
+      appendBadgeArt(circle, entry?.badge_image, "", entry?.icon_key || (locked ? "lock" : undefined));
+      if (locked && !entry) circle.append(el("span", "?", "pg-ach-medal-question"));
+    }
+    circle.setAttribute("aria-hidden", "true");
     if (showTier) wrap.append(el("span", "Nv. " + entry.tier + "/7", "pg-ach-medal-tag"));
     wrap.prepend(circle);
     return wrap;
@@ -243,7 +267,8 @@
       const point = (r, a) => [50 + r * Math.cos(a), 50 + r * Math.sin(a)].join(" ");
       return "M50 50L" + point(48, angle) + "L" + point(48, angle + .065) + "Z";
     }).join(" "), "0 0 100 100");
-    stage.append(rays, el("i", null, "pg-ach-orbit"), el("i", null, "pg-ach-sparks"), renderAchievementBadge(entry));
+    stage.append(rays, el("i", null, "pg-ach-orbit"), el("i", null, "pg-ach-sparks"),
+      renderAchievementBadge(entry, { size: entry.tier === "secret" ? undefined : "lg" }));
     const leaves = "M18 32C11 27 7 19 8 8c1 4 3 7 6 9-2-3-2-7 0-11 1 4 3 7 6 8-3-1-5 1-6 4 2-2 5-2 7 0-3 0-5 2-5 5 2-2 4-2 6 0-3 1-4 3-4 6 2-1 4-1 5 1-3 0-5 1-5 2z";
     const criterion = el("div", null, "pg-ach-criterion");
     criterion.append(ornament(leaves, "0 0 24 36"), el("span", entry.condition), ornament(leaves, "0 0 24 36"));
