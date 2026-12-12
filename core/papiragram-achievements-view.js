@@ -5,6 +5,14 @@
   const catalog = pg.achievementCatalog;
   const number = new Intl.NumberFormat("pt-BR");
   const sentences = Intl.Segmenter ? new Intl.Segmenter("pt-BR", { granularity: "sentence" }) : null;
+  const goalUnits = {
+    cards: ["card", "cards"], goal_streak: ["dia", "dias"], goal_days: ["dia", "dias"],
+    correct: ["acerto", "acertos"], combo: ["acerto seguido", "acertos seguidos"],
+    n3: ["acerto", "acertos"], cebraspe: ["acerto", "acertos"], fgv: ["acerto", "acertos"],
+    fcc: ["acerto", "acertos"], recover: ["questão", "questões"], theory: ["revisão", "revisões"],
+    mastered: ["assunto", "assuntos"], expert: ["assunto", "assuntos"],
+    saved: ["card salvo", "cards salvos"], shared: ["envio", "envios"]
+  };
   const icons = {
     award: "M12 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM8 13l-2 9 6-3 6 3-2-9",
     flame: "M13 2c1 5 6 6 6 12a7 7 0 1 1-14 0c0-3 2-4 3-6 0 3 1 3 2 3 1-2 2-5 3-9Z",
@@ -91,15 +99,16 @@
 
   function trailRow(trail, metrics, unlocks) {
     const done = trail.levels.filter(level => unlocks.has(level.id));
-    const achieved = done.at(-1) || trail.levels[0];
+    const achieved = done.at(-1);
     const next = trail.levels.find(level => !unlocks.has(level.id));
     const target = next || achieved;
-    const current = Math.min(Number(metrics[trail.id]) || 0, target.goal);
+    const current = achieved && !next ? target.goal : Math.min(Number(metrics[trail.id]) || 0, target.goal);
     const section = el("details", null, "pg-ach-trail");
+    section.dataset.tier = String(achieved?.tier ?? 0);
     const head = el("summary", null, "pg-native-row pg-ach-trail-head");
     const copy = el("span", null, "pg-ach-copy");
     const top = el("span", null, "pg-ach-title-line");
-    top.append(el("strong", trail.title), el("span", "Nv. " + done.length + "/7", "pg-ach-pill"));
+    top.append(el("strong", trail.title), el("span", "Nv. " + (achieved?.tier ?? 0) + "/7", "pg-ach-pill"));
     const marks = el("span", null, "pg-ach-levels");
     marks.setAttribute("aria-hidden", "true");
     for (const level of trail.levels) {
@@ -108,9 +117,14 @@
       marks.append(mark);
     }
     const track = el("span", null, "pg-ach-track");
-    track.append(progress(current, target.goal, trail.condition), el("small", number.format(current) + " / " + number.format(target.goal)));
-    copy.append(top, marks, el("small", next ? next.name + " · " + trail.condition : "Trilha concluída"), track);
-    head.append(renderAchievementBadge(achieved, { showTier: true }), copy);
+    const units = goalUnits[trail.id];
+    const goal = units ? number.format(target.goal) + " " + units[Number(target.goal !== 1)] : number.format(target.goal);
+    track.append(progress(current, target.goal, trail.title + " · " + trail.condition), el("small", number.format(current) + " / " + number.format(target.goal)));
+    const caption = el("small", null, "pg-ach-trail-caption");
+    caption.append(el("span", next ? next.name : "Trilha concluída"),
+      el("span", next ? "Próximo: " + goal : null, "pg-ach-next"));
+    copy.append(top, caption, marks, track);
+    head.append(renderAchievementBadge(achieved || { tier: "0", icon_key: target.icon_key }, { showTier: true }), copy);
     section.append(head);
     const list = el("ul", null, "pg-ach-steps");
     for (const level of done) {
@@ -125,11 +139,12 @@
     return section;
   }
 
-  function mount(section, { legacy, legacyCalculated, initial, userId }) {
-    const head = el("div", null, "pg-section-head");
-    const count = el("span", null, "pg-section-sub");
-    head.append(el("h2", "Conquistas"), count);
-    const track = el("div", null, "pg-ach-overall");
+  function mount(section, { legacy, legacyCalculated, initial, userId, streak }) {
+    section.classList?.add("pg-ach-panel");
+    const overall = el("div", null, "pg-ach-overall");
+    const count = el("h2");
+    const track = el("div");
+    overall.append(count, track);
     const filters = el("div", null, "pg-ach-filters");
     filters.setAttribute("role", "group");
     filters.setAttribute("aria-label", "Filtrar conquistas");
@@ -143,7 +158,7 @@
       const metrics = data?.metrics || {};
       const unlocks = new Map((data?.unlocks || []).filter(row => catalog.byId[row.achievement_id])
         .map(row => [row.achievement_id, row]));
-      count.textContent = number.format(unlocks.size) + " de " + number.format(catalog.entries.length);
+      count.textContent = number.format(unlocks.size) + " de " + number.format(catalog.entries.length) + " conquistas";
       track.replaceChildren(progress(unlocks.size, catalog.entries.length, "Progresso geral das conquistas"));
       buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(active === index)));
       const open = [...list.querySelectorAll("details[open]")].map(item => item.dataset.trail);
@@ -193,7 +208,9 @@
       filters.append(button);
       buttons.push(button);
     }
-    section.append(head, track, filters, list);
+    section.append(overall);
+    if (streak) section.append(streak);
+    section.append(filters, list);
     render();
     pg.achievementClient.load(userId).then(next => {
       if (next && section.isConnected) { data = next; render(); }
@@ -210,7 +227,9 @@
     const main = el("button", null, "pg-ach-toast-action");
     main.type = "button";
     const words = el("span", null, "pg-ach-copy");
-    words.append(el("small", "Conquista desbloqueada"), el("strong", entry.name), el("span", entry.phrase));
+    const level = Number(entry.tier);
+    words.append(el("small", "Conquista desbloqueada" + (level ? " · Nv. " + level : "")),
+      el("strong", entry.name), el("span", entry.phrase, "pg-ach-toast-phrase"));
     main.append(renderAchievementBadge(entry, { size: 44 }), words, el("span", reward(unlock), "pg-ach-pill"));
     const close = el("button", "×", "pg-ach-toast-close");
     close.type = "button";

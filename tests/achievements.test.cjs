@@ -93,8 +93,9 @@ test("segredos só aparecem depois da confirmação, XP histórico é zero e fil
   });
   assert.match(section.textContent, /4 de 135/);
   assert.match(section.textContent, /42 \/ 60/);
+  assert.match(section.textContent, /Próximo: 60 cards/);
   assert.match(section.textContent, /Nv\. 1 ✓/u);
-  const [trails, secrets, completed] = section.children[2].children;
+  const [trails, secrets, completed] = section.children.find(node => node.className === "pg-ach-filters").children;
   assert.equal(trails.attributes["aria-pressed"], "true");
   secrets.click();
   assert.equal(secrets.attributes["aria-pressed"], "true");

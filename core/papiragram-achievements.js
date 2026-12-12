@@ -769,16 +769,16 @@
         weekWrap.append(weekGrid);
 
         streakHero.append(top, statusRow, weekWrap);
-        blocks.push(streakHero);
-
-        const divStreak = domEl("div", null, "pg-section-divider");
-        divStreak.setAttribute("aria-hidden", "true");
-        blocks.push(divStreak);
 
         const achSec = domEl("section", null, "pg-gam-flat-sec");
         const expanded = options.expanded && profile?.user_id && !window.PAPIRAGRAM_LOCAL_ONBOARDING &&
           window.Papiragram?.achievementView;
         if (expanded) {
+          const streak = domEl("details", null, "pg-ach-streak");
+          const streakToggle = domEl("summary", null, "pg-ach-streak-toggle");
+          streakToggle.append(gamIconNode("flame", 16), domEl("span", "Ofensiva"),
+            domEl("strong", countLabel, "pg-ach-streak-count"));
+          streak.append(streakToggle, streakHero);
           const legacy = PG_FAMILIES.flatMap(fam => fam.tiers.flatMap((tier, index) => {
             const id = fam.id + "_" + (tier.statKey || tier.target);
             return pgMeta.unlocked[id] ? [{
@@ -789,9 +789,12 @@
           }));
           blocks.push(expanded.mount(achSec, {
             legacy, legacyCalculated: data.achievements.filter(item => item.unlocked),
-            initial: window.Papiragram.achievementClient.cached(profile.user_id), userId: profile.user_id
+            initial: window.Papiragram.achievementClient.cached(profile.user_id), userId: profile.user_id, streak
           }));
         } else {
+        const divStreak = domEl("div", null, "pg-section-divider");
+        divStreak.setAttribute("aria-hidden", "true");
+        blocks.push(streakHero, divStreak);
         const unlockedN = data.achievements.filter(a => a.unlocked).length;
         const achHead = domEl("div", null, "pg-section-head");
         achHead.append(
