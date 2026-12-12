@@ -18,21 +18,31 @@
 
   function groupByDiscipline(nodes, disciplines, cycleIds) {
     const ordered = orderTaxonomyTree(nodes.filter(node => node.is_active !== false));
-    const byDiscipline = new Map(disciplines.map(discipline => [discipline.id, discipline]));
-    const position = new Map(ordered.map((node, index) => [node.id, index]));
+    const progress = new Map(disciplines.flatMap(discipline =>
+      discipline.topics.map(topic => [topic.node_id, topic])
+    ));
     const selected = cycleIds == null ? null : new Set(cycleIds);
-    return ordered.flatMap(node => {
-      if (node.level !== 1 || (selected && !selected.has(node.id))) return [];
-      const discipline = byDiscipline.get(node.id);
-      if (!discipline?.topics.length) return [];
-      const topics = [...discipline.topics].sort((a, b) => {
-        const left = position.get(a.node_id) ?? Infinity;
-        const right = position.get(b.node_id) ?? Infinity;
-        if (left !== right) return left < right ? -1 : 1;
-        return String(a.title ?? "").localeCompare(String(b.title ?? ""), "pt-BR");
+    const groups = [];
+    const groupByNode = new Map();
+    for (const node of ordered) {
+      if (node.level === 1) {
+        if (selected && !selected.has(node.id)) continue;
+        const group = { ...node, topics: [] };
+        groups.push(group);
+        groupByNode.set(node.id, group);
+        continue;
+      }
+      const group = groupByNode.get(node.parent_id);
+      if (!group) continue;
+      group.topics.push({
+        proficiency_level: "novo",
+        ...progress.get(node.id),
+        node_id: node.id,
+        title: node.name
       });
-      return [{ ...node, topics }];
-    });
+      groupByNode.set(node.id, group);
+    }
+    return groups.filter(group => group.topics.length);
   }
 
   function summarize(topics) {

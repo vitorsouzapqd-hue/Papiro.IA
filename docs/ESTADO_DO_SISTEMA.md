@@ -1,0 +1,154 @@
+# Estado do Sistema · Papiragram e Papiro IA
+
+## 1. Resumo Técnico e Stack
+
+- O Papiro IA é o acervo de estudo offline-first. O Papiragram acrescenta feed mobile, prática, progresso, economia e edição de conteúdo. As páginas usam HTML, CSS e JavaScript puros.
+- A Vercel serve `dist/` e mantém os endpoints de desafio em `api/`. O build `node tools/build-public.cjs` aplica versões por hash, prepara o cache inicial da PWA e exclui os scripts de teste do HTML publicado.
+- `sw.js` é o modelo do service worker. O build grava a versão e o manifesto em `dist/sw.js` e a versão do cliente em `dist/core/pwa.js`.
+- A sincronização opcional do acervo usa chaves `mh-estudos-*` e `user_state`. O navegador chama Auth e PostgREST por `fetch`. A Fábrica usa `@supabase/supabase-js` no Node local.
+- O projeto Supabase `Papiro.IA` está em `us-east-1` com PostgreSQL 17. O browser usa a chave pública e, com sessão, o token do usuário. A chave `service_role` da Fábrica é local.
+- `package.json` pede Node ≥ 22.13. O CI em `.github/workflows/validate.yml` roda com Node 24 e Python 3.12.
+
+O build empacota o catálogo de arquivos públicos por lista de páginas e diretórios de assets. A documentação, os workflows e os workspaces locais ficam fora de `dist/`.
+
+Na raiz, rode os validadores de `AGENTS.md`. `node tools/build-public.cjs` também é obrigatório se a tarefa alterar HTML, CSS ou `core/*.js`.
+
+```powershell
+Get-ChildItem core\*.js | ForEach-Object { node --check $_.FullName }
+node --check sw.js
+node design-system/tools/check-papiragram-css.js
+python design-system/tools/check-design-system.py .
+python design-system/tools/check-bateria.py .
+python design-system/tools/check-catalog.py .
+node --test --test-isolation=none tests/*.test.cjs
+```
+
+## 2. Mapa de Arquivos Críticos
+
+| Área | Arquivos principais | Responsabilidade |
+| --- | --- | --- |
+| Acervo offline | `index.html`, `bateria.html`, `mapa.html`, `caderno-erros.html`, `simulado.html`, `painel.html`, `guia.html` | Catálogo, estudo local e revisão do acervo. Motores em `core/bateria-engine.js`, `core/mapa-engine.js` e `core/estudos-runtime.js`. |
+| Feed e Explorar | `reels.html`, `core/papiragram-shell.js`, `core/papiragram-official.js`, `core/papiragram-feed.js`, `core/papiragram-feed-engine.js` | Navegação, Stories, busca, modo foco e feed. Explorar e Perfil são abas do shell em `reels.html`. O build não tem uma página `explorar.html`. |
+| Sessão e dados | `core/sync-config.js`, `core/sync.js`, `core/papiragram-api.js`, `core/papiragram-auth.js`, `core/papiragram-sync.js`, `core/papiragram-guest.js`, `core/papiragram-offline-queue.js` | Configuração pública, sessão, REST/RPC, modo visitante, persistência e fila offline. |
+| Cards | `core/papiragram-contracts.js`, `core/papiragram-cards.js`, `core/papiragram-carousel.js`, `core/papiragram-flashcard.js`, `core/papiragram-ui-kit.js` | Normalização, renderização, feedback e parser de texto rico. |
+| Progresso e revisão | `progresso.html`, `core/papiragram-progresso.js`, `core/papiragram-proficiency.js`, `core/papiragram-analytics.js`, `core/papiragram-notebook.js`, `core/papiragram-exam.js` | O Progresso lista a taxonomia ativa na ordem canônica e associa a proficiência por ID. Assuntos ausentes na RPC aparecem como Novo. Caderno de Erros e simulados têm fluxos próprios. |
+| Economia e ligas | `loja.html`, `ligas.html`, `core/papiragram-economy.js`, `core/papiragram-leagues.js`, `core/papiragram-checkout.js` | Loja, saldo, ranking, ligas e entrada no checkout. |
+| Studio | `studio.html`, `core/papiragram-studio.js`, `core/papiragram-studio-catalog.js`, `core/papiragram-studio-curate.js`, `core/papiragram-studio-import.js`, `core/papiragram-studio-factory.js` | Acesso administrativo, catálogo, curadoria, importação, planejamento editorial e fila de revisão. |
+| Fábrica | `factory/scripts/{mrp,ingest,validate,push}.cjs`, `factory/scripts/lib/`, `factory/skills/` | Ordem de produção, extração local, validação e envio de rascunhos. |
+| Publicação | `tools/build-public.cjs`, `sw.js`, `core/pwa.js`, `vercel.json`, `api/desafio.js`, `api/og-desafio.js` | Publicação estática, atualização da PWA e links de desafio com prévia. |
+| Banco | `supabase/migrations/`, `supabase/seeds/` | Histórico SQL versionado. A lista de migrations remotas e o catálogo ativo foram conferidos via MCP. |
+
+## 3. Mapa do Banco de Dados (Supabase)
+
+Inventário do schema da aplicação conferido no catálogo ativo. As **25 tabelas de `public`** têm RLS habilitado, assim como `papiragram_private.portuguese_taxonomy_history` e as tabelas `storage.buckets` e `storage.objects`. `auth`, `storage`, `realtime` e os schemas de extensões e migrations têm objetos gerenciados pela plataforma.
+
+A coluna de acesso resume políticas e grants de `anon` e `authenticated`. **Dono** significa `auth.uid() = user_id`. **Admin** significa `is_papiragram_admin()`, que consulta `papiragram_profiles.is_admin`.
+
+| Tabela | Colunas-chave | Leitura e escrita |
+| --- | --- | --- |
+| `taxonomy_nodes` | `id`, `parent_id`, `level`, `slug`, `name`, `handle`, `sort_order`, `is_active` | Visitante e aluno leem nós ativos. Admin gerencia a taxonomia. |
+| `feed_cards` | `id`, `card_type`, `status`, `discipline_id`, `primary_node_id`, `secondary_node_ids`, `difficulty_tier`, `content_payload`, `legal_refs`, `concept_key`, `style`, `cluster_id`, `dossier_id`, `supersedes_card_id`, `qa_flags`, `quarantine_reason` | Visitante lê aprovados. Aluno lê aprovados e cards que salvou. Admin gerencia todos. |
+| `exam_templates` | `id`, `title`, `category`, `career_group`, `is_active` | Autenticados leem ativos. Admin gerencia. |
+| `exam_template_nodes` | `template_id`, `node_id`, `priority_order`, `weight`, `editorial_tier` | Autenticados leem os vínculos. Admin gerencia. |
+| `onboarding_sequence_cards` | `exam_template_id`, `step_order`, `card_id`, `reinforcement_card_id`, `bonus_card_id`, `is_active` | Autenticados leem sequências ativas. |
+| `papiragram_profiles` | `user_id`, `display_name`, `timezone`, `is_admin`, `is_pro`, `coins`, `total_xp`, `weekly_xp`, `is_league_private`, `daily_goal`, `active_exam_template_id` | Dono lê e gerencia a própria linha. Há proteção parcial de colunas em trigger, com lacuna anotada abaixo. |
+| `papiragram_profile_photos` | `user_id`, `photo` | Dono lê, insere e atualiza. |
+| `user_state` | `user_id`, `key`, `value`, `updated_at` | Isolamento por dono em leitura, inserção, alteração e exclusão. |
+| `user_active_nodes` | `user_id`, `node_id`, `discipline_id`, `template_id` | Dono lê e gerencia o próprio ciclo. |
+| `user_card_interactions` | `id`, `user_id`, `card_id`, `node_id`, `is_correct`, `selected_option`, `feed_source`, `answered_at`, `client_event_id`, `analytics_order`, `study_date`, `is_proficiency_counted`, `invalidated_at`, `proficiency_kind`, `proficiency_difficulty` | Dono lê próprias tentativas. Grants diretos para aluno são de leitura e a resposta passa por RPC. |
+| `user_node_fsrs` | `user_id`, `node_id`, `discipline_id`, `focus_state`, `stability`, `difficulty`, `due_date`, `reps`, `lapses` | Dono lê o agendamento. Grants diretos para aluno são de leitura. |
+| `papiragram_topic_progress` | `user_id`, `node_id`, `analytics_topic` | Dono lê o acumulado do assunto. Triggers e rotinas internas mantêm os dados. |
+| `papiragram_topic_day` | `user_id`, `node_id`, `study_date`, `valid_count` | Dono lê a contagem diária por assunto. |
+| `user_daily_stats` | `user_id`, `stat_date`, `questions_answered`, `questions_correct`, `xp_earned`, `correct_time_sum_ms`, `sandwich_total`, `sandwich_recovered` | Dono lê os agregados diários. |
+| `user_error_notebook` | `user_id`, `card_id`, `mistakes`, `consecutive_correct`, `last_error_at`, `resolved_at`, `resolution_id`, `invalidated_at` | Dono lê os erros. O motor mantém as entradas. |
+| `user_saved_cards` | `user_id`, `card_id`, `saved_at` | Dono lê e gerencia os salvos. |
+| `papiragram_mock_exams` | `id`, `user_id`, `template_id`, `mode`, `criterion`, `questions`, `report`, `finished_at` | Acesso por RPC. A tabela está sem política e sem grants diretos para os papéis clientes. |
+| `card_reports` | `id`, `card_id`, `reporter_key`, `user_id`, `reason`, `card_snapshot`, `credibility_weight`, `status`, `resolved_at` | Visitante e aluno podem registrar denúncias abertas e ler as próprias, por usuário ou chave do relator. Admin gerencia. |
+| `editorial_dossiers` | `id`, `primary_node_id`, `block_slug`, `source_title`, `page_range`, `atomic_facts`, `normative_conflicts`, `status` | Admin lê. Fábrica grava via `factory_stage_batch`. |
+| `editorial_mrp_targets` | `primary_node_id`, `density_tier`, `priority`, `target_questions`, `target_carousels`, `target_flashcards`, `target_pills`, `target_polls` | Admin lê, insere e atualiza metas. |
+| `leagues` | `id`, `name`, `is_private`, `tier_level`, `invite_code`, `owner_id` | Autenticado lê liga pública ou privada própria/da qual é membro. Pode criar privada em seu nome. |
+| `league_members` | `league_id`, `user_id`, `joined_at` | Autenticados leem associações. A política restringe a escrita ao próprio `user_id`. |
+| `store_items` | `id`, `code`, `price_coins`, `category`, `slot`, `max_quantity`, `is_active` | Leitura pública de itens ativos. |
+| `user_inventory` | `id`, `user_id`, `item_id`, `quantity`, `slot`, `is_equipped` | Dono lê e gerencia o inventário. |
+| `user_daily_quests` | `user_id`, `quest_date`, `quest_code`, `target_value`, `current_value`, `reward_coins`, `is_claimed` | Dono lê e gerencia as metas do dia. |
+| `papiragram_private.portuguese_taxonomy_history` | `source_table`, `user_id`, `row_data` | Histórico protegido. `anon` e `authenticated` estão sem acesso ao schema. |
+| `storage.buckets` e `storage.objects` | `buckets.id`, `buckets.public`, `objects.bucket_id`, `objects.name` | Bucket `papiragram-media` público, com política de leitura pública de objetos e gestão por admin. |
+
+### Ordenação e catálogo
+
+- `taxonomy_nodes.sort_order` é inteiro obrigatório com padrão `0`. Irmãos são ordenados por `sort_order`, depois `name` e `id`. `parent_id` liga os níveis. `exam_template_nodes.priority_order` é a prioridade do edital, com outro propósito.
+- `papiragram_taxonomy_order` gera `canonical_path` a partir da posição em cada nível. Studio, MRP, fila de revisão e relatórios usam a ordem canônica definida na migration `20261211235110`. O cliente usa `sort_order`, `name` e `id` na consulta da taxonomia.
+- `papiragram_student_topics` agrega questões objetivas aprovadas em folhas ativas. `papiragram_student_taxonomy` inclui seus ancestrais ativos. Essas duas views e `papiragram_taxonomy_order` usam `security_invoker` e têm leitura concedida a `authenticated`.
+- `league_leaderboard` é a view de ranking. `v_card_reports_queue` agrega denúncias abertas ou em revisão e está sem grants diretos para `anon` e `authenticated`.
+- Em 11/12/2026, o banco tinha 652 nós (574 ativos, incluindo 22 disciplinas), 10 editais ativos, 2.994 cards e zero dossiês. Eram 2.974 cards aprovados e 20 questões em `gerado_ia`.
+- A distribuição aprovada era de 2.183 `question` (1.175 Certo/Errado, 944 múltipla escolha e 64 flashcards legados), 446 `carousel`, 281 `short_post`, 58 `poll` e 6 `photo_post`. Nenhum `flashcard` nativo constava nessa fotografia.
+
+Há índices parciais para cards aprovados por nó e disciplina. O histórico de tentativas tem índices para evento do cliente, consulta por usuário/card e recomputação de proficiência.
+
+### RPCs em uso e rotinas internas
+
+| Área | RPCs principais presentes no schema ativo |
+| --- | --- |
+| Feed e descoberta | `get_for_you_queue`, `get_explore_feed`, `get_focus_catalog_counts`, `search_focus_cards`, `get_sandwich_pair`, `get_papiragram_story_disciplines` |
+| Trilha e sessão | `get_onboarding_sequence`, `activate_exam_template`, `activate_custom_nodes`, `update_onboarding_preferences`, `sync_user_syllabus`, `sync_user_daily_state` |
+| Aprendizado | `submit_card_answer`, `get_latest_card_interactions`, `get_error_notebook`, `set_papiragram_topic_focus`, `get_user_analytics_snapshot`, `get_user_analytics_dashboard` |
+| Simulado | `start_papiragram_mock_exam`, `finish_papiragram_mock_exam`, `get_papiragram_mock_exams` |
+| Economia | `purchase_store_item`, `open_papiro_vault`, `join_private_league` |
+| Studio | `is_papiragram_admin`, `get_studio_catalog_summary`, `get_studio_curate_page`, `studio_batch_update_card_status`, `studio_approve_filtered_drafts` |
+| Fábrica | `get_mrp_production_order`, `factory_list_mrp`, `factory_stage_batch`, `factory_review_queue`, `factory_approve_batch`, `archive_legacy_node_cards` |
+
+- A API do navegador passa `p_client_event_id`, `p_after_carousel` e `p_answered_at` a `submit_card_answer`. Há três assinaturas dessa RPC no catálogo. O snapshot de analytics também tem três assinaturas, com parâmetros diferentes.
+- `factory_stage_batch` é a RPC de envio do CLI com `service_role`. As operações editoriais no Studio usam a sessão do admin. A permissão `EXECUTE` de uma RPC pode coexistir com checagens de autorização na função.
+- Interações acionam `trg_papiragram_analytics_insert`, `trg_papiragram_topic_insert`, `trg_sync_user_daily_stats` e `trg_sync_papiragram_error_notebook`. O caminho normal atualiza agregados na escrita. Invalidação usa `papiragram_private.on_card_invalidated` e recomputação pontual.
+- `trg_evaluate_card_report_quarantine` considera denúncias qualificadas de usuários distintos e suas tentativas. `trg_topic_report_annulled` e `trg_topic_card_invalidated` tratam mudanças de validade. `factory_guard_card_update` protege cards com dossiê.
+- `trg_auto_promote_owner` roda na inserção de perfil. `trg_protect_profile_columns` roda na atualização. `set_updated_at` mantém carimbos em cards e perfis.
+- O MCP retornou **zero Edge Functions** no projeto. O código dos endpoints de desafio roda na Vercel.
+
+## 4. Contratos e Fábrica de Conteúdo v2
+
+- O enum do banco contém `gerado_ia`, `aprovado`, `desatualizado`, `arquivado` e `revisao`. A constante `CARD_STATUSES` do JavaScript lista os três primeiros. O feed normaliza cards `aprovado`, incluindo RPCs de aprovados que omitem o campo `status`.
+- Tipos do banco e do contrato JS: `question`, `carousel`, `short_post`, `poll`, `photo_post`, `flashcard`. O leitor reconhece flashcard antigo em `question` com `content_payload.formato = flashcard`. A fábrica gera o tipo nativo.
+- Questões usam `enunciado`, `formato`, `alternativas`, `gabarito`, `comentario` e `ponto_chave`. A Fábrica compõe `comentario` a partir de `commentary` e valida `normative_basis` quando fornecida.
+- O carrossel v2 exige 8 a 10 telas na geração, com gancho, regras, exceção, exemplos, resumo ou mnemônico e micro-check final. O renderizador dá suporte aos cards existentes.
+- A Fábrica valida limites 80/140/160 de frente, verso e explicação do flashcard, timer de 10 segundos e enquetes com duas ou três opções. Pílulas acima de 240 caracteres recebem alerta de revisão.
+
+O planner de ângulos usa as lacunas da ordem e os fatos do dossiê aprovado, com um card por ângulo no lote. O validador sinaliza distribuição de gabaritos Certo/Errado fora da faixa de 40% a 60%.
+
+O campo `content_payload.normative_basis` é opcional. Quando presente, o contrato valida `kind`, `ref` e `excerpt`, incluindo o destaque literal de duas a seis palavras.
+
+| Etapa | Entrada e saída verificadas |
+| --- | --- |
+| Ordem (`npm run factory:mrp`) | O Studio fornece o UUID. `get_mrp_production_order` produz `00-order.json` com metas, lacunas e ângulos em uso. |
+| Ingestão (`npm run factory:ingest`) | Extrai um intervalo do PDF local para `01-sanitized`, com recortes visuais quando indicados. |
+| Geração (`factory/skills/01` a `04`) | Gera `02-dossier.json`, que exige aprovação local, depois `03-angles.json`, `04-questions.json` e `05-retention.json`. |
+| Validação (`npm run factory:validate`) | Confere tipo, payload, vínculo a fato e ângulo, duplicatas, conflitos normativos e regras editoriais. Emite `06-validation-report.json` com erros, alertas e fingerprints. |
+| Envio (`npm run factory:push`) | Revalida os checkpoints contra o relatório, usa IDs estáveis e chama `factory_stage_batch` com `service_role`. A operação grava dossiê e rascunhos juntos. |
+| Revisão (`studio.html`) | `factory_review_queue` separa cards com alerta e mostra amostra do lote limpo. `factory_approve_batch` valida o token da amostra para publicação em lote e aceita a aprovação individual dos sinalizados. |
+| Legado | `archive_legacy_node_cards` arquiva cards antigos após verificar a cobertura aprovada dos novos formatos no assunto. |
+
+Os PDFs ficam em `fontes/` e os checkpoints em `local-factory/workspaces/<UUID>/`. Ambos são locais e ignorados pelo Git. O envio usa dossiê estruturado e cards, sem copiar os PDFs ao Storage.
+
+## 5. Decisões Fechadas de Produto e Arquitetura
+
+- Preservar FGV como múltipla escolha com caso prático, FCC como múltipla escolha com literalidade técnica, CEBRASPE como assertiva Certo/Errado e Papiragram como Certo/Errado direto.
+- A explicação comentada e o macete sustentam o feedback. A base normativa literal, quando conferida na fonte, entra entre a explicação e o macete após a resposta.
+- `taxonomy_nodes` é a referência de ordem das disciplinas e assuntos. Preserve os vínculos com cards, editais e progresso ao reorganizar assuntos.
+- Preserve o app mobile e o acervo offline, o parser compartilhado de texto rico e o texto em PT-BR claro, escaneável, sem travessões ou jargão militar.
+- Mantenha agregação no caminho de escrita das tentativas e use os agregados nas leituras analíticas. Micro-check de carrossel, enquete e card motivacional ficam fora da proficiência e do Caderno de Erros. Flashcards têm classificação própria.
+- Preserve o histórico de conteúdo por arquivamento suave (`arquivado`). Na Fábrica, configure densidade P/M por assunto, subdivida os assuntos G e siga a régua de dificuldade 60% N1, 30% N2 e 10% N3.
+
+## 6. Pendências Conhecidas e Pontos de Atenção
+
+- **11/12/2026 · Crítico, privilégio administrativo.** `authenticated` tem `INSERT` e `UPDATE` sobre `papiragram_profiles.is_admin`, e a política permite gerenciar a própria linha. O trigger de atualização protege `is_pro`, `coins` e `freeze_fragments`, mas deixa `is_admin` fora. O trigger de inserção promove o proprietário configurado e preserva o valor recebido nos outros casos. `is_papiragram_admin()` usa esse campo no controle editorial. Evidência verificada pelo catálogo e pelas definições, sem alterar registros.
+- **11/12/2026 · Privacidade do ranking.** `league_leaderboard` é de `postgres`, está sem `security_invoker` e permite `SELECT` a `anon` e `authenticated`. Sua definição inclui ligas privadas sem conferir o vínculo do solicitante, retornando identificador, nome de exibição, avatar e XP. A regra de acesso da tabela `leagues` não é aplicada nessa view.
+- **11/12/2026 · Compatibilidade de status.** `arquivado` e `revisao` são válidos no banco e usados no Studio e na quarentena. `CARD_STATUSES` é uma lista menor. Antes de ampliar o uso do validador JS, confira se a tela precisa aceitar o enum completo.
+- **11/12/2026 · Publicação da Fábrica.** As RPCs e a fila de revisão estão presentes. A contagem remota de zero dossiês deixa sem evidência, nesta fotografia, um lote novo publicado pelo fluxo v2.
+
+Os achados de segurança acima foram avaliados por permissões e definições ativas. A inspeção não executou operações de escrita nem consultou registros pessoais.
+
+## 7. Última Atualização
+
+- **11/12/2026 (Manaus)**. Código verificado no commit `ba41389` (`Add normative basis rendering and align taxonomy ordering`).
+- **11/12/2026 (Manaus)**. Catálogo do Progresso conferido em `taxonomy_nodes` e na RPC `get_user_analytics_snapshot`: Raciocínio Lógico tem 18 assuntos ativos e a RPC retorna proficiência para 1.
+- Última migration no repositório e no histórico do MCP: `20261211235110_canonical_taxonomy_order.sql` (`canonical_taxonomy_order`). Fábrica v2 conferida nas migrations `20261211193055` e `20261211193956`.
+- O inventário remoto foi conferido por metadados de tabelas, colunas, RLS, grants, views, funções, triggers, Storage, migrations e Edge Functions, mais contagens agregadas de catálogo. A inspeção foi somente leitura.
