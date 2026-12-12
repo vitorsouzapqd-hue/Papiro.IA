@@ -19,6 +19,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - name: Instalar dependências
+        run: npm ci
       - name: Sintaxe JavaScript
         run: |
           for file in core/*.js dev/*.js api/*.js sw.js; do
