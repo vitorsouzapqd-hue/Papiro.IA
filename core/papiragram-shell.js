@@ -1077,6 +1077,15 @@
 
   pg.shell = Object.freeze({
     ...shellExports,
+    async getShareIdentity(profile) {
+      const account = photoAccount();
+      if (!account || account.userId !== profile?.user_id) return null;
+      refreshAccountPhoto();
+      await account.loading;
+      if (photoAccount() !== account) throw new Error("Sessão alterada");
+      const name = profile.display_name?.trim() || "Concurseiro";
+      return { name, initials: userInitials(name), photo: readPhoto(account) };
+    },
     renderAccountAvatar(profile, className) {
       const account = photoAccount();
       const photo = account?.userId === profile?.user_id ? readPhoto(account) : "";

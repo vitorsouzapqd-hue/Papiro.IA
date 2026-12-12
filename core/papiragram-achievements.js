@@ -644,7 +644,7 @@
           const icon = window.Papiragram.uiKit?.ICONS?.stories?.();
           if (icon) shareDay.replaceChildren(icon, domEl("span", "Compartilhar este dia"));
           shareDay.addEventListener("click", () => {
-            if (selection?.day.count > 0) stories.openDay({ key: selection.day.key, snapshot, heatmap: hm }, shareDay);
+            if (selection?.day.count > 0) stories.openDay({ key: selection.day.key, snapshot, heatmap: hm, profile }, shareDay);
           });
         }
         if (shareProfile) {

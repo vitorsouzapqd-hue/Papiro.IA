@@ -127,6 +127,8 @@ test("quatro Stories de progresso exportam os dados do dia selecionado e do perf
   assert.equal(day.recent.at(-1).date.toISOString().slice(0, 10), "2026-12-08");
   const collection = { unlocks: [{ achievement_id: "shared_1" }, { achievement_id: "shared_1" }, { achievement_id: "unknown" }] };
   const account = stories.profileModel(profile, snapshot, data, collection);
+  const image = await loadImage(path.join(root, "assets/avatars/lingua-portuguesa.webp"));
+  day.identity = account.identity = { name: "Marina Costa", initials: "MC", image };
   assert.equal(account.recentTotal, 138);
   assert.equal(account.active, 9);
   assert.equal(account.achievements, 1);
@@ -146,6 +148,10 @@ test("quatro Stories de progresso exportam os dados do dia selecionado e do perf
       await pngBytes(await png(canvas));
       const labels = drawnText.splice(0);
       assert.ok(labels.some(entry => entry.text === label));
+      assert.ok(labels.some(entry => entry.text === "Marina Costa" && entry.x === 234));
+      assert.ok(!labels.some(entry => entry.text === "MC"));
+      const cardContext = canvas.getContext("2d");
+      assert.notDeepEqual(cardContext.getImageData(176, 187, 1, 1).data, cardContext.getImageData(152, 163, 1, 1).data);
       const brand = labels.find(entry => entry.text === "Papiragram");
       assert.equal(brand.align, "center");
       assert.equal(brand.x, 540);
@@ -171,15 +177,18 @@ test("Story de matérias mostra os totais e usa o avatar oficial quando disponí
     { name: "Língua Portuguesa", handle: "@linguaportuguesa", total: 12, initials: "LP", image },
     { name: "Direito Penal", handle: "@direitopenal", total: 6, initials: "DP" }
   ];
-  const dark = stories.dayDisciplines({ date: new Date("2026-12-12"), total: 20 }, rows);
+  const identity = { name: "Marina Costa", initials: "MC" };
+  const dark = stories.dayDisciplines({ date: new Date("2026-12-12"), total: 20, identity }, rows);
   await pngBytes(await png(dark));
-  for (const value of ["18", "questões identificadas em 2 matérias", "Língua Portuguesa", "@linguaportuguesa", "12", "Direito Penal", "DP", "Papiragram"]) {
+  for (const value of ["18", "questões identificadas em 2 matérias", "Língua Portuguesa", "@linguaportuguesa", "12", "Direito Penal", "DP", "Papiragram", "Marina Costa", "MC"]) {
     assert.ok(drawnText.some(entry => entry.text === value), value);
   }
   drawnText.length = 0;
-  const light = stories.dayDisciplines({ date: new Date("2026-12-12"), total: 18 }, rows, { dataset: { theme: "light" } });
+  const light = stories.dayDisciplines({ date: new Date("2026-12-12"), total: 18, identity: { ...identity, image } }, rows, { dataset: { theme: "light" } });
   await pngBytes(await png(light));
   assert.ok(drawnText.some(entry => entry.text === "questões em 2 matérias"));
+  assert.ok(drawnText.some(entry => entry.text === "Marina Costa"));
+  assert.ok(!drawnText.some(entry => entry.text === "MC"));
   assert.ok(light.getContext("2d").getImageData(0, 1919, 1, 1).data[0] >= 200);
 });
 

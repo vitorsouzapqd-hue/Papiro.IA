@@ -108,7 +108,23 @@
     rect(card, left, y, right - left, 2, 0, lineColor);
   }
 
-  function start(title, caption, accent, scope) {
+  function drawAvatar(card, identity, x, y, size) {
+    const { ctx, token } = card;
+    const { image, initials } = identity;
+    box(ctx, x, y, size, size, size / 2, token(trackColor));
+    const side = image && Math.min(image.naturalWidth, image.naturalHeight);
+    if (side) {
+      ctx.save();
+      pg.share.drawRoundedRect(ctx, x, y, size, size, size / 2);
+      ctx.clip();
+      ctx.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, x, y, size, size);
+      ctx.restore();
+    } else {
+      text(card, initials || "", x + size / 2, y + size / 2, size * .38, 750, muted, size - 9, "center");
+    }
+  }
+
+  function start(title, caption, accent, scope, identity) {
     const card = createCard(scope);
     const light = scope?.dataset.theme === "light";
     if (light) {
@@ -118,7 +134,12 @@
     card.ctx.fillStyle = card.token("pg-trail-obsidian");
     card.ctx.fillRect(0, 0, 1080, 1920);
     glow(card.ctx, 540, 482, 740, card.token(accent), light ? .08 : .17);
-    box(card.ctx, 84, 186, 912, 1414, 52, card.token("pg-levelup-enamel-mid"), card.token(lineColor));
+    const top = identity ? 120 : 186;
+    box(card.ctx, 84, top, 912, 1600 - top, 52, card.token("pg-levelup-enamel-mid"), card.token(lineColor));
+    if (identity) {
+      drawAvatar(card, identity, left, 151, 72);
+      text(card, identity.name, left + 94, 187, 38, 730, white, right - left - 94);
+    }
     text(card, title, left, 275, 52, 800);
     text(card, caption, left, 339, 31, 500, muted);
     drawWordmark(card);
@@ -135,7 +156,7 @@
   }
 
   function dayVolume(model, scope) {
-    const card = start("Meu dia de estudos", fullDate.format(model.date), blue, scope);
+    const card = start("Meu dia de estudos", fullDate.format(model.date), blue, scope, model.identity);
     text(card, fill(model.total), left, 524, 202, 850);
     text(card, "questões respondidas", left, 678, 50, 660);
     divider(card, 755);
@@ -226,7 +247,7 @@
   }
 
   function dayAccuracy(model, scope) {
-    const card = start("Meu desempenho no dia", fullDate.format(model.date), green, scope);
+    const card = start("Meu desempenho no dia", fullDate.format(model.date), green, scope, model.identity);
     text(card, pct(model.accuracy), left, 534, 169, 850, white, 486);
     text(card, "de acerto no dia", left, 653, 45, 650);
     if (model.baseline != null) {
@@ -257,7 +278,7 @@
   }
 
   function profileCalendar(model, scope) {
-    const card = start("Meu perfil de estudos", "Últimas 12 semanas · " + periodLabel(model) + "/" + model.date.getUTCFullYear(), green, scope);
+    const card = start("Meu perfil de estudos", "Últimas 12 semanas · " + periodLabel(model) + "/" + model.date.getUTCFullYear(), green, scope, model.identity);
     metrics(card, [["Dias de estudo", fill(model.active)], ["Questões", fill(model.recentTotal)], ["Taxa de acerto", pct(model.recentAccuracy)]], 453);
     const { ctx } = card;
     const pitch = 60;
@@ -308,7 +329,7 @@
   }
 
   function profilePanel(model, scope) {
-    const card = start("Meu perfil de estudos", "Atualizado em " + shortDate.format(model.date) + "/" + model.date.getUTCFullYear(), blue, scope);
+    const card = start("Meu perfil de estudos", "Atualizado em " + shortDate.format(model.date) + "/" + model.date.getUTCFullYear(), blue, scope, model.identity);
     text(card, "Nível " + fill(model.levelInfo.level), left, 502, 136, 830);
     text(card, fill(model.xp) + " XP acumulados", left, 622, 45, 650);
     rect(card, left, 690, 800, 17, 9, trackColor);
@@ -334,7 +355,7 @@
   }
 
   function dayDisciplines(model, rows, scope) {
-    const card = start("Minhas matérias do dia", fullDate.format(model.date), blue, scope);
+    const card = start("Minhas matérias do dia", fullDate.format(model.date), blue, scope, model.identity);
     const total = rows.reduce((sum, row) => sum + row.total, 0);
     text(card, fill(total), left, 505, 155, 850);
     const subjects = fill(rows.length) + (rows.length === 1 ? " matéria" : " matérias");
@@ -352,17 +373,7 @@
       const face = x + size + 19;
       const detailWidth = width - size - 19;
       const type = Math.min(36, step * .38);
-      box(card.ctx, x, y - size * .34, size, size, size / 2, card.token(trackColor));
-      if (row.image) {
-        const { ctx } = card;
-        const side = Math.min(row.image.naturalWidth, row.image.naturalHeight);
-        ctx.save();
-        pg.share.drawRoundedRect(ctx, x, y - size * .34, size, size, size / 2);
-        ctx.clip();
-        ctx.drawImage(row.image, (row.image.naturalWidth - side) / 2, (row.image.naturalHeight - side) / 2,
-          side, side, x, y - size * .34, size, size);
-        ctx.restore();
-      } else text(card, row.initials, x + size / 2, y + size * .16, type * .78, 750, muted, size - 9, "center");
+      drawAvatar(card, row, x, y - size * .34, size);
       text(card, row.name, face, y, type, 750, white, detailWidth - 65);
       text(card, fill(row.total), x + width, y, type, 800, white, 62, "right");
       if (row.handle) text(card, row.handle, face, y + type * .89, type * .74, 550, muted, detailWidth);
@@ -388,38 +399,55 @@
     }));
   }
 
-  function openDay({ key, snapshot, heatmap }, trigger) {
+  async function loadStoryIdentity(profile) {
+    const identity = await pg.shell?.getShareIdentity?.(profile);
+    if (!identity) return null;
+    const image = await pg.share.loadImageSafe(identity.photo);
+    if (profile.user_id !== root.mhSync?.getSessionUserId?.()) throw new Error("Sessão alterada");
+    return { name: identity.name, initials: identity.initials, image };
+  }
+
+  function openDay({ key, snapshot, heatmap, profile }, trigger) {
     const model = dayModel(key, snapshot, heatmap);
     const date = model && fullDate.format(model.date);
     const text = "Meu dia de estudos no Papiragram.";
     let disciplines;
-    pg.shareCard.openStoryPreview("Compartilhar este dia", trigger, () => model ? [
-      { label: "Questões", render: scope => dayVolume(model, scope), filename: "papiragram-questoes-" + key + ".png", text,
-        alt: date + ". " + fill(model.total) + " questões respondidas. " + hitsLabel(model.hits) + ". Papiragram." },
-      { label: "Acertos", render: model.accuracy == null ? null : scope => dayAccuracy(model, scope),
-        reason: "Os dados de acerto deste dia ainda não estão disponíveis.",
-        filename: "papiragram-acertos-" + key + ".png", text,
-        alt: date + ". " + pct(model.accuracy) + " de acerto em " + fill(model.total) + " questões. Papiragram." },
-      { label: "Matérias", render: async scope => {
-        disciplines ||= loadDayDisciplines(model).catch(error => { disciplines = null; throw error; });
-        const rows = await disciplines;
-        return rows.length ? dayDisciplines(model, rows, scope) : null;
-      }, filename: "papiragram-materias-" + key + ".png", text,
-        alt: date + ". Questões respondidas por matéria. Papiragram." }
-    ] : []);
+    pg.shareCard.openStoryPreview("Compartilhar este dia", trigger, async () => {
+      if (!model) return [];
+      model.identity = await loadStoryIdentity(profile);
+      const author = model.identity ? model.identity.name + ". " : "";
+      return [
+        { label: "Questões", render: scope => dayVolume(model, scope), filename: "papiragram-questoes-" + key + ".png", text,
+          alt: author + date + ". " + fill(model.total) + " questões respondidas. " + hitsLabel(model.hits) + ". Papiragram." },
+        { label: "Acertos", render: model.accuracy == null ? null : scope => dayAccuracy(model, scope),
+          reason: "Os dados de acerto deste dia ainda não estão disponíveis.",
+          filename: "papiragram-acertos-" + key + ".png", text,
+          alt: author + date + ". " + pct(model.accuracy) + " de acerto em " + fill(model.total) + " questões. Papiragram." },
+        { label: "Matérias", render: async scope => {
+          disciplines ||= loadDayDisciplines(model).catch(error => { disciplines = null; throw error; });
+          const rows = await disciplines;
+          return rows.length ? dayDisciplines(model, rows, scope) : null;
+        }, filename: "papiragram-materias-" + key + ".png", text,
+          alt: author + date + ". Questões respondidas por matéria. Papiragram." }
+      ];
+    });
   }
 
   function openProfile({ profile, meta, streak, snapshot: viewSnapshot }, trigger) {
     pg.shareCard.openStoryPreview("Compartilhar perfil", trigger, async () => {
       const userId = profile?.user_id;
-      const snapshot = viewSnapshot || pg.analytics.getSnapshot() || await pg.analytics.load().catch(() => null);
       const client = pg.achievementClient;
-      const collection = client?.cached(userId) || await client?.load(userId).catch(() => null);
+      const [snapshot, collection, identity] = await Promise.all([
+        viewSnapshot || pg.analytics.getSnapshot() || pg.analytics.load().catch(() => null),
+        client?.cached(userId) || client?.load(userId).catch(() => null),
+        loadStoryIdentity(profile)
+      ]);
       if (userId !== root.mhSync?.getSessionUserId?.()) throw new Error("Sessão alterada");
       const gamification = pg.analytics.buildGamificationData({ profile, snapshot, meta, streak });
       const model = profileModel(profile, snapshot, gamification, collection);
+      model.identity = identity;
       const text = "Meu perfil de estudos no Papiragram.";
-      const alt = "Nível " + fill(model.levelInfo.level) + ", " + fill(model.xp) + " XP, " +
+      const alt = (identity ? identity.name + ". " : "") + "Nível " + fill(model.levelInfo.level) + ", " + fill(model.xp) + " XP, " +
         fill(model.active) + " dias de estudo nas últimas 12 semanas. Papiragram.";
       return [
         { label: "Calendário", render: scope => profileCalendar(model, scope), filename: "papiragram-perfil-calendario.png", text, alt: "Heatmap de 12 semanas. " + alt },
