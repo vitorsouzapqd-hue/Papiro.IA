@@ -141,16 +141,16 @@
   ];
 
   const secretData = [
-    ["early", "answer", 50, "Madrugador sem Stories", "Responder 5 cards entre 05h e 06h59", "5 questões antes das 7h e não postou foto do relógio com \"pago\". Respeito máximo."],
-    ["night", "answer", 50, "Insônia produtiva", "Responder 5 cards entre 00h e 03h59", "Já que o sono foi de arrasta, pelo menos não ficou vendo vídeo de gente restaurando faca às 2h da manhã."],
-    ["lunch", "answer", 50, "PF e gabarito", "Responder 10 cards entre 12h e 13h59", "Arroz, feijão e 10 questões no almoço. Mais saudável que ver desgraça no jornal do meio-dia."],
-    ["early_goal", "answer", 80, "Café ainda pelando", "Bater a meta diária inteira antes das 08h", "Meta paga antes das 8h. Tá liberado passar o resto do dia se achando superior em silêncio."],
-    ["late_goal", "answer", 50, "No apagar das luzes", "Bater a meta diária entre 23h30 e 23h59", "Salvou a ofensiva aos 49 do segundo tempo. Emoção totalmente evitável, mas o coração aguentou."],
-    ["friday", "answer", 80, "Sextou no Diário Oficial", "Responder 10 cards numa sexta-feira entre 20h e 23h59", "Sexta à noite fazendo questão em vez de gastar um dinheiro que nem caiu na conta ainda. Livramento."],
-    ["saturday", "answer", 50, "Sábado sem migué", "Bater a meta diária num sábado", "Sábado pago enquanto a galera tá pagando 60 reais num copo de gelo com limão."],
-    ["sunday", "answer", 50, "Domingo de gente grande", "Bater a meta diária num domingo", "Domingo pago. A prova acontece no domingo, né? Estudar só de segunda a sexta nunca fez sentido."],
-    ["weekend", "answer", 120, "Fim de semana amassado", "Bater a meta no sábado e no domingo do mesmo fim de semana", "Sábado e domingo na conta. Se alguém falar que passar é sorte, tá liberado revirar o olho."],
-    ["double_goal", "answer", 80, "Dobrou a meta", "Responder o dobro da meta diária num único dia", "A meta já tava paga e você continuou. Finalmente um vício que não te quebra nem te dá ressaca."],
+    ["early", "answer", 50, "Madrugador sem Stories", "Responder 5 cards entre 05h e 06h59", "5 questões antes das 7h e não postou foto do relógio com \"pago\". Respeito máximo.", 1],
+    ["night", "answer", 50, "Insônia produtiva", "Responder 5 cards entre 00h e 03h59", "Já que o sono foi de arrasta, pelo menos não ficou vendo vídeo de gente restaurando faca às 2h da manhã.", 2],
+    ["lunch", "answer", 50, "PF e gabarito", "Responder 10 cards entre 12h e 13h59", "Arroz, feijão e 10 questões no almoço. Mais saudável que ver desgraça no jornal do meio-dia.", 3],
+    ["early_goal", "answer", 80, "Café ainda pelando", "Bater a meta diária inteira antes das 08h", "Meta paga antes das 8h. Tá liberado passar o resto do dia se achando superior em silêncio.", 4],
+    ["late_goal", "answer", 50, "No apagar das luzes", "Bater a meta diária entre 23h30 e 23h59", "Salvou a ofensiva aos 49 do segundo tempo. Emoção totalmente evitável, mas o coração aguentou.", 5],
+    ["friday", "answer", 80, "Sextou no Diário Oficial", "Responder 10 cards numa sexta-feira entre 20h e 23h59", "Sexta à noite fazendo questão em vez de gastar um dinheiro que nem caiu na conta ainda. Livramento.", 6],
+    ["saturday", "answer", 50, "Sábado sem migué", "Bater a meta diária num sábado", "Sábado pago enquanto a galera tá pagando 60 reais num copo de gelo com limão.", 7],
+    ["sunday", "answer", 50, "Domingo de gente grande", "Bater a meta diária num domingo", "Domingo pago. A prova acontece no domingo, né? Estudar só de segunda a sexta nunca fez sentido.", 8],
+    ["weekend", "answer", 120, "Fim de semana amassado", "Bater a meta no sábado e no domingo do mesmo fim de semana", "Sábado e domingo na conta. Se alguém falar que passar é sorte, tá liberado revirar o olho.", 9],
+    ["double_goal", "answer", 80, "Dobrou a meta", "Responder o dobro da meta diária num único dia", "A meta já tava paga e você continuou. Finalmente um vício que não te quebra nem te dá ressaca.", 10],
     ["fifty", "answer", 120, "Cadê o freio?", "Responder 50 cards num único dia", "50 cards num dia só. O algoritmo do Instagram vai precisar fazer terapia depois desse abandono.", 11],
     ["comeback", "answer", 80, "Voltou das cinzas", "Atingir 3 dias de ofensiva após já ter perdido uma ofensiva anterior", "Perdeu a ofensiva e voltou sem fazer textão dramático de recomeço. Apenas sentou e resolveu.", 12],
     ["rebound", "answer", 80, "Tomou 3 e devolveu 3", "Errar 3 questões seguidas e acertar 3 seguidas na mesma sessão", "Apanhou três vezes, não tacou o celular na parede e meteu três acertos na volta. Queixo de aço.", 13],
@@ -182,7 +182,7 @@
   }));
   const secrets = secretData.map(([id, event, xp, name, condition, phrase, badgeNumber]) => Object.freeze({
     id: "secret_" + id, metric: id, event, tier: "secret", goal: 1, xp, name, condition, phrase,
-    icon_key: "star", badge_image: badgeNumber ? `assets/achievements/s${badgeNumber}.webp` : null
+    icon_key: "star", badge_image: `assets/achievements/s${String(badgeNumber).padStart(2, "0")}.webp`
   }));
   const entries = Object.freeze([...trails.flatMap(trail => trail.levels), ...secrets]);
   const byId = Object.freeze(Object.fromEntries(entries.map(entry => [entry.id, entry])));

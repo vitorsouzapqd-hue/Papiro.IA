@@ -76,7 +76,8 @@ test("saída estática só inclui arquivos públicos e protege a rota curta", ()
   assert.ok(release.precache.some(name => /^core\/papiragram-progresso\.js\?v=/.test(name)));
   assert.ok(!release.precache.some(name => name.startsWith("core/papiragram-progress.js")));
   const medals = entries.map(entry => entry.badge_image).filter(Boolean);
-  assert.deepEqual(medals, Array.from({ length: 20 }, (_, index) => `assets/achievements/s${index + 11}.webp`));
+  assert.deepEqual(medals, Array.from({ length: 30 }, (_, index) =>
+    `assets/achievements/s${String(index + 1).padStart(2, "0")}.webp`));
   for (const medal of medals) {
     assert.equal(files.get(medal).toString("ascii", 8, 12), "WEBP");
     assert.ok(release.precache.includes(medal), medal);
