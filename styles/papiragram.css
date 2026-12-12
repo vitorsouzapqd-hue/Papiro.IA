@@ -6654,6 +6654,7 @@ button.pg-ach-secret:focus-visible { outline: 2px solid var(--ig-verified); outl
 .pg-ach-secret-dialog p { margin: 0 0 var(--space-2); color: var(--ig-text-muted); }
 .pg-ach-secret-dialog button { display: block; margin: var(--space-3) auto 0; }
 .pg-ach-secret-dialog {
+  font: 400 1rem/1.5 var(--font-sans);
   position: fixed;
   inset: 0;
   margin: auto;
@@ -6690,28 +6691,28 @@ button.pg-ach-secret:focus-visible { outline: 2px solid var(--ig-verified); outl
 .pg-ach-ribbon svg:first-child { left:-16px; }
 .pg-ach-ribbon svg:last-child { right:-16px; transform:scaleX(-1); }
 .pg-ach-stage {
-  position:relative; isolation:isolate; width:160px; height:160px; display:grid; place-items:center; margin:0 auto 8px;
+  position:relative; isolation:isolate; width:min(100%, 236px); aspect-ratio:1; display:grid; place-items:center; margin:0 auto 8px;
   background:var(--pg-medal-aura);
 }
 .pg-ach-stage > svg { position:absolute; inset:0; width:100%; height:100%; opacity:.22; color:var(--pg-ach-gold); animation:pg-ach-rotate 18s linear infinite; }
-.pg-ach-stage::before,.pg-ach-stage::after { content:""; position:absolute; inset:25px; border:1px solid var(--pg-ach-gold); border-radius:50%; animation:pg-ach-wave 900ms cubic-bezier(.16,1,.3,1) both; }
+.pg-ach-stage::before,.pg-ach-stage::after { content:""; position:absolute; inset:16%; border:1px solid var(--pg-ach-gold); border-radius:50%; animation:pg-ach-wave 900ms cubic-bezier(.16,1,.3,1) both; }
 .pg-ach-stage::after { animation-delay:180ms; }
-.pg-ach-stage .pg-ach-medal { --pg-ach-size:112px; z-index:1; animation:pg-ach-arrive 500ms cubic-bezier(.34,1.56,.64,1) both; filter:drop-shadow(0 10px 10px var(--pg-medal-backdrop)); }
+.pg-ach-stage .pg-ach-medal { --pg-ach-size:clamp(128px, 57vw, 188px); z-index:1; animation:pg-ach-arrive 500ms cubic-bezier(.34,1.56,.64,1) both; filter:drop-shadow(0 10px 10px var(--pg-medal-backdrop)); }
 .pg-ach-stage .pg-ach-medal-face { position:relative; overflow:hidden; }
 .pg-ach-stage .pg-ach-medal-face::after { content:""; position:absolute; inset:-15%; background:var(--pg-medal-sheen); animation:pg-ach-sweep 3.5s infinite; }
 .pg-ach-orbit { position:absolute; width:96%; height:52%; border:1px solid color-mix(in srgb,var(--pg-ach-gold) 60%,transparent); border-radius:50%; transform:rotate(-18deg); }
 .pg-ach-orbit::after,.pg-ach-sparks { width:4px; height:4px; border-radius:50%; background:var(--pg-medal-light); }
 .pg-ach-orbit::after { content:""; position:absolute; offset-path:ellipse(50% 50% at 50% 50%); animation:pg-ach-orbit 4s linear infinite; box-shadow:0 0 6px var(--pg-ach-gold); }
 .pg-ach-sparks { position:absolute; color:var(--pg-ach-gold); box-shadow:-62px 22px,65px -12px,-40px -58px,36px 61px,60px 38px,23px -68px; animation:pg-ach-drift 2.6s ease-in-out infinite alternate; }
-.pg-ach-celebration-card h3 { margin:4px 0 12px; color:var(--ig-text); font-size:23px; font-weight:900; line-height:1.12; letter-spacing:-.035em; }
+.pg-ach-celebration-card h3 { margin:4px 0 12px; color:var(--ig-text);  }
 [data-theme="dark"] .pg-ach-celebration-card h3 { background:var(--pg-medal-title); background-clip:text; color:transparent; }
 .pg-ach-criterion { width:100%; box-sizing:border-box; justify-content:space-between; padding:8px 12px; border-radius:12px; border:1px solid color-mix(in srgb,var(--pg-ach-gold) 35%,transparent); background:var(--ig-surface); font-size:12px; font-weight:650; }
 .pg-ach-criterion svg { width:16px; height:24px; flex:none; color:var(--pg-ach-gold); }
 .pg-ach-criterion svg:last-child { transform:scaleX(-1); }
-.pg-ach-celebration-card p { font-size:13px; line-height:1.55; max-width:30ch; margin:14px auto; }
-.pg-ach-prize { border:1px solid var(--pg-medal-edge); background:var(--pg-medal-prize); color:var(--pg-medal-light); padding:6px 15px; border-radius:999px; font-size:14px; font-variant-numeric:tabular-nums; }
+.pg-ach-celebration-card p { max-width:30ch; margin:14px auto; }
+.pg-ach-prize { border:1px solid var(--pg-medal-edge); background:var(--pg-medal-prize); color:var(--pg-medal-light); padding:6px 15px; border-radius:999px; font-variant-numeric:tabular-nums; }
 .pg-ach-prize svg { width:16px; height:16px; }
-.pg-ach-celebration-card button { min-height:44px; margin:16px auto 0; padding:0 24px; border:1px solid var(--ig-border); border-radius:999px; background:var(--ig-surface); color:var(--ig-text); }
+.pg-ach-celebration-card button { font:inherit; min-height:44px; margin:16px auto 0; padding:0 24px; border:1px solid var(--ig-border); border-radius:999px; background:var(--ig-surface); color:var(--ig-text); }
 @keyframes pg-ach-wave { from { transform:scale(.6); opacity:.9; } to { transform:scale(1.65); opacity:0; } }
 @keyframes pg-ach-arrive { from { transform:scale(.4) rotate(-8deg); } to { transform:none; } }
 @keyframes pg-ach-rotate { to { transform:rotate(360deg); } }
