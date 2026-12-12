@@ -14,6 +14,10 @@
     const preview = control("mobile-preview");
     const validate = control("validate-btn");
     const save = control("save-batch-btn");
+    status.value = "gerado_ia";
+    status.addEventListener("change", () => {
+      save.textContent = status.value === "aprovado" ? "Publicar lote aprovado" : "Salvar como rascunho";
+    });
     let validated = [];
     let pending = false;
     let revision = 0;
@@ -87,7 +91,8 @@
           const card = contracts.normalizeApprovedCard(shaped);
           if (ids.has(card.id.toLowerCase())) throw new Error("ID repetido no lote.");
           ids.add(card.id.toLowerCase());
-          items.push({ card, payload: shaped.content_payload, batchId: raw.ai_batch_id });
+          if (card.cognitive_tier && card.card_type === "question") card.content_payload.cognitive_tier = card.cognitive_tier;
+          items.push({ card, batchId: raw.ai_batch_id });
         } catch (err) {
           errors.push(el("li", "Item " + number(index + 1) + " · " + err.message));
         }
@@ -113,13 +118,16 @@
 
     async function saveBatch() {
       if (!validated.length || pending) return;
+      if (status.value === "aprovado" && !root.confirm(
+        "Publicar " + number(validated.length) + " cards aprovados, fora da Fábrica v2? Eles ficam disponíveis no acervo sem passar pela Fila de revisão."
+      )) return;
       const batchId = batch.value.trim() || "studio-" + Date.now();
-      const rows = validated.map(({ card, payload, batchId: individualBatch }) => ({
+      const rows = validated.map(({ card, batchId: individualBatch }) => ({
         id: card.id, card_type: card.card_type === "flashcard" ? "question" : card.card_type,
         status: status.value, difficulty_tier: card.difficulty_tier,
         discipline_id: card.discipline_id, primary_node_id: card.primary_node_id,
         secondary_node_ids: card.secondary_node_ids, concept_key: card.concept_key ?? null,
-        legal_refs: card.legal_refs ?? [], ai_batch_id: individualBatch || batchId, content_payload: payload
+        legal_refs: card.legal_refs ?? [], ai_batch_id: individualBatch || batchId, content_payload: card.content_payload
       }));
       pending = true;
       const controls = [input, file, batch, status, validate, save];

@@ -8,7 +8,29 @@
     certo_errado: "Certo/Errado", multipla_escolha: "Múltipla escolha", question: "Outras questões",
     flashcard: "Flashcard", carousel: "Carrossel", short_post: "Post curto", poll: "Enquete", photo_post: "Foto"
   });
-  const SHORT_TYPES = ["C/E", "ME", "Outras Q", "Flash", "Carr", "Post", "Enq", "Foto"];
+  const TAB_SCOPES = { catalog: ["node"], mrp: ["node"], curate: ["card", "node", "lot"] };
+
+  function tabUrl(href, tab, scope) {
+    const url = new URL(href);
+    url.searchParams.set("tab", tab);
+    for (const key of TAB_SCOPES.curate) url.searchParams.delete(key);
+    for (const key of TAB_SCOPES[tab] || []) {
+      if (scope[key]) url.searchParams.set(key, scope[key]);
+    }
+    return url;
+  }
+
+  function matrixFallback(links, topics) {
+    const indexed = new Map(topics.map((topic, i) => [topic.node_id, { topic, i }]));
+    return [...links].sort((a, b) => (a.priority_order ?? 100) - (b.priority_order ?? 100) ||
+      (indexed.get(a.node_id)?.i ?? Infinity) - (indexed.get(b.node_id)?.i ?? Infinity) ||
+      a.node_id.localeCompare(b.node_id)).map(row => {
+      const entry = indexed.get(row.node_id);
+      const types = summarize((entry?.topic.mix || []).filter(bucket => bucket.status === "aprovado")).types;
+      return { ...row, ...entry?.topic, questions: entry ? (types.certo_errado || 0) +
+        (types.multipla_escolha || 0) + (types.question || 0) : null, carousels: types.carousel, posts: types.short_post };
+    });
+  }
   const TIERS = {
     letra_lei: "Letra de lei", lei_seca_modificada: "Lei seca modificada",
     cebraspe: "Cebraspe", fgv: "FGV", fcc_outras: "FCC e outras"
@@ -18,10 +40,12 @@
     revisao: "Em revisão", desatualizado: "Desatualizados"
   };
   const CURATE_PAGE_SIZE = 50;
-  const format = new Intl.NumberFormat("pt-BR");
-  const number = value => format.format(value ?? 0);
-  const fold = value => String(value ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-  const hasCatalogGoal = topic => topic.is_leaf && topic.is_active !== false && topic.discipline_is_active !== false;
+  const data = typeof module === "object" && module.exports
+    ? require("./papiragram-studio-catalog.js") : root.Papiragram.studioCatalog;
+  const { deficit, healthAlerts, summarize, catalogGroups, hasCatalogGoal, number } = data;
+  const labels = { TYPES, TIERS, STATUSES };
+  const makeCsv = (groups, filters) => data.makeCsv(groups, filters, labels);
+  const makeMarkdown = (groups, filters, date) => data.makeMarkdown(groups, filters, labels, date);
 
   function draftApprovalCopy(count, factoryCount, scope) {
     const drafts = count === 1 ? "1 rascunho avulso" : number(count) + " rascunhos avulsos";
@@ -30,16 +54,6 @@
     return "Você vai aprovar " + drafts + " " + scope + "." +
       (factoryCount ? " " + skipped + " na Fila de revisão." : "");
   }
-  const csvCell = value => {
-    const text = String(value ?? "");
-    const safe = typeof value === "string" && /^[\s]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
-    return /[",\r\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
-  };
-
-  function deficit(total, goal) {
-    return Math.max(0, goal - total);
-  }
-
   function evaluateCoverage(tier, counts) {
     const target = TIER_TARGETS[tier] || TIER_TARGETS.P2;
     const { question: q = 0, carousel: c = 0, short_post: t = 0 } = counts;
@@ -48,133 +62,9 @@
     return "Incompleto";
   }
 
-  function summarize(mix) {
-    const result = { total: 0, types: {}, tiers: {}, levels: [0, 0, 0], ceRight: 0, ceWrong: 0 };
-    for (const row of mix) {
-      const size = Number(row.count);
-      result.total += size;
-      result.types[row.kind] = (result.types[row.kind] || 0) + size;
-      if (row.tier) result.tiers[row.tier] = (result.tiers[row.tier] || 0) + size;
-      if (row.level > 0) result.levels[row.level - 1] += size;
-      result.ceRight += Number(row.ce_certo_count || 0);
-      result.ceWrong += Number(row.ce_errado_count || 0);
-    }
-    return result;
-  }
-
-  function healthAlerts(approved) {
-    const alerts = [];
-    const ce = approved.ceRight + approved.ceWrong;
-    if (ce >= 10 && (approved.ceRight * 10 < ce * 4 || approved.ceRight * 10 > ce * 6)) {
-      alerts.push("Gabaritos C/E fora da faixa de 40% a 60% (" +
-        number(approved.ceRight) + " certos, " + number(approved.ceWrong) + " errados)");
-    }
-    if (approved.total >= 15 && !approved.levels[2]) alerts.push("Nenhuma questão Nível 3 entre os aprovados");
-    return alerts;
-  }
-
-  function catalogGroups(topics, filters) {
-    const groups = new Map();
-    const terms = fold(filters.search).trim().split(/\s+/);
-    const matches = row => (!filters.status || row.status === filters.status) &&
-      (!filters.kind || row.kind === filters.kind || row.tier === filters.kind) &&
-      (!filters.level || Number(row.level) === filters.level);
-    for (const topic of topics) {
-      if (!topic.is_topic && !topic.total_cards) {
-        if (filters.incomplete || filters.kind || filters.level || (filters.status && filters.status !== "aprovado") ||
-            !terms.every(term => fold(topic.discipline_name).includes(term))) continue;
-        if (!groups.has(topic.discipline_id)) groups.set(topic.discipline_id, { topic, rows: [] });
-        continue;
-      }
-      const haystack = fold([topic.discipline_name, topic.topic_name, topic.node_id].join(" "));
-      if (!terms.every(term => haystack.includes(term))) continue;
-      const mix = topic.mix.filter(matches);
-      const counts = summarize(mix);
-      const missing = hasCatalogGoal(topic) ? deficit(counts.total, filters.goal) : 0;
-      if (filters.incomplete && !missing) continue;
-      if ((filters.kind || filters.level || (filters.status && filters.status !== "aprovado")) &&
-          !counts.total && !filters.incomplete) continue;
-      const alerts = healthAlerts(summarize(topic.mix.filter(bucket => bucket.status === "aprovado")));
-      if (!groups.has(topic.discipline_id)) groups.set(topic.discipline_id, { topic, rows: [] });
-      groups.get(topic.discipline_id).rows.push({ topic, mix, counts, missing, alerts, drafts: topic.draft_count });
-    }
-    const compare = {
-      deficit: (a, b) => b.missing - a.missing,
-      total: (a, b) => a.counts.total - b.counts.total,
-      drafts: (a, b) => b.drafts - a.drafts
-    }[filters.sort];
-    const sorted = Array.from(groups.values(), group => {
-      const rows = group.rows;
-      if (compare) rows.sort(compare);
-      return {
-        ...group,
-        counts: summarize(rows.flatMap(row => row.mix)),
-        missing: rows.reduce((sum, row) => sum + row.missing, 0),
-        drafts: rows.reduce((sum, row) => sum + row.topic.draft_count, 0)
-      };
-    });
-    return compare ? sorted.sort(compare) : sorted;
-  }
-
-  function makeCsv(groups, goal) {
-    const typeKeys = Object.keys(TYPES);
-    const tierKeys = Object.keys(TIERS);
-    const lines = [[
-      "disciplina", "assunto", "node_id", "total", "aprovados", "rascunhos", "arquivados", "total_filtrado",
-      ...typeKeys, ...tierKeys, "nivel_1", "nivel_2", "nivel_3", "meta_alvo", "deficit", "saude_mix"
-    ]];
-    for (const group of groups) {
-      for (const { topic, counts, missing, alerts } of group.rows) {
-        lines.push([
-          topic.discipline_name, topic.topic_name, topic.node_id, topic.total_cards, topic.approved_count,
-          topic.draft_count, topic.archived_count, counts.total,
-          ...typeKeys.map(key => counts.types[key] || 0), ...tierKeys.map(key => counts.tiers[key] || 0),
-          ...counts.levels, goal, missing, alerts.join(" / ") || "OK"
-        ]);
-      }
-    }
-    return "\uFEFF" + lines.map(line => line.map(csvCell).join(",")).join("\r\n") + "\r\n";
-  }
-
-  function markdownText(value) {
-    return String(value ?? "").replace(/\s+/g, " ").replace(/[\\`*_[\]#<>|~&]/g, "\\$&").trim();
-  }
-
-  function makeMarkdown(groups, filters, date = new Date()) {
-    const lines = [
-      "# Lacunas do catálogo", "",
-      "- Snapshot em " + date.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }),
-      "- Meta por assunto de " + number(filters.goal),
-      "- Status " + (STATUSES[filters.status] || "Todos"),
-      "- Tipo ou faixa " + (TYPES[filters.kind] || TIERS[filters.kind] || "Todos"),
-      "- Dificuldade " + (filters.level ? "Nível " + filters.level : "Todas"),
-      "- Só incompletos " + (filters.incomplete ? "Sim" : "Não"),
-      "- Busca " + (markdownText(filters.search) || "Sem busca"),
-      "- Ordenação " + ({ deficit: "Maior déficit", total: "Menor total", drafts: "Mais rascunhos" }[filters.sort] || "Ordem do catálogo"), ""
-    ];
-    for (const group of groups) {
-      const gaps = group.rows.filter(row => row.missing > 0);
-      if (!gaps.length) continue;
-      lines.push("## " + markdownText(group.topic.discipline_name), "",
-        "| Assunto | node_id | Atual | Déficit | Tipos | N1 / N2 / N3 | Saúde do mix |",
-        "| --- | --- | ---: | ---: | --- | --- | --- |");
-      for (const { topic, counts, missing, alerts } of gaps) {
-        const types = Object.entries(counts.types).map(([key, value]) => (TYPES[key] || key) + " " + number(value));
-        const bands = Object.entries(counts.tiers).map(([key, value]) => (TIERS[key] || key) + " " + number(value));
-        const breakdown = [types.join(", "), bands.join(", ")].filter(Boolean).join(" · ");
-        lines.push("| " + [markdownText(topic.topic_name), "`" + topic.node_id + "`", number(counts.total), number(missing),
-          markdownText(breakdown) || "0", counts.levels.map(number).join(" / "), markdownText(alerts.join(" / ")) || "OK"
-        ].join(" | ") + " |");
-      }
-      lines.push("");
-    }
-    if (!lines.some(line => line.startsWith("## "))) lines.push("Sem lacunas nos filtros atuais.");
-    return lines.join("\n");
-  }
-
   if (typeof module === "object" && module.exports) {
     module.exports = { deficit, healthAlerts, summarize, catalogGroups, makeCsv, makeMarkdown, evaluateCoverage,
-      hasCatalogGoal, draftApprovalCopy };
+      hasCatalogGoal, draftApprovalCopy, tabUrl, matrixFallback };
     return;
   }
 
@@ -200,6 +90,8 @@
   let toastTimer;
   let copyTimer;
   let matrixRevision = 0;
+  let searchTimer;
+  const scopes = new Map();
   let busy = false;
 
   function button(label, action, cls = "pg-pill-btn") {
@@ -223,7 +115,9 @@
     holder.tabIndex = 0;
     holder.setAttribute("role", "region");
     holder.setAttribute("aria-label", caption);
-    t.append(...(Array.isArray(body) ? body : [body]));
+    const sections = doc.createDocumentFragment();
+    for (const section of Array.isArray(body) ? body : [body]) sections.append(section);
+    t.append(sections);
     holder.append(t);
     return holder;
   }
@@ -292,12 +186,16 @@
 
   const renderCatalogView = pg.studioCatalog.createRenderer({
     catalog, control, button, copy, toast, pill, confirm, table, notice, rerender: renderCatalog,
-    number, catalogGroups, hasCatalogGoal, draftApprovalCopy, openGroups, TYPES, SHORT_TYPES, TIERS,
+    number, catalogGroups, hasCatalogGoal, draftApprovalCopy, openGroups, TYPES, TIERS, studioLink,
     approveTopic: (nodeId, count) => client.approveDrafts({ nodeId, count })
   });
 
-  function renderCatalog(focus) {
-    if (snapshot) renderCatalogView(snapshot, filters(), focus);
+  function renderCatalog(focus, expandMatches = false) {
+    if (!snapshot) return;
+    const current = filters();
+    const groups = catalogGroups(snapshot.topics, current);
+    if (expandMatches && current.search.trim()) for (const group of groups) openGroups.add(group.topic.discipline_id);
+    renderCatalogView(snapshot, current, focus, groups);
   }
 
   async function allPages(get) {
@@ -324,15 +222,13 @@
         control("curate-reports").textContent = "Denúncias (" + number(n) + ")";
         control("sync-status").textContent = number(snapshot.metrics.total) + " cards no acervo";
         exportButton.disabled = copyButton.disabled = false;
-        renderCatalog();
-        if (!control("panel-matrix").hidden) loadMatrix();
+        renderCatalog(undefined, true);
       } catch (err) {
         snapshot = null;
         exportButton.disabled = copyButton.disabled = true;
         const message = "Não deu pra carregar o catálogo. " + err.message;
         control("sync-status").textContent = "Catálogo indisponível";
         notice(catalog, message, refreshCatalog);
-        if (!control("panel-matrix").hidden) notice(matrix, message, refreshCatalog);
       } finally {
         pendingLoad = null;
       }
@@ -346,12 +242,10 @@
   }
 
   let exams;
-  async function loadMatrix() {
+  async function loadMatrix(refreshLegacy = false) {
     const revision = ++matrixRevision;
     notice(matrix, "Carregando matriz editorial…");
     try {
-      await refreshIfMissing();
-      if (revision !== matrixRevision || !snapshot) return;
       if (!exams) {
         const loaded = await allPages(opts => api.listExamTemplates(opts));
         if (revision !== matrixRevision) return;
@@ -359,42 +253,62 @@
         matrixSelect.replaceChildren(...exams.map(x => new Option(x.title, x.id)));
       }
       if (!matrixSelect.value) return notice(matrix, "Nenhum edital ativo para comparar.");
-      const links = await allPages(opts => api.listExamTemplateNodes({ ...opts, templateId: matrixSelect.value }));
+      const templateId = matrixSelect.value;
+      let rows;
+      let fallback;
+      try {
+        rows = await client.examCoverage(templateId);
+      } catch (err) {
+        if (err.code !== "PGRST202") throw err;
+        const [links] = await Promise.all([
+          allPages(opts => api.listExamTemplateNodes({ ...opts, templateId })),
+          snapshot && !refreshLegacy ? null : refreshCatalog()
+        ]);
+        rows = matrixFallback(links, snapshot?.topics || []);
+        if (!snapshot) fallback = "O catálogo está indisponível. A lista do edital está disponível, mas a cobertura e o desempate pela árvore não puderam ser consultados.";
+      }
       if (revision !== matrixRevision) return;
-      if (!links.length) return notice(matrix, "Esse edital ainda não tem assuntos cadastrados.");
-      const topics = new Map(snapshot.topics.map(row => [row.node_id, row]));
-      const byNode = new Map(links.map(row => [row.node_id, row]));
-      const ordered = [
-        ...snapshot.topics.map(topic => byNode.get(topic.node_id)).filter(Boolean),
-        ...links.filter(row => !topics.has(row.node_id))
-      ];
+      if (!rows.length) return notice(matrix, "Esse edital ainda não tem assuntos cadastrados.");
       const body = el("tbody");
-      for (const row of ordered) {
-        const topic = topics.get(row.node_id);
-        const types = summarize((topic?.mix || []).filter(bucket => bucket.status === "aprovado")).types;
-        const q = (types.certo_errado || 0) + (types.multipla_escolha || 0) + (types.question || 0) + (types.flashcard || 0);
+      for (const row of rows) {
+        const { questions: q, carousels: c, posts: p } = row;
         const tier = TIER_TARGETS[row.editorial_tier] ? row.editorial_tier : "P2";
         const target = TIER_TARGETS[tier];
-        const state = evaluateCoverage(tier, { ...types, question: q });
+        const state = q == null ? "Indisponível" : evaluateCoverage(tier, { question: q, carousel: c, short_post: p });
         const tr = body.insertRow();
         const status = el("td");
         status.append(pill(state, state === "Meta batida" ? "is-success" : "is-warning"));
-        tr.append(el("td", number(row.priority_order ?? 100)), el("td", topic?.discipline_name || "—"),
-          el("td", topic?.topic_name || row.node_id), el("td", tier),
-          el("td", number(q) + " / " + target.q), el("td", number(types.carousel) + " / " + target.c),
-          el("td", number(types.short_post) + " / " + target.t), status);
+        const count = (value, goal) => (q == null ? "?" : number(value)) + " / " + goal;
+        tr.append(el("td", number(row.priority_order ?? 100)), el("td", row.discipline_name || "Sem disciplina"),
+          el("td", row.topic_name || row.node_id), el("td", tier),
+          el("td", count(q, target.q)), el("td", count(c, target.c)), el("td", count(p, target.t)), status);
       }
-      matrix.replaceChildren(table(["Prioridade", "Disciplina", "Assunto", "Régua", "Questões", "Carrosséis", "Posts curtos", "Cobertura"], body, "Cobertura por edital"));
+      matrix.replaceChildren(...(fallback ? [el("p", fallback, "pg-studio-notice")] : []),
+        table(["Prioridade no edital", "Disciplina", "Assunto", "Régua", "Questões", "Carrosséis", "Posts curtos", "Cobertura"], body, "Cobertura por edital"));
     } catch (err) {
-      if (revision === matrixRevision) notice(matrix, "Não deu pra carregar a matriz. " + err.message, loadMatrix);
+      if (revision === matrixRevision) notice(matrix, "Não deu pra carregar a matriz. " + err.message, () => loadMatrix(true));
     }
   }
 
-  async function refreshIfMissing() {
-    if (!snapshot) await refreshCatalog();
+  function saveScope(tab, scope) {
+    scopes.set(tab, scope);
+    if (tabs.some(node => node.dataset.tab === tab && node.getAttribute("aria-selected") === "true")) {
+      root.history.replaceState(root.history.state, "", tabUrl(root.location.href, tab, scope));
+    }
   }
 
-  function selectTab(index, moveFocus) {
+  function studioLink(tab, label, scope) {
+    const link = el("a", label, "pg-studio-link");
+    link.href = tabUrl(root.location.href, tab, scope).href;
+    link.addEventListener("click", event => {
+      if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      selectTab(tabs.findIndex(node => node.dataset.tab === tab), true, scope);
+    });
+    return link;
+  }
+
+  function selectTab(index, moveFocus, scope) {
     for (const [i, tab] of tabs.entries()) {
       const selected = i === index;
       tab.setAttribute("aria-selected", String(selected));
@@ -402,6 +316,17 @@
       byId(tab.getAttribute("aria-controls")).hidden = !selected;
     }
     const active = tabs[index];
+    const tab = active.dataset.tab;
+    if (scope && tab === "catalog") {
+      control("search").value = scope.node || "";
+      control("status-filter").value = "";
+      control("kind").value = control("level").value = "";
+      control("incomplete").checked = false;
+      renderCatalog(undefined, true);
+    }
+    if (scope && tab === "mrp") pg.studioFactory.filterMrp(scope.node || "");
+    if (scope && tab === "curate") pg.studioCurate.filterRadar(scope);
+    saveScope(tab, scope || scopes.get(tab) || {});
     if (moveFocus) active.focus();
     if (active.dataset.tab === "matrix") loadMatrix();
     if (active.dataset.tab === "curate") pg.studioCurate.load();
@@ -427,27 +352,28 @@
   const typeGroup = el("optgroup");
   typeGroup.label = "Formato";
   const tierGroup = el("optgroup");
-  tierGroup.label = "Faixa de dificuldade";
+  tierGroup.label = "Banca/estilo";
   for (const [key, label] of Object.entries(TYPES)) typeGroup.append(new Option(label, key));
   for (const [key, label] of Object.entries(TIERS)) tierGroup.append(new Option(label, key));
   control("kind").append(typeGroup, tierGroup);
   control("catalog-filters").addEventListener("input", event => {
-    if (event.target === control("search") && snapshot && filters().search.trim()) {
-      for (const group of catalogGroups(snapshot.topics, filters())) openGroups.add(group.topic.discipline_id);
-    }
-    renderCatalog();
+    root.clearTimeout(searchTimer);
+    if (event.target === control("search")) {
+      saveScope("catalog", { node: filters().search.trim() });
+      searchTimer = root.setTimeout(() => renderCatalog(undefined, true), 150);
+    } else renderCatalog();
   });
   control("expand").addEventListener("click", () => {
     if (snapshot) for (const group of catalogGroups(snapshot.topics, filters())) openGroups.add(group.topic.discipline_id);
     renderCatalog();
   });
   control("collapse").addEventListener("click", () => { openGroups.clear(); renderCatalog(); });
-  matrixSelect.addEventListener("change", loadMatrix);
-  control("refresh-matrix").addEventListener("click", refreshCatalog);
+  matrixSelect.addEventListener("change", () => loadMatrix());
+  control("refresh-matrix").addEventListener("click", () => loadMatrix(true));
   exportButton.addEventListener("click", () => {
     if (!snapshot) return;
     const current = filters();
-    const blob = new Blob([makeCsv(catalogGroups(snapshot.topics, current), current.goal)], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([makeCsv(catalogGroups(snapshot.topics, current), current)], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = el("a");
     link.href = url;
@@ -465,7 +391,7 @@
       await copy(makeMarkdown(catalogGroups(snapshot.topics, current), current));
       control("copy-label").textContent = "Copiado ✓";
       root.clearTimeout(copyTimer);
-      copyTimer = root.setTimeout(() => { control("copy-label").textContent = "Copiar lacunas (MD)"; }, 2000);
+      copyTimer = root.setTimeout(() => { control("copy-label").textContent = "Copiar lacunas do Catálogo (MD)"; }, 2000);
       toast("Lacunas copiadas.");
     } catch (_) { toast("O navegador bloqueou a cópia. Libere a área de transferência e tente de novo."); }
   });
@@ -485,7 +411,7 @@
         return;
       }
       client = api.createStudioClient(userId);
-      const shared = { el, control, button, table, notice, toast, pill, confirm, number, client, draftApprovalCopy,
+      const shared = { el, control, button, table, notice, toast, pill, confirm, number, client, draftApprovalCopy, studioLink, saveScope,
         refreshCatalog: refreshAfterMutation,
         types: TYPES, statuses: STATUSES, tiers: TIERS, addOptions, curatePageSize: CURATE_PAGE_SIZE,
         nodeName: id => snapshot?.topics.find(topic => topic.node_id === id)?.topic_name };
@@ -497,6 +423,11 @@
       doc.addEventListener("mh-auth-changed", () => {
         if (root.mhSync.getSessionUserId() !== userId) root.location.replace("/reels.html");
       });
+      const params = new URL(root.location.href).searchParams;
+      const index = Math.max(0, tabs.findIndex(tab => tab.dataset.tab === params.get("tab")));
+      const scope = Object.fromEntries((TAB_SCOPES[tabs[index].dataset.tab] || [])
+        .filter(key => params.has(key)).map(key => [key, params.get(key)]));
+      selectTab(index, false, Object.keys(scope).length ? scope : undefined);
       refreshCatalog();
     } catch (err) {
       if (err.status === 401 || err.status === 403) root.location.replace("/reels.html");

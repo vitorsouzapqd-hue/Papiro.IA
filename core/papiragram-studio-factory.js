@@ -10,7 +10,7 @@
   let views;
 
   function init({ control, el, button, table, notice, toast, pill, confirm, number, client, types, copy,
-    editReview, refreshCatalog }) {
+    editReview, refreshCatalog, studioLink, saveScope }) {
     const mrp = control("mrp-host");
     const query = control("mrp-search");
     const sort = control("mrp-sort");
@@ -155,6 +155,12 @@
         const subject = el("th");
         subject.scope = "row";
         subject.append(el("strong", order.topic_name), el("small", order.discipline_name));
+        if (studioLink) {
+          const links = el("div", null, "pg-studio-actions pg-studio-row-links");
+          links.append(studioLink("catalog", "Catálogo", { node: order.primary_node_id }),
+            studioLink("curate", "Radar", { node: order.primary_node_id }));
+          subject.append(links);
+        }
         const density = el("td", order.density_tier + " · " + order.priority);
         const gap = el("td");
         gap.append(el("strong", number(order.gap_total)));
@@ -163,7 +169,7 @@
         for (const [key, label] of Object.entries(FORMATS)) {
           const cell = el("td");
           if (order.density_tier === "G") {
-            cell.append(el("strong", "0 faltam"), el("small", number(order.published[key]) + " no feed"));
+            cell.append(el("strong", "0 faltam"), el("small", number(order.published[key]) + " aprovados no acervo"));
           } else {
             const target = order.targets[key];
             const published = order.replacement[key];
@@ -173,7 +179,7 @@
             bar.setAttribute("aria-label", label + " novos de " + order.topic_name);
             cell.append(el("strong", number(order.gaps[key]) + (order.gaps[key] === 1 ? " falta" : " faltam")),
               el("small", number(published) + " / " + number(target) + " novos aprovados"), bar,
-              el("small", number(order.pending[key]) + " em revisão · " + number(order.published[key]) + " no feed"));
+              el("small", number(order.pending[key]) + " em revisão · " + number(order.published[key]) + " aprovados no acervo"));
           }
           row.append(cell);
         }
@@ -204,11 +210,12 @@
         }
         row.append(actions);
       }
-      return table(["Assunto", "Densidade", "Lacuna líquida", ...Object.values(FORMATS), "Ações"], body,
+      return table(["Assunto", "Densidade e prioridade", "Lacuna líquida", ...Object.values(FORMATS), "Ações"], body,
         "Cards que faltam após descontar novos aprovados e pendentes");
     }
 
     async function loadMrp(offset = mrpOffset) {
+      saveScope?.("mrp", { node: query.value.trim() });
       mrpRequest?.abort();
       const request = mrpRequest = new AbortController();
       notice(mrp, "Buscando estoque editorial…");
@@ -321,6 +328,8 @@
             p_dossier_id: card.dossier_id, p_flagged_id: card.id, p_clean_token: card.review_token
           }), refreshReviewState)));
       }
+      if (studioLink) actions.append(studioLink("curate", "Ver card no Radar", { card: card.id }),
+        studioLink("curate", "Ver lote no Radar", { lot: card.dossier_id }));
       content.append(actions);
       detail.append(content);
       return detail;
@@ -432,8 +441,8 @@
         submit.disabled = cancel.disabled = false;
       }
     });
-    views = { loadMrp, loadReview };
+    views = { loadMrp, loadReview, filterMrp: node => { query.value = node; mrpOffset = 0; } };
   }
 
-  pg.studioFactory = { init, loadMrp: () => views.loadMrp(), loadReview: () => views.loadReview() };
+  pg.studioFactory = { init, filterMrp: node => views.filterMrp(node), loadMrp: () => views.loadMrp(), loadReview: () => views.loadReview() };
 })(window);

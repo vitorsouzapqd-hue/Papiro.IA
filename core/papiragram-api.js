@@ -74,10 +74,11 @@
   function createStudioClient(userId) {
     return {
       catalog: () => rpc("get_studio_catalog_summary", {}, undefined, userId),
+      examCoverage: templateId => rpc("get_studio_exam_coverage", { p_template_id: requiredId(templateId, "templateId") }, undefined, userId),
       curate: (body, signal) => rpc("get_studio_curate_page", body, signal, userId),
-      cardReports: (id, signal) => request("card_reports", {
+      cardReports: (id, offset, signal) => request("card_reports", {
         query: { select: "id,reason,details,status", card_id: "eq." + requiredId(id, "cardId"),
-          status: "in.(aberto,em_revisao)", order: "created_at.asc", limit: 20 },
+          status: "in.(aberto,em_revisao)", order: "created_at.asc,id.asc", ...page(20, offset) },
         expectedUserId: userId, signal
       }),
       resolveReport: (id, status) => rpc("resolve_papiragram_card_report", {
@@ -102,9 +103,9 @@
       setStatus: (ids, status) => rpc("studio_batch_update_card_status", {
         p_card_ids: ids, p_new_status: status
       }, undefined, userId),
-      approveDrafts: ({ nodeId = null, query = "", reports = false, count }) =>
+      approveDrafts: ({ nodeId = null, query = "", reports = false, count, radar }) =>
         rpc("studio_approve_filtered_drafts", {
-          p_node_id: nodeId, p_query: query, p_reports: reports, p_expected_count: count
+          p_node_id: nodeId, p_query: query, p_reports: reports, p_expected_count: count, ...radar
         }, undefined, userId),
       importCards: body => request("feed_cards", {
         body, prefer: "return=minimal", expectedUserId: userId

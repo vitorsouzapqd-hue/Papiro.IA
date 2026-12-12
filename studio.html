@@ -2,7 +2,7 @@
 <html lang="pt-BR" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -57,19 +57,19 @@
         <div class="pg-studio-actions">
           <button type="button" class="pg-pill-btn" id="studio-export" disabled>
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5"/></svg>
-            Exportar CSV
+            Exportar Catálogo (CSV)
           </button>
           <button type="button" class="pg-pill-btn" id="studio-copy" disabled>
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></svg>
-            <span id="studio-copy-label">Copiar lacunas (MD)</span>
+            <span id="studio-copy-label">Copiar lacunas do Catálogo (MD)</span>
           </button>
           <button type="button" class="pg-pill-btn" id="studio-theme">Tema claro</button>
-          <a class="pg-studio-link" href="/reels.html">Voltar ao Feed</a>
+          <a class="pg-studio-link" href="/reels.html">Voltar ao feed</a>
         </div>
       </header>
       <nav class="pg-studio-tabs" role="tablist" aria-label="Áreas do Studio">
         <button type="button" role="tab" id="studio-tab-catalog" data-tab="catalog" aria-controls="studio-panel-catalog" aria-selected="true">Catálogo</button>
-        <button type="button" role="tab" id="studio-tab-matrix" data-tab="matrix" aria-controls="studio-panel-matrix" aria-selected="false" tabindex="-1">Matriz P1/P2/P3</button>
+        <button type="button" role="tab" id="studio-tab-matrix" data-tab="matrix" aria-controls="studio-panel-matrix" aria-selected="false" tabindex="-1">Matriz de editais</button>
         <button type="button" role="tab" id="studio-tab-mrp" data-tab="mrp" aria-controls="studio-panel-mrp" aria-selected="false" tabindex="-1">MRP Editorial</button>
         <button type="button" role="tab" id="studio-tab-review" data-tab="review" aria-controls="studio-panel-review" aria-selected="false" tabindex="-1">Fila de revisão</button>
         <button type="button" role="tab" id="studio-tab-import" data-tab="import" aria-controls="studio-panel-import" aria-selected="false" tabindex="-1">Importador JSON</button>
@@ -81,6 +81,7 @@
 
     <main>
       <section class="pg-studio-panel" id="studio-panel-catalog" role="tabpanel" aria-labelledby="studio-tab-catalog">
+        <h2 class="pg-studio-section-title">Estoque atual no acervo (legado e Fábrica v2)</h2>
         <dl class="pg-studio-metrics">
           <div><dt>Total no acervo</dt><dd data-metric="total">—</dd></div>
           <div><dt>Aprovados</dt><dd data-metric="approved">—</dd></div>
@@ -96,10 +97,10 @@
           <label class="pg-studio-field">Status
             <select class="pg-studio-select" id="studio-status-filter"><option value="">Todos</option></select>
           </label>
-          <label class="pg-studio-field">Tipo / subtipo
+          <label class="pg-studio-field">Formato ou banca/estilo
             <select class="pg-studio-select" id="studio-kind"><option value="">Todos</option></select>
           </label>
-          <label class="pg-studio-field">Dificuldade
+          <label class="pg-studio-field">Nível cognitivo
             <select class="pg-studio-select" id="studio-level">
               <option value="">Todas</option><option value="1">Nível 1</option><option value="2">Nível 2</option><option value="3">Nível 3</option>
             </select>
@@ -119,10 +120,18 @@
             <button type="button" class="pg-studio-link" id="studio-collapse">Recolher todas</button>
           </div>
         </div>
+        <div class="pg-subpage-sub pg-studio-legend">
+          <p>O estoque por origem acompanha os filtros. A Fábrica v2 reúne os cards com dossiê. O legado reúne os demais, incluindo importações avulsas.</p>
+          <p>O déficit é a meta menos o total filtrado, com mínimo de zero. Só assuntos finais ativos têm meta.</p>
+          <p>A saúde do mix avalia os aprovados de cada assunto. Com 10 ou mais questões de Certo/Errado, alerta se a proporção de gabaritos Certo ficar fora de 40% a 60%. Com 15 ou mais cards aprovados, alerta se faltar uma questão de nível 3.</p>
+        </div>
         <div id="studio-catalog-host"></div>
       </section>
 
       <section class="pg-studio-panel" id="studio-panel-matrix" role="tabpanel" aria-labelledby="studio-tab-matrix" hidden>
+        <h2 class="pg-studio-section-title">Cobertura exigida por edital (P1, P2 e P3)</h2>
+        <p class="pg-subpage-sub">A régua do edital indica a meta de questões objetivas, carrosséis e posts curtos, nessa ordem. P1 exige 12/4/2, P2 exige 9/3/2 e P3 exige 6/2/1.</p>
+        <p class="pg-subpage-sub">A tabela segue a prioridade do edital, do menor número ao maior. A ordem da árvore de assuntos desempata prioridades iguais.</p>
         <div class="pg-studio-toolbar">
           <label class="pg-studio-field">Edital
             <select id="studio-exam-select" class="pg-studio-select"></select>
@@ -133,6 +142,8 @@
       </section>
 
       <section class="pg-studio-panel" id="studio-panel-mrp" role="tabpanel" aria-labelledby="studio-tab-mrp" hidden>
+        <h2 class="pg-studio-section-title">Plano de produção e reposição da Fábrica v2</h2>
+        <p class="pg-subpage-sub">P1, P2 e P3 indicam a prioridade de produção. A lacuna líquida desconta da meta os cards da Fábrica v2 já aprovados ou em revisão.</p>
         <form class="pg-studio-toolbar" id="studio-mrp-form" role="search">
           <label class="pg-studio-field pg-studio-search-field">Assunto
             <input type="search" class="pg-studio-input" id="studio-mrp-search" placeholder="Disciplina, assunto ou UUID">
@@ -159,6 +170,7 @@
       </section>
 
       <section class="pg-studio-panel" id="studio-panel-import" role="tabpanel" aria-labelledby="studio-tab-import" hidden>
+        <p class="pg-studio-notice">Use o Importador JSON apenas para importações administrativas excepcionais. Os cards ficam fora da Fábrica v2, sem dossiê, fila de revisão ou contagem de reposição.</p>
         <div class="pg-studio-split">
           <div>
             <div class="pg-studio-toolbar">
@@ -167,7 +179,7 @@
               </label>
               <label class="pg-studio-field">Publicação
                 <select id="studio-import-status" class="pg-studio-select">
-                  <option value="gerado_ia">Salvar como rascunho</option>
+                  <option value="gerado_ia" selected>Salvar como rascunho</option>
                   <option value="aprovado">Publicar aprovado</option>
                 </select>
               </label>
@@ -180,7 +192,7 @@
             </label>
             <div class="pg-studio-actions">
               <button type="button" class="pg-pill-btn" id="studio-validate-btn">Validar JSON</button>
-              <button type="button" class="pg-pill-btn pg-studio-primary" id="studio-save-batch-btn" disabled>Salvar lote no Supabase</button>
+              <button type="button" class="pg-pill-btn pg-studio-primary" id="studio-save-batch-btn" disabled>Salvar como rascunho</button>
             </div>
           </div>
           <div>
@@ -199,6 +211,15 @@
           </label>
           <label class="pg-studio-field pg-studio-search-field">Busca
             <input id="studio-curate-ref" class="pg-studio-input" type="search" placeholder="Chave do conceito ou referência legal">
+          </label>
+          <label class="pg-studio-field">UUID do card
+            <input id="studio-curate-card" class="pg-studio-input" type="search" pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" placeholder="UUID completo">
+          </label>
+          <label class="pg-studio-field">Assunto
+            <input id="studio-curate-subject" class="pg-studio-input" type="search" placeholder="Nome ou UUID do assunto">
+          </label>
+          <label class="pg-studio-field">Lote
+            <input id="studio-curate-lot" class="pg-studio-input" type="search" placeholder="Dossiê ou ID do lote">
           </label>
           <button type="submit" class="pg-pill-btn">Buscar cards</button>
           <button type="button" class="pg-pill-btn" id="studio-curate-reports" aria-pressed="false">Denúncias</button>
@@ -234,7 +255,7 @@
         <label class="pg-studio-field">Referências legais, separadas por vírgula
           <input id="studio-edit-refs" class="pg-studio-input" type="text" placeholder="Ex. CF-5-XI, Lei-9784-53">
         </label>
-        <label class="pg-studio-field">Dificuldade
+        <label class="pg-studio-field">Nível cognitivo
           <select id="studio-edit-tier" class="pg-studio-select"><option value="">Sem faixa</option></select>
         </label>
         <label class="pg-studio-field" id="studio-edit-status-field">Status

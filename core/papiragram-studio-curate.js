@@ -8,14 +8,19 @@
   };
   let load;
   let editReview;
+  let filterRadar;
+  const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
   function init(ui) {
     const { control, el, button, table, notice, toast, confirm, number, client, draftApprovalCopy, refreshCatalog,
-      types, statuses, tiers, addOptions, curatePageSize } = ui;
+      types, statuses, tiers, addOptions, curatePageSize, saveScope } = ui;
     const host = control("curate-host");
     const batch = control("curate-batch");
     const search = control("curate-ref");
     const status = control("curate-status");
+    const cardFilter = control("curate-card");
+    const subject = control("curate-subject");
+    const lot = control("curate-lot");
     const reports = control("curate-reports");
     const bulk = control("curate-all-drafts");
     const editDialog = control("edit-dialog");
@@ -135,7 +140,7 @@
       const td = el("td");
       if (card.report_count) {
         const detail = el("details", null, "pg-studio-health");
-        detail.append(el("summary", number(card.report_count), "pg-studio-badge is-warning"));
+        detail.append(el("summary", number(card.report_count) + " pendentes", "pg-studio-badge is-warning"));
         const reasons = el("ul");
         for (const [reason, count] of Object.entries(card.reasons_summary || {})) {
           reasons.append(el("li", (REASONS[reason] || reason) + " · " + number(count)));
@@ -144,14 +149,16 @@
         const pending = el("div");
         pending.setAttribute("aria-live", "polite");
         detail.append(pending);
-        detail.addEventListener("toggle", async () => {
-          if (!detail.open || pending.childElementCount) return;
-          pending.append(el("p", "Buscando denúncias…"));
+        let started = false;
+        async function loadReports(at) {
+          pending.replaceChildren(el("p", "Buscando denúncias…"));
           try {
-            const entries = await client.cardReports(card.id, request?.signal);
+            const entries = await client.cardReports(card.id, at, request?.signal);
             if (!detail.isConnected) return;
             pending.replaceChildren();
-            if (!entries.length) pending.append(el("p", "Nenhuma denúncia pendente."));
+            if (entries.length) pending.append(el("p", "Denúncias " + number(at + 1) + " a " +
+              number(at + entries.length) + " de " + number(card.report_count) + " pendentes."));
+            else pending.append(el("p", at ? "Não há mais denúncias nesta página." : "Nenhuma denúncia pendente."));
             for (const entry of entries) {
               const row = el("div", null, "pg-native-row");
               const copy = el("div", null, "pg-native-row-copy");
@@ -173,10 +180,18 @@
               row.append(copy);
               pending.append(row);
             }
+            if (at) pending.append(button("Denúncias anteriores", () => loadReports(at - 20)));
+            if (entries.length === 20 && at + entries.length < card.report_count) {
+              pending.append(button("Mais denúncias", () => loadReports(at + 20)));
+            }
           } catch (_) {
-            pending.replaceChildren();
-            toast("Não deu pra carregar as denúncias deste card.");
+            if (detail.isConnected) notice(pending, "Não deu pra carregar as denúncias deste card.", () => loadReports(at));
           }
+        }
+        detail.addEventListener("toggle", () => {
+          if (!detail.open || started) return;
+          started = true;
+          return loadReports(0);
         });
         td.append(detail);
       } else td.textContent = "—";
@@ -195,6 +210,8 @@
       }
       const selectPage = check("Selecionar todos os cards da página");
       selectPage.dataset.selectPage = "";
+      const identityHeader = el("span", null, "pg-studio-row-links");
+      identityHeader.append(selectPage, " Card");
       selectPage.addEventListener("change", () => {
         for (const card of cards) {
           if (selectPage.checked) selected.set(card.id, card);
@@ -206,7 +223,8 @@
       const body = el("tbody");
       for (const card of cards) {
         const tr = body.insertRow();
-        const checkCell = el("td");
+        const identity = el("th");
+        identity.scope = "row";
         const checkbox = check("Selecionar " + (card.concept_key || card.id));
         checkbox.dataset.cardCheck = "";
         checkbox.checked = selected.has(card.id);
@@ -215,7 +233,8 @@
           else selected.delete(card.id);
           updateSelection();
         });
-        checkCell.append(checkbox);
+        identity.append(checkbox, " ", el("strong", card.concept_key || "Sem chave"),
+          el("small", card.id, "pg-studio-factory-meta"));
         const actions = el("td");
         const row = el("div", null, "pg-studio-actions");
         if (canEdit(card)) row.append(button("Editar", () => openEdit(card)));
@@ -223,10 +242,9 @@
         if (canArchive(card)) row.append(button("Arquivar", () => setStatus([card.id], "archived")));
         actions.append(row);
         const kind = contracts.isFlashcard(card) ? "flashcard" : card.content_payload?.formato;
-        tr.append(checkCell, el("th", card.concept_key || "Sem chave"), el("td", types[kind] || types[card.card_type] || card.card_type),
+        tr.append(identity, el("td", types[kind] || types[card.card_type] || card.card_type),
           el("td", statuses[card.status] || card.status), el("td", (card.legal_refs || []).join(", ") || "—"),
           reportCell(card), actions);
-        tr.children[1].scope = "row";
       }
 
       const pagination = el("div", null, "pg-studio-pagination");
@@ -236,7 +254,7 @@
       const next = button("Próxima", () => fetchPage(offset + curatePageSize));
       next.disabled = offset + cards.length >= result.total;
       pagination.append(counts, previous, next);
-      host.replaceChildren(table([selectPage, "Chave do conceito", "Tipo", "Status", "Referência legal", "Denúncias", "Ações"],
+      host.replaceChildren(table([identityHeader, "Tipo", "Status", "Referência legal", "Denúncias", "Ações"],
         body, "Cards para curadoria"), pagination);
       updateSelection();
     }
@@ -258,17 +276,44 @@
         for (const card of data.cards) if (selected.has(card.id)) selected.set(card.id, card);
         render();
       } catch (err) {
-        if (!current.signal.aborted) notice(host, "Não deu pra buscar os cards. " + err.message, () => fetchPage(at));
+        if (!current.signal.aborted) {
+          const message = err.code === "PGRST202" ? "Os filtros por card, assunto e lote dependem da atualização do banco."
+            : "Não deu pra buscar os cards. " + err.message;
+          notice(host, message, () => fetchPage(at));
+        }
       }
     }
 
     function applyFilters() {
+      const card = cardFilter.value.trim();
+      const node = subject.value.trim();
+      const batch = lot.value.trim();
+      saveScope?.("curate", { card, node, lot: batch });
       const next = { p_status: status.value, p_query: search.value.trim(), p_reports: reports.getAttribute("aria-pressed") === "true" };
+      if (card || node || batch) Object.assign(next, { p_card_id: card || null, p_subject: node, p_batch: batch });
       if (JSON.stringify(filters) !== JSON.stringify(next)) selected.clear();
       filters = next;
+      if (card && !UUID.test(card)) {
+        request?.abort();
+        result = null;
+        bulk.disabled = true;
+        notice(host, "Digite o UUID completo do card ou limpe esse filtro.");
+        updateSelection();
+        filters = undefined;
+        return;
+      }
       return fetchPage(0);
     }
 
+    filterRadar = scope => {
+      cardFilter.value = scope.card || "";
+      subject.value = scope.node || "";
+      lot.value = scope.lot || "";
+      status.value = search.value = "";
+      reports.setAttribute("aria-pressed", "false");
+      filters = undefined;
+      selected.clear();
+    };
     load = () => filters ? fetchPage(offset) : applyFilters();
     control("curate-form").addEventListener("submit", event => { event.preventDefault(); applyFilters(); });
     status.addEventListener("change", applyFilters);
@@ -292,11 +337,12 @@
     bulk.addEventListener("click", () => {
       const count = result?.standalone_draft_count;
       if (!(count > 0)) return;
-      const { p_query: query, p_reports: onlyReports } = filters;
+      const { p_query: query, p_reports: onlyReports, p_card_id, p_subject, p_batch } = filters;
+      const radar = Object.hasOwn(filters, "p_card_id") ? { p_card_id, p_subject, p_batch } : null;
       confirm("Aprovar rascunhos avulsos",
         draftApprovalCopy(count, result.factory_draft_count, "deste recorte, incluindo outras páginas"),
         async () => {
-          const changed = await client.approveDrafts({ query, reports: onlyReports, count });
+          const changed = await client.approveDrafts({ query, reports: onlyReports, count, ...(radar ? { radar } : {}) });
           selected.clear();
           return changed;
         });
@@ -345,5 +391,5 @@
     });
   }
 
-  pg.studioCurate = { init, load: () => load?.(), editReview: (card, afterSave) => editReview(card, afterSave) };
+  pg.studioCurate = { init, filterRadar: scope => filterRadar(scope), load: () => load?.(), editReview: (card, afterSave) => editReview(card, afterSave) };
 })(window);

@@ -5,7 +5,7 @@ const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const test = require("node:test");
 const { runInNewContext } = require("node:vm");
-const { catalogGroups, hasCatalogGoal, draftApprovalCopy } = require("../core/papiragram-studio.js");
+const { catalogGroups, hasCatalogGoal, draftApprovalCopy, matrixFallback, tabUrl, makeCsv, makeMarkdown } = require("../core/papiragram-studio.js");
 const { inspect } = require("../factory/scripts/lib/batch.cjs");
 const { stableId, writeJson } = require("../factory/scripts/lib/workspace.cjs");
 
@@ -15,7 +15,7 @@ function node(tag, text, className) {
   const attributes = {};
   return {
     tag, textContent: text || "", className, children, events, dataset: {}, value: "",
-    classList: { add() {}, remove() {} },
+    classList: { add() {}, remove() {} }, isConnected: true,
     setAttribute(key, value) { attributes[key] = value; },
     getAttribute(key) { return attributes[key]; },
     append(...nodes) { children.push(...nodes); },
@@ -37,14 +37,14 @@ const descendants = root => root.children.filter(child => typeof child === "obje
   .flatMap(child => [child, ...descendants(child)]);
 const labeled = (root, label) => descendants(root).filter(el => el.textContent === label);
 
-function studio(module, ui) {
+function studio(module, ui, globals = {}) {
   const controls = new Map();
   const confirmations = [];
   const window = { Papiragram: { uiKit: {
     element: node, ICONS: { clipboard: () => node("svg"), chevronDown: () => node("svg") },
     applyDisciplineAvatar() {}, disciplineInitials: () => "D"
   }, appendRichText() {}, normativeBasisBlock: () => null }, mhPapiragramUi: { httpsUrl: () => null },
-    mhPapiragramContracts: { isFlashcard: () => false, normalizePayload: (_, payload) => payload } };
+    mhPapiragramContracts: { isFlashcard: () => false, normalizePayload: (_, payload) => payload }, ...globals };
   runInNewContext(readFileSync(join(__dirname, "../core/papiragram-studio-" + module + ".js"), "utf8"),
     { window, AbortController, Option: function (label, value) { return { ...node("option", label), value }; } });
   return { pg: window.Papiragram, confirmations, ui: {
@@ -278,4 +278,129 @@ test("Radar bloqueia lote só da Fábrica e aplica dossier_id e reviewed_by nas 
   assert.match(confirmation.copy, /1 rascunho da Fábrica v2 fica na Fila de revisão/);
   await confirmation.action();
   assert.equal(matches[0].count, 1);
+});
+
+test("Matriz de contingência exclui flashcards, respeita prioridade e desempata pela árvore", () => {
+  const links = [{ node_id: "a", priority_order: 5 }, { node_id: "b", priority_order: 2 }, { node_id: "c", priority_order: 2 }];
+  const mix = [{ status: "aprovado", kind: "flashcard", count: 11 },
+    { status: "aprovado", kind: "certo_errado", count: 3 }, { status: "gerado_ia", kind: "question", count: 6 }];
+  const topics = ["a", "c", "b"].map(node_id => ({ node_id, mix }));
+  assert.deepEqual(matrixFallback(links, topics).map(row => [row.node_id, row.questions]), [["c", 3], ["b", 3], ["a", 3]]);
+  assert.equal(matrixFallback(links, [])[0].questions, null);
+});
+
+test("Links de Catálogo, MRP e Radar preservam UUID, aba e parâmetros externos após reabrir a URL", () => {
+  const id = "9917755d-974f-40bb-a85d-c357b214eaa4";
+  const lot = "lote de revisão";
+  const base = "https://example.test/studio?outra=1&tab=review";
+  let url = tabUrl(base, "curate", { card: id, lot });
+  assert.equal(url.searchParams.get("card"), id);
+  assert.equal(url.searchParams.get("lot"), lot);
+  const open = value => new URL(value.href).searchParams;
+  for (const tab of ["catalog", "mrp", "curate", "catalog"]) {
+    url = tabUrl(url, tab, { node: id });
+    assert.equal(open(url).get("tab"), tab);
+    assert.equal(open(url).get("node"), id);
+    assert.equal(open(url).get("outra"), "1");
+    assert.equal(open(url).has("lot"), false);
+    assert.equal(open(url).has("card"), false);
+  }
+  const source = readFileSync(join(__dirname, "../core/papiragram-studio.js"), "utf8");
+  assert.match(source, /history\.replaceState\([^\n]+tabUrl/);
+  assert.match(source, /params\.get\("tab"\)/);
+});
+
+test("Catálogo informa a origem filtrada e o recorte nos dois formatos de exportação", () => {
+  const topic = { node_id: "assunto", discipline_id: "disciplina", discipline_name: "Direito",
+    topic_name: "Atos", is_topic: true, is_leaf: true, mix: [
+      { status: "aprovado", kind: "question", count: 5, factory_count: 2, legacy_count: 3 },
+      { status: "gerado_ia", kind: "question", count: 3, factory_count: 3, legacy_count: 0 }
+    ] };
+  const filters = { search: "Atos", status: "aprovado", goal: 50, kind: "question", sort: "deficit" };
+  const groups = catalogGroups([topic], filters);
+  assert.equal(groups[0].counts.factory, 2);
+  assert.equal(groups[0].counts.legacy, 3);
+  assert.match(makeCsv(groups, filters).split("\r\n")[0], /Status Aprovados.*Busca Atos.*Maior déficit/);
+  assert.match(makeMarkdown(groups, filters), /Status Aprovados[\s\S]+Busca Atos/);
+});
+
+test("Radar aplica UUID, assunto e lote, mantém os filtros antigos e pagina 23 denúncias", async () => {
+  const id = "9917755d-974f-40bb-a85d-c357b214eaa4";
+  const requests = [];
+  const reportPages = [];
+  const card = { id, status: "gerado_ia", card_type: "question", dossier_id: null, report_count: 23 };
+  const fixture = studio("curate", { addOptions() {}, types: {}, statuses: {}, tiers: {}, curatePageSize: 50,
+    client: {
+      async curate(args) {
+        requests.push({ ...args });
+        return { cards: [card], total: 1, standalone_draft_count: 1 };
+      },
+      async cardReports(cardId, offset) {
+        assert.equal(cardId, id);
+        reportPages.push(offset);
+        return Array.from({ length: offset ? 3 : 20 }, (_, i) => ({ id: i + offset, reason: "gabarito_errado" }));
+      }
+    }
+  });
+  const { control } = fixture.ui;
+  fixture.pg.studioCurate.init(fixture.ui);
+  fixture.pg.studioCurate.filterRadar({ card: id, node: "Direito", lot: "lote X" });
+  control("curate-status").value = "gerado_ia";
+  control("curate-ref").value = "artigo 15";
+  control("curate-reports").setAttribute("aria-pressed", "true");
+  await fixture.pg.studioCurate.load();
+  assert.deepEqual(requests[0], { p_card_id: id, p_subject: "Direito", p_batch: "lote X",
+    p_status: "gerado_ia", p_query: "artigo 15", p_reports: true, p_limit: 50, p_offset: 0 });
+  const host = control("curate-host");
+  const detail = descendants(host).find(item => item.tag === "details");
+  detail.open = true;
+  await detail.events.toggle();
+  assert.equal(labeled(host, "Denúncias 1 a 20 de 23 pendentes.").length, 1);
+  await labeled(host, "Mais denúncias")[0].events.click();
+  assert.equal(labeled(host, "Denúncias 21 a 23 de 23 pendentes.").length, 1);
+  assert.equal(labeled(host, "Mais denúncias").length, 0);
+  await labeled(host, "Denúncias anteriores")[0].events.click();
+  assert.deepEqual(reportPages, [0, 20, 0]);
+});
+
+test("Importador começa em rascunho, grava o payload da prévia e confirma a publicação", async () => {
+  const contracts = require("../core/papiragram-contracts.js");
+  const inserts = [];
+  let seen;
+  let accepts = false;
+  let confirmations = 0;
+  const fixture = studio("import", {
+    client: { importCards: async rows => inserts.push(...rows) },
+    toast() {}, types: { short_post: "Post curto" }, refreshCatalog() {}
+  }, { mhPapiragramContracts: contracts, confirm() { confirmations++; return accepts; } });
+  fixture.pg.studioCurate = { load() {} };
+  fixture.pg.cards = { createCardRenderer: () => ({ renderCard: item => { seen = item.card.content_payload; return node("article"); } }) };
+  const { control } = fixture.ui;
+  const status = control("import-status");
+  const raw = { id: "9917755d-974f-40bb-a85d-c357b214eaa4", card_type: "short_post",
+    content_payload: { handle: "papiro", autor: "Resumo", texto: "Texto", campo_avulso: "descartar" } };
+  fixture.pg.studioImport.init(fixture.ui);
+  assert.equal(status.value, "gerado_ia");
+  control("json-input").value = JSON.stringify([raw]);
+  control("validate-btn").events.click();
+  labeled(control("import-report"), "1 · Post curto")[0].events.click();
+  await control("save-batch-btn").events.click();
+  assert.equal(inserts[0].status, "gerado_ia");
+  assert.equal(inserts[0].content_payload, seen);
+  assert.equal(Object.hasOwn(seen, "campo_avulso"), false);
+  control("validate-btn").events.click();
+  status.value = "aprovado";
+  await control("save-batch-btn").events.click();
+  assert.equal(confirmations, 1);
+  assert.equal(inserts.length, 1);
+  accepts = true;
+  await control("save-batch-btn").events.click();
+  assert.equal(inserts[1].status, "aprovado");
+});
+
+test("Viewport do Studio permite zoom do usuário", () => {
+  const html = readFileSync(join(__dirname, "../studio.html"), "utf8");
+  const viewport = html.match(/<meta name="viewport"[^>]+>/)[0];
+  assert.match(viewport, /width=device-width/);
+  assert.doesNotMatch(viewport, /maximum-scale|user-scalable/);
 });

@@ -22,7 +22,9 @@ test("Studio Editorial com as migrations versionadas no Postgres local", { skip:
   await db.exec(`set check_function_bodies = true;
     alter role service_role bypassrls;
     alter table auth.users add column created_at timestamptz default now();
-    create table public.exam_template_nodes (template_id uuid, node_id uuid, editorial_tier text);
+    create table public.exam_template_nodes (
+      template_id uuid, node_id uuid, editorial_tier text, priority_order integer not null default 100
+    );
     grant select on public.feed_cards, public.taxonomy_nodes to authenticated, service_role;
     grant update on public.feed_cards to authenticated;
     grant update on public.taxonomy_nodes to service_role;
@@ -79,6 +81,43 @@ test("Studio Editorial com as migrations versionadas no Postgres local", { skip:
   await card("Legado inativo", inactive, "aprovado");
   await report(standalone, "avulso");
   await report(factory, "fabrica");
+
+  await t.test("Etapa 3 separa estoque e filtra o Radar no Postgres", async () => {
+    await db.exec(migration("20261212150000_studio_editorial_stage_three"));
+    const template = randomUUID();
+    await db.query(`insert into public.exam_template_nodes (template_id, node_id, editorial_tier, priority_order)
+      values ($1,$2,'P3',9),($1,$3,'P2',1),($1,$4,'P1',1)`, [template, group, child, leaf]);
+    await db.query("update public.feed_cards set ai_batch_id = 'lote-avulso' where id = $1", [standalone]);
+    await db.exec("begin");
+    try {
+      await card("Objetiva", child, "aprovado");
+      await db.query(`insert into public.feed_cards (discipline_id,primary_node_id,card_type,status,content_payload,dossier_id)
+        values ($1,$2,'question','aprovado','{"formato":"flashcard"}',$3),
+          ($1,$2,'flashcard','aprovado','{"formato":"flashcard"}',$3)`, [discipline, child, dossier]);
+      await act(admin);
+      const catalog = await one("select public.get_studio_catalog_summary() value");
+      const mix = catalog.topics.find(topic => topic.node_id === child).mix.filter(bucket => bucket.status === "aprovado");
+      assert.equal(mix.reduce((total, bucket) => total + bucket.factory_count, 0), 2);
+      assert.equal(mix.reduce((total, bucket) => total + bucket.legacy_count, 0), 1);
+
+      const coverage = await one("select public.get_studio_exam_coverage($1) value", [template]);
+      assert.deepEqual(coverage.map(row => row.node_id), [child, leaf, group]);
+      assert.deepEqual(coverage.map(row => row.questions), [1, 0, 0]);
+      const radar = (filterCard, subject, batch) => one(
+        "select public.get_studio_curate_page('gerado_ia','Radar',true,50,0,$1,$2,$3) value",
+        [filterCard, subject, batch]);
+      assert.deepEqual((await radar(standalone, child, "lote-avulso")).cards.map(card => card.id), [standalone]);
+      assert.deepEqual((await radar(null, "filho ativo", dossier)).cards.map(card => card.id), [factory]);
+      assert.equal((await radar(factory, null, "lote-avulso")).total, 0);
+      const approved = await one("select public.studio_approve_filtered_drafts(null,'Radar',true,1,$1,$2,$3) value",
+        [standalone, child, "lote-avulso"]);
+      assert.equal(approved, 1);
+      await act(student);
+      await assert.rejects(radar(null, child, null), { code: "42501" });
+    } finally {
+      await db.exec("rollback");
+    }
+  });
 
   await t.test("folhas ativas, MRP estrutural, override e ordem canônica", async () => {
     await act(admin);

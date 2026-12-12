@@ -172,6 +172,7 @@
       ano: payload.ano == null ? null : integer(payload.ano, "ano", 1),
       orgao: text(payload.orgao ?? "", "orgao"),
       formato,
+      ...(isCognitiveTier(payload.cognitive_tier) ? { cognitive_tier: payload.cognitive_tier } : {}),
       enunciado: text(payload.enunciado, "enunciado"),
       alternativas: choices,
       gabarito,

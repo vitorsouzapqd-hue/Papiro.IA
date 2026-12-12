@@ -1,18 +1,177 @@
 (function (root) {
   "use strict";
 
+  const hasCatalogGoal = topic => topic.is_leaf && topic.is_active !== false && topic.discipline_is_active !== false;
+  const fold = value => String(value ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const format = new Intl.NumberFormat("pt-BR");
+  const number = value => format.format(value ?? 0);
+  const csvCell = value => {
+    const text = String(value ?? "");
+    const safe = typeof value === "string" && /^[\s]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
+    return /[",\r\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
+  };
+
+  function deficit(total, goal) {
+    return Math.max(0, goal - total);
+  }
+
+  function summarize(mix) {
+    const result = { total: 0, types: {}, tiers: {}, levels: [0, 0, 0], ceRight: 0, ceWrong: 0, factory: 0, legacy: 0, originKnown: true };
+    for (const row of mix) {
+      const size = Number(row.count);
+      result.total += size;
+      result.factory += Number(row.factory_count ?? 0);
+      result.legacy += Number(row.legacy_count ?? 0);
+      if (row.factory_count == null || row.legacy_count == null) result.originKnown = false;
+      result.types[row.kind] = (result.types[row.kind] || 0) + size;
+      if (row.tier) result.tiers[row.tier] = (result.tiers[row.tier] || 0) + size;
+      if (row.level > 0) result.levels[row.level - 1] += size;
+      result.ceRight += Number(row.ce_certo_count || 0);
+      result.ceWrong += Number(row.ce_errado_count || 0);
+    }
+    return result;
+  }
+
+  function healthAlerts(approved) {
+    const alerts = [];
+    const ce = approved.ceRight + approved.ceWrong;
+    if (ce >= 10 && (approved.ceRight * 10 < ce * 4 || approved.ceRight * 10 > ce * 6)) {
+      alerts.push("Gabaritos de Certo/Errado fora da faixa de 40% a 60% (" +
+        number(approved.ceRight) + " certos, " + number(approved.ceWrong) + " errados)");
+    }
+    if (approved.total >= 15 && !approved.levels[2]) alerts.push("Nenhuma questão de nível 3 entre os aprovados");
+    return alerts;
+  }
+
+  function catalogGroups(topics, filters) {
+    const groups = new Map();
+    const terms = fold(filters.search).trim().split(/\s+/);
+    const matches = row => (!filters.status || row.status === filters.status) &&
+      (!filters.kind || row.kind === filters.kind || row.tier === filters.kind) &&
+      (!filters.level || Number(row.level) === filters.level);
+    for (const topic of topics) {
+      if (!topic.is_topic && !topic.total_cards) {
+        if (filters.incomplete || filters.kind || filters.level || (filters.status && filters.status !== "aprovado") ||
+            !terms.every(term => fold(topic.discipline_name).includes(term))) continue;
+        if (!groups.has(topic.discipline_id)) groups.set(topic.discipline_id, { topic, rows: [] });
+        continue;
+      }
+      const haystack = fold([topic.discipline_name, topic.topic_name, topic.node_id].join(" "));
+      if (!terms.every(term => haystack.includes(term))) continue;
+      const mix = topic.mix.filter(matches);
+      const counts = summarize(mix);
+      const missing = hasCatalogGoal(topic) ? deficit(counts.total, filters.goal) : 0;
+      if (filters.incomplete && !missing) continue;
+      if ((filters.kind || filters.level || (filters.status && filters.status !== "aprovado")) &&
+          !counts.total && !filters.incomplete) continue;
+      const alerts = healthAlerts(summarize(topic.mix.filter(bucket => bucket.status === "aprovado")));
+      if (!groups.has(topic.discipline_id)) groups.set(topic.discipline_id, { topic, rows: [] });
+      groups.get(topic.discipline_id).rows.push({ topic, mix, counts, missing, alerts, drafts: topic.draft_count });
+    }
+    const compare = {
+      deficit: (a, b) => b.missing - a.missing,
+      total: (a, b) => a.counts.total - b.counts.total,
+      drafts: (a, b) => b.drafts - a.drafts
+    }[filters.sort];
+    const sorted = Array.from(groups.values(), group => {
+      const rows = group.rows;
+      if (compare) rows.sort(compare);
+      return {
+        ...group,
+        counts: summarize(rows.flatMap(row => row.mix)),
+        missing: rows.reduce((sum, row) => sum + row.missing, 0),
+        drafts: rows.reduce((sum, row) => sum + row.topic.draft_count, 0)
+      };
+    });
+    return compare ? sorted.sort(compare) : sorted;
+  }
+
+  function makeCsv(groups, filters, labels) {
+    const { TYPES, TIERS } = labels;
+    const typeKeys = Object.keys(TYPES);
+    const tierKeys = Object.keys(TIERS);
+    const lines = [["Recorte do Catálogo", ...scopeLabels(filters, labels)], [
+      "disciplina", "assunto", "node_id", "total", "aprovados", "rascunhos", "arquivados", "total_filtrado", "fabrica_v2_filtrado", "legado_filtrado", "inativo",
+      ...typeKeys, ...tierKeys, "nivel_1", "nivel_2", "nivel_3", "meta_alvo", "deficit", "saude_mix"
+    ]];
+    for (const group of groups) {
+      for (const { topic, counts, missing, alerts } of group.rows) {
+        lines.push([
+          topic.discipline_name, topic.topic_name, topic.node_id, topic.total_cards, topic.approved_count,
+          topic.draft_count, topic.archived_count, counts.total,
+          counts.originKnown ? counts.factory : "", counts.originKnown ? counts.legacy : "",
+          topic.is_active === false || topic.discipline_is_active === false ? "Sim" : "Não",
+          ...typeKeys.map(key => counts.types[key] || 0), ...tierKeys.map(key => counts.tiers[key] || 0),
+          ...counts.levels, filters.goal, missing, alerts.join(" / ") || "OK"
+        ]);
+      }
+    }
+    return "\uFEFF" + lines.map(line => line.map(csvCell).join(",")).join("\r\n") + "\r\n";
+  }
+
+  function markdownText(value) {
+    return String(value ?? "").replace(/\s+/g, " ").replace(/[\\`*_[\]#<>|~&]/g, "\\$&").trim();
+  }
+
+  function scopeLabels(filters, { TYPES, TIERS, STATUSES }) {
+    return [
+      "Meta por assunto de " + number(filters.goal),
+      "Status " + (STATUSES[filters.status] || "Todos"),
+      "Formato ou banca/estilo " + (TYPES[filters.kind] || TIERS[filters.kind] || "Todos"),
+      "Nível cognitivo " + (filters.level || "Todos"),
+      "Só incompletos " + (filters.incomplete ? "Sim" : "Não"),
+      "Busca " + (filters.search?.trim() || "Sem busca"),
+      "Ordenação " + ({ deficit: "Maior déficit", total: "Menor total", drafts: "Mais rascunhos" }[filters.sort] || "Ordem do catálogo")
+    ];
+  }
+
+  function makeMarkdown(groups, filters, labels, date = new Date()) {
+    const { TYPES, TIERS } = labels;
+    const lines = [
+      "# Lacunas do catálogo", "",
+      "- Snapshot em " + date.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }),
+      ...scopeLabels(filters, labels).map(label => "- " + markdownText(label)), ""
+    ];
+    for (const group of groups) {
+      const gaps = group.rows.filter(row => row.missing > 0);
+      if (!gaps.length) continue;
+      lines.push("## " + markdownText(group.topic.discipline_name), "",
+        "| Assunto | node_id | Atual | Déficit | Tipos | N1 / N2 / N3 | Saúde do mix |",
+        "| --- | --- | ---: | ---: | --- | --- | --- |");
+      for (const { topic, counts, missing, alerts } of gaps) {
+        const types = Object.entries(counts.types).map(([key, value]) => (TYPES[key] || key) + " " + number(value));
+        const bands = Object.entries(counts.tiers).map(([key, value]) => (TIERS[key] || key) + " " + number(value));
+        const breakdown = [types.join(", "), bands.join(", ")].filter(Boolean).join(" · ");
+        lines.push("| " + [markdownText(topic.topic_name), "`" + topic.node_id + "`", number(counts.total), number(missing),
+          markdownText(breakdown) || "0", counts.levels.map(number).join(" / "), markdownText(alerts.join(" / ")) || "OK"
+        ].join(" | ") + " |");
+      }
+      lines.push("");
+    }
+    if (!lines.some(line => line.startsWith("## "))) lines.push("Sem lacunas nos filtros atuais.");
+    return lines.join("\n");
+  }
+
+  const data = { deficit, healthAlerts, summarize, catalogGroups, hasCatalogGoal, makeCsv, makeMarkdown, number };
+  if (typeof module === "object" && module.exports) {
+    module.exports = data;
+    return;
+  }
+
   const pg = root.Papiragram;
   const { element: el, ICONS, applyDisciplineAvatar, disciplineInitials } = pg.uiKit;
 
   function createRenderer({ catalog, control, button, copy, toast, pill, confirm, approveTopic,
-    table, notice, rerender, number, catalogGroups, hasCatalogGoal, draftApprovalCopy, openGroups, TYPES, SHORT_TYPES, TIERS }) {
+    table, notice, rerender, number, catalogGroups, hasCatalogGoal, draftApprovalCopy, openGroups, TYPES, TIERS, studioLink }) {
     function countCells(tr, counts, drafts, missing, hasGoal) {
       tr.append(el("td", number(counts.total)));
+      tr.append(el("td", counts.originKnown ? number(counts.factory) : "Indisponível"),
+        el("td", counts.originKnown ? number(counts.legacy) : "Indisponível"));
       for (const kind of Object.keys(TYPES)) tr.append(el("td", number(counts.types[kind])));
       const bands = el("td");
       if (Object.keys(counts.tiers).length) {
         const detail = el("details", null, "pg-studio-health");
-        detail.append(el("summary", "Ver faixas", "pg-studio-link"));
+        detail.append(el("summary", "Ver banca/estilo", "pg-studio-link"));
         const items = el("ul");
         for (const [key, name] of Object.entries(TIERS)) {
           if (counts.tiers[key]) items.append(el("li", name + " · " + number(counts.tiers[key])));
@@ -38,8 +197,7 @@
       return btn;
     }
 
-    function renderCatalog(snapshot, current, focus) {
-      const groups = catalogGroups(snapshot.topics, current);
+    function renderCatalog(snapshot, current, focus, groups = catalogGroups(snapshot.topics, current)) {
       const bodies = [];
       for (const group of groups) {
         const d = group.topic;
@@ -73,7 +231,7 @@
           const line = el("tr");
           const title = el("th", t.topic_name, "pg-studio-topic");
           title.scope = "row";
-          if (t.is_active === false) title.append(pill("Inativo", "is-warning"));
+          if (t.is_active === false || t.discipline_is_active === false) title.append(pill("Inativo", "is-warning"));
           const cid = button(null, async () => {
             try { await copy(t.node_id); toast("ID do assunto copiado."); }
             catch (_) { toast("Não deu pra copiar. Você pode selecionar o ID do assunto."); }
@@ -82,6 +240,14 @@
           cid.title = "Copiar node_id";
           cid.setAttribute("aria-label", "Copiar node_id " + t.node_id);
           title.append(cid);
+          if (studioLink) {
+            const links = el("div", null, "pg-studio-actions pg-studio-row-links");
+            if (t.is_topic && t.is_active !== false && t.discipline_is_active !== false) {
+              links.append(studioLink("mrp", "MRP Editorial", { node: t.node_id }));
+            }
+            links.append(studioLink("curate", "Radar", { node: t.node_id }));
+            title.append(links);
+          }
           line.append(title);
           countCells(line, row.counts, t.draft_count, row.missing, hasCatalogGoal(t));
           const health = el("td");
@@ -109,12 +275,8 @@
       if (!bodies.length) return notice(catalog, "Nenhum assunto nesses filtros. Ajuste a busca ou a meta.");
       catalog.replaceChildren(table([
         sortButton("Disciplina / Assunto", "catalog", current.sort), sortButton("Total", "total", current.sort),
-        ...SHORT_TYPES.map((label, i) => {
-          const abbr = el("abbr", label);
-          abbr.title = Object.values(TYPES)[i];
-          return abbr;
-        }),
-        "Faixas", "N1 / N2 / N3", sortButton("Rascunhos", "drafts", current.sort),
+        "Fábrica v2", "Legado", "Certo/Errado", "Múltipla escolha", "Outras questões", "Flashcards",
+        "Carrosséis", "Posts curtos", "Enquetes", "Fotos", "Banca/estilo", "Nível cognitivo (N1/N2/N3)", sortButton("Rascunhos", "drafts", current.sort),
         sortButton("Déficit", "deficit", current.sort), "Saúde do mix", "Ações"
       ], bodies, "Catálogo por disciplina e assunto"));
       if (focus) catalog.querySelector(focus)?.focus({ preventScroll: true });
@@ -123,5 +285,5 @@
     return renderCatalog;
   }
 
-  pg.studioCatalog = { createRenderer };
-})(window);
+  pg.studioCatalog = { createRenderer, ...data };
+})(typeof window !== "undefined" ? window : globalThis);

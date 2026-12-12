@@ -129,6 +129,14 @@ Há índices parciais para cards aprovados por nó e disciplina. O histórico de
 - A Fila mostra os identificadores, os cards com alerta, a amostra obrigatória de 15% e os demais cards sem alerta em páginas. `factory_edit_review_card` e `factory_return_card` verificam o token do card. O token inclui estilo, dificuldade e chave do conceito. Decisões atualizam a Fila, os KPIs e os dados do Catálogo e do MRP.
 - Devoluções saem da fila com status `arquivado`. O MRP e `factory:mrp` exibem o motivo enquanto o card aguarda correção. Após corrigir os checkpoints e rodar `factory:validate` e `factory:push`, `factory_stage_batch` recoloca a versão alterada na fila com o mesmo UUID e mantém o histórico da decisão.
 
+### Etapa 3 do Studio Editorial (arquivo `20261212150000`)
+
+- **12/12/2026 (Manaus)**. Migration verificada em Postgres local com `tests/studio-editorial-database.test.cjs`. Aplicação remota pendente.
+- O Catálogo separa o estoque com dossiê da Fábrica v2 e o estoque legado dentro dos filtros ativos. CSV e Markdown registram o recorte. Sem a migration, a origem fica indisponível.
+- A Matriz usa `get_studio_exam_coverage`, ordena primeiro pela prioridade do edital e conta apenas questões objetivas, carrosséis e posts curtos aprovados. Sem a RPC, consulta os vínculos do edital e usa os totais do Catálogo quando disponíveis.
+- Catálogo, MRP e Radar compartilham o UUID do assunto na URL. A Fila abre cards ou lotes no Radar. Os filtros novos são aplicados no Postgres à listagem e à aprovação de rascunhos avulsos. As denúncias têm páginas de até 20 por card.
+- O Importador JSON salva rascunhos por padrão e confirma publicação direta. O payload normalizado da prévia é o mesmo enviado ao banco. A operação segue fora do fluxo de reposição da Fábrica v2.
+
 ## 4. Contratos e Fábrica de Conteúdo v2
 
 - O enum do banco contém `gerado_ia`, `aprovado`, `desatualizado`, `arquivado` e `revisao`. A constante `CARD_STATUSES` do JavaScript lista os três primeiros. O feed normaliza cards `aprovado`, incluindo RPCs de aprovados que omitem o campo `status`.
