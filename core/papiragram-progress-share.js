@@ -17,6 +17,15 @@
   const green = "pg-trail-emerald-ring";
   const lineColor = "pg-share-card-border";
   const trackColor = "pg-levelup-enamel-light";
+  const lightPalette = Object.freeze({
+    [white]: "ig-text",
+    [muted]: "ig-text-muted",
+    [lineColor]: "ig-border",
+    [trackColor]: "ig-surface",
+    [green]: "pg-hm-4",
+    "pg-trail-obsidian": "pg-native-divider",
+    "pg-levelup-enamel-mid": "pg-native-bg"
+  });
   const fill = (value, formatter = number) => value == null ? "Indisponível" : formatter.format(value);
   const pct = value => value == null ? "Indisponível" : fill(value, decimal) + "%";
   const ratio = (hits, total) => hits != null && total > 0 ? Math.round(1000 * hits / total) / 10 : null;
@@ -99,11 +108,16 @@
     rect(card, left, y, right - left, 2, 0, lineColor);
   }
 
-  function start(title, caption, accent) {
-    const card = createCard();
+  function start(title, caption, accent, scope) {
+    const card = createCard(scope);
+    const light = scope?.dataset.theme === "light";
+    if (light) {
+      const token = card.token;
+      card.token = name => token(lightPalette[name] || name);
+    }
     card.ctx.fillStyle = card.token("pg-trail-obsidian");
     card.ctx.fillRect(0, 0, 1080, 1920);
-    glow(card.ctx, 540, 482, 740, card.token(accent), .17);
+    glow(card.ctx, 540, 482, 740, card.token(accent), light ? .08 : .17);
     box(card.ctx, 84, 186, 912, 1414, 52, card.token("pg-levelup-enamel-mid"), card.token(lineColor));
     text(card, title, left, 275, 52, 800);
     text(card, caption, left, 339, 31, 500, muted);
@@ -120,8 +134,8 @@
     });
   }
 
-  function dayVolume(model) {
-    const card = start("Meu dia de estudos", fullDate.format(model.date), blue);
+  function dayVolume(model, scope) {
+    const card = start("Meu dia de estudos", fullDate.format(model.date), blue, scope);
     text(card, fill(model.total), left, 524, 202, 850);
     text(card, "questões respondidas", left, 678, 50, 660);
     divider(card, 755);
@@ -211,8 +225,8 @@
     if (results.includes(null)) text(card, "· Sem taxa", right, 1510, 27, 550, muted, 220, "right");
   }
 
-  function dayAccuracy(model) {
-    const card = start("Meu desempenho no dia", fullDate.format(model.date), green);
+  function dayAccuracy(model, scope) {
+    const card = start("Meu desempenho no dia", fullDate.format(model.date), green, scope);
     text(card, pct(model.accuracy), left, 534, 169, 850, white, 486);
     text(card, "de acerto no dia", left, 653, 45, 650);
     if (model.baseline != null) {
@@ -242,8 +256,8 @@
     return shortDate.format(model.from) + " a " + shortDate.format(model.date);
   }
 
-  function profileCalendar(model) {
-    const card = start("Meu perfil de estudos", "Últimas 12 semanas · " + periodLabel(model) + "/" + model.date.getUTCFullYear(), green);
+  function profileCalendar(model, scope) {
+    const card = start("Meu perfil de estudos", "Últimas 12 semanas · " + periodLabel(model) + "/" + model.date.getUTCFullYear(), green, scope);
     metrics(card, [["Dias de estudo", fill(model.active)], ["Questões", fill(model.recentTotal)], ["Taxa de acerto", pct(model.recentAccuracy)]], 453);
     const { ctx } = card;
     const pitch = 60;
@@ -293,8 +307,8 @@
     return card.canvas;
   }
 
-  function profilePanel(model) {
-    const card = start("Meu perfil de estudos", "Atualizado em " + shortDate.format(model.date) + "/" + model.date.getUTCFullYear(), blue);
+  function profilePanel(model, scope) {
+    const card = start("Meu perfil de estudos", "Atualizado em " + shortDate.format(model.date) + "/" + model.date.getUTCFullYear(), blue, scope);
     text(card, "Nível " + fill(model.levelInfo.level), left, 502, 136, 830);
     text(card, fill(model.xp) + " XP acumulados", left, 622, 45, 650);
     rect(card, left, 690, 800, 17, 9, trackColor);
@@ -319,11 +333,14 @@
     return card.canvas;
   }
 
-  function dayDisciplines(model, rows) {
-    const card = start("Minhas matérias do dia", fullDate.format(model.date), blue);
+  function dayDisciplines(model, rows, scope) {
+    const card = start("Minhas matérias do dia", fullDate.format(model.date), blue, scope);
     const total = rows.reduce((sum, row) => sum + row.total, 0);
     text(card, fill(total), left, 505, 155, 850);
-    text(card, total === model.total ? "questões respondidas" : "questões com matéria identificada", left, 619, 45, 660);
+    const subjects = fill(rows.length) + (rows.length === 1 ? " matéria" : " matérias");
+    const questions = total === 1 ? "questão" : "questões";
+    const coverage = total === model.total ? "" : (total === 1 ? " identificada" : " identificadas");
+    text(card, questions + coverage + " em " + subjects, left, 619, 45, 660);
     divider(card, 696);
     const columns = rows.length <= 7 ? 1 : 2;
     const step = Math.min(155, 810 / Math.ceil(rows.length / columns));
@@ -360,9 +377,8 @@
     const api = root.mhPapiragramApi;
     const rows = (await api.getDailyDisciplines(model.key))
       .filter(row => count(row.total) > 0).sort((a, b) => b.total - a.total);
-    if (!rows.length) return null;
     const ui = pg.uiKit;
-    const withAvatars = await Promise.all(rows.map(async row => {
+    return Promise.all(rows.map(async row => {
       const local = ui?.disciplineAvatar?.(row.slug || row.name);
       const source = root.mhPapiragramUi.httpsUrl(row.avatar_url) ||
         (local ? new URL(local.path, root.document.baseURI).href : null);
@@ -370,21 +386,25 @@
       const initials = ui?.disciplineInitials?.(row.name) || row.name.slice(0, 2).toUpperCase();
       return { ...row, initials, image };
     }));
-    return dayDisciplines(model, withAvatars);
   }
 
   function openDay({ key, snapshot, heatmap }, trigger) {
     const model = dayModel(key, snapshot, heatmap);
     const date = model && fullDate.format(model.date);
     const text = "Meu dia de estudos no Papiragram.";
+    let disciplines;
     pg.shareCard.openStoryPreview("Compartilhar este dia", trigger, () => model ? [
-      { label: "Questões", render: () => dayVolume(model), filename: "papiragram-questoes-" + key + ".png", text,
+      { label: "Questões", render: scope => dayVolume(model, scope), filename: "papiragram-questoes-" + key + ".png", text,
         alt: date + ". " + fill(model.total) + " questões respondidas. " + hitsLabel(model.hits) + ". Papiragram." },
-      { label: "Acertos", render: model.accuracy == null ? null : () => dayAccuracy(model),
+      { label: "Acertos", render: model.accuracy == null ? null : scope => dayAccuracy(model, scope),
         reason: "Os dados de acerto deste dia ainda não estão disponíveis.",
         filename: "papiragram-acertos-" + key + ".png", text,
         alt: date + ". " + pct(model.accuracy) + " de acerto em " + fill(model.total) + " questões. Papiragram." },
-      { label: "Matérias", render: () => loadDayDisciplines(model), filename: "papiragram-materias-" + key + ".png", text,
+      { label: "Matérias", render: async scope => {
+        disciplines ||= loadDayDisciplines(model).catch(error => { disciplines = null; throw error; });
+        const rows = await disciplines;
+        return rows.length ? dayDisciplines(model, rows, scope) : null;
+      }, filename: "papiragram-materias-" + key + ".png", text,
         alt: date + ". Questões respondidas por matéria. Papiragram." }
     ] : []);
   }
@@ -402,8 +422,8 @@
       const alt = "Nível " + fill(model.levelInfo.level) + ", " + fill(model.xp) + " XP, " +
         fill(model.active) + " dias de estudo nas últimas 12 semanas. Papiragram.";
       return [
-        { label: "Calendário", render: () => profileCalendar(model), filename: "papiragram-perfil-calendario.png", text, alt: "Heatmap de 12 semanas. " + alt },
-        { label: "Painel", render: () => profilePanel(model), filename: "papiragram-perfil-painel.png", text, alt }
+        { label: "Calendário", render: scope => profileCalendar(model, scope), filename: "papiragram-perfil-calendario.png", text, alt: "Heatmap de 12 semanas. " + alt },
+        { label: "Painel", render: scope => profilePanel(model, scope), filename: "papiragram-perfil-painel.png", text, alt }
       ];
     });
   }

@@ -9,13 +9,13 @@
   const trailRims = ["bronze", "silver", "gold", "gem", "gem", "platinum", "obsidian"];
   const trailRings = ["bronze", "silver", "gold", "sapphire", "emerald", "ruby", "obsidian"];
 
-  function createCard() {
+  function createCard(scope = root.document.documentElement) {
     const canvas = root.document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas indisponível.");
-    const styles = root.getComputedStyle(root.document.documentElement);
+    const styles = root.getComputedStyle(scope);
     const token = name => styles.getPropertyValue("--" + name).trim();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -341,7 +341,33 @@
       status.hidden = !notes;
       const previews = new Map();
       let selected = -1;
+      let theme = root.document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+      let revision = 0;
       let touch;
+
+      const themePicker = el("div", null, "pg-progress-share-themes");
+      const themeButtons = el("div", null, "pg-progress-share-theme-options");
+      themeButtons.setAttribute("role", "group");
+      themeButtons.setAttribute("aria-label", "Tema do card");
+      themePicker.append(el("span", "Tema do card"), themeButtons);
+      const scopes = {};
+      for (const [value, label] of [["light", "Claro"], ["dark", "Escuro"]]) {
+        const scope = el("span");
+        scope.dataset.theme = value;
+        scope.hidden = true;
+        scopes[value] = scope;
+        sheet.append(scope);
+        const option = button(label, () => {
+          if (value === theme) return;
+          theme = value;
+          for (const choice of themeButtons.children) choice.setAttribute("aria-pressed", String(choice.dataset.storyTheme === theme));
+          select(selected, false, true);
+        });
+        option.className = "pg-nf-chip";
+        option.dataset.storyTheme = value;
+        option.setAttribute("aria-pressed", String(value === theme));
+        themeButtons.append(option);
+      }
 
       const buttons = models.map((model, i) => {
         const tab = button(model.label, () => select(i));
@@ -354,10 +380,13 @@
         return tab;
       });
 
-      async function select(index, focus = false) {
+      async function select(index, focus = false, refresh = false) {
         const model = models[index];
-        if (!model?.render || selected === index) return;
+        if (!model?.render || (!refresh && selected === index)) return;
         selected = index;
+        const request = ++revision;
+        const scope = scopes[theme];
+        const previewKey = theme + ":" + index;
         buttons.forEach((tab, i) => {
           tab.classList.toggle("is-active", i === index);
           tab.setAttribute("aria-selected", String(i === index));
@@ -371,11 +400,11 @@
         sheet.querySelector(".pg-share-card-status")?.remove();
         footer.replaceChildren();
         footer.hidden = true;
-        let preview = previews.get(index);
+        let preview = previews.get(previewKey);
         try {
           if (!preview) {
-            const canvas = await model.render();
-            if (!sheet.open || selected !== index) return;
+            const canvas = await model.render(scope);
+            if (!sheet.open || request !== revision) return;
             if (!canvas) {
               loading.textContent = "Ainda não há dados por matéria para este dia.";
               return;
@@ -383,12 +412,12 @@
             canvas.setAttribute("role", "img");
             canvas.setAttribute("aria-label", model.alt);
             preview = { canvas, png: pg.share.canvasToBlob(canvas).catch(() => null) };
-            previews.set(index, preview);
+            previews.set(previewKey, preview);
           }
         } catch (_) {
-          if (!sheet.open || selected !== index) return;
+          if (!sheet.open || request !== revision) return;
           loading.textContent = "Não deu para carregar esta prévia.";
-          footer.append(button("Tentar de novo", () => { selected = -1; select(index, true); }, true));
+          footer.append(button("Tentar de novo", () => select(index, true, true), true));
           footer.hidden = false;
           return;
         }
@@ -429,7 +458,7 @@
         }
       }, { passive: true });
       header.after(tabs);
-      sheet.append(stage, footer);
+      sheet.append(themePicker, stage, footer);
       select(0);
     }).catch(() => {
       if (!sheet.open) return;

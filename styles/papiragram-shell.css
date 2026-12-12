@@ -2531,6 +2531,25 @@ button.pg-profile-avatar-lg {
 .pg-progress-share-sheet .pg-gam-tab { flex: 1 1 0; }
 .pg-progress-share-sheet .pg-gam-tab:disabled { opacity: .48; cursor: default; }
 
+.pg-progress-share-themes,
+.pg-progress-share-theme-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pg-progress-share-themes {
+  flex-shrink: 0;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-4) 0;
+  color: var(--ig-text-muted);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+.pg-progress-share-theme-options .pg-nf-chip { min-height: 44px; }
+
 .pg-progress-share-stage {
   display: grid;
   place-items: center;
@@ -2542,7 +2561,7 @@ button.pg-profile-avatar-lg {
 
 .pg-progress-share-stage canvas {
   display: block;
-  width: min(100%, clamp(8rem, calc((90dvh - 13rem) * .5625), 18rem));
+  width: min(100%, clamp(8rem, calc((90dvh - 16rem) * .5625), 18rem));
   height: auto;
   border-radius: var(--radius-md);
 }

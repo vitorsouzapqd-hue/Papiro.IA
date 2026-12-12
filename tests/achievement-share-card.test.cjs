@@ -11,9 +11,12 @@ const { buildGamificationData } = require("../core/papiragram-gamification.js");
 
 const root = path.resolve(__dirname, "..");
 const baseURI = "https://papiragram.example/reels.html";
-const tokens = new Map([...readFileSync(path.join(root, "design-system/tokens.css"), "utf8")
-  .matchAll(/^\s*(--[\w-]+):\s*(.+);$/gm)].map(([, name, value]) => [name, value]));
-const token = name => (tokens.get(name) || "").replace(/var\((--[\w-]+)\)/g, (_, ref) => token(ref));
+const css = readFileSync(path.join(root, "design-system/tokens.css"), "utf8");
+const readTokens = css => new Map([...css.matchAll(/^\s*(--[\w-]+):\s*(.+);$/gm)].map(([, name, value]) => [name, value]));
+const tokens = readTokens(css);
+const lightTokens = readTokens(css.slice(0, css.indexOf('[data-theme="dark"] {')));
+const token = (name, theme) => ((theme === "light" && lightTokens.get(name)) || tokens.get(name) || "")
+  .replace(/var\((--[\w-]+)\)/g, (_, ref) => token(ref, theme));
 
 function makeEnvironment(navigator = {}) {
   const downloads = [];
@@ -27,7 +30,7 @@ function makeEnvironment(navigator = {}) {
         const ctx = canvas.getContext("2d");
         const fillText = ctx.fillText.bind(ctx);
         ctx.fillText = (text, ...args) => {
-          drawnText.push({ text, font: ctx.font, align: ctx.textAlign, x: args[0] });
+          drawnText.push({ text, font: ctx.font, align: ctx.textAlign, color: ctx.fillStyle, x: args[0] });
           fillText(text, ...args);
         };
         return canvas;
@@ -45,7 +48,8 @@ function makeEnvironment(navigator = {}) {
       super.src = readFileSync(path.join(root, file.pathname.slice(1)));
     }
   }
-  const window = { Papiragram: { achievementCatalog: catalog }, document, navigator, File, getComputedStyle: () => ({ getPropertyValue: token }) };
+  const window = { Papiragram: { achievementCatalog: catalog }, document, navigator, File,
+    getComputedStyle: scope => ({ getPropertyValue: name => token(name, scope?.dataset?.theme) }) };
   const context = vm.createContext({
     window, URL, Image: LocalImage, File,
     setTimeout: (fn, delay) => setTimeout(fn, delay).unref(), clearTimeout
@@ -129,18 +133,26 @@ test("quatro Stories de progresso exportam os dados do dia selecionado e do perf
   assert.equal(account.achievementTotal, catalog.entries.length);
   assert.equal(account.mastered, 12);
   assert.equal(account.accuracy, 76);
+  const light = { dataset: { theme: "light" } };
+  const dark = { dataset: { theme: "dark" } };
   for (const [render, model, label] of [
     [stories.dayVolume, day, "58"],
     [stories.dayAccuracy, day, "81%"],
     [stories.profileCalendar, account, "138"],
     [stories.profilePanel, account, "Nível 12"]
   ]) {
-    await pngBytes(await png(render(model)));
-    const labels = drawnText.splice(0);
-    assert.ok(labels.some(entry => entry.text === label));
-    const brand = labels.find(entry => entry.text === "Papiragram");
-    assert.equal(brand.align, "center");
-    assert.equal(brand.x, 540);
+    for (const scope of [light, dark]) {
+      const canvas = render(model, scope);
+      await pngBytes(await png(canvas));
+      const labels = drawnText.splice(0);
+      assert.ok(labels.some(entry => entry.text === label));
+      const brand = labels.find(entry => entry.text === "Papiragram");
+      assert.equal(brand.align, "center");
+      assert.equal(brand.x, 540);
+      const background = canvas.getContext("2d").getImageData(0, 1919, 1, 1).data;
+      assert.equal(background[0] >= 200, scope === light);
+      assert.equal(brand.color.toLowerCase(), scope === light ? token("--ig-text", "light").toLowerCase() : "#ffffff");
+    }
   }
   const offline = buildGamificationData({ profile, snapshot, now: new Date(2026, 11, 12, 12),
     meta: { questionsByDay: { "2026-12-08": 60 } } });
@@ -159,10 +171,16 @@ test("Story de matérias mostra os totais e usa o avatar oficial quando disponí
     { name: "Língua Portuguesa", handle: "@linguaportuguesa", total: 12, initials: "LP", image },
     { name: "Direito Penal", handle: "@direitopenal", total: 6, initials: "DP" }
   ];
-  await pngBytes(await png(stories.dayDisciplines({ date: new Date("2026-12-12"), total: 20 }, rows)));
-  for (const value of ["18", "questões com matéria identificada", "Língua Portuguesa", "@linguaportuguesa", "12", "Direito Penal", "DP", "Papiragram"]) {
+  const dark = stories.dayDisciplines({ date: new Date("2026-12-12"), total: 20 }, rows);
+  await pngBytes(await png(dark));
+  for (const value of ["18", "questões identificadas em 2 matérias", "Língua Portuguesa", "@linguaportuguesa", "12", "Direito Penal", "DP", "Papiragram"]) {
     assert.ok(drawnText.some(entry => entry.text === value), value);
   }
+  drawnText.length = 0;
+  const light = stories.dayDisciplines({ date: new Date("2026-12-12"), total: 18 }, rows, { dataset: { theme: "light" } });
+  await pngBytes(await png(light));
+  assert.ok(drawnText.some(entry => entry.text === "questões em 2 matérias"));
+  assert.ok(light.getContext("2d").getImageData(0, 1919, 1, 1).data[0] >= 200);
 });
 
 test("disparo usa File nativo, respeita cancelamento e descarrega PNG com cópia de texto no fallback", async () => {
