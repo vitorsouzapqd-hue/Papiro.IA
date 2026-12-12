@@ -24,6 +24,9 @@
     crown: "m2 5 3 12h14l3-12-6 6-4-7-4 7-6-6Zm3 15h14",
     bookmark: "M6 3h12v18l-6-4-6 4Z",
     share: "M3 3l18 8-8 3-3 8-7-19Zm10 11 8-11",
+    share_sheet: "M12 15V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2",
+    trophy: "M8 3h8v6a4 4 0 0 1-8 0V3Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v6m-4 2h8",
+    sparkles: "m10 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Zm9 11v6m-3-3h6",
     lock: "M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z"
   };
 
@@ -249,48 +252,40 @@
     return section;
   }
 
-  function ornament(path, box = "0 0 24 24") {
-    const svg = icon("star");
-    svg.setAttribute("viewBox", box);
-    svg.children[0].setAttribute("d", path);
-    return svg;
-  }
-
   function openCelebration(entry, unlock, trigger, onDismiss) {
     const isSecret = entry.tier === "secret";
     const isUnlocked = Boolean(unlock) && (isSecret || Number(entry.tier) >= 1);
     const title = isSecret && !isUnlocked ? "Conquista secreta" : entry.name;
     const dialog = root.mhPapiragramUi.dialog("pg-ach-secret-dialog", title);
     const panel = dialog.root;
+    panel.addEventListener("close", () => {
+      if (trigger?.isConnected) trigger.focus();
+      onDismiss?.();
+    }, { once: true });
     if (!isUnlocked) {
       panel.append(dialog.close);
       panel.showModal();
       return () => { if (panel.open) panel.close(); };
     }
-    const ribbon = el("div", null, "pg-ach-ribbon");
-    const fold = "M0 0h20v18H0l5-9z M14 18l6 5v-5z";
-    ribbon.append(ornament(fold), icon("award"),
-      el("span", entry.tier === "secret" ? "Conquista secreta desbloqueada" : "Conquista desbloqueada"), ornament(fold));
-    ribbon.children[1].children[0].setAttribute("d", "M6 2h12v3h4v3c0 3-3 5-6 5a6 6 0 0 1-3 2v4h4v3H7v-3h4v-4a6 6 0 0 1-3-2c-3 0-6-2-6-5V5h4zm0 5H4v1c0 1 1 2 3 3zm12 0-1 4c2-1 3-2 3-3V7z");
+    const level = "Nível " + entry.tier + " de 7";
+    const eyebrow = el("div", null, "pg-ach-eyebrow");
+    eyebrow.append(icon(isSecret ? "sparkles" : "trophy"), el("span", isSecret
+      ? "Conquista secreta desbloqueada" : "Conquista de trilha • " + level));
     const stage = el("div", null, "pg-ach-stage");
-    const rays = ornament(Array.from({length: 16}, (_, i) => {
-      const angle = i * Math.PI / 8;
-      const point = (r, a) => [50 + r * Math.cos(a), 50 + r * Math.sin(a)].join(" ");
-      return "M50 50L" + point(48, angle) + "L" + point(48, angle + .065) + "Z";
-    }).join(" "), "0 0 100 100");
-    stage.append(rays, el("i", null, "pg-ach-orbit"), el("i", null, "pg-ach-sparks"),
-      renderAchievementBadge(entry, { size: entry.tier === "secret" ? undefined : "lg" }));
-    const leaves = "M18 32C11 27 7 19 8 8c1 4 3 7 6 9-2-3-2-7 0-11 1 4 3 7 6 8-3-1-5 1-6 4 2-2 5-2 7 0-3 0-5 2-5 5 2-2 4-2 6 0-3 1-4 3-4 6 2-1 4-1 5 1-3 0-5 1-5 2z";
-    const criterion = el("div", null, "pg-ach-criterion");
-    criterion.append(ornament(leaves, "0 0 24 36"), el("span", entry.condition), ornament(leaves, "0 0 24 36"));
+    stage.dataset.tier = String(entry.tier);
+    stage.append(renderAchievementBadge(entry, { size: isSecret ? undefined : "lg" }));
+    const continuation = el("button", "Continuar estudando", "pg-ach-continue");
+    continuation.type = "button";
+    continuation.addEventListener("click", () => panel.close());
+    dialog.close.className = "pg-ach-close";
+    dialog.close.textContent = "×";
+    dialog.close.setAttribute("aria-label", "Fechar");
     const card = el("div", null, "pg-ach-celebration-card");
-    card.append(stage, el("h3", entry.name, "t-pro-title"), criterion, el("p", "“" + entry.phrase + "”", "t-pro-body"));
-    if (unlock.xp > 0) {
-      const prize = el("strong", null, "pg-ach-prize t-pro-label");
-      prize.append(ornament("M6 3h12l5 7-11 12L1 10zm2 2 4 12 4-12z"), el("span", reward(unlock)));
-      card.append(prize);
-    }
-    card.append(dialog.close);
+    const prize = el("div", null, "pg-ach-prize");
+    prize.append(icon(isSecret ? "zap" : "award"), el("span", (isSecret ? "Conquista secreta" : level) + " • " +
+      (unlock.xp > 0 ? reward(unlock) : "Selo Exclusivo")));
+    card.append(dialog.close, eyebrow, stage, el("h2", title, "pg-ach-celebration-title"),
+      el("p", entry.condition, "pg-ach-criterion"), prize, el("p", "“" + entry.phrase + "”", "pg-ach-quote"));
     if (pg.shareCard) {
       const share = pg.shareCard;
       const data = {
@@ -299,15 +294,12 @@
         author: pg.state?.getProfile()?.display_name
       };
       card.append(share.createShareButton(() => share.generateAchievementShareCard(data), {
-        filename: "papiragram-" + entry.id.replaceAll("_", "-") + ".png",
+        filename: "papiragram-conquista.png", label: "Compartilhar conquista", icon: icon("share_sheet"),
         title, text: "Desbloqueei “" + title + "” no Papiragram!"
       }));
     }
-    panel.append(ribbon, card);
-    panel.addEventListener("close", () => {
-      if (trigger?.isConnected) trigger.focus();
-      onDismiss?.();
-    }, { once: true });
+    card.append(continuation);
+    panel.append(card);
     panel.showModal();
     if (onDismiss) {
       pg.celebrations?.playAchievementFanfare();

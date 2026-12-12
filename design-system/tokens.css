@@ -595,6 +595,14 @@
   --pg-levelup-laurel-mid: #D0D5DD;
   --pg-levelup-laurel-dark: #7D8592;
   --pg-share-card-border: #2E323C;
+  --pg-ach-dialog-border: #232833;
+  --pg-ach-dialog-medal-shadow: rgba(0, 0, 0, .22);
+  --pg-ach-eyebrow-ink: #8C5219;
+  --pg-levelup-shadow-opacity: rgba(0, 0, 0, .28);
+  --pg-share-achievement-border: #252A34;
+}
+.pg-ach-stage {
+  --pg-ach-stage-glow: radial-gradient(circle, color-mix(in srgb, var(--pg-ach-stage-accent) 22%, transparent), transparent 70%);
 }
 :root {
   --pg-medal-frame: linear-gradient(var(--pg-medal-light), var(--pg-ach-gold), var(--pg-medal-edge));

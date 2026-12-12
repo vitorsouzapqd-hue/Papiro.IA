@@ -62,9 +62,9 @@ test("PNG usa o nível dinâmico e carrega WebPs locais para as sete molduras e 
   const next = await pngBytes(await share.generateLevelUpShareCard({ ...levelData, level: 13 }));
   assert.notDeepEqual(level, next);
 
-  const examples = ["shared_1", "theory_2", "fcc_3", "fgv_4", "cebraspe_5", "correct_6", "cards_7",
-    "secret_early", "secret_early_goal", "secret_weekend", "secret_double_goal", "secret_rebound",
-    "secret_cebraspe_run", "secret_personalize", "secret_carousel_next"];
+  const examples = ["shared_1", "saved_2", "fcc_3", "fgv_4", "combo_5", "correct_6", "cards_7",
+    "secret_early", "secret_early_goal", "secret_weekend", "secret_double_goal", "secret_chaos",
+    "secret_cebraspe_run", "secret_filter_run", "secret_saved_review"];
   const rings = ["bronze", "silver", "gold", "sapphire", "emerald", "ruby", "obsidian"];
   for (const id of examples) {
     const entry = catalog.byId[id];
@@ -77,7 +77,7 @@ test("PNG usa o nível dinâmico e carrega WebPs locais para as sete molduras e 
     assert.equal(loaded.at(-1), entry.badge_image);
     if (!isSecret) {
       const sample = createCanvas(1, 1).getContext("2d");
-      sample.drawImage(await loadImage(bytes), 540, 508, 1, 1, 0, 0, 1, 1);
+      sample.drawImage(await loadImage(bytes), 540, 553, 1, 1, 0, 0, 1, 1);
       const actual = Buffer.from(sample.getImageData(0, 0, 1, 1).data.slice(0, 3)).toString("hex");
       assert.equal("#" + actual.toUpperCase(), token("--pg-trail-" + rings[entry.tier - 1] + "-ring"));
     }

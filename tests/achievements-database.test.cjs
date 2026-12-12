@@ -163,7 +163,37 @@ test("migration de conquistas no Postgres local", { skip: !pglite }, async () =>
     assert.equal(responses.filter(response => response.idempotent_replay).length,1);
     assert.equal(responses[0].total_xp, responses[1].total_xp);
 
+    await act(other);
+    const previousOther = await one("select public.get_papiragram_achievements() value");
     await db.exec("reset role");
+    const demoUser = randomUUID();
+    const seed = readFileSync(path.join(__dirname, "../supabase/seeds/papiragram-demo-achievements.sql"), "utf8");
+    await db.exec("alter table auth.users add column email text, add column raw_app_meta_data jsonb");
+    await db.query("insert into auth.users (id, email, raw_app_meta_data) values ($1, 'teste@teste.com', '{}')", [demoUser]);
+    await db.query("insert into public.papiragram_profiles (user_id) values ($1)", [demoUser]);
+    await assert.rejects(db.exec(seed), /local_demo_seed/);
+    await db.exec("set papiragram.local_demo_seed = 'on'");
+    await assert.rejects(db.exec(seed), { code: "P0002" });
+    await db.query("update auth.users set raw_app_meta_data = $1 where id = $2", [{ papiragram_demo_v1: true }, demoUser]);
+    await db.exec(seed);
+    await act(demoUser);
+    const seeded = await one("select public.get_papiragram_achievements() value");
+    const trails = ["shared_1", "saved_2", "fcc_3", "fgv_4", "combo_5", "correct_6", "cards_7"];
+    for (const id of trails) {
+      const metric = id.slice(0, -2);
+      assert.equal(seeded.unlocks.filter(row => row.achievement_id.startsWith(metric + "_")).at(-1).achievement_id, id);
+    }
+    assert.deepEqual(seeded.unlocks.filter(row => row.achievement_id.startsWith("secret_"))
+      .map(row => row.achievement_id).sort(), ["secret_cebraspe_run", "secret_chaos", "secret_double_goal",
+        "secret_early", "secret_early_goal", "secret_filter_run", "secret_saved_review", "secret_weekend"]);
+    await db.exec("reset role");
+    await db.exec(seed);
+    await act(demoUser);
+    assert.deepEqual(await one("select public.get_papiragram_achievements() value"), seeded);
+    await act(other);
+    assert.deepEqual(await one("select public.get_papiragram_achievements() value"), previousOther);
+    await db.exec("reset role");
+
     const rollbackUser = randomUUID();
     await db.query("insert into auth.users (id) values ($1)", [rollbackUser]);
     await db.query("insert into public.papiragram_profiles (user_id, timezone) values ($1,'UTC')", [rollbackUser]);

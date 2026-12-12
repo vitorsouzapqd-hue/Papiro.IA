@@ -6754,78 +6754,117 @@ button.pg-ach-secret {
 }
 button.pg-ach-secret:focus-visible { outline: 2px solid var(--ig-verified); outline-offset: -2px; }
 .pg-ach-secret-dialog {
-  width: min(320px, calc(100% - var(--space-6)));
   box-sizing: border-box;
-  padding: var(--space-5);
+  width: min(384px, 92%);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
   border: 1px solid var(--ig-border);
-  border-radius: var(--radius-lg);
-  background: var(--pg-native-bg);
+  border-radius: 32px;
+  background: var(--ig-surface);
   color: var(--ig-text);
   text-align: center;
+  box-shadow: 0 24px 64px var(--pg-levelup-shadow-opacity);
 }
-.pg-ach-secret-dialog h3 { margin: var(--space-3) 0 var(--space-2); }
-.pg-ach-secret-dialog p { margin: 0 0 var(--space-2); color: var(--ig-text-muted); }
-.pg-ach-secret-dialog button { display: block; margin: var(--space-3) auto 0; }
-.pg-ach-secret-dialog {
-  font: 400 1rem/1.5 var(--font-sans);
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  width: min(360px, calc(100% - 32px));
-  max-height: calc(100dvh - 48px);
-  padding: 1.5px;
-  overflow: visible;
-  border: 0;
-  border-radius: 28px;
-  background:var(--pg-medal-frame);
-  box-shadow: 0 28px 70px -10px var(--pg-medal-backdrop), 0 0 40px -8px color-mix(in srgb,var(--pg-ach-gold) 30%,transparent);
+[data-theme="dark"] .pg-ach-secret-dialog {
+  background: var(--pg-levelup-enamel-mid);
+  border-color: var(--pg-ach-dialog-border);
 }
-.pg-ach-secret-dialog::backdrop { background: var(--pg-medal-backdrop); backdrop-filter: blur(8px); }
-.pg-ach-celebration-card {
-  max-height: calc(100dvh - 52px);
-  box-sizing: border-box;
-  overflow: auto;
-  padding: 36px 24px 24px;
-  border-radius: 26.5px;
-  background:var(--pg-medal-surface);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--pg-ach-gold) 30%,transparent);
+.pg-ach-secret-dialog::backdrop { background: var(--pg-medal-backdrop); }
+.pg-ach-secret-dialog > button { margin: var(--space-5); }
+.pg-ach-celebration-card { position: relative; padding: 64px 24px 16px; }
+.pg-ach-close {
+  position: absolute;
+  top: 20px;
+  inset-inline-end: 20px;
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid var(--ig-border);
+  border-radius: var(--radius-pill);
+  background: var(--pg-native-bg);
+  color: var(--ig-text-muted);
+  font: 500 1.25rem/1 var(--font-sans);
+  cursor: pointer;
 }
-.pg-ach-ribbon, .pg-ach-prize, .pg-ach-criterion { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-.pg-ach-ribbon {
-  position: absolute; top: 0; left: 50%; transform: translate(-50%,-50%); z-index: 2;
-  isolation: isolate; white-space: nowrap; padding: 7px 12px; border-radius: 5px;
-  background:var(--pg-medal-ribbon);
-  color: var(--pg-medal-ink); text-transform: uppercase; font-size: clamp(8px,2.4vw,10px);
-  font-weight: 900; letter-spacing: .12em; box-shadow: 0 4px 12px var(--pg-medal-backdrop);
+.pg-ach-eyebrow, .pg-ach-prize {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
-.pg-ach-secret-dialog svg { fill: currentColor; }
-.pg-ach-ribbon svg { width: 14px; height: 14px; }
-.pg-ach-ribbon svg:first-child,.pg-ach-ribbon svg:last-child { position:absolute; width:23px; height:23px; top:5px; color:var(--pg-medal-edge); z-index:-1; }
-.pg-ach-ribbon svg:first-child { left:-16px; }
-.pg-ach-ribbon svg:last-child { right:-16px; transform:scaleX(-1); }
+.pg-ach-eyebrow {
+  color: var(--pg-ach-eyebrow-ink);
+  font-size: .65625rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+[data-theme="dark"] .pg-ach-eyebrow { color: var(--pg-ach-gold); }
+.pg-ach-eyebrow svg, .pg-ach-prize svg, .pg-ach-celebration-card .pg-share-card-button svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .pg-ach-stage {
-  position:relative; isolation:isolate; width:min(100%, 236px); aspect-ratio:1; display:grid; place-items:center; margin:0 auto 8px;
-  background:var(--pg-medal-aura);
+  --pg-ach-stage-accent: var(--pg-ach-gold);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 136px;
+  height: 136px;
+  margin: 24px auto;
 }
-.pg-ach-stage > svg { position:absolute; inset:0; width:100%; height:100%; opacity:.22; color:var(--pg-ach-gold); animation:pg-ach-rotate 18s linear infinite; }
-.pg-ach-stage::before,.pg-ach-stage::after { content:""; position:absolute; inset:16%; border:1px solid var(--pg-ach-gold); border-radius:50%; animation:pg-ach-wave 900ms cubic-bezier(.16,1,.3,1) both; }
-.pg-ach-stage::after { animation-delay:180ms; }
-.pg-ach-stage .pg-ach-medal { --pg-ach-size:clamp(128px, 57vw, 188px); z-index:1; animation:pg-ach-arrive 500ms cubic-bezier(.34,1.56,.64,1) both; filter:drop-shadow(0 10px 10px var(--pg-medal-backdrop)); }
-.pg-ach-stage .pg-ach-medal-face { position:relative; overflow:hidden; }
-.pg-ach-stage .pg-ach-medal-face::after { content:""; position:absolute; inset:-15%; background:var(--pg-medal-sheen); animation:pg-ach-sweep 3.5s infinite; }
-.pg-ach-orbit { position:absolute; width:96%; height:52%; border:1px solid color-mix(in srgb,var(--pg-ach-gold) 60%,transparent); border-radius:50%; transform:rotate(-18deg); }
-.pg-ach-orbit::after,.pg-ach-sparks { width:4px; height:4px; border-radius:50%; background:var(--pg-medal-light); }
-.pg-ach-orbit::after { content:""; position:absolute; offset-path:ellipse(50% 50% at 50% 50%); animation:pg-ach-orbit 4s linear infinite; box-shadow:0 0 6px var(--pg-ach-gold); }
-.pg-ach-sparks { position:absolute; color:var(--pg-ach-gold); box-shadow:-62px 22px,65px -12px,-40px -58px,36px 61px,60px 38px,23px -68px; animation:pg-ach-drift 2.6s ease-in-out infinite alternate; }
-.pg-ach-celebration-card h3 { margin:4px 0 12px; color:var(--ig-text);  }
-[data-theme="dark"] .pg-ach-celebration-card h3 { background:var(--pg-medal-title); background-clip:text; color:transparent; }
-.pg-ach-criterion { width:100%; box-sizing:border-box; justify-content:space-between; padding:8px 12px; border-radius:12px; border:1px solid color-mix(in srgb,var(--pg-ach-gold) 35%,transparent); background:var(--ig-surface); font-size:12px; font-weight:650; }
-.pg-ach-criterion svg { width:16px; height:24px; flex:none; color:var(--pg-ach-gold); }
-.pg-ach-criterion svg:last-child { transform:scaleX(-1); }
-.pg-ach-celebration-card p { max-width:30ch; margin:14px auto; }
-.pg-ach-prize { border:1px solid var(--pg-medal-edge); background:var(--pg-medal-prize); color:var(--pg-medal-light); padding:6px 15px; border-radius:999px; font-variant-numeric:tabular-nums; }
-.pg-ach-prize svg { width:16px; height:16px; }
-.pg-ach-celebration-card button { font:inherit; min-height:44px; margin:16px auto 0; padding:0 24px; border:1px solid var(--ig-border); border-radius:999px; background:var(--ig-surface); color:var(--ig-text); }
+.pg-ach-stage[data-tier="1"] { --pg-ach-stage-accent: var(--pg-ach-bronze); }
+.pg-ach-stage[data-tier="2"] { --pg-ach-stage-accent: var(--pg-ach-sky); }
+.pg-ach-stage[data-tier="4"] { --pg-ach-stage-accent: var(--pg-trail-sapphire-ring); }
+.pg-ach-stage[data-tier="5"] { --pg-ach-stage-accent: var(--pg-trail-emerald-ring); }
+.pg-ach-stage[data-tier="6"] { --pg-ach-stage-accent: var(--pg-trail-ruby-ring); }
+.pg-ach-stage::before {
+  content: "";
+  position: absolute;
+  inset: -32px;
+  z-index: -1;
+  background: var(--pg-ach-stage-glow);
+}
+.pg-ach-stage .pg-ach-medal { --pg-ach-size: 136px; filter: drop-shadow(0 8px 16px var(--pg-ach-dialog-medal-shadow)); }
+.pg-ach-stage .pg-ach-trail-frame[data-size="lg"] { --pg-trail-size: 136px; }
+.pg-ach-celebration-title { margin: 0; font-size: 1.375rem; line-height: 1.25; letter-spacing: -.02em; }
+.pg-ach-criterion, .pg-ach-quote { color: var(--ig-text-muted); }
+.pg-ach-criterion { margin: 6px 0 0; font-size: .84375rem; }
+.pg-ach-prize {
+  margin: 14px auto 0;
+  padding: 4px 14px;
+  border: 1px solid var(--ig-border);
+  border-radius: var(--radius-pill);
+  background: var(--pg-native-bg);
+  font-size: .75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.pg-ach-quote { max-width: 280px; margin: 16px auto 22px; font-size: .8125rem; font-style: italic; line-height: 1.6; }
+.pg-ach-continue {
+  width: 100%;
+  min-height: var(--control-md);
+  margin-top: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ig-text-muted);
+  font: 650 .84375rem/1.25 var(--font-sans);
+  cursor: pointer;
+}
+.pg-ach-continue:hover { color: var(--ig-text); }
+.pg-ach-close:focus-visible, .pg-ach-continue:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
 .pg-levelup-panel .pg-share-card-button,
 .pg-ach-celebration-card .pg-share-card-button {
   display: flex;
@@ -6845,6 +6884,32 @@ button.pg-ach-secret:focus-visible { outline: 2px solid var(--ig-verified); outl
   transition: filter var(--duration-fast) ease-out, scale var(--duration-fast) ease-out;
 }
 .pg-share-card-button:disabled { color: var(--ig-text-muted); cursor: wait; }
+.pg-ach-celebration-card .pg-share-card-button {
+  min-height: 48px;
+  margin-top: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--ig-verified) 75%, var(--pg-trail-obsidian));
+  color: var(--ig-on-grad);
+  font-size: .875rem;
+  font-weight: 750;
+}
+.pg-ach-celebration-card .pg-share-card-button:disabled { opacity: .75; }
+.pg-share-card-status {
+  position: absolute;
+  inset: auto 24px 16px;
+  z-index: 1;
+  width: fit-content;
+  margin: auto;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--pg-trail-obsidian);
+  color: var(--pg-ach-white);
+  font-size: .75rem;
+  box-shadow: var(--shadow-toast);
+  pointer-events: none;
+}
+.pg-share-card-status:empty { padding: 0; }
 .pg-share-card-button:focus-visible, .pg-ach-step-action:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
@@ -6854,14 +6919,4 @@ button.pg-ach-secret:focus-visible { outline: 2px solid var(--ig-verified); outl
 }
 @media (prefers-reduced-motion: no-preference) {
   .pg-share-card-button:active:not(:disabled) { scale: .98; }
-}
-@keyframes pg-ach-wave { from { transform:scale(.6); opacity:.9; } to { transform:scale(1.65); opacity:0; } }
-@keyframes pg-ach-arrive { from { transform:scale(.4) rotate(-8deg); } to { transform:none; } }
-@keyframes pg-ach-rotate { to { transform:rotate(360deg); } }
-@keyframes pg-ach-orbit { to { offset-distance:100%; } }
-@keyframes pg-ach-drift { to { transform:translateY(-6px); opacity:.35; } }
-@keyframes pg-ach-sweep { 0%,65% { transform:translateX(-110%); } 100% { transform:translateX(110%); } }
-@media (prefers-reduced-motion:reduce) {
-  .pg-ach-stage *, .pg-ach-stage::before, .pg-ach-stage::after, .pg-ach-stage *::after { animation:none !important; }
-  .pg-ach-stage::before,.pg-ach-stage::after,.pg-ach-stage .pg-ach-medal-face::after { opacity:0; }
 }

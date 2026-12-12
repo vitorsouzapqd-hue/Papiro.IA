@@ -51,11 +51,13 @@
     ctx.restore();
   }
 
-  function backdrop({ ctx, token }, accent) {
+  function backdrop({ ctx, token }, accent, achievement = false) {
     ctx.fillStyle = token("pg-trail-obsidian");
     ctx.fillRect(0, 0, width, height);
-    glow(ctx, center, 476, 675, accent, .23);
-    box(ctx, 96, 280, 888, 1296, 54, token("pg-levelup-enamel-mid"), token("pg-share-card-border"));
+    glow(ctx, center, 476, 675, accent, achievement ? .16 : .23);
+    const margin = achievement ? 120 : 96;
+    box(ctx, margin, 280, width - margin * 2, 1296, 54, token("pg-levelup-enamel-mid"),
+      token(achievement ? "pg-share-achievement-border" : "pg-share-card-border"));
   }
 
   function textStyle({ ctx, token }, size, weight, color, family = "font-sans") {
@@ -167,7 +169,7 @@
     ctx.fillText(format.format(level), center, y + 25, 185);
 
     textStyle(card, 76, 800, "pg-ach-white");
-    ctx.fillText("Subiu de nível!", center, 916, 744);
+    ctx.fillText("SUBIU DE NÍVEL!", center, 916, 744);
     pill(card, "⚡ " + phaseName + " • " + format.format(totalXp) + " XP acumulados", 1032, {
       fill: "pg-levelup-enamel-dark", border: "pg-share-card-border", color: "pg-ach-white"
     });
@@ -218,39 +220,39 @@
     const accentToken = isSecret ? "pg-ach-gold" : "pg-trail-" + trailRings[index] + "-ring";
     const accent = token(accentToken);
     const y = 673;
-    backdrop(card, accent);
+    backdrop(card, token("pg-levelup-accent"), true);
     glow(ctx, center, y, 323, accent, isSecret ? .36 : .30);
     if (!isSecret) {
       const rimToken = token("pg-trail-" + trailRims[index] + "-rim");
       const stops = [...rimToken.matchAll(/(#[\da-f]+)\s+(\d+)%/gi)]
         .map(([, color, offset]) => [Number(offset) / 100, color]);
-      circle(ctx, center, y, 192, metal(ctx, y, 192, stops));
-      circle(ctx, center, y, 170, accent);
-      circle(ctx, center, y, 160, token("pg-trail-obsidian"));
+      circle(ctx, center, y, 140, metal(ctx, y, 140, stops));
+      circle(ctx, center, y, 123, accent);
+      circle(ctx, center, y, 115, token("pg-trail-obsidian"));
     }
-    drawAchievementArt(card, image, y, isSecret ? 384 : 260, accent);
+    drawAchievementArt(card, image, y, isSecret ? 280 : 185, accent);
 
-    const ribbon = isSecret ? "CONQUISTA SECRETA DESBLOQUEADA" : "CONQUISTA DE TRILHA • NÍVEL " + (index + 1) + " DE 7";
-    box(ctx, 160, 344, 760, 62, 12, token("pg-levelup-enamel-dark"), accent);
-    textStyle(card, 28, 800, isSecret ? "pg-medal-light" : "pg-ach-white");
-    ctx.fillText(ribbon, center, 376, 698);
-
-    const afterTitle = textBlock(card, title, 952, { size: 67, weight: 800, color: "pg-ach-white", maxLines: 2 });
-    textStyle(card, 32, 650, "pg-ach-white");
-    const criteriaLines = wrap(ctx, criteria, 666);
-    const criteriaY = afterTitle - 6;
-    const criteriaHeight = criteriaLines.length * 41 + 28;
-    box(ctx, 169, criteriaY, 742, criteriaHeight, 22,
-      token("pg-levelup-enamel-dark"), token("pg-share-card-border"));
-    ctx.fillStyle = token("pg-ach-white");
-    criteriaLines.forEach((line, i) => ctx.fillText(line, center, criteriaY + 34 + 41 * i, 666));
-    textBlock(card, "“" + description + "”", criteriaY + criteriaHeight + 60, {
-      size: 34, weight: 500, color: "pg-levelup-silver-muted", maxLines: 4
+    textStyle(card, 28, 750, "pg-levelup-silver-muted");
+    ctx.fillText("PAPIRAGRAM • " + (isSecret ? "CONQUISTA SECRETA" : "CONQUISTA DE TRILHA"), center, 407, 714);
+    const afterTitle = textBlock(card, title, 894, { size: 67, weight: 800, color: "pg-ach-white", maxLines: 2 });
+    const afterCriteria = textBlock(card, criteria, afterTitle + 9, {
+      size: 34, weight: 550, color: "pg-levelup-silver-muted", maxWidth: 670, maxLines: 3
     });
-    pill(card, xp > 0 ? "+" + format.format(xp) + " XP" : "Selo Exclusivo", 1492, {
-      fill: "pg-levelup-enamel-dark", border: accentToken, color: isSecret ? "pg-medal-light" : "pg-ach-white"
+    const badgeY = afterCriteria + 47;
+    const badge = (isSecret ? "Conquista secreta" : "Nível " + (index + 1) + " de 7") +
+      " • " + (xp > 0 ? "+" + format.format(xp) + " XP" : "Selo Exclusivo");
+    pill(card, badge, badgeY, {
+      fill: "pg-levelup-enamel-dark", border: "pg-share-achievement-border", color: "pg-ach-white"
     });
-    footer(card, author);
+    textBlock(card, "“" + description + "”", badgeY + 95, {
+      size: 34, weight: 500, color: "pg-levelup-silver-muted", maxWidth: 670, maxLines: 5
+    });
+    textStyle(card, 32, 750, "pg-ach-white");
+    ctx.fillText("PAPIRAGRAM • Estudo Ativo", center, 1650, 740);
+    if (author) {
+      textStyle(card, 28, 500, "pg-levelup-silver-muted");
+      ctx.fillText(author, center, 1714, 740);
+    }
     return canvasToBlob(canvas);
   }
 
@@ -271,31 +273,38 @@
     return "downloaded";
   }
 
-  function createShareButton(generate, { filename, title, text }) {
+  function createShareButton(generate, { filename, title, text, label = "Compartilhar", icon }) {
     const ui = root.mhPapiragramUi;
+    const caption = ui.element("span", label);
+    const status = ui.element("span", null, "pg-share-card-status");
+    status.setAttribute("role", "status");
     let blob;
     let timer;
-    const button = ui.button("Compartilhar", async () => {
+    const button = ui.button(label, async () => {
       clearTimeout(timer);
+      status.textContent = "";
       button.disabled = true;
-      button.textContent = blob ? "Compartilhar" : "Gerando card...";
+      caption.textContent = blob ? label : "Gerando card...";
       try {
         blob ||= await generate();
-        if (!button.closest("dialog")?.open) return;
+        const dialog = button.closest("dialog");
+        if (!dialog?.open) return;
         const result = await shareGeneratedCard({ blob, filename, title, text });
-        button.textContent = result === "downloaded" ? "Imagem salva!" :
-          result === "ready" ? "Toque para compartilhar" : "Compartilhar";
+        caption.textContent = result === "ready" ? "Toque para compartilhar" : label;
+        if (result === "downloaded") {
+          if (!status.isConnected) dialog.append(status);
+          status.textContent = "Card salvo na galeria!";
+          timer = setTimeout(() => { status.textContent = ""; }, 2600);
+        }
       } catch (_) {
-        button.textContent = "Tentar compartilhar de novo";
+        caption.textContent = "Tentar compartilhar de novo";
       } finally {
         button.disabled = false;
-      }
-      if (button.textContent === "Imagem salva!") {
-        timer = setTimeout(() => { button.textContent = "Compartilhar"; }, 2200);
       }
     });
     button.className = "pg-share-card-button";
     button.setAttribute("aria-live", "polite");
+    button.replaceChildren(...(icon ? [icon, caption] : [caption]));
     return button;
   }
 

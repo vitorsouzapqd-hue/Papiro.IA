@@ -253,9 +253,9 @@ test("trilhas e secretas desbloqueadas chamam o gerador pelo mesmo modal", async
   const generated = [];
   const { view, getDialog } = makeDom(snapshot, null, {
     generateAchievementShareCard: data => generated.push(data),
-    createShareButton(generate) {
+    createShareButton(generate, { label }) {
       const button = new Element("button");
-      button.textContent = "Compartilhar";
+      button.textContent = label;
       button.addEventListener("click", generate);
       return button;
     }
@@ -264,10 +264,15 @@ test("trilhas e secretas desbloqueadas chamam o gerador pelo mesmo modal", async
   const list = section.children.at(-1);
   const trailRow = list.children.find(row => row.dataset.trail === "cards");
   trailRow.children[1].children.at(-1).children[0].click();
-  getDialog().children[1].children.at(-1).click();
+  const actions = () => getDialog().children[0].children;
+  assert.equal(actions()[0].textContent, "×");
+  assert.equal(actions()[0].attributes["aria-label"], "Fechar");
+  assert.equal(actions().at(-1).textContent, "Continuar estudando");
+  assert.equal(actions().at(-2).textContent, "Compartilhar conquista");
+  actions().at(-2).click();
   section.children[1].children[1].click();
   list.children.find(tile => tile.tagName === "button").click();
-  getDialog().children[1].children.at(-1).click();
+  actions().at(-2).click();
   assert.deepEqual(generated.map(data => [data.title, data.criteria, data.description, data.xp,
     data.imageSrc, data.isSecret, data.trailLevel]), [
     [trail.name, trail.condition, trail.phrase, trail.xp, trail.badge_image, false, 2],
@@ -319,7 +324,7 @@ test("modal celebra desbloqueios confirmados em fila e ignora histórico e repla
   const first = getDialog();
   assert.match(first.textContent, /Primeiro sinal de vida/);
   assert.match(first.textContent, /\+15 XP/);
-  const getFrame = dialog => dialog.children[1].children[0].children.at(-1).children[0];
+  const getFrame = dialog => dialog.children[0].children[2].children[0].children[0];
   assert.equal(getFrame(first).dataset.size, "lg");
   assert.equal(getFrame(first).dataset.tier, "1");
   assert.equal(getFrame(first).children[0].children[0].children[0].src, catalog.byId.cards_1.badge_image);
