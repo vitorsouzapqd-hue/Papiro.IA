@@ -64,10 +64,10 @@ class Element {
   }
 }
 
-function makeDom(snapshot, analytics, shareCard) {
+function makeDom(snapshot, analytics, shareCard, progressStories) {
   let openDialog;
   const window = {
-    Papiragram: { achievementCatalog: catalog, achievementClient: { load: async () => snapshot }, analytics, shareCard },
+    Papiragram: { achievementCatalog: catalog, achievementClient: { load: async () => snapshot }, analytics, shareCard, progressStories },
     DOMParser: class {
       parseFromString() { return { documentElement: new Element("svg") }; }
     },
@@ -152,12 +152,18 @@ test("heatmap lê as questões de hoje e ontem no snapshot sem duplicar o histó
   assert.equal(heatmap.totalAnswered, 11);
 });
 
-test("heatmap desenha 84 quadrados separados dentro da área visível", () => {
+test("heatmap desenha 84 quadrados e compartilha a data anterior selecionada", () => {
   const columns = Array.from({ length: 12 }, (_, column) =>
     Array.from({ length: 7 }, (_, row) => ({ labelDate: column + "/" + row, isToday: column === 11 && row === 4, level: 0 })));
-  const { engine } = makeDom(null, { buildDailyActivityHeatmap: () => ({ columns }) });
+  Object.assign(columns[11][3], { key: "2026-12-10", count: 12, level: 2 });
+  const snapshot = { daily_series: [{ date: "2026-12-10", questions_answered: 12, questions_correct: 8 }] };
+  const heatmap = { columns };
+  const calls = [];
+  const { engine } = makeDom(null, { buildDailyActivityHeatmap: () => heatmap }, null, {
+    openDay(model, button) { calls.push([model, button]); }
+  });
   const body = new Element("div");
-  engine.create({ sheetBackdropEl: new Element("div"), sheetBodyEl: body }).openSheet({ tab: "xp" });
+  engine.create({ sheetBackdropEl: new Element("div"), sheetBodyEl: body }).openSheet({ tab: "xp", snapshot });
   const section = body.children.find(node => node.className === "pg-gam-hm-sec");
   const svg = section.children.find(node => node.tagName === "svg");
   const squares = svg.children.filter(node => node.tagName === "rect");
@@ -168,6 +174,15 @@ test("heatmap desenha 84 quadrados separados dentro da área visível", () => {
     +a.x + +a.width < width && +a.y + +a.height < height));
   assert.equal(+squares[7].attributes.x - +squares[0].attributes.x - +squares[0].attributes.width, 5);
   assert.equal(squares.filter(node => node.attributes.tabindex === "0").length, 1);
+  const share = section.children.find(node => node.tagName === "button");
+  assert.equal(share.disabled, true);
+  squares[11 * 7 + 3].click();
+  assert.equal(share.disabled, false);
+  share.click();
+  assert.equal(calls[0][0].key, "2026-12-10");
+  assert.equal(calls[0][0].snapshot, snapshot);
+  assert.equal(calls[0][0].heatmap, heatmap);
+  assert.equal(calls[0][1], share);
 });
 
 test("segredos só aparecem depois da confirmação, XP histórico é zero e filtros são acessíveis", () => {

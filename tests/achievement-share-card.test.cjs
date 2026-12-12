@@ -7,6 +7,7 @@ const test = require("node:test");
 const vm = require("node:vm");
 const { createCanvas, Image, loadImage } = require("@napi-rs/canvas");
 const catalog = require("../core/papiragram-achievements-catalog.js");
+const { buildGamificationData } = require("../core/papiragram-gamification.js");
 
 const root = path.resolve(__dirname, "..");
 const baseURI = "https://papiragram.example/reels.html";
@@ -26,7 +27,7 @@ function makeEnvironment(navigator = {}) {
         const ctx = canvas.getContext("2d");
         const fillText = ctx.fillText.bind(ctx);
         ctx.fillText = (text, ...args) => {
-          drawnText.push({ text, font: ctx.font });
+          drawnText.push({ text, font: ctx.font, align: ctx.textAlign, x: args[0] });
           fillText(text, ...args);
         };
         return canvas;
@@ -44,15 +45,15 @@ function makeEnvironment(navigator = {}) {
       super.src = readFileSync(path.join(root, file.pathname.slice(1)));
     }
   }
-  const window = { Papiragram: {}, document, navigator, File, getComputedStyle: () => ({ getPropertyValue: token }) };
+  const window = { Papiragram: { achievementCatalog: catalog }, document, navigator, File, getComputedStyle: () => ({ getPropertyValue: token }) };
   const context = vm.createContext({
     window, URL, Image: LocalImage, File,
     setTimeout: (fn, delay) => setTimeout(fn, delay).unref(), clearTimeout
   });
-  for (const file of ["papiragram-share.js", "papiragram-share-card.js"]) {
+  for (const file of ["papiragram-share.js", "papiragram-share-card.js", "papiragram-progress-share.js"]) {
     vm.runInContext(readFileSync(path.join(root, "core", file), "utf8"), context);
   }
-  return { share: window.Papiragram.shareCard, downloads, loaded, drawnText };
+  return { share: window.Papiragram.shareCard, stories: window.Papiragram.progressStories, png: window.Papiragram.share.canvasToBlob, downloads, loaded, drawnText };
 }
 
 async function pngBytes(blob) {
@@ -101,6 +102,54 @@ test("PNG usa o nível dinâmico e carrega WebPs locais para as sete molduras e 
       assert.equal("#" + actual.toUpperCase(), token("--pg-trail-" + rings[entry.tier - 1] + "-ring"));
     }
   }
+});
+
+test("quatro Stories de progresso exportam os dados do dia selecionado e do perfil no mesmo recorte do heatmap", async () => {
+  const { stories, png, drawnText } = makeEnvironment();
+  const profile = { total_xp: 3420, streak_count: 4, best_streak: 21, lifetime_questions_count: 3820 };
+  const snapshot = {
+    summary: { total_answered: 3820, total_correct: 2903 },
+    daily_series: Array.from({ length: 9 }, (_, i) => ({
+      date: "2026-12-" + String(i + 1).padStart(2, "0"),
+      questions_answered: i === 7 ? 58 : 10, questions_correct: i === 7 ? 47 : 7
+    })),
+    edital_overview: { started_topics: 42, total_topics: 80, proficiency_counts: { dominado: 9, perito: 3 } }
+  };
+  const data = buildGamificationData({ profile, snapshot, now: new Date(2026, 11, 12, 12) });
+  const day = stories.dayModel("2026-12-08", snapshot, data.heatmap);
+  assert.equal(day.total, 58);
+  assert.equal(day.accuracy, 81);
+  assert.equal(day.baseline, 70);
+  assert.equal(day.recent.at(-1).date.toISOString().slice(0, 10), "2026-12-08");
+  const collection = { unlocks: [{ achievement_id: "shared_1" }, { achievement_id: "shared_1" }, { achievement_id: "unknown" }] };
+  const account = stories.profileModel(profile, snapshot, data, collection);
+  assert.equal(account.recentTotal, 138);
+  assert.equal(account.active, 9);
+  assert.equal(account.achievements, 1);
+  assert.equal(account.achievementTotal, catalog.entries.length);
+  assert.equal(account.mastered, 12);
+  assert.equal(account.accuracy, 76);
+  for (const [render, model, label] of [
+    [stories.dayVolume, day, "58"],
+    [stories.dayAccuracy, day, "81%"],
+    [stories.profileCalendar, account, "138"],
+    [stories.profilePanel, account, "Nível 12"]
+  ]) {
+    await pngBytes(await png(render(model)));
+    const labels = drawnText.splice(0);
+    assert.ok(labels.some(entry => entry.text === label));
+    const brand = labels.find(entry => entry.text === "Papiragram");
+    assert.equal(brand.align, "center");
+    assert.equal(brand.x, 540);
+  }
+  const offline = buildGamificationData({ profile, snapshot, now: new Date(2026, 11, 12, 12),
+    meta: { questionsByDay: { "2026-12-08": 60 } } });
+  const unsynced = stories.dayModel("2026-12-08", snapshot, offline.heatmap);
+  assert.equal(unsynced.total, 60);
+  assert.equal(unsynced.hits, null);
+  assert.equal(unsynced.accuracy, null);
+  assert.equal(stories.profileModel(profile, snapshot, offline, null).recentAccuracy, null);
+  assert.equal(stories.dayModel("2026-12-10", snapshot, data.heatmap), null);
 });
 
 test("disparo usa File nativo, respeita cancelamento e descarrega PNG com cópia de texto no fallback", async () => {

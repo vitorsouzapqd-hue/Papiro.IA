@@ -105,8 +105,11 @@
   }
 
   function drawWordmark(card) {
+    card.ctx.save();
+    card.ctx.textAlign = "center";
     textStyle(card, 88, 400, "pg-ach-white", "font-ig-brand");
     card.ctx.fillText("Papiragram", center, 1670);
+    card.ctx.restore();
   }
 
   function metal(ctx, y, radius, stops) {
@@ -299,5 +302,6 @@
     return button;
   }
 
-  pg.shareCard = Object.freeze({ generateLevelUpShareCard, generateAchievementShareCard, shareGeneratedCard, createShareButton });
+  const drawing = Object.freeze({ createCard, box, glow, textStyle, drawWordmark });
+  pg.shareCard = Object.freeze({ generateLevelUpShareCard, generateAchievementShareCard, shareGeneratedCard, createShareButton, drawing });
 })(window);

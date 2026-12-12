@@ -746,6 +746,13 @@
       title: "Progresso por Assunto",
       onClick: () => navigate("progresso")
     });
+    const shareRows = hasSession && profile?.user_id && pg.progressStories ? [buildNativeRow({
+      icon: pg.uiKit?.ICONS?.stories?.() || ICONS.chart(false),
+      title: "Compartilhar perfil",
+      onClick: row => pg.progressStories.openProfile({
+        profile, streak, meta: root.mhSync.readPapiragramMeta?.()
+      }, row)
+    })] : [];
 
     identity.append(idRow, statsGrid, xpWrap);
 
@@ -873,7 +880,7 @@
         row.disabled = false;
       }
     }), pwaStatus);
-    profileView.replaceChildren(header, identity, divTop, gamRow, progRow, div1, prefHead, prefList, div2, accHead, accList);
+    profileView.replaceChildren(header, identity, divTop, gamRow, progRow, ...shareRows, div1, prefHead, prefList, div2, accHead, accList);
   }
 
   function ensureShellViews() {

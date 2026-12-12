@@ -634,6 +634,15 @@
 
         const inspector = domEl("div", "", "pg-gam-hm-inspector");
         inspector.setAttribute("aria-live", "polite");
+        const stories = window.Papiragram?.progressStories;
+        const shareDay = stories ? domEl("button", "Compartilhar este dia", "mh-btn mh-btn--quiet mh-btn--sm pg-progress-share-day") : null;
+        if (shareDay) {
+          shareDay.type = "button";
+          shareDay.disabled = true;
+          shareDay.addEventListener("click", () => {
+            if (selection?.day.count > 0) stories.openDay({ key: selection.day.key, snapshot, heatmap: hm }, shareDay);
+          });
+        }
         const ns = "http://www.w3.org/2000/svg";
         const svgNode = (tag, attrs) => {
           const node = document.createElementNS(ns, tag);
@@ -668,6 +677,7 @@
           item.node.setAttribute("tabindex", "0");
           item.node.setAttribute("aria-pressed", "true");
           inspector.textContent = item.label;
+          if (shareDay) shareDay.disabled = !item.day.count;
           if (focus) item.node.focus();
         };
 
@@ -680,7 +690,7 @@
           if (day.isFuture) { node.setAttribute("aria-hidden", "true"); return; }
           const count = Number(day.count) || 0;
           const description = count === 0 ? "Nenhuma questão" : count === 1 ? "1 questão resolvida" : fmt(count) + " questões resolvidas";
-          const item = { node, index: column * 7 + row, label: day.labelDate + " · " + description };
+          const item = { node, day, index: column * 7 + row, label: day.labelDate + " · " + description };
           cells.push(item);
           node.setAttribute("role", "button");
           node.setAttribute("tabindex", "-1");
@@ -714,6 +724,7 @@
         hmFoot.append(inspector, legendScale);
 
         hmSec.append(hmHead, chart, hmFoot);
+        if (shareDay) hmSec.append(shareDay);
         blocks.push(hmSec);
 
         const div2 = domEl("div", null, "pg-section-divider");
