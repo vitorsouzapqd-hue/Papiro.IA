@@ -8,7 +8,7 @@ Use `trap_type` entre `conceito_direto`, `inversao_prazo`, `troca_pode_deve`, `e
 
 • `papiragram`: questão Certo/Errado com enunciado direto, resposta em 4 a 6 segundos e regra definida.
 • `cebraspe`: assertiva Certo/Errado. Busque metade dos gabaritos em cada lado do lote.
-• `fgv`: múltipla escolha com caso prático e dados que orientam a decisão. Para questões jurídicas, siga a rubrica FGV abaixo.
+• `fgv`: múltipla escolha com caso prático curto e dados que orientam a decisão. Para questões jurídicas, siga a rubrica FGV abaixo.
 • `fcc`: múltipla escolha com literalidade técnica e diferenças entre institutos.
 
 Em pontos divergentes, declare a fonte no enunciado. Em conflitos constitucionais, explicite o conflito. Em Informática, informe o ambiente e a versão em `software_env` e cite-os no enunciado.
