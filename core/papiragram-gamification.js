@@ -69,7 +69,7 @@
       for (const item of dailySeries) {
         const k = String(item?.date || item?.day || "").slice(0, 10);
         if (!k) continue;
-        const val = Math.max(0, Number(item?.answered ?? item?.total ?? item?.count ?? 0) || 0);
+        const val = Math.max(0, Number(item?.questions_answered ?? item?.answered ?? item?.total ?? item?.count ?? 0) || 0);
         countsByDay.set(k, Math.max(countsByDay.get(k) || 0, val));
       }
     }
@@ -232,7 +232,7 @@
     }));
 
     const heatmap = buildDailyActivityHeatmap({
-      daysMap,
+      daysMap: meta?.questionsByDay,
       dailySeries: snapshot?.daily_series || [],
       weeks: 12,
       now

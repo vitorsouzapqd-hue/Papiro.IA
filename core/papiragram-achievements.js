@@ -624,7 +624,7 @@
         blocks.push(div1);
 
         // Bloco Central: Heatmap de Atividade Diária
-        const hm = data.heatmap || analytics?.buildDailyActivityHeatmap?.({ daysMap: pgMeta.days || {}, dailySeries: view.snapshot?.daily_series || [] });
+        const hm = data.heatmap || analytics?.buildDailyActivityHeatmap?.({ daysMap: pgMeta.questionsByDay || {}, dailySeries: view.snapshot?.daily_series || [] });
         const hmSec = domEl("section", null, "pg-gam-hm-sec");
         const hmHead = domEl("div", null, "pg-gam-hm-head");
         const hmTotal = Number(hm?.totalAnswered || 0);

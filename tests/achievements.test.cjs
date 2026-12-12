@@ -109,6 +109,24 @@ test("heatmap usa cinco intensidades e reserva o verde máximo para 60 questões
     [0, 1, 1, 2, 2, 3, 3, 4, 4, 5]);
 });
 
+test("heatmap lê as questões de hoje e ontem no snapshot sem duplicar o histórico local", () => {
+  const { buildGamificationData } = require("../core/papiragram-gamification.js");
+  const { heatmap } = buildGamificationData({
+    now: new Date(2026, 11, 12, 12),
+    snapshot: { daily_series: [
+      { date: "2026-12-10", questions_answered: 0, total_cards: 12 },
+      { date: "2026-12-11", questions_answered: 4, total_cards: 8 },
+      { date: "2026-12-12", questions_answered: 7, total_cards: 10 }
+    ] },
+    meta: { days: { "2026-12-12": 15 }, questionsByDay: { "2026-12-12": 3 } }
+  });
+  const cells = heatmap.columns.flat();
+  assert.equal(cells.find(cell => cell.key === "2026-12-10").count, 0);
+  assert.equal(cells.find(cell => cell.key === "2026-12-11").count, 4);
+  assert.equal(cells.find(cell => cell.isToday).count, 7);
+  assert.equal(heatmap.totalAnswered, 11);
+});
+
 test("heatmap desenha 84 quadrados separados dentro da área visível", () => {
   const columns = Array.from({ length: 12 }, (_, column) =>
     Array.from({ length: 7 }, (_, row) => ({ labelDate: column + "/" + row, isToday: column === 11 && row === 4, level: 0 })));
