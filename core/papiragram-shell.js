@@ -1067,6 +1067,11 @@
 
   pg.shell = Object.freeze({
     ...shellExports,
+    renderAccountAvatar(profile, className) {
+      const account = photoAccount();
+      const photo = account?.userId === profile?.user_id ? readPhoto(account) : "";
+      return profileAvatar("span", userInitials(profile?.display_name), className, photo);
+    },
     navigate,
     sync,
     runSprint60s,

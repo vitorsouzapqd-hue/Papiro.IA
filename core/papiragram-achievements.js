@@ -480,7 +480,6 @@
       if (!sheetBodyEl) return;
       loadMeta();
       const activeTab = view.tab === "xp" ? "xp" : "streak";
-      const contracts = window.mhPapiragramContracts || {};
       const analytics = window.Papiragram?.analytics;
       const charts = window.Papiragram?.charts;
       const snapshot = view.snapshot || analytics?.getSnapshot?.() || null;
@@ -594,8 +593,9 @@
         const level = domEl("div", null, "pg-native-row-copy");
         level.append(domEl("h3", "Nível " + fmt(lvl.level), "pg-gam-lvl-title"),
           domEl("span", lvl.phase || "Fase de Entrada", "pg-gam-phase-lbl"));
-        const icon = domEl("span", null, "pg-gam-level-icon");
-        icon.append(gamIconNode("zap", 22));
+        const icon = window.Papiragram?.shell?.renderAccountAvatar(profile, "pg-gam-level-icon") ||
+          domEl("span", (profile?.display_name?.trim().slice(0, 2) || "PG").toUpperCase(), "pg-gam-level-icon");
+        icon.setAttribute("aria-hidden", "true");
         left.append(icon, level);
         const total = domEl("div", null, "pg-gam-level-total");
         total.append(domEl("strong", fmt(data.xp), "pg-gam-xp-total"), domEl("small", "XP total"));
@@ -616,8 +616,6 @@
           domEl("span", "Próximo nível · " + fmt(data.nextLevelTarget)),
           domEl("span", "Faltam " + fmt(data.nextLevelRemaining) + " XP")
         );
-        const progressLink = domEl("a", "Ver progresso por assunto", "pg-gam-progress-link");
-        progressLink.href = view.progressHref || "progresso.html";
         hero.append(top, legendRow, track);
         blocks.push(hero);
 
@@ -710,7 +708,7 @@
         legendScale.append(domEl("span", "Mais", "pg-gam-hm-scale-lbl"));
         hmFoot.append(inspector, legendScale);
 
-        hmSec.append(hmHead, hmScroll, hmFoot, progressLink);
+        hmSec.append(hmHead, hmScroll, hmFoot);
         blocks.push(hmSec);
 
         const div2 = domEl("div", null, "pg-section-divider");
@@ -721,17 +719,17 @@
         const xpHead = domEl("div", null, "pg-section-head");
         xpHead.append(domEl("h3", "Como ganhar XP", "pg-gam-sec-title"));
         const xpList = domEl("div", null, "pg-gam-flat-list");
-        const rewards = contracts.XP_REWARDS || [
-          { label: "Fixação Rápida (Nível 1)", xp: 10 },
-          { label: "Atenção e Pegadinha (Nível 2)", xp: 20 },
-          { label: "Caso Concreto (Nível 3)", xp: 35 },
-          { label: "Bônus (Treino do Dia, Sprint 60s ou Curadoria)", xp: 50 }
+        const rewards = [
+          { label: "Para você", detail: "Acerte uma questão ou marque que lembrou de um flashcard.", xp: "+10 XP" },
+          { label: "Explorar", detail: "Acerte uma questão ou marque que lembrou de um flashcard.", xp: "+2 XP" },
+          { label: "Leituras e enquetes", detail: "Conclua uma leitura ou participe de uma enquete pela primeira vez.", xp: "+2 ou +3 XP" },
+          { label: "Conquistas", detail: "Desbloqueie um nível de trilha ou uma conquista secreta.", xp: "Varia" }
         ];
         for (const r of rewards) {
           const row = domEl("div", null, "pg-native-row pg-gam-xp-flat-row");
           const copy = domEl("span", null, "pg-native-row-copy");
-          copy.append(domEl("strong", r.label));
-          row.append(copy, domEl("span", "+" + fmt(r.xp) + " XP", "pg-gam-xp-val"));
+          copy.append(domEl("strong", r.label), domEl("small", r.detail));
+          row.append(copy, domEl("span", r.xp, "pg-gam-xp-val"));
           xpList.append(row);
         }
         xpSec.append(xpHead, xpList);
@@ -744,23 +742,24 @@
         flameBox.append(gamIconNode("flame", 22));
         const countLabel = fmt(data.streak) + (data.streak === 1 ? " dia seguido" : " dias seguidos");
         left.append(flameBox, domEl("strong", countLabel, "pg-gam-streak-count"));
-        top.append(left, domEl("span", "Recorde: " + fmt(data.bestStreak) + (data.bestStreak === 1 ? " dia" : " dias"), "pg-gam-record-txt"));
+        const record = domEl("span", "Recorde · " + fmt(data.bestStreak) + (data.bestStreak === 1 ? " dia" : " dias"), "pg-gam-record-txt");
+        top.append(left, record);
 
         const statusRow = domEl("div", null, "pg-gam-status-line");
         const dot = domEl("span", null, "pg-gam-status-dot " + (data.todayGuaranteed ? "is-ok" : "is-pending"));
         dot.setAttribute("aria-hidden", "true");
         const statusText = data.todayGuaranteed
-          ? "Ofensiva de hoje garantida"
+          ? "Meta de hoje concluída"
           : (data.remainingToday === 1
-              ? "Resolva 1 questão hoje para manter a ofensiva"
-              : "Faltam " + fmt(data.remainingToday) + " questões hoje para manter a ofensiva");
+              ? "Falta 1 card para bater a meta de hoje"
+              : "Faltam " + fmt(data.remainingToday) + " cards para bater a meta de hoje");
         statusRow.append(dot, domEl("span", statusText));
 
         const weekWrap = domEl("div", null, "pg-gam-week-flat");
         weekWrap.append(domEl("span", "Semana atual", "pg-gam-week-title"));
         const weekGrid = domEl("div", null, "pg-gam-week-grid");
         weekGrid.setAttribute("role", "group");
-        weekGrid.setAttribute("aria-label", "Tracker semanal");
+        weekGrid.setAttribute("aria-label", "Metas da semana");
         for (const day of data.weekDays) {
           const col = domEl("div", null, "pg-gam-week-col");
           if (day.isToday) col.setAttribute("aria-current", "date");
@@ -788,7 +787,10 @@
           const streakToggle = domEl("summary", null, "pg-ach-streak-toggle");
           streakToggle.append(gamIconNode("flame", 16), domEl("span", "Ofensiva"),
             domEl("strong", countLabel, "pg-ach-streak-count"));
-          streak.append(streakToggle, streakHero);
+          const summary = domEl("div", null, "pg-ach-streak-meta");
+          summary.append(statusRow, record);
+          streakHero.replaceChildren(weekWrap);
+          streak.append(streakToggle, summary, streakHero);
           const legacy = PG_FAMILIES.flatMap(fam => fam.tiers.flatMap((tier, index) => {
             const id = fam.id + "_" + (tier.statKey || tier.target);
             return pgMeta.unlocked[id] ? [{

@@ -61,7 +61,7 @@
       circle.append(icon(locked ? "lock" : entry?.icon_key));
     }
     if (locked) circle.append(el("span", "?", "pg-ach-medal-question"));
-    if (showTier && Number(entry?.tier)) wrap.append(el("span", "Nv. " + entry.tier, "pg-ach-medal-tag"));
+    if (showTier) wrap.append(el("span", "Nv. " + entry.tier + "/7", "pg-ach-medal-tag"));
     wrap.prepend(circle);
     return wrap;
   }
@@ -103,12 +103,12 @@
     const next = trail.levels.find(level => !unlocks.has(level.id));
     const target = next || achieved;
     const current = achieved && !next ? target.goal : Math.min(Number(metrics[trail.id]) || 0, target.goal);
-    const section = el("details", null, "pg-ach-trail");
+    const section = el(done.length ? "details" : "article", null, "pg-ach-trail");
     section.dataset.tier = String(achieved?.tier ?? 0);
-    const head = el("summary", null, "pg-native-row pg-ach-trail-head");
+    const head = el(done.length ? "summary" : "div", null, "pg-native-row pg-ach-trail-head");
     const copy = el("span", null, "pg-ach-copy");
     const top = el("span", null, "pg-ach-title-line");
-    top.append(el("strong", trail.title), el("span", "Nv. " + (achieved?.tier ?? 0) + "/7", "pg-ach-pill"));
+    top.append(el("strong", trail.title));
     const marks = el("span", null, "pg-ach-levels");
     marks.setAttribute("aria-hidden", "true");
     for (const level of trail.levels) {
@@ -124,8 +124,10 @@
     caption.append(el("span", next ? next.name : "Trilha concluída"),
       el("span", next ? "Próximo: " + goal : null, "pg-ach-next"));
     copy.append(top, caption, marks, track);
+    if (done.length) copy.append(el("small", "Ver níveis alcançados", "pg-ach-trail-action"));
     head.append(renderAchievementBadge(achieved || { tier: "0", icon_key: target.icon_key }, { showTier: true }), copy);
     section.append(head);
+    if (!done.length) return section;
     const list = el("ul", null, "pg-ach-steps");
     for (const level of done) {
       const unlock = unlocks.get(level.id);
@@ -135,7 +137,7 @@
       step.append(el("small", reward(unlock) + (unlock.historical ? " · Histórico" : "")));
       list.append(step);
     }
-    section.append(done.length ? list : el("p", "Você ainda não completou um nível.", "pg-ach-empty"));
+    section.append(list);
     return section;
   }
 
@@ -163,6 +165,7 @@
       buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(active === index)));
       const open = [...list.querySelectorAll("details[open]")].map(item => item.dataset.trail);
       const rows = [];
+      list.dataset.layout = active === 0 ? "trails" : "grid";
       if (failed && !data) rows.push(el("p", "Entre no feed com conexão para carregar seu progresso.", "pg-ach-empty"));
       else if (data && !data.active) rows.push(el("p", "O progresso das trilhas aparecerá quando o catálogo estiver ativo na sua conta.", "pg-ach-empty"));
       if (active === 0) {
@@ -177,7 +180,7 @@
         for (const entry of catalog.secrets.filter(entry => !unlocks.has(entry.id))) {
           const row = el("div", null, "pg-native-row pg-ach-revealed");
           row.append(renderAchievementBadge(null, { locked: true }),
-            el("span", "Continue no feed para revelar", "pg-ach-copy"));
+            el("span", "Bloqueada", "pg-ach-copy"));
           rows.push(row);
         }
       } else {

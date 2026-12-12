@@ -121,7 +121,7 @@ test("segredos só aparecem depois da confirmação, XP histórico é zero e fil
   assert.ok(section.textContent.includes(first.condition));
   assert.ok(!section.textContent.includes(hidden.name));
   assert.ok(!section.textContent.includes(hidden.condition));
-  assert.equal(section.textContent.split("Continue no feed para revelar").length - 1, 29);
+  assert.equal(section.textContent.split("Bloqueada").length - 1, 29);
   completed.click();
   assert.match(section.textContent, /0 XP/);
   assert.match(section.textContent, /Histórico/);
