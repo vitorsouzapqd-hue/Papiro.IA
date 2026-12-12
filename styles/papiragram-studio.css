@@ -284,6 +284,11 @@
 .pg-studio-review-card { border-block-start: 1px solid var(--ig-border); }
 .pg-studio-review-card summary { padding: 12px 0; cursor: pointer; }
 .pg-studio-review-content { padding-block-end: 16px; }
+.pg-studio-review-content .pg-studio-actions { margin-block: 12px; }
+.pg-studio-factory-meta { overflow-wrap: anywhere; color: var(--ig-text-muted); }
+.pg-studio-archive-scope { white-space: pre-line; }
+.pg-studio-factory-reason { min-height: 96px; }
+#studio-factory-fields > .pg-studio-field:only-child { grid-column: 1 / -1; }
 .pg-studio-review-flags { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 8px; }
 .pg-studio-review-flags .pg-studio-badge { white-space: normal; }
 .pg-studio-review-slide { border-block-start: 1px solid var(--ig-border); padding-block: 12px; }

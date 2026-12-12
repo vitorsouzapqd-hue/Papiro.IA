@@ -320,47 +320,10 @@
   }
 
   let achEngine = null;
-  let lastKnownLevel = null;
+  let lastLevelSnapshot = null;
   let lastRenderedXp = null;
   let lastRenderedStreak = null;
-  let levelUpBackdrop = null;
 
-  function showLevelUpModal(lvlInfo) {
-    if (!lvlInfo) return;
-    if (!levelUpBackdrop) {
-      levelUpBackdrop = element("div", null, "pg-levelup-backdrop");
-      levelUpBackdrop.setAttribute("role", "dialog");
-      levelUpBackdrop.setAttribute("aria-modal", "true");
-      levelUpBackdrop.setAttribute("aria-labelledby", "pg-levelup-title");
-      levelUpBackdrop.hidden = true;
-      levelUpBackdrop.addEventListener("click", e => {
-        if (e.target === levelUpBackdrop) levelUpBackdrop.hidden = true;
-      });
-      document.body.append(levelUpBackdrop);
-    }
-
-    const card = element("div", null, "pg-levelup-card");
-    const glow = element("div", null, "pg-levelup-ring");
-    const badge = element("div", null, "pg-levelup-badge");
-    badge.append(ICONS.zap(), element("span", "Nv. " + number(lvlInfo.level), "pg-levelup-num"));
-    glow.append(badge);
-
-    const title = element("h2", "Subiu de nível!", "pg-levelup-title");
-    title.id = "pg-levelup-title";
-    const phase = element("p", lvlInfo.phase + " · " + number(lvlInfo.xp) + " XP acumulados", "pg-levelup-phase");
-    const copy = element("p", "Cada questão resolvida aqui fica travada na memória de longo prazo. Bora manter o ritmo.", "pg-levelup-copy");
-    const closeBtn = button("Continuar papirando", () => {
-      levelUpBackdrop.hidden = true;
-    }, true);
-    closeBtn.className = "pg-levelup-btn";
-
-    card.append(glow, title, phase, copy, closeBtn);
-    levelUpBackdrop.replaceChildren(card);
-    levelUpBackdrop.hidden = false;
-    pg.uiKit?.haptic?.([22, 40, 28]);
-    pg.uiKit?.playFeedbackSound?.(true);
-    closeBtn.focus();
-  }
   function openOfficialSheet(triggerEl, tab = "streak") {
     if (!achEngine) return;
     achEngine.openSheet({
@@ -433,6 +396,7 @@
     const studyCycle = !!state.current?.sandwich || state.pending.some(item => item.sandwich);
     syncBrandMenu(Boolean(state.planLoaded && !state.onboarding && !studyCycle));
     const items = [];
+    let levelUp;
     if (state.onboarding && state.sequenceSteps.length) {
       const done = state.outcomes.size;
       const limit = Number(profile.trial_questions_limit || 10);
@@ -448,19 +412,15 @@
       if (progressBar) progressBar.hidden = true;
       const totalXp = Number(profile.total_xp || 0);
       const lvlInfo = pg.levelFromXp ? pg.levelFromXp(totalXp) : { level: 1, phase: "Fase de Entrada", xp: totalXp, pct: 0, remaining: 150 };
-      const lvl = lvlInfo.level;
       const xpChip = makeXpChip(lvlInfo);
       if (lastRenderedXp !== null && totalXp > lastRenderedXp) {
         xpChip.classList.add("is-pulsing");
       }
       lastRenderedXp = totalXp;
       items.push(xpChip);
-      if (lastKnownLevel === null) {
-        lastKnownLevel = lvl;
-      } else if (lvl > lastKnownLevel) {
-        lastKnownLevel = lvl;
-        showLevelUpModal(lvlInfo);
-      }
+      const before = lastLevelSnapshot?.userId === profile.user_id ? lastLevelSnapshot.info : null;
+      if (before && lvlInfo.level > before.level) levelUp = { previous: before, current: lvlInfo, anchor: xpChip };
+      if (!before || lvlInfo.level >= before.level) lastLevelSnapshot = { userId: profile.user_id, info: lvlInfo };
     }
 
     if (!profile.is_pro) {
@@ -478,6 +438,7 @@
     items.push(streakPill);
 
     hud.replaceChildren(...items);
+    if (levelUp) pg.celebrations?.showXpLevelUp({ ...levelUp, header, icon: ICONS.zap() });
     pg.shell?.sync?.();
   }
 
@@ -1088,7 +1049,7 @@
 
   function hasOpenOverlay() {
     return Boolean(
-      document.querySelector("dialog[open], .pg-sheet-backdrop:not([hidden]), .pg-card-more-menu:not([hidden]), .pg-levelup-backdrop:not([hidden])") ||
+      document.querySelector("dialog[open], .pg-sheet-backdrop:not([hidden]), .pg-card-more-menu:not([hidden])") ||
       stage.classList.contains("is-notebook") ||
       stage.classList.contains("is-exam")
     );

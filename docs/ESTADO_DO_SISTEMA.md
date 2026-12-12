@@ -66,6 +66,7 @@ A coluna de acesso resume políticas e grants de `anon` e `authenticated`. **Don
 | `card_reports` | `id`, `card_id`, `reporter_key`, `user_id`, `reason`, `card_snapshot`, `credibility_weight`, `status`, `resolved_at` | Visitante e aluno podem registrar denúncias abertas e ler as próprias, por usuário ou chave do relator. Admin gerencia. |
 | `editorial_dossiers` | `id`, `primary_node_id`, `block_slug`, `source_title`, `page_range`, `atomic_facts`, `normative_conflicts`, `status` | Admin lê. Fábrica grava via `factory_stage_batch`. |
 | `editorial_mrp_targets` | `primary_node_id`, `density_tier`, `priority`, `target_questions`, `target_carousels`, `target_flashcards`, `target_pills`, `target_polls` | Admin lê, insere e atualiza metas. |
+| `editorial_factory_returns` (Etapa 2 local) | `card_id`, `reviewer_id`, `reason`, `returned_at` | Admin e serviço da Fábrica leem. A RPC administrativa grava a decisão com `auth.uid()`. |
 | `leagues` | `id`, `name`, `is_private`, `tier_level`, `invite_code`, `owner_id` | Autenticado lê liga pública ou privada própria/da qual é membro. Pode criar privada em seu nome. |
 | `league_members` | `league_id`, `user_id`, `joined_at` | Autenticados leem associações. A política restringe a escrita ao próprio `user_id`. |
 | `store_items` | `id`, `code`, `price_coins`, `category`, `slot`, `max_quantity`, `is_active` | Leitura pública de itens ativos. |
@@ -120,6 +121,14 @@ Há índices parciais para cards aprovados por nó e disciplina. O histórico de
 - `trg_auto_promote_owner` roda na inserção de perfil. `trg_protect_profile_columns` roda na atualização. `set_updated_at` mantém carimbos em cards e perfis.
 - O MCP retornou **zero Edge Functions** no projeto. O código dos endpoints de desafio roda na Vercel.
 
+### Etapa 2 do Studio Editorial (arquivo `20261212050544`, registro remoto `20261212051755`)
+
+- **12/12/2026 (Manaus)**. Migration validada em Postgres local e aplicada ao Supabase ativo após autorização. A conferência remota confirmou o registro, a proteção da tabela de devoluções, as permissões das novas operações e a permissão de envio do CLI.
+- O MRP mostra a lacuna líquida por formato, a distribuição de questões por estilo e dificuldade e a ordenação por lacuna, prioridade e posição canônica. `factory_set_mrp_target` salva densidade, prioridade e metas por formato. Campos de meta vazios usam os padrões da densidade.
+- `factory_legacy_archive_preview` detalha o total e os formatos de legado ativo. O arquivamento verifica a cobertura aprovada e o token do conjunto exibido. As respostas, o Caderno de Erros e a proficiência são preservados.
+- A Fila mostra os identificadores, os cards com alerta, a amostra obrigatória de 15% e os demais cards sem alerta em páginas. `factory_edit_review_card` e `factory_return_card` verificam o token do card. O token inclui estilo, dificuldade e chave do conceito. Decisões atualizam a Fila, os KPIs e os dados do Catálogo e do MRP.
+- Devoluções saem da fila com status `arquivado`. O MRP e `factory:mrp` exibem o motivo enquanto o card aguarda correção. Após corrigir os checkpoints e rodar `factory:validate` e `factory:push`, `factory_stage_batch` recoloca a versão alterada na fila com o mesmo UUID e mantém o histórico da decisão.
+
 ## 4. Contratos e Fábrica de Conteúdo v2
 
 - O enum do banco contém `gerado_ia`, `aprovado`, `desatualizado`, `arquivado` e `revisao`. A constante `CARD_STATUSES` do JavaScript lista os três primeiros. O feed normaliza cards `aprovado`, incluindo RPCs de aprovados que omitem o campo `status`.
@@ -134,12 +143,12 @@ O campo `content_payload.normative_basis` é opcional. Quando presente, o contra
 
 | Etapa | Entrada e saída verificadas |
 | --- | --- |
-| Ordem (`npm run factory:mrp`) | O Studio fornece o UUID. `get_mrp_production_order` produz `00-order.json` com metas, lacunas e ângulos em uso. |
+| Ordem (`npm run factory:mrp`) | O Studio fornece o UUID. `get_mrp_production_order` produz `00-order.json` com metas, lacunas, ângulos em uso e devoluções pendentes após a Etapa 2. |
 | Ingestão (`npm run factory:ingest`) | Extrai um intervalo do PDF local para `01-sanitized`, com recortes visuais quando indicados. |
 | Geração (`factory/skills/01` a `04`) | Gera `02-dossier.json`, que exige aprovação local, depois `03-angles.json`, `04-questions.json` e `05-retention.json`. |
 | Validação (`npm run factory:validate`) | Confere tipo, payload, vínculo a fato e ângulo, duplicatas, conflitos normativos e regras editoriais. Emite `06-validation-report.json` com erros, alertas e fingerprints. |
 | Envio (`npm run factory:push`) | Revalida os checkpoints contra o relatório, usa IDs estáveis e chama `factory_stage_batch` com `service_role`. A operação grava dossiê e rascunhos juntos. |
-| Revisão (`studio.html`) | `factory_review_queue` separa cards com alerta e mostra amostra do lote limpo. `factory_approve_batch` valida o token da amostra para publicação em lote e aceita a aprovação individual dos sinalizados. |
+| Revisão (`studio.html`) | `factory_review_queue` separa cards com alerta e mostra a amostra do lote limpo. `factory_approve_batch` valida o token de todos os cards limpos para publicação em lote e aceita a aprovação individual dos sinalizados. |
 | Legado | `archive_legacy_node_cards` arquiva cards antigos após verificar a cobertura aprovada dos novos formatos no assunto. |
 
 Os PDFs ficam em `fontes/` e os checkpoints em `local-factory/workspaces/<UUID>/`. Ambos são locais e ignorados pelo Git. O envio usa dossiê estruturado e cards, sem copiar os PDFs ao Storage.

@@ -101,7 +101,7 @@
   function secretTile(entry, unlock) {
     const tile = el(unlock ? "button" : "div", null, "pg-native-row pg-ach-revealed pg-ach-secret");
     tile.append(renderAchievementBadge(entry, { locked: !unlock }),
-      el("strong", unlock ? entry.name : "Bloqueada", "pg-ach-copy"));
+      el("strong", unlock ? entry.name : "Secreta", "pg-ach-copy"));
     if (!unlock) return tile;
 
     tile.type = "button";
@@ -181,7 +181,6 @@
       const open = [...list.querySelectorAll("details[open]")].map(item => item.dataset.trail);
       const rows = [];
       list.dataset.layout = active === 0 ? "trails" : "grid";
-      if (data && !data.active) rows.push(el("p", "O progresso das trilhas aparecerá quando o catálogo estiver ativo na sua conta.", "pg-ach-empty"));
       if (active === 0) {
         for (const trail of catalog.trails) {
           const row = trailRow(trail, metrics, unlocks);

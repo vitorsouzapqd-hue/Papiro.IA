@@ -84,9 +84,21 @@
         p_report_id: requiredId(id, "reportId"), p_status: status
       }, undefined, userId),
       listMrp: (body, signal) => rpc("factory_list_mrp", body, signal, userId),
+      setMrpTarget: (body) => rpc("factory_set_mrp_target", body, undefined, userId),
       reviewFactory: (body, signal) => rpc("factory_review_queue", body, signal, userId),
       approveFactory: (body) => rpc("factory_approve_batch", body, undefined, userId),
-      archiveLegacy: (id) => rpc("archive_legacy_node_cards", { p_node_id: requiredId(id, "nodeId") }, undefined, userId),
+      returnFactoryCard: (card, reason) => rpc("factory_return_card", {
+        p_card_id: requiredId(card.id, "cardId"), p_review_token: card.review_token, p_reason: reason
+      }, undefined, userId),
+      editFactoryCard: (card, patch) => rpc("factory_edit_review_card", {
+        p_card_id: requiredId(card.id, "cardId"), p_review_token: card.review_token, p_patch: patch
+      }, undefined, userId),
+      previewLegacy: (id) => rpc("factory_legacy_archive_preview", {
+        p_node_id: requiredId(id, "nodeId")
+      }, undefined, userId),
+      archiveLegacy: (id, token) => rpc("archive_legacy_node_cards", {
+        p_node_id: requiredId(id, "nodeId"), p_expected_token: token
+      }, undefined, userId),
       setStatus: (ids, status) => rpc("studio_batch_update_card_status", {
         p_card_ids: ids, p_new_status: status
       }, undefined, userId),

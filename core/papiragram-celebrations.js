@@ -74,11 +74,11 @@
   }
 
   // Fanfarra curta (~900ms) em 4 notas ascendentes (C5 - E5 - G5 - C6)
-  function playLevelUpFanfare() {
+  function playLevelUpFanfare({ short = false } = {}) {
     const ctx = ensureAudio();
     if (!ctx) return false;
     const now = ctx.currentTime + 0.01;
-    const notes = [523.25, 659.25, 783.99, 1046.5];
+    const notes = short ? [523.25, 659.25, 783.99] : [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((freq, i) => {
       const start = now + i * 0.14;
       const dur = i === notes.length - 1 ? 0.42 : 0.22;
@@ -160,11 +160,11 @@
     return resolved.length ? resolved : fallback;
   }
 
-  function launchConfetti({ count = 52, durationMs = 2200 } = {}) {
+  function launchConfetti({ count = 52, durationMs = 2200, origin, host } = {}) {
     if (prefersReducedMotion()) return false;
     const doc = root.document;
     if (!doc?.body || doc.hidden || doc.querySelector(".pg-confetti-canvas")) return false;
-    const clampedCount = Math.min(60, Math.max(45, count));
+    const clampedCount = Math.min(60, Math.max(12, count));
     const canvas = doc.createElement("canvas");
     canvas.className = "pg-confetti-canvas";
     canvas.setAttribute("aria-hidden", "true");
@@ -173,7 +173,7 @@
     const height = root.innerHeight || 844;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
-    doc.body.append(canvas);
+    (host || doc.body).append(canvas);
 
     const ctx = canvas.getContext("2d");
     if (!ctx) { canvas.remove(); return false; }
@@ -181,8 +181,8 @@
 
     const colors = readPaletteColors();
     const particles = Array.from({ length: clampedCount }, (_, i) => ({
-      x: width * (0.15 + Math.random() * 0.7),
-      y: height * (0.18 + Math.random() * 0.14),
+      x: origin ? origin.x + (Math.random() - 0.5) * 26 : width * (0.15 + Math.random() * 0.7),
+      y: origin ? origin.y : height * (0.18 + Math.random() * 0.14),
       vx: (Math.random() - 0.5) * 8.5,
       vy: -4 - Math.random() * 6.5,
       w: 6 + Math.random() * 5,
@@ -218,6 +218,76 @@
     }
     root.requestAnimationFrame(frame);
     return true;
+  }
+
+  function showXpLevelUp({ previous, current, header, anchor, icon, effects = true }) {
+    const ui = root.mhPapiragramUi;
+    if (!ui || !header?.isConnected || current.level <= previous.level) return;
+    const major = current.phase !== previous.phase;
+    const fmt = value => Number(value).toLocaleString("pt-BR");
+    const title = major ? current.phase : "Nível " + fmt(current.level) + " alcançado";
+    const { element } = ui;
+    const mark = element("span", null, "pg-levelup-mark");
+    if (icon) mark.append(icon);
+    mark.setAttribute("aria-hidden", "true");
+
+    const heading = element("strong", title, "pg-levelup-title");
+    const top = element("div", null, "pg-levelup-line");
+    const stats = element("div", null, "pg-levelup-stats");
+    stats.append(element("span", fmt(current.xp) + " XP no total"),
+      element("span", "Faltam " + fmt(current.remaining) + " XP para o nível " + fmt(current.level + 1)));
+    const bar = element("progress", null, "pg-levelup-progress");
+    bar.max = 100;
+    bar.value = current.pct;
+    bar.setAttribute("aria-label", "Progresso rumo ao nível " + fmt(current.level + 1));
+    const copy = element("div", null, "pg-levelup-body");
+    copy.append(heading, stats, bar);
+    top.append(mark, copy);
+
+    header.parentElement.querySelector(".pg-levelup-banner")?.remove();
+    let host;
+    if (major) {
+      root.document.querySelector("dialog.pg-levelup-dialog")?.close();
+      const dialog = ui.dialog("pg-levelup-dialog", title);
+      host = dialog.root;
+      const close = dialog.close;
+      close.textContent = "Continuar estudando";
+      close.className = "pg-pill-btn pg-levelup-close";
+      heading.setAttribute("role", "heading");
+      heading.setAttribute("aria-level", "2");
+      stats.prepend(element("span", "Nível " + fmt(current.level), "pg-levelup-phase"));
+      host.append(top, close);
+      host.addEventListener("close", () => {
+        const chip = header.querySelector(".pg-xp-mini");
+        (chip || anchor)?.focus({ preventScroll: true });
+      }, { once: true });
+      host.showModal();
+    } else {
+      const banner = element("div", null, "pg-levelup-banner");
+      const status = element("div");
+      status.setAttribute("role", "status");
+      const close = ui.button("×", () => { clearTimeout(timer); banner.remove(); });
+      close.className = "pg-levelup-dismiss";
+      close.setAttribute("aria-label", "Dispensar aviso de nível");
+      banner.append(status, close);
+      header.after(banner);
+      status.append(top);
+      const timer = setTimeout(() => banner.remove(), 4500);
+    }
+
+    if (anchor && !prefersReducedMotion()) {
+      const numeral = anchor.querySelector(".pg-xp-mini-top span");
+      numeral?.animate?.([{ opacity: .25, transform: "translateY(4px)" }, { opacity: 1, transform: "translateY(0)" }],
+        { duration: 250, easing: "ease-out" });
+    }
+    if (effects) {
+      const rect = (major ? mark : anchor || mark).getBoundingClientRect();
+      playLevelUpFanfare({ short: !major });
+      if (major) vibrateLevelUp();
+      else vibrate([18, 24, 26]);
+      launchConfetti({ count: major ? 52 : 22, durationMs: major ? 1600 : 950,
+        origin: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }, host });
+    }
   }
 
   function detectLevelChange(prevLevel, nextLevel) {
@@ -324,6 +394,7 @@
     toggleSound,
     prefersReducedMotion,
     playLevelUpFanfare,
+    showXpLevelUp,
     playDailyGoalChord,
     playQuickHitTone,
     vibrateQuickHit,

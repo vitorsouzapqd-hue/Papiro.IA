@@ -3162,117 +3162,97 @@ html, body {
   stroke-linejoin: round;
 }
 
-@keyframes pg-levelup-pop {
-  0% { opacity: 0; transform: scale(0.84) translateY(18px); }
-  65% { opacity: 1; transform: scale(1.03) translateY(-2px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
+/* Celebração de XP */
+.pg-levelup-banner,
+.pg-levelup-dialog {
+  color: var(--ig-text);
+  background: var(--pg-native-bg);
+  border: 1px solid var(--ig-border);
+  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius-lg);
+  animation: pg-levelup-enter .22s ease-out both;
 }
-
-@keyframes pg-levelup-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.06); }
-}
-
-.pg-levelup-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: var(--overlay);
-  backdrop-filter: blur(6px);
-}
-.pg-levelup-backdrop[hidden] {
-  display: none;
-}
-
-.pg-levelup-card {
-  width: 100%;
-  max-width: 340px;
-  padding: 28px 22px 22px;
-  border-radius: 24px;
-  background: var(--ig-card);
-  border: 2px solid var(--ig-verified);
-  box-shadow: 0 20px 44px color-mix(in srgb, var(--ig-verified) 24%, transparent);
-  text-align: center;
+.pg-levelup-banner {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  animation: pg-levelup-pop 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  align-items: start;
+  justify-content: space-between;
+  flex: none;
+  gap: var(--space-1);
+  margin: var(--space-2) var(--space-3) var(--space-1);
+  padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3);
 }
-
-.pg-levelup-ring {
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--ig-verified);
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--ig-verified) 16%, transparent);
-  animation: pg-levelup-pulse 1.8s ease-in-out infinite;
+.pg-levelup-banner > [role="status"] { flex: 1; min-width: 0; }
+.pg-levelup-line { display: flex; align-items: start; gap: var(--space-3); }
+.pg-levelup-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--ig-text);
+  background: color-mix(in srgb, var(--ig-gold) 22%, var(--pg-native-bg));
 }
-
-.pg-levelup-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 18px;
-  border-radius: 999px;
-  background: var(--ig-card);
-  color: var(--ig-verified);
-  font-weight: 800;
-  font-size: 18px;
+.pg-levelup-mark svg { width: 20px; height: 20px; }
+.pg-levelup-body { flex: 1; min-width: 0; display: grid; gap: var(--space-1); }
+.pg-levelup-title { font-size: .9375rem; line-height: 1.25; }
+.pg-levelup-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  color: var(--ig-text-muted);
+  font-size: .75rem;
   font-variant-numeric: tabular-nums;
 }
-
-.pg-levelup-badge svg {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-}
-
-.pg-levelup-num {
-  letter-spacing: -0.01em;
-}
-
-.pg-levelup-title {
-  margin: 4px 0 0;
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--ig-text);
-  line-height: 1.2;
-}
-
-.pg-levelup-phase {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ig-verified);
-}
-
-.pg-levelup-copy {
-  margin: 2px 0 8px;
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: var(--ig-text-muted);
-}
-
-.pg-levelup-btn {
+.pg-levelup-progress {
+  appearance: none;
+  display: block;
   width: 100%;
-  min-height: 46px;
-  border: none;
-  border-bottom: 4px solid color-mix(in srgb, var(--ig-verified) 65%, var(--ig-text));
-  border-radius: 14px;
-  background: var(--ig-verified);
-  color: var(--ig-card);
-  font-weight: 800;
-  font-size: 15px;
-  cursor: pointer;
-  touch-action: manipulation;
+  height: 4px;
+  margin-block-start: var(--space-1);
+  background: var(--ig-surface);
+  border: 0;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  accent-color: var(--ig-gold);
 }
-
-.pg-levelup-btn:active {
-  transform: translateY(2px);
-  border-bottom-width: 2px;
+.pg-levelup-progress::-webkit-progress-bar { background: var(--ig-surface); }
+.pg-levelup-progress::-webkit-progress-value { background: var(--ig-gold); border-radius: var(--radius-pill); }
+.pg-levelup-progress::-moz-progress-bar { background: var(--ig-gold); border-radius: var(--radius-pill); }
+.pg-levelup-dismiss {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--ig-text-muted);
+  cursor: pointer;
+  font-size: 1.4rem;
+}
+.pg-levelup-dialog { width: min(360px, calc(100% - 32px)); margin: auto; padding: var(--space-5); }
+.pg-levelup-dialog::backdrop { background: var(--overlay); }
+.pg-levelup-dialog .pg-levelup-line { display: grid; justify-items: center; text-align: center; }
+.pg-levelup-dialog .pg-levelup-mark { width: 52px; height: 52px; }
+.pg-levelup-dialog .pg-levelup-title { font-size: 1.375rem; }
+.pg-levelup-dialog .pg-levelup-stats { display: grid; gap: var(--space-1); }
+.pg-levelup-phase { font-weight: 700; color: var(--ig-text); }
+.pg-levelup-dialog .pg-levelup-progress { width: min(100%, 220px); margin-inline: auto; }
+.pg-levelup-close {
+  display: block;
+  margin: var(--space-4) auto 0;
+  min-height: 44px;
+  padding-inline: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--pg-profile-xp-fill);
+  color: var(--pg-native-bg);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+@keyframes pg-levelup-enter { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .pg-levelup-banner, .pg-levelup-dialog { animation: none; }
 }
 
 .ig-handle-row {

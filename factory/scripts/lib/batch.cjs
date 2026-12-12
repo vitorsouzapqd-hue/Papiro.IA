@@ -23,11 +23,14 @@ async function inspect(dir, node) {
     check(order.density_tier !== "G", "Divida o assunto G e execute a produção em cada subassunto.");
     validateDossier(input, node);
     const facts = new Map(input.atomic_facts.map(fact => [fact.id, fact]));
-    const angles = validateAnglePlan(plan, facts, new Set(order.blocked_sub_angles));
+    const dossierId = stableId("dossier", node, input.block_slug);
+    const ownAngles = new Set(order.dossier_sub_angles?.[dossierId]);
+    const blocked = new Set(order.blocked_sub_angles.filter(angle => !ownAngles.has(angle)));
+    const angles = validateAnglePlan(plan, facts, blocked);
     check(Array.isArray(questions) && Array.isArray(retention) && questions.length + retention.length > 0,
       "Os checkpoints de cards precisam ser listas e o lote não pode estar vazio.");
     dossier = {
-      id: stableId("dossier", node, input.block_slug),
+      id: dossierId,
       primary_node_id: node, block_slug: input.block_slug, source_title: input.source_title,
       page_range: input.page_range, status: input.status,
       ...Object.fromEntries(sections.map(key => [key, input[key]]))

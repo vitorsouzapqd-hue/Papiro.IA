@@ -248,12 +248,13 @@
   }
 
   function mutationError(err) {
-    return err.code === "40001" || err.message === "studio_draft_count_changed"
+    return err.message === "studio_draft_count_changed"
       ? "A quantidade de rascunhos mudou. Confira o recorte atualizado e confirme de novo."
+      : err.code === "40001" ? err.message
       : "Não deu pra salvar. Confira a conexão e tente de novo. " + err.message;
   }
 
-  function confirm(title, text, action) {
+  function confirm(title, text, action, afterMutation = refreshAfterMutation) {
     if (busy || confirmDialog.open) return;
     control("confirm-title").textContent = title;
     control("confirm-copy").textContent = text;
@@ -269,7 +270,7 @@
         toast(mutationError(err));
       } finally {
         busy = false;
-        refreshAfterMutation();
+        afterMutation();
         if (!control("panel-curate").hidden) pg.studioCurate.load();
       }
     }, { once: true });
@@ -490,7 +491,7 @@
         nodeName: id => snapshot?.topics.find(topic => topic.node_id === id)?.topic_name };
       pg.studioCurate.init(shared);
       pg.studioImport.init(shared);
-      pg.studioFactory.init({ ...shared, copy });
+      pg.studioFactory.init({ ...shared, copy, editReview: pg.studioCurate.editReview });
       access.hidden = true;
       host.hidden = false;
       doc.addEventListener("mh-auth-changed", () => {

@@ -135,7 +135,13 @@
       <section class="pg-studio-panel" id="studio-panel-mrp" role="tabpanel" aria-labelledby="studio-tab-mrp" hidden>
         <form class="pg-studio-toolbar" id="studio-mrp-form" role="search">
           <label class="pg-studio-field pg-studio-search-field">Assunto
-            <input type="search" class="pg-studio-input" id="studio-mrp-search" placeholder="Nome ou UUID do assunto">
+            <input type="search" class="pg-studio-input" id="studio-mrp-search" placeholder="Disciplina, assunto ou UUID">
+          </label>
+          <label class="pg-studio-field">Ordenação
+            <select class="pg-studio-select" id="studio-mrp-sort">
+              <option value="canonical">Ordem canônica da árvore</option>
+              <option value="need">Maior lacuna / prioridade</option>
+            </select>
           </label>
           <button type="submit" class="pg-pill-btn">Buscar assuntos</button>
         </form>
@@ -231,7 +237,7 @@
         <label class="pg-studio-field">Dificuldade
           <select id="studio-edit-tier" class="pg-studio-select"><option value="">Sem faixa</option></select>
         </label>
-        <label class="pg-studio-field">Status
+        <label class="pg-studio-field" id="studio-edit-status-field">Status
           <select id="studio-edit-status" class="pg-studio-select"></select>
         </label>
       </div>
@@ -243,6 +249,19 @@
       <div class="pg-studio-dialog-foot">
         <button type="button" class="pg-pill-btn" id="studio-edit-cancel">Voltar</button>
         <button type="submit" class="pg-pill-btn pg-studio-primary" id="studio-edit-save">Salvar alterações</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="studio-factory-dialog" class="pg-studio-dialog" aria-labelledby="studio-factory-title">
+    <form method="dialog" class="pg-studio-dialog-form" id="studio-factory-form">
+      <h2 id="studio-factory-title"></h2>
+      <p id="studio-factory-copy"></p>
+      <div id="studio-factory-fields" class="pg-studio-dialog-grid"></div>
+      <p id="studio-factory-error" class="pg-studio-validation is-error" role="alert"></p>
+      <div class="pg-studio-dialog-foot">
+        <button type="button" class="pg-pill-btn" id="studio-factory-cancel">Voltar</button>
+        <button type="submit" class="pg-pill-btn pg-studio-primary" id="studio-factory-submit"></button>
       </div>
     </form>
   </dialog>

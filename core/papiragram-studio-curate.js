@@ -7,6 +7,7 @@
     erro_texto: "Erro no texto", assunto_trocado: "Assunto trocado", repetida: "Repetida"
   };
   let load;
+  let editReview;
 
   function init(ui) {
     const { control, el, button, table, notice, toast, confirm, number, client, draftApprovalCopy, refreshCatalog,
@@ -36,6 +37,7 @@
     let request;
     let result;
     let editing;
+    let afterReviewEdit;
     let saving = false;
 
     addOptions(status, statuses);
@@ -45,8 +47,12 @@
       revisao: "Em revisão", desatualizado: "Desatualizado"
     });
 
-    function openEdit(card) {
+    function openEdit(card, afterSave) {
+      if (editDialog.open) return;
       editing = card;
+      afterReviewEdit = afterSave;
+      control("edit-status-field").hidden = Boolean(afterSave);
+      editStatus.disabled = Boolean(afterSave);
       control("edit-meta").textContent = card.id + " · " + (types[card.card_type] || card.card_type);
       control("edit-concept").value = card.concept_key || "";
       control("edit-refs").value = (card.legal_refs || []).join(", ");
@@ -57,6 +63,7 @@
       validateEdit();
       editDialog.showModal();
     }
+    editReview = openEdit;
 
     function validateEdit() {
       if (!editing || saving) return null;
@@ -308,18 +315,29 @@
       const controls = [editSave, control("edit-close"), control("edit-cancel")];
       controls.forEach(node => { node.disabled = true; });
       try {
-        await client.editCard(editing.id, {
+        const patch = {
           concept_key: control("edit-concept").value.trim() || null,
           legal_refs: control("edit-refs").value.split(",").map(value => value.trim()).filter(Boolean),
-          difficulty_tier: editDifficulty.value || null, status: editStatus.value, content_payload: payload
-        });
+          difficulty_tier: editDifficulty.value || null, content_payload: payload
+        };
+        if (afterReviewEdit) await client.editFactoryCard(editing, patch);
+        else await client.editCard(editing.id, { ...patch, status: editStatus.value });
         editDialog.close();
         toast("Card salvo.");
-        refreshCatalog();
-        load();
+        if (afterReviewEdit) await afterReviewEdit();
+        else {
+          refreshCatalog();
+          load();
+        }
       } catch (err) {
-        editValidation.textContent = "Não deu pra salvar. " + err.message;
-        editValidation.classList.add("is-error");
+        if (afterReviewEdit && err.code === "40001") {
+          editDialog.close();
+          toast(err.message);
+          await afterReviewEdit();
+        } else {
+          editValidation.textContent = "Não deu pra salvar. " + err.message;
+          editValidation.classList.add("is-error");
+        }
       } finally {
         saving = false;
         controls.forEach(node => { node.disabled = false; });
@@ -327,5 +345,5 @@
     });
   }
 
-  pg.studioCurate = { init, load: () => load?.() };
+  pg.studioCurate = { init, load: () => load?.(), editReview: (card, afterSave) => editReview(card, afterSave) };
 })(window);

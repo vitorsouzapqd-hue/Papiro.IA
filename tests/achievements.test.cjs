@@ -159,7 +159,7 @@ test("segredos só aparecem depois da confirmação, XP histórico é zero e fil
   assert.ok(getDialog().textContent.includes(first.condition));
   assert.ok(!section.textContent.includes(hidden.name));
   assert.ok(!section.textContent.includes(hidden.condition));
-  assert.equal(section.textContent.split("Bloqueada").length - 1, 29);
+  assert.equal(grid.children.filter(node => node.textContent.trim() === "Secreta").length, 29);
   completed.click();
   assert.match(section.textContent, /Minhas Conquistas/);
   assert.doesNotMatch(section.textContent, /Marcos calculados|vão aparecer aqui/);

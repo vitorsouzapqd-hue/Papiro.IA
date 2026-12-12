@@ -1625,10 +1625,6 @@
       }
       if (optimisticXp > 0) spawnXpPop(ctx.dom.stage, optimisticXp);
 
-      if (question && !flashcard && state.feedSource === "for_you") {
-        if (optimisticXp > 0) profile.total_xp = Number(profile.total_xp || 0) + optimisticXp;
-      }
-
       root.requestAnimationFrame?.(() => ctx.updateHUD());
 
       // 2. Protocolo Sanduíche, feedback sensorial e FSRS em paralelo (não bloqueia a leitura da explicação)

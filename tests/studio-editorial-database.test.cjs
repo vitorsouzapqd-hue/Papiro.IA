@@ -3,6 +3,7 @@ const { randomUUID } = require("node:crypto");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const test = require("node:test");
+const { stableId } = require("../factory/scripts/lib/workspace.cjs");
 
 const pglite = process.env.PAPIRO_ACHIEVEMENTS_PGLITE;
 const migration = name => readFileSync(join(__dirname, "../supabase/migrations", name + ".sql"), "utf8");
@@ -13,16 +14,19 @@ function before(sql, statement) {
   return sql.slice(0, end);
 }
 
-test("Etapa 1 do Studio com as migrations de denúncias e conquistas no Postgres local", { skip: !pglite }, async t => {
+test("Studio Editorial com as migrations versionadas no Postgres local", { skip: !pglite }, async t => {
   const { PGlite } = require(pglite);
   const db = new PGlite();
   t.after(() => db.close());
   await db.exec(readFileSync(join(__dirname, "fixtures/achievement-database.sql"), "utf8"));
   await db.exec(`set check_function_bodies = true;
+    alter role service_role bypassrls;
     alter table auth.users add column created_at timestamptz default now();
     create table public.exam_template_nodes (template_id uuid, node_id uuid, editorial_tier text);
     grant select on public.feed_cards, public.taxonomy_nodes to authenticated, service_role;
-    grant update on public.feed_cards to authenticated;`);
+    grant update on public.feed_cards to authenticated;
+    grant update on public.taxonomy_nodes to service_role;
+    grant insert, update on public.feed_cards to service_role;`);
 
   const contracts = migration("20261211190322_contratos_motor_proficiencia_v2");
   await db.exec(migration("20261211141425_studio_editorial"));
@@ -33,6 +37,7 @@ test("Etapa 1 do Studio com as migrations de denúncias e conquistas no Postgres
   await db.exec(`create trigger trg_evaluate_card_report_quarantine after insert on public.card_reports
     for each row execute function public.fn_evaluate_card_report_quarantine();`);
   await db.exec(migration("20261211193055_content_factory_v2"));
+  await db.exec(migration("20261211193956_factory_review_snapshot"));
   await db.exec(before(migration("20261211235110_canonical_taxonomy_order"),
     "CREATE OR REPLACE FUNCTION public.get_user_analytics_snapshot("));
 
@@ -213,5 +218,149 @@ test("Etapa 1 do Studio com as migrations de denúncias e conquistas no Postgres
     await db.exec("reset role");
     assert.deepEqual(await history(archived), { status: "arquivado", counted: false, valid: false, notebook: false });
     assert.equal((await progress()).attempts, 2);
+  });
+
+  await db.exec(migration("20261212050544_studio_editorial_stage_two"));
+
+  await t.test("MRP ordena antes de paginar, edita overrides e confere o escopo do legado", async () => {
+    await db.exec("reset role");
+    const subject = await node("Planejamento", discipline, 2, 12);
+    const lot = await one(`insert into public.editorial_dossiers (primary_node_id,block_slug,source_title,page_range)
+      values ($1,'planejamento','Fonte','7') returning id value`, [subject]);
+    await card("Aprovado novo", subject, "aprovado", lot, admin);
+    const pending = await card("Pendente novo", subject, "gerado_ia", lot);
+    const question = await card("Questão antiga", subject, "aprovado");
+    const flashcard = await card("Flashcard antigo", subject, "aprovado");
+    await db.query("update public.feed_cards set content_payload = $2 where id=$1", [flashcard, { formato: "flashcard" }]);
+    const targets = { questions: 3, carousels: 0, flashcards: 0, pills: 0, polls: 0 };
+    const save = (density, priority, values) =>
+      one("select public.factory_set_mrp_target($1,$2,$3,$4) value", [subject, density, priority, values]);
+    const order = () => one("select public.get_mrp_production_order($1) value", [subject]);
+    const preview = () => one("select public.factory_legacy_archive_preview($1) value", [subject]);
+    const archive = token => one("select public.archive_legacy_node_cards($1,$2) value", [subject, token]);
+    await act(student);
+    await assert.rejects(save("P", "P2", targets), { code: "42501" });
+    await assert.rejects(preview(), { code: "42501" });
+    await act(admin);
+    await save("P", "P2", { ...targets, flashcards: null });
+    assert.equal((await order()).targets.flashcards, 6);
+    assert.equal((await order()).target_overrides.flashcards, null);
+    await save("M", "P3", { ...targets, questions: 1000 });
+    const byNeed = await one("select public.factory_list_mrp('Direito',1,0,'need') value");
+    assert.equal(byNeed[0].primary_node_id, subject);
+    assert.equal(byNeed[0].priority, "P3");
+    assert.equal(byNeed[0].gap_total, 998);
+    const canonical = await one("select public.factory_list_mrp('Direito',1,0,'canonical') value");
+    assert.equal(canonical[0].primary_node_id, group);
+    assert.equal((await one("select public.factory_list_mrp($1,1,0,'canonical') value", [subject.toUpperCase()]))[0].primary_node_id, subject);
+    await save("P", "P2", targets);
+    const current = await order();
+    assert.equal(current.gap_total, 1);
+    assert.equal(current.gaps.questions, 1);
+    assert.equal(current.approval_gap, 2);
+    assert.equal(current.legacy_count, 2);
+    assert.equal(current.can_archive, false);
+    await assert.rejects(preview(), { code: "22023" });
+    await save("P", "P2", { ...targets, questions: 1 });
+    const scope = await preview();
+    assert.deepEqual(scope.formats, { question: 1, flashcard: 1 });
+    assert.deepEqual(new Set(scope.ids), new Set([question, flashcard]));
+    assert.equal(scope.total, 2);
+    await db.exec("reset role");
+    await card("Legado incluído em paralelo", subject, "aprovado");
+    await act(admin);
+    await assert.rejects(archive(scope.token), { code: "40001" });
+    assert.equal((await preview()).total, 3);
+    assert.equal(await archive((await preview()).token), 3);
+    assert.equal((await order()).legacy_count, 0);
+    assert.equal(await one("select status::text value from public.feed_cards where id=$1", [pending]), "gerado_ia");
+  });
+
+  await t.test("Fila invalida tokens, audita a devolução e reenvia o mesmo ID pelo CLI", async () => {
+    await db.exec("reset role");
+    const subject = await node("Lote revisável", discipline, 2, 13);
+    const slug = "lote-revisavel";
+    const lotId = stableId("dossier", subject, slug);
+    const lot = { id: lotId, primary_node_id: subject, block_slug: slug, source_title: "Fonte", page_range: "3",
+      status: "aprovado", atomic_facts: [], normative_conflicts: [], divergences: [], mnemonics: [],
+      jurisprudence: [], exam_insights: [], missing_gaps: [] };
+    const draft = (angle, flags = []) => ({
+      id: stableId("card", subject, slug, angle), dossier_id: lotId, card_type: "question", status: "gerado_ia",
+      discipline_id: discipline, primary_node_id: subject, difficulty_tier: "letra_lei", concept_key: angle,
+      legal_refs: ["Art. 1"], qa_flags: flags, style: "cebraspe",
+      content_payload: { formato: "certo_errado", enunciado: "Card " + angle, sub_angle: angle }
+    });
+    const flagged = draft("alerta", ["Conferir gabarito"]);
+    const clean = Array.from({ length: 8 }, (_, index) => draft("limpo-" + index));
+    const stage = cards => one("select public.factory_stage_batch($1,$2) value", [lot, JSON.stringify(cards)]);
+    const queue = (limit = 20, offset = 0) =>
+      one("select public.factory_review_queue($1,$2,0,$3) value", [lotId, limit, offset]);
+    const approve = (token, id = null) => one("select public.factory_approve_batch($1,$2,$3) value", [lotId, token, id]);
+    const edit = (card, fields) => one("select public.factory_edit_review_card($1,$2,$3) value", [card.id, card.review_token, fields]);
+    const returnCard = (card, reason) =>
+      one("select public.factory_return_card($1,$2,$3) value", [card.id, card.review_token, reason]);
+    await act(admin);
+    await assert.rejects(stage([flagged]), { code: "42501" });
+    await act("", "service_role");
+    assert.deepEqual(await stage([flagged, ...clean]), { inserted: 9, revised: 0, existing: 0 });
+    assert.deepEqual(await stage([flagged, ...clean]), { inserted: 0, revised: 0, existing: 9 });
+    await act(admin);
+    const first = await queue(2);
+    assert.equal(first.sample.length, 2);
+    assert.equal(first.remaining.length, 2);
+    assert.equal(first.flagged[0].block_slug, slug);
+    assert.equal(first.flagged[0].difficulty_tier, "letra_lei");
+    const anotherPage = await queue(2, 2);
+    assert.equal(first.clean_token, anotherPage.clean_token);
+    assert.equal(new Set([...first.sample, ...first.remaining, ...anotherPage.remaining].map(row => row.id)).size, 6);
+    for (const [field, value] of [["style", "papiragram"], ["difficulty_tier", "cebraspe"], ["concept_key", "revisado"]]) {
+      const before = await queue();
+      await db.query("update public.feed_cards set " + field + "=$1 where id=any($2::uuid[])", [value, [flagged.id, clean[0].id]]);
+      await assert.rejects(approve(before.clean_token), { code: "40001" });
+      await assert.rejects(approve(before.flagged[0].review_token, flagged.id), { code: "40001" });
+    }
+    const pending = (await queue()).flagged[0];
+    const patch = { concept_key: "editado", legal_refs: ["Art. 2"], difficulty_tier: pending.difficulty_tier,
+      content_payload: { ...pending.content_payload, enunciado: "Edição no Studio" } };
+    await edit(pending, patch);
+    await assert.rejects(edit(pending, patch), { code: "40001" });
+    await assert.rejects(approve(pending.review_token, flagged.id), { code: "40001" });
+    const edited = (await queue()).flagged[0];
+    assert.equal(edited.content_payload.enunciado, "Edição no Studio");
+    assert.equal(edited.concept_key, "editado");
+    await assert.rejects(returnCard(edited, " \n\t "), { code: "22023" });
+    await act(student);
+    await assert.rejects(returnCard(edited, "Sem acesso"), { code: "42501" });
+    await assert.rejects(edit(edited, patch), { code: "42501" });
+    await act(admin);
+    await returnCard(edited, "  Explique o inciso II. ");
+    assert.equal((await queue()).flagged_count, 0);
+    assert.equal(await one("select status::text value from public.feed_cards where id=$1", [flagged.id]), "arquivado");
+    const reason = () => one("select reason value from public.editorial_factory_returns where card_id=$1", [flagged.id]);
+    assert.equal(await reason(), "Explique o inciso II.");
+    await act(student);
+    assert.equal(await reason(), undefined);
+    await act("", "service_role");
+    const order = await one("select public.get_mrp_production_order($1) value", [subject]);
+    assert.equal(order.returned_cards[0].reviewer_id, admin);
+    assert.equal(order.returned_cards[0].id, flagged.id);
+    assert.equal(order.returned_cards[0].reason, "Explique o inciso II.");
+    assert.ok(order.dossier_sub_angles[lotId].includes("limpo-0"));
+    const unchanged = { ...flagged, ...patch, style: edited.style };
+    assert.deepEqual(await stage([unchanged]), { inserted: 0, revised: 0, existing: 1 });
+    const fixed = { ...unchanged, content_payload: { ...patch.content_payload, enunciado: "Correção do inciso II" } };
+    assert.deepEqual(await stage([fixed]), { inserted: 0, revised: 1, existing: 0 });
+    assert.deepEqual(await stage([fixed]), { inserted: 0, revised: 0, existing: 1 });
+    await act(admin);
+    const ready = await queue();
+    assert.equal(ready.flagged[0].id, flagged.id);
+    assert.equal(await reason(), "Explique o inciso II.");
+    const metrics = () => one("select public.get_studio_catalog_summary()->'metrics' value");
+    const beforeBatch = await metrics();
+    assert.equal(await approve(ready.clean_token), 8);
+    const afterBatch = await metrics();
+    assert.equal(afterBatch.approved, beforeBatch.approved + 8);
+    assert.equal(afterBatch.drafts, beforeBatch.drafts - 8);
+    assert.equal(await approve(ready.flagged[0].review_token, flagged.id), 1);
   });
 });
