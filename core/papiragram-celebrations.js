@@ -352,9 +352,8 @@
       element("p", message, "pg-levelup-message"), close);
     const share = root.Papiragram?.shareCard;
     if (share) {
-      const author = root.Papiragram.state?.getProfile()?.display_name;
       panel.append(share.createShareButton(
-        () => share.generateLevelUpShareCard({ level, phaseName, totalXp, progressPercent: pct, message, author }),
+        () => share.generateLevelUpShareCard({ level, phaseName, totalXp, progressPercent: pct, message }),
         { filename: "papiragram-nivel-" + level + ".png", title, text: "Cheguei ao nível " + fmtXp(level) + " no Papiragram!" }
       ));
     }

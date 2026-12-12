@@ -104,13 +104,9 @@
     ctx.fillText(text, center, y, w - 50);
   }
 
-  function footer(card, author) {
-    const { ctx } = card;
-    textStyle(card, 58, 400, "pg-ach-white", "font-ig-brand");
-    ctx.fillText("Papiragram", center, 1660);
-    if (!author) return;
-    textStyle(card, 28, 500, "pg-levelup-silver-muted");
-    ctx.fillText(author, center, 1718, 740);
+  function drawWordmark(card) {
+    textStyle(card, 88, 400, "pg-ach-white", "font-ig-brand");
+    card.ctx.fillText("Papiragram", center, 1670);
   }
 
   function metal(ctx, y, radius, stops) {
@@ -145,7 +141,7 @@
     }
   }
 
-  async function generateLevelUpShareCard({ level, phaseName, totalXp, progressPercent, message, author }) {
+  async function generateLevelUpShareCard({ level, phaseName, totalXp, progressPercent, message }) {
     await pg.share.ensureBrandFontLoaded();
     const card = createCard();
     const { canvas, ctx, token } = card;
@@ -183,7 +179,7 @@
     const filled = 712 * Math.max(0, Math.min(100, Number(progressPercent) || 0)) / 100;
     if (filled) box(ctx, 184, 1212, filled, 18, Math.min(filled / 2, 9), accent);
     textBlock(card, message, 1332, { size: 36, weight: 500, color: "pg-levelup-silver-muted", maxLines: 4 });
-    footer(card, author);
+    drawWordmark(card);
     return pg.share.canvasToBlob(canvas);
   }
 
@@ -210,7 +206,7 @@
     ctx.fill();
   }
 
-  async function generateAchievementShareCard({ title, criteria, description, xp, imageSrc, isSecret, trailLevel, author }) {
+  async function generateAchievementShareCard({ title, criteria, description, xp, imageSrc, isSecret, trailLevel }) {
     const { loadImageSafe, ensureBrandFontLoaded, canvasToBlob } = pg.share;
     const url = imageSrc ? new URL(imageSrc, root.document.baseURI).href : "";
     const [image] = await Promise.all([loadImageSafe(url), ensureBrandFontLoaded()]);
@@ -233,7 +229,7 @@
     drawAchievementArt(card, image, y, isSecret ? 280 : 185, accent);
 
     textStyle(card, 28, 750, "pg-levelup-silver-muted");
-    ctx.fillText("PAPIRAGRAM • " + (isSecret ? "CONQUISTA SECRETA" : "CONQUISTA DE TRILHA"), center, 407, 714);
+    ctx.fillText(isSecret ? "CONQUISTA SECRETA" : "CONQUISTA DE TRILHA", center, 407, 714);
     const afterTitle = textBlock(card, title, 894, { size: 67, weight: 800, color: "pg-ach-white", maxLines: 2 });
     const afterCriteria = textBlock(card, criteria, afterTitle + 9, {
       size: 34, weight: 550, color: "pg-levelup-silver-muted", maxWidth: 670, maxLines: 3
@@ -247,12 +243,7 @@
     textBlock(card, "“" + description + "”", badgeY + 95, {
       size: 34, weight: 500, color: "pg-levelup-silver-muted", maxWidth: 670, maxLines: 5
     });
-    textStyle(card, 32, 750, "pg-ach-white");
-    ctx.fillText("PAPIRAGRAM • Estudo Ativo", center, 1650, 740);
-    if (author) {
-      textStyle(card, 28, 500, "pg-levelup-silver-muted");
-      ctx.fillText(author, center, 1714, 740);
-    }
+    drawWordmark(card);
     return canvasToBlob(canvas);
   }
 

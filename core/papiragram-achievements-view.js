@@ -308,8 +308,7 @@
       const share = pg.shareCard;
       const data = {
         title, criteria: entry.condition, description: entry.phrase, xp: Number(unlock.xp) || 0,
-        imageSrc: entry.badge_image, isSecret, trailLevel: isSecret ? 0 : entry.tier,
-        author: pg.state?.getProfile()?.display_name
+        imageSrc: entry.badge_image, isSecret, trailLevel: isSecret ? 0 : entry.tier
       };
       card.append(share.createShareButton(() => share.generateAchievementShareCard(data), {
         filename: "papiragram-conquista.png", label: "Compartilhar conquista", icon: icon("share_sheet"),

@@ -17,10 +17,20 @@ const token = name => (tokens.get(name) || "").replace(/var\((--[\w-]+)\)/g, (_,
 function makeEnvironment(navigator = {}) {
   const downloads = [];
   const loaded = [];
+  const drawnText = [];
   const document = {
     baseURI, documentElement: {}, body: { append() {} },
     createElement(tag) {
-      if (tag === "canvas") return createCanvas(1, 1);
+      if (tag === "canvas") {
+        const canvas = createCanvas(1, 1);
+        const ctx = canvas.getContext("2d");
+        const fillText = ctx.fillText.bind(ctx);
+        ctx.fillText = (text, ...args) => {
+          drawnText.push({ text, font: ctx.font });
+          fillText(text, ...args);
+        };
+        return canvas;
+      }
       assert.equal(tag, "a");
       return { click() { downloads.push(this.download); }, remove() {} };
     }
@@ -42,7 +52,7 @@ function makeEnvironment(navigator = {}) {
   for (const file of ["papiragram-share.js", "papiragram-share-card.js"]) {
     vm.runInContext(readFileSync(path.join(root, "core", file), "utf8"), context);
   }
-  return { share: window.Papiragram.shareCard, downloads, loaded };
+  return { share: window.Papiragram.shareCard, downloads, loaded, drawnText };
 }
 
 async function pngBytes(blob) {
@@ -55,11 +65,19 @@ async function pngBytes(blob) {
 }
 
 test("PNG usa o nível dinâmico e carrega WebPs locais para as sete molduras e as oito secretas do seed", async () => {
-  const { share, loaded } = makeEnvironment();
+  const { share, loaded, drawnText } = makeEnvironment();
+  const assertWordmark = () => {
+    const labels = drawnText.splice(0);
+    assert.equal(labels.at(-1).text, "Papiragram");
+    assert.match(labels.at(-1).font, /Grand Hotel/);
+    assert.ok(labels.every(({ text }) => text !== "Demonstração"));
+  };
   const levelData = { level: 12, phaseName: "Fase de Entrada", totalXp: 4295, progressPercent: 46,
     message: "Cada questão ajuda a manter o ritmo.", author: "Demonstração" };
   const level = await pngBytes(await share.generateLevelUpShareCard(levelData));
+  assertWordmark();
   const next = await pngBytes(await share.generateLevelUpShareCard({ ...levelData, level: 13 }));
+  assertWordmark();
   assert.notDeepEqual(level, next);
 
   const examples = ["shared_1", "saved_2", "fcc_3", "fgv_4", "combo_5", "correct_6", "cards_7",
@@ -74,6 +92,7 @@ test("PNG usa o nível dinâmico e carrega WebPs locais para as sete molduras e 
       xp: id === "secret_cebraspe_run" ? 0 : entry.xp, imageSrc: entry.badge_image,
       isSecret, trailLevel: isSecret ? 0 : entry.tier, author: levelData.author
     }));
+    assertWordmark();
     assert.equal(loaded.at(-1), entry.badge_image);
     if (!isSecret) {
       const sample = createCanvas(1, 1).getContext("2d");
