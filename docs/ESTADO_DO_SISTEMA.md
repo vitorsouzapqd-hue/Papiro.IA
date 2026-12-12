@@ -5,6 +5,7 @@
 - O Papiro IA é o acervo de estudo offline-first. O Papiragram acrescenta feed mobile, prática, progresso, economia e edição de conteúdo. As páginas usam HTML, CSS e JavaScript puros.
 - A Vercel serve `dist/` e mantém os endpoints de desafio em `api/`. O build `node tools/build-public.cjs` aplica versões por hash, prepara o cache inicial da PWA e exclui os scripts de teste do HTML publicado.
 - `sw.js` é o modelo do service worker. O build grava a versão e o manifesto em `dist/sw.js` e a versão do cliente em `dist/core/pwa.js`.
+- **12/12/2026 (Manaus)**. A cópia local do Tailwind continua disponível em `dist/` e só entra no precache se uma página publicada a referenciar. O limite de 5 MiB é verificado em `tests/publication.test.cjs`.
 - A sincronização opcional do acervo usa chaves `mh-estudos-*` e `user_state`. O navegador chama Auth e PostgREST por `fetch`. A Fábrica usa `@supabase/supabase-js` no Node local.
 - O projeto Supabase `Papiro.IA` está em `us-east-1` com PostgreSQL 17. O browser usa a chave pública e, com sessão, o token do usuário. A chave `service_role` da Fábrica é local.
 - `package.json` pede Node ≥ 22.13. O CI em `.github/workflows/validate.yml` roda com Node 24 e Python 3.12.
@@ -97,6 +98,8 @@ Há índices parciais para cards aprovados por nó e disciplina. O histórico de
 - A trilha de teoria conta o último slide e a confirmação de leitura de resumos na Revisão Leve. As janelas horárias usam o fuso IANA declarado pelo dispositivo. O dia da meta segue o fuso do perfil, conserva a meta da primeira resposta do dia e fixa o horário da primeira conclusão confirmada.
 - Depois de uma aplicação autorizada, execute `select papiragram_private.backfill_achievements(25);` como operador do banco, uma transação por chamada até retornar zero. Cada conta migrada é ativada sob o bloqueio do perfil. A carga usa evidência do banco, registra XP histórico como zero e deixa metas antigas, fuso da origem, filtro e eventos de interface sem histórico onde não há prova.
 - **12/12/2026 (Manaus)**. As 30 secretas têm ilustrações WebP em `assets/achievements/s01.webp` a `assets/achievements/s30.webp`, vinculadas por `badge_image` no catálogo e incluídas no cache offline por `tools/build-public.cjs`. O componente usa as imagens no modal de celebração e na coleção e recorre ao SVG se a imagem falhar.
+- **12/12/2026 (Manaus)**. O modal de subida de nível e os modais de conquistas desbloqueadas exportam PNG de 1080 × 1920 em Canvas 2D. Os níveis alcançados de uma trilha abrem o modal compartilhável pela lista. O app usa a folha nativa quando aceita PNG ou baixa a imagem e tenta copiar a legenda. Referências em `core/papiragram-share-card.js` e `tests/achievement-share-card.test.cjs`.
+- **12/12/2026 (Manaus)**. O seed manual `supabase/seeds/papiragram-demo-achievements.sql` carregou agregados de demonstração na conta `teste@teste.com` com a marca administrativa `papiragram_demo_v1`. A consulta `get_papiragram_achievements` confirmou os níveis 1 a 7 e as secretas S01, S04, S09, S10, S13, S18, S24 e S28.
 - **11/12/2026 (Manaus)**. Inspeção remota somente leitura encontrou 2.119 questões objetivas aprovadas, com 422 N3, 1.055 CEBRASPE, 445 FGV e 75 FCC. Das objetivas marcadas `fcc_outras`, 35 têm outra banca explícita. O catálogo editorial foi preservado.
 
 ### RPCs em uso e rotinas internas

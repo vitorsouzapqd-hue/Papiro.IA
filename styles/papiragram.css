@@ -6545,6 +6545,19 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 .pg-ach-pill.is-historical { font-weight: 500; }
 .pg-ach-steps { margin: 0; padding: 0 var(--space-5) var(--space-2) calc(64px + var(--space-3) + var(--space-5)); list-style: none; }
 .pg-ach-steps li { padding-block: var(--space-2); border-block-start: 1px solid var(--pg-native-divider-line); }
+.pg-ach-step-action {
+  min-height: var(--control-md);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ig-text);
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+  cursor: pointer;
+}
 .pg-ach-steps p { margin-block: var(--space-1); }
 .pg-ach-steps small, .pg-ach-empty, .pg-ach-legacy-title { color: var(--ig-text-muted); }
 
@@ -6813,6 +6826,35 @@ button.pg-ach-secret:focus-visible { outline: 2px solid var(--ig-verified); outl
 .pg-ach-prize { border:1px solid var(--pg-medal-edge); background:var(--pg-medal-prize); color:var(--pg-medal-light); padding:6px 15px; border-radius:999px; font-variant-numeric:tabular-nums; }
 .pg-ach-prize svg { width:16px; height:16px; }
 .pg-ach-celebration-card button { font:inherit; min-height:44px; margin:16px auto 0; padding:0 24px; border:1px solid var(--ig-border); border-radius:999px; background:var(--ig-surface); color:var(--ig-text); }
+.pg-levelup-panel .pg-share-card-button,
+.pg-ach-celebration-card .pg-share-card-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-md);
+  margin: 10px 0 0;
+  padding: 10px var(--space-4);
+  border: 1px solid var(--ig-border);
+  border-radius: var(--radius-md);
+  background: var(--ig-surface);
+  color: var(--ig-text);
+  font: 600 .75rem/1.25 var(--font-sans);
+  cursor: pointer;
+  transition: filter var(--duration-fast) ease-out, scale var(--duration-fast) ease-out;
+}
+.pg-share-card-button:disabled { color: var(--ig-text-muted); cursor: wait; }
+.pg-share-card-button:focus-visible, .pg-ach-step-action:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .pg-share-card-button:hover:not(:disabled) { filter: brightness(1.05); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pg-share-card-button:active:not(:disabled) { scale: .98; }
+}
 @keyframes pg-ach-wave { from { transform:scale(.6); opacity:.9; } to { transform:scale(1.65); opacity:0; } }
 @keyframes pg-ach-arrive { from { transform:scale(.4) rotate(-8deg); } to { transform:none; } }
 @keyframes pg-ach-rotate { to { transform:rotate(360deg); } }

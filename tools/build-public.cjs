@@ -48,7 +48,9 @@ function preparePublic() {
   const marker = 'const APP_VERSION = "local";';
   if (!client.includes(marker)) throw Error("Marcador da versão PWA ausente");
   files.set("core/pwa.js", Buffer.from(client.replace(marker, 'const APP_VERSION = "' + version + '";')));
-  const precache = new Set(names.filter(name => !name.startsWith("assets/avatars/") && !name.startsWith("assets/reels/")));
+  // Uma página que referencia o Tailwind local ainda o adiciona ao precache com hash abaixo.
+  const precache = new Set(names.filter(name => !name.startsWith("assets/avatars/") &&
+    !name.startsWith("assets/reels/") && name !== "design-system/vendor/tailwindcss.min.js"));
   const assetVersions = new Map();
 
   for (const page of pages) {
@@ -101,9 +103,12 @@ function writePublic(files) {
   const output = path.join(root, "dist");
   if (fs.existsSync(output)) {
     if (fs.realpathSync(output) !== output || !fs.statSync(output).isDirectory()) throw Error("Saída inválida");
-    fs.rmSync(output, { recursive: true });
+    for (const name of fs.readdirSync(output)) {
+      fs.rmSync(path.join(output, name), { recursive: true });
+    }
+  } else {
+    fs.mkdirSync(output);
   }
-  fs.mkdirSync(output);
   for (const [name, data] of files) {
     const target = path.join(output, name);
     fs.mkdirSync(path.dirname(target), { recursive: true });

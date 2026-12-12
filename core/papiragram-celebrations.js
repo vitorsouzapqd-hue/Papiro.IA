@@ -350,6 +350,14 @@
     close.className = "pg-levelup-close";
     panel.append(medallion, element("h2", title, "pg-levelup-heading"), status, progress,
       element("p", message, "pg-levelup-message"), close);
+    const share = root.Papiragram?.shareCard;
+    if (share) {
+      const author = root.Papiragram.state?.getProfile()?.display_name;
+      panel.append(share.createShareButton(
+        () => share.generateLevelUpShareCard({ level, phaseName, totalXp, progressPercent: pct, message, author }),
+        { filename: "papiragram-nivel-" + level + ".png", title, text: "Cheguei ao nível " + fmtXp(level) + " no Papiragram!" }
+      ));
+    }
     dialog.append(panel);
     let pointerStartedOutside = false;
     dialog.addEventListener("pointerdown", event => {

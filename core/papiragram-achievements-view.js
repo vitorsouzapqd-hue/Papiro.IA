@@ -164,7 +164,10 @@
     for (const level of done) {
       const unlock = unlocks.get(level.id);
       const step = el("li");
-      step.append(el("strong", "Nv. " + level.tier + " ✓ · " + level.name));
+      const action = el("button", "Nv. " + level.tier + " ✓ · " + level.name, "pg-ach-step-action");
+      action.type = "button";
+      action.addEventListener("click", () => openCelebration(level, unlock, action));
+      step.append(action);
       appendPhrase(step, level.phrase);
       step.append(el("small", reward(unlock) + (unlock.historical ? " · Histórico" : "")));
       list.append(step);
@@ -254,8 +257,16 @@
   }
 
   function openCelebration(entry, unlock, trigger, onDismiss) {
-    const dialog = root.mhPapiragramUi.dialog("pg-ach-secret-dialog", entry.name);
+    const isSecret = entry.tier === "secret";
+    const isUnlocked = Boolean(unlock) && (isSecret || Number(entry.tier) >= 1);
+    const title = isSecret && !isUnlocked ? "Conquista secreta" : entry.name;
+    const dialog = root.mhPapiragramUi.dialog("pg-ach-secret-dialog", title);
     const panel = dialog.root;
+    if (!isUnlocked) {
+      panel.append(dialog.close);
+      panel.showModal();
+      return () => { if (panel.open) panel.close(); };
+    }
     const ribbon = el("div", null, "pg-ach-ribbon");
     const fold = "M0 0h20v18H0l5-9z M14 18l6 5v-5z";
     ribbon.append(ornament(fold), icon("award"),
@@ -280,6 +291,18 @@
       card.append(prize);
     }
     card.append(dialog.close);
+    if (pg.shareCard) {
+      const share = pg.shareCard;
+      const data = {
+        title, criteria: entry.condition, description: entry.phrase, xp: Number(unlock.xp) || 0,
+        imageSrc: entry.badge_image, isSecret, trailLevel: isSecret ? 0 : entry.tier,
+        author: pg.state?.getProfile()?.display_name
+      };
+      card.append(share.createShareButton(() => share.generateAchievementShareCard(data), {
+        filename: "papiragram-" + entry.id.replaceAll("_", "-") + ".png",
+        title, text: "Desbloqueei “" + title + "” no Papiragram!"
+      }));
+    }
     panel.append(ribbon, card);
     panel.addEventListener("close", () => {
       if (trigger?.isConnected) trigger.focus();

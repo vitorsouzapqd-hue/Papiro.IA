@@ -594,6 +594,7 @@
   --pg-levelup-enamel-dark: #080A0F;
   --pg-levelup-laurel-mid: #D0D5DD;
   --pg-levelup-laurel-dark: #7D8592;
+  --pg-share-card-border: #2E323C;
 }
 :root {
   --pg-medal-frame: linear-gradient(var(--pg-medal-light), var(--pg-ach-gold), var(--pg-medal-edge));

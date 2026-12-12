@@ -1252,6 +1252,11 @@
   }
 
   const shareModule = Object.freeze({
+    canvasToBlob,
+    downloadBlob,
+    drawRoundedRect,
+    ensureBrandFontLoaded,
+    loadImageSafe,
     extractShareContent,
     renderCardCanvas,
     shareCardAsPng,

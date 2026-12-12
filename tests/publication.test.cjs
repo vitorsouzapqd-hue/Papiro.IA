@@ -74,6 +74,7 @@ test("saída estática só inclui arquivos públicos e protege a rota curta", ()
     assert.doesNotMatch(files.get(page).toString(), /teste-onboarding|papiragram-(?:test-bank|onboarding-test)/);
   }
   assert.ok(release.precache.some(name => /^core\/papiragram-progresso\.js\?v=/.test(name)));
+  assert.ok(release.precache.some(name => /^core\/papiragram-share-card\.js\?v=/.test(name)));
   assert.ok(!release.precache.some(name => name.startsWith("core/papiragram-progress.js")));
   const secrets = entries.filter(entry => entry.tier === "secret").map(entry => entry.badge_image);
   assert.deepEqual(secrets, Array.from({ length: 30 }, (_, index) =>

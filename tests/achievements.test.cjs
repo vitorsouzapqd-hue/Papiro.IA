@@ -61,22 +61,34 @@ class Element {
   }
 }
 
-function makeDom(snapshot, analytics) {
+function makeDom(snapshot, analytics, shareCard) {
   let openDialog;
   const window = {
-    Papiragram: { achievementCatalog: catalog, achievementClient: { load: async () => snapshot }, analytics },
+    Papiragram: { achievementCatalog: catalog, achievementClient: { load: async () => snapshot }, analytics, shareCard },
+    DOMParser: class {
+      parseFromString() { return { documentElement: new Element("svg") }; }
+    },
     document: {
       createElement: tag => new Element(tag),
       createElementNS: (namespaceURI, tag) => Object.assign(new Element(tag), { namespaceURI }),
-      getElementById: () => null
+      getElementById: () => null,
+      querySelector: () => null
     },
     mhSync: { readPapiragramMeta: () => ({ days: {}, shieldedDays: {}, unlocked: {}, stats: {} }) }
   };
   window.mhPapiragramUi = {
+    element(tag, text, className) {
+      const node = new Element(tag);
+      node.textContent = text ?? "";
+      node.className = className;
+      return node;
+    },
     dialog() {
       const panel = new Element("dialog");
       panel.showModal = () => { openDialog = panel; };
-      return { root: panel, close: new Element("button") };
+      const close = new Element("button");
+      close.textContent = "Fechar";
+      return { root: panel, close };
     }
   };
   const timers = new Map();
@@ -85,10 +97,13 @@ function makeDom(snapshot, analytics) {
     setTimeout: (fn, ms) => { const id = timers.size + 1; timers.set(id, {fn,ms}); return id; },
     clearTimeout: id => timers.delete(id)
   });
-  for (const file of ["papiragram-achievements-view.js","papiragram-achievements.js"]) {
+  for (const file of ["papiragram-achievements-view.js","papiragram-achievements.js","papiragram-celebrations.js"]) {
     vm.runInContext(readFileSync(path.join(__dirname,"../core",file),"utf8"),context);
   }
-  return { view: window.Papiragram.achievementView, engine: window.mhPapiragramAchievements, timers, getDialog: () => openDialog };
+  return {
+    view: window.Papiragram.achievementView, engine: window.mhPapiragramAchievements,
+    celebrations: window.Papiragram.celebrations, timers, getDialog: () => openDialog
+  };
 }
 
 test("XP exibe nível, saldo e atividade mesmo quando só há histórico local", () => {
@@ -226,6 +241,70 @@ test("medalhão mantém o tamanho entre SVG, imagem e cadeado", () => {
   assert.equal(locked.dataset.size, "44");
   assert.equal(locked.children[0].dataset.tier, "locked");
   assert.match(locked.textContent, /\?/);
+});
+
+test("trilhas e secretas desbloqueadas chamam o gerador pelo mesmo modal", async () => {
+  const trail = catalog.byId.cards_2;
+  const secret = catalog.byId.secret_early;
+  const snapshot = {
+    metrics: { cards: trail.goal },
+    unlocks: [catalog.byId.cards_1, trail, secret].map(entry => ({ achievement_id: entry.id, xp: entry.xp }))
+  };
+  const generated = [];
+  const { view, getDialog } = makeDom(snapshot, null, {
+    generateAchievementShareCard: data => generated.push(data),
+    createShareButton(generate) {
+      const button = new Element("button");
+      button.textContent = "Compartilhar";
+      button.addEventListener("click", generate);
+      return button;
+    }
+  });
+  const section = view.mount(new Element("section"), { initial: snapshot, legacy: [], legacyCalculated: [] });
+  const list = section.children.at(-1);
+  const trailRow = list.children.find(row => row.dataset.trail === "cards");
+  trailRow.children[1].children.at(-1).children[0].click();
+  getDialog().children[1].children.at(-1).click();
+  section.children[1].children[1].click();
+  list.children.find(tile => tile.tagName === "button").click();
+  getDialog().children[1].children.at(-1).click();
+  assert.deepEqual(generated.map(data => [data.title, data.criteria, data.description, data.xp,
+    data.imageSrc, data.isSecret, data.trailLevel]), [
+    [trail.name, trail.condition, trail.phrase, trail.xp, trail.badge_image, false, 2],
+    [secret.name, secret.condition, secret.phrase, secret.xp, secret.badge_image, true, 0]
+  ]);
+  view.openCelebration(catalog.byId.secret_night, null);
+  assert.equal(getDialog().textContent, "Fechar");
+  view.openCelebration({ ...trail, tier: 0 }, null);
+  assert.equal(getDialog().textContent, "Fechar");
+});
+
+test("modal de nível mantém o CTA e compartilha os dados da subida atual", () => {
+  let data;
+  const { celebrations, getDialog } = makeDom(null, null, {
+    generateLevelUpShareCard: input => { data = input; },
+    createShareButton(generate) {
+      const button = new Element("button");
+      button.textContent = "Compartilhar";
+      button.addEventListener("click", generate);
+      return button;
+    }
+  });
+  const header = new Element("header");
+  header.parentElement = new Element("div");
+  celebrations.showXpLevelUp({
+    previous: { level: 4, phase: "Entrada" }, current: { level: 5, phase: "Aquecimento", xp: 1250, pct: 12 },
+    header, effects: false, message: "Bora manter o ritmo."
+  });
+  const [continueButton, shareButton] = getDialog().children[0].children.slice(-2);
+  assert.equal(continueButton.textContent, "Continuar papirando");
+  assert.equal(shareButton.textContent, "Compartilhar");
+  shareButton.click();
+  assert.equal(data.level, 5);
+  assert.equal(data.phaseName, "Aquecimento");
+  assert.equal(data.totalXp, 1250);
+  assert.equal(data.progressPercent, 12);
+  assert.equal(data.message, "Bora manter o ritmo.");
 });
 
 test("modal celebra desbloqueios confirmados em fila e ignora histórico e replays", () => {
