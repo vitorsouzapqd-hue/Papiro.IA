@@ -131,7 +131,7 @@ Há índices parciais para cards aprovados por nó e disciplina. O histórico de
 
 ### Etapa 3 do Studio Editorial (arquivo `20261212150000`)
 
-- **12/12/2026 (Manaus)**. Migration verificada em Postgres local com `tests/studio-editorial-database.test.cjs`. Aplicação remota pendente.
+- **12/12/2026 (Manaus)**. Migration verificada em Postgres local com `tests/studio-editorial-database.test.cjs` e aplicada ao Supabase ativo sob o registro `20261212053720`. A leitura administrativa confirmou a origem dos cards no Catálogo, a consulta independente da Matriz e a correspondência exata dos filtros do Radar. O papel `anon` não tem permissão de executar as novas consultas da Matriz e do Radar.
 - O Catálogo separa o estoque com dossiê da Fábrica v2 e o estoque legado dentro dos filtros ativos. CSV e Markdown registram o recorte. Sem a migration, a origem fica indisponível.
 - A Matriz usa `get_studio_exam_coverage`, ordena primeiro pela prioridade do edital e conta apenas questões objetivas, carrosséis e posts curtos aprovados. Sem a RPC, consulta os vínculos do edital e usa os totais do Catálogo quando disponíveis.
 - Catálogo, MRP e Radar compartilham o UUID do assunto na URL. A Fila abre cards ou lotes no Radar. Os filtros novos são aplicados no Postgres à listagem e à aprovação de rascunhos avulsos. As denúncias têm páginas de até 20 por card.
