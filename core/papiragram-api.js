@@ -789,6 +789,7 @@
     getSandwichPair,
     getUserAnalyticsDashboard,
     getUserAnalyticsSnapshot,
+    getDailyDisciplines: day => rpc("get_papiragram_daily_disciplines", { p_day: day }),
     getErrorNotebook,
     startMockExam,
     finishMockExam,

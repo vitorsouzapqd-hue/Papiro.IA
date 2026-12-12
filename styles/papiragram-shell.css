@@ -2501,8 +2501,18 @@ button.pg-profile-avatar-lg {
   font-variant-numeric: tabular-nums;
 }
 
-.pg-progress-share-day {
-  justify-self: start;
+.pg-progress-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pg-progress-share-actions .pg-progress-share-day {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 10rem;
+  gap: var(--space-1);
   min-height: 44px;
 }
 
@@ -2517,6 +2527,8 @@ button.pg-profile-avatar-lg {
 
 .pg-progress-share-sheet:not([open]) { display: none; }
 .pg-progress-share-sheet::backdrop { background: var(--pg-levelup-backdrop); }
+.pg-progress-share-sheet .pg-gam-tabs { display: flex; }
+.pg-progress-share-sheet .pg-gam-tab { flex: 1 1 0; }
 .pg-progress-share-sheet .pg-gam-tab:disabled { opacity: .48; cursor: default; }
 
 .pg-progress-share-stage {
@@ -2550,6 +2562,7 @@ button.pg-profile-avatar-lg {
   padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--pg-hairline);
 }
+.pg-progress-share-footer[hidden] { display: none; }
 
 .pg-progress-share-footer .pg-share-card-button {
   display: inline-flex;

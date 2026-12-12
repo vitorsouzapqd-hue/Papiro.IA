@@ -77,7 +77,7 @@ function makeDom(snapshot, analytics, shareCard, progressStories) {
       getElementById: () => null,
       querySelector: () => null
     },
-    mhSync: { readPapiragramMeta: () => ({ days: {}, shieldedDays: {}, unlocked: {}, stats: {} }) }
+    mhSync: { getSessionUserId: () => "share-user", readPapiragramMeta: () => ({ days: {}, shieldedDays: {}, unlocked: {}, stats: {} }) }
   };
   window.mhPapiragramUi = {
     element(tag, text, className) {
@@ -159,11 +159,13 @@ test("heatmap desenha 84 quadrados e compartilha a data anterior selecionada", (
   const snapshot = { daily_series: [{ date: "2026-12-10", questions_answered: 12, questions_correct: 8 }] };
   const heatmap = { columns };
   const calls = [];
+  const profile = { user_id: "share-user" };
   const { engine } = makeDom(null, { buildDailyActivityHeatmap: () => heatmap }, null, {
-    openDay(model, button) { calls.push([model, button]); }
+    openDay(model, button) { calls.push([model, button]); },
+    openProfile(model, button) { calls.push([model, button]); }
   });
   const body = new Element("div");
-  engine.create({ sheetBackdropEl: new Element("div"), sheetBodyEl: body }).openSheet({ tab: "xp", snapshot });
+  engine.create({ sheetBackdropEl: new Element("div"), sheetBodyEl: body }).openSheet({ tab: "xp", snapshot, profile });
   const section = body.children.find(node => node.className === "pg-gam-hm-sec");
   const svg = section.children.find(node => node.tagName === "svg");
   const squares = svg.children.filter(node => node.tagName === "rect");
@@ -174,7 +176,8 @@ test("heatmap desenha 84 quadrados e compartilha a data anterior selecionada", (
     +a.x + +a.width < width && +a.y + +a.height < height));
   assert.equal(+squares[7].attributes.x - +squares[0].attributes.x - +squares[0].attributes.width, 5);
   assert.equal(squares.filter(node => node.attributes.tabindex === "0").length, 1);
-  const share = section.children.find(node => node.tagName === "button");
+  const actions = section.children.find(node => node.className === "pg-progress-share-actions");
+  const [share, shareProfile] = actions.children;
   assert.equal(share.disabled, true);
   squares[11 * 7 + 3].click();
   assert.equal(share.disabled, false);
@@ -183,6 +186,12 @@ test("heatmap desenha 84 quadrados e compartilha a data anterior selecionada", (
   assert.equal(calls[0][0].snapshot, snapshot);
   assert.equal(calls[0][0].heatmap, heatmap);
   assert.equal(calls[0][1], share);
+  assert.equal(shareProfile.textContent, "Compartilhar perfil");
+  squares[11 * 7 + 4].click();
+  assert.equal(share.disabled, true);
+  shareProfile.click();
+  assert.equal(calls[1][0].profile, profile);
+  assert.equal(calls[1][1], shareProfile);
 });
 
 test("segredos só aparecem depois da confirmação, XP histórico é zero e filtros são acessíveis", () => {

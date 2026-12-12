@@ -319,134 +319,80 @@
     return card.canvas;
   }
 
-  function openPreview(title, trigger, getModels) {
-    const { element: el, button, dialog } = root.mhPapiragramUi;
-    const { root: sheet, close } = dialog("pg-sheet pg-gam-sheet pg-progress-share-sheet", title);
-    const header = el("header", null, "pg-native-header pg-gam-native-head");
-    const handle = el("div", null, "pg-sheet-handle");
-    handle.setAttribute("aria-hidden", "true");
-    close.className = "pg-circle-btn pg-gam-close";
-    close.setAttribute("aria-label", "Fechar");
-    const closeIcon = pg.uiKit?.ICONS?.close?.();
-    if (closeIcon) close.replaceChildren(closeIcon);
-    else close.textContent = "×";
-    header.append(el("span"), el("h2", title, "pg-native-header-title"), close);
-    const status = el("p", "Preparando prévia…", "pg-progress-share-message");
-    status.setAttribute("role", "status");
-    sheet.append(handle, header, status);
-    sheet.addEventListener("close", () => {
-      if (trigger?.isConnected && !trigger.disabled) trigger.focus();
-    }, { once: true });
-    sheet.showModal();
-    close.focus();
-
-    Promise.all([Promise.resolve().then(getModels), pg.share.ensureBrandFontLoaded()]).then(([models]) => {
-      if (!sheet.open) return;
-      if (!models.length) {
-        status.textContent = "Nenhuma questão registrada nesta data.";
-        return;
-      }
-      const tabs = el("div", null, "pg-gam-tabs");
-      tabs.setAttribute("role", "tablist");
-      tabs.setAttribute("aria-label", "Modelos de compartilhamento");
-      const stage = el("div", null, "pg-progress-share-stage");
-      stage.id = "pg-progress-share-stage";
-      stage.setAttribute("role", "tabpanel");
-      const footer = el("div", null, "pg-progress-share-footer");
-      const notes = models.find(item => !item.render)?.reason || "";
-      status.textContent = notes;
-      status.hidden = !notes;
-      const previews = new Map();
-      let selected = -1;
-      let touch;
-
-      const buttons = models.map((model, i) => {
-        const tab = button(model.label, () => select(i));
-        tab.className = "pg-gam-tab";
-        tab.id = "pg-progress-share-tab-" + i;
-        tab.disabled = !model.render;
-        tab.setAttribute("role", "tab");
-        tab.setAttribute("aria-controls", stage.id);
-        tabs.append(tab);
-        return tab;
-      });
-
-      function select(index, focus = false) {
-        const model = models[index];
-        if (!model?.render || selected === index) return;
-        let preview = previews.get(index);
-        if (!preview) {
-          const canvas = model.render();
-          canvas.setAttribute("role", "img");
-          canvas.setAttribute("aria-label", model.alt);
-          preview = { canvas, png: pg.share.canvasToBlob(canvas).catch(() => null) };
-          previews.set(index, preview);
-        }
-        selected = index;
-        buttons.forEach((tab, i) => {
-          tab.classList.toggle("is-active", i === index);
-          tab.setAttribute("aria-selected", String(i === index));
-          tab.tabIndex = i === index ? 0 : -1;
-        });
-        stage.setAttribute("aria-labelledby", buttons[index].id);
-        stage.replaceChildren(preview.canvas);
-        sheet.querySelector(".pg-share-card-status")?.remove();
-        const share = pg.shareCard.createShareButton(async () => (await preview.png) || pg.share.canvasToBlob(preview.canvas), {
-          filename: model.filename, title, text: model.text, label: "Compartilhar este card",
-          icon: pg.uiKit?.ICONS?.stories?.()
-        });
-        share.classList.add("pg-nf-apply");
-        footer.replaceChildren(share);
-        if (focus) buttons[index].focus();
-      }
-
-      tabs.addEventListener("keydown", event => {
-        const target = { ArrowLeft: 0, Home: 0, ArrowRight: 1, End: 1 }[event.key];
-        if (target == null) return;
-        event.preventDefault();
-        select(target, true);
-      });
-      stage.addEventListener("touchstart", event => {
-        const point = event.touches[0];
-        touch = event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
-      }, { passive: true });
-      stage.addEventListener("touchcancel", () => { touch = null; }, { passive: true });
-      stage.addEventListener("touchend", event => {
-        if (!touch) return;
-        const point = event.changedTouches[0];
-        const dx = point.clientX - touch.x;
-        const dy = point.clientY - touch.y;
-        touch = null;
-        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) select(selected + (dx < 0 ? 1 : -1));
-      }, { passive: true });
-      header.after(tabs);
-      sheet.append(stage, footer);
-      select(0);
-    }).catch(() => {
-      if (!sheet.open) return;
-      status.hidden = false;
-      status.textContent = "Não deu para preparar a prévia. Feche e tente de novo.";
+  function dayDisciplines(model, rows) {
+    const card = start("Minhas matérias do dia", fullDate.format(model.date), blue);
+    const total = rows.reduce((sum, row) => sum + row.total, 0);
+    text(card, fill(total), left, 505, 155, 850);
+    text(card, total === model.total ? "questões respondidas" : "questões com matéria identificada", left, 619, 45, 660);
+    divider(card, 696);
+    const columns = rows.length <= 7 ? 1 : 2;
+    const step = Math.min(155, 810 / Math.ceil(rows.length / columns));
+    const width = columns === 1 ? 800 : 383;
+    rows.forEach((row, i) => {
+      const x = left + (i % columns) * (width + 34);
+      const y = 760 + Math.floor(i / columns) * step;
+      const size = Math.min(70, step * .64);
+      const face = x + size + 19;
+      const detailWidth = width - size - 19;
+      const type = Math.min(36, step * .38);
+      box(card.ctx, x, y - size * .34, size, size, size / 2, card.token(trackColor));
+      if (row.image) {
+        const { ctx } = card;
+        const side = Math.min(row.image.naturalWidth, row.image.naturalHeight);
+        ctx.save();
+        pg.share.drawRoundedRect(ctx, x, y - size * .34, size, size, size / 2);
+        ctx.clip();
+        ctx.drawImage(row.image, (row.image.naturalWidth - side) / 2, (row.image.naturalHeight - side) / 2,
+          side, side, x, y - size * .34, size, size);
+        ctx.restore();
+      } else text(card, row.initials, x + size / 2, y + size * .16, type * .78, 750, muted, size - 9, "center");
+      text(card, row.name, face, y, type, 750, white, detailWidth - 65);
+      text(card, fill(row.total), x + width, y, type, 800, white, 62, "right");
+      if (row.handle) text(card, row.handle, face, y + type * .89, type * .74, 550, muted, detailWidth);
+      const barY = y + Math.min(step * .62, 65);
+      rect(card, face, barY, detailWidth, 8, 4, trackColor);
+      rect(card, face, barY, detailWidth * row.total / rows[0].total, 8, 4, blue);
     });
+    return card.canvas;
+  }
+
+  async function loadDayDisciplines(model) {
+    const api = root.mhPapiragramApi;
+    const rows = (await api.getDailyDisciplines(model.key))
+      .filter(row => count(row.total) > 0).sort((a, b) => b.total - a.total);
+    if (!rows.length) return null;
+    const ui = pg.uiKit;
+    const withAvatars = await Promise.all(rows.map(async row => {
+      const local = ui?.disciplineAvatar?.(row.slug || row.name);
+      const source = root.mhPapiragramUi.httpsUrl(row.avatar_url) ||
+        (local ? new URL(local.path, root.document.baseURI).href : null);
+      const image = await pg.share.loadImageSafe(source);
+      const initials = ui?.disciplineInitials?.(row.name) || row.name.slice(0, 2).toUpperCase();
+      return { ...row, initials, image };
+    }));
+    return dayDisciplines(model, withAvatars);
   }
 
   function openDay({ key, snapshot, heatmap }, trigger) {
     const model = dayModel(key, snapshot, heatmap);
     const date = model && fullDate.format(model.date);
     const text = "Meu dia de estudos no Papiragram.";
-    openPreview("Compartilhar este dia", trigger, () => model ? [
+    pg.shareCard.openStoryPreview("Compartilhar este dia", trigger, () => model ? [
       { label: "Questões", render: () => dayVolume(model), filename: "papiragram-questoes-" + key + ".png", text,
         alt: date + ". " + fill(model.total) + " questões respondidas. " + hitsLabel(model.hits) + ". Papiragram." },
       { label: "Acertos", render: model.accuracy == null ? null : () => dayAccuracy(model),
         reason: "Os dados de acerto deste dia ainda não estão disponíveis.",
         filename: "papiragram-acertos-" + key + ".png", text,
-        alt: date + ". " + pct(model.accuracy) + " de acerto em " + fill(model.total) + " questões. Papiragram." }
+        alt: date + ". " + pct(model.accuracy) + " de acerto em " + fill(model.total) + " questões. Papiragram." },
+      { label: "Matérias", render: () => loadDayDisciplines(model), filename: "papiragram-materias-" + key + ".png", text,
+        alt: date + ". Questões respondidas por matéria. Papiragram." }
     ] : []);
   }
 
-  function openProfile({ profile, meta, streak }, trigger) {
-    openPreview("Compartilhar perfil", trigger, async () => {
+  function openProfile({ profile, meta, streak, snapshot: viewSnapshot }, trigger) {
+    pg.shareCard.openStoryPreview("Compartilhar perfil", trigger, async () => {
       const userId = profile?.user_id;
-      const snapshot = pg.analytics.getSnapshot() || await pg.analytics.load().catch(() => null);
+      const snapshot = viewSnapshot || pg.analytics.getSnapshot() || await pg.analytics.load().catch(() => null);
       const client = pg.achievementClient;
       const collection = client?.cached(userId) || await client?.load(userId).catch(() => null);
       if (userId !== root.mhSync?.getSessionUserId?.()) throw new Error("Sessão alterada");
@@ -462,5 +408,5 @@
     });
   }
 
-  pg.progressStories = Object.freeze({ dayModel, profileModel, dayVolume, dayAccuracy, profileCalendar, profilePanel, openDay, openProfile });
+  pg.progressStories = Object.freeze({ dayModel, profileModel, dayVolume, dayAccuracy, dayDisciplines, profileCalendar, profilePanel, openDay, openProfile });
 })(window);

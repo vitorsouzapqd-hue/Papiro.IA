@@ -302,6 +302,142 @@
     return button;
   }
 
+  function openStoryPreview(title, trigger, getModels) {
+    const { element: el, button, dialog } = root.mhPapiragramUi;
+    const { root: sheet, close } = dialog("pg-sheet pg-gam-sheet pg-progress-share-sheet", title);
+    const header = el("header", null, "pg-native-header pg-gam-native-head");
+    const handle = el("div", null, "pg-sheet-handle");
+    handle.setAttribute("aria-hidden", "true");
+    close.className = "pg-circle-btn pg-gam-close";
+    close.setAttribute("aria-label", "Fechar");
+    const closeIcon = pg.uiKit?.ICONS?.close?.();
+    if (closeIcon) close.replaceChildren(closeIcon);
+    else close.textContent = "×";
+    header.append(el("span"), el("h2", title, "pg-native-header-title"), close);
+    const status = el("p", "Preparando prévia…", "pg-progress-share-message");
+    status.setAttribute("role", "status");
+    sheet.append(handle, header, status);
+    sheet.addEventListener("close", () => {
+      if (trigger?.isConnected && !trigger.disabled) trigger.focus();
+    }, { once: true });
+    sheet.showModal();
+    close.focus();
+
+    Promise.all([Promise.resolve().then(getModels), pg.share.ensureBrandFontLoaded()]).then(([models]) => {
+      if (!sheet.open) return;
+      if (!models.length) {
+        status.textContent = "Nenhuma questão registrada nesta data.";
+        return;
+      }
+      const tabs = el("div", null, "pg-gam-tabs");
+      tabs.setAttribute("role", "tablist");
+      tabs.setAttribute("aria-label", "Modelos de compartilhamento");
+      const stage = el("div", null, "pg-progress-share-stage");
+      stage.id = "pg-progress-share-stage";
+      stage.setAttribute("role", "tabpanel");
+      const footer = el("div", null, "pg-progress-share-footer");
+      const notes = models.find(item => !item.render)?.reason || "";
+      status.textContent = notes;
+      status.hidden = !notes;
+      const previews = new Map();
+      let selected = -1;
+      let touch;
+
+      const buttons = models.map((model, i) => {
+        const tab = button(model.label, () => select(i));
+        tab.className = "pg-gam-tab";
+        tab.id = "pg-progress-share-tab-" + i;
+        tab.disabled = !model.render;
+        tab.setAttribute("role", "tab");
+        tab.setAttribute("aria-controls", stage.id);
+        tabs.append(tab);
+        return tab;
+      });
+
+      async function select(index, focus = false) {
+        const model = models[index];
+        if (!model?.render || selected === index) return;
+        selected = index;
+        buttons.forEach((tab, i) => {
+          tab.classList.toggle("is-active", i === index);
+          tab.setAttribute("aria-selected", String(i === index));
+          tab.tabIndex = i === index ? 0 : -1;
+        });
+        stage.setAttribute("aria-labelledby", buttons[index].id);
+        const loading = el("p", "Preparando prévia…", "pg-progress-share-message");
+        loading.setAttribute("role", "status");
+        stage.replaceChildren(loading);
+        if (focus) buttons[index].focus();
+        sheet.querySelector(".pg-share-card-status")?.remove();
+        footer.replaceChildren();
+        footer.hidden = true;
+        let preview = previews.get(index);
+        try {
+          if (!preview) {
+            const canvas = await model.render();
+            if (!sheet.open || selected !== index) return;
+            if (!canvas) {
+              loading.textContent = "Ainda não há dados por matéria para este dia.";
+              return;
+            }
+            canvas.setAttribute("role", "img");
+            canvas.setAttribute("aria-label", model.alt);
+            preview = { canvas, png: pg.share.canvasToBlob(canvas).catch(() => null) };
+            previews.set(index, preview);
+          }
+        } catch (_) {
+          if (!sheet.open || selected !== index) return;
+          loading.textContent = "Não deu para carregar esta prévia.";
+          footer.append(button("Tentar de novo", () => { selected = -1; select(index, true); }, true));
+          footer.hidden = false;
+          return;
+        }
+        stage.replaceChildren(preview.canvas);
+        const share = createShareButton(async () => (await preview.png) || pg.share.canvasToBlob(preview.canvas), {
+          filename: model.filename, title, text: model.text, label: "Compartilhar este card",
+          icon: pg.uiKit?.ICONS?.stories?.()
+        });
+        share.classList.add("pg-nf-apply");
+        footer.replaceChildren(share);
+        footer.hidden = false;
+      }
+
+      const available = () => buttons.map((tab, index) => tab.disabled ? -1 : index).filter(index => index >= 0);
+      tabs.addEventListener("keydown", event => {
+        const indices = available();
+        const active = indices.indexOf(selected);
+        const target = { ArrowLeft: indices[active - 1], Home: indices[0],
+          ArrowRight: indices[active + 1], End: indices.at(-1) }[event.key];
+        if (target == null) return;
+        event.preventDefault();
+        select(target, true);
+      });
+      stage.addEventListener("touchstart", event => {
+        const point = event.touches[0];
+        touch = event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
+      }, { passive: true });
+      stage.addEventListener("touchcancel", () => { touch = null; }, { passive: true });
+      stage.addEventListener("touchend", event => {
+        if (!touch) return;
+        const point = event.changedTouches[0];
+        const dx = point.clientX - touch.x;
+        const dy = point.clientY - touch.y;
+        touch = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          const indices = available();
+          select(indices[indices.indexOf(selected) + (dx < 0 ? 1 : -1)]);
+        }
+      }, { passive: true });
+      header.after(tabs);
+      sheet.append(stage, footer);
+      select(0);
+    }).catch(() => {
+      if (!sheet.open) return;
+      status.hidden = false;
+      status.textContent = "Não deu para preparar a prévia. Feche e tente de novo.";
+    });
+  }
+
   const drawing = Object.freeze({ createCard, box, glow, textStyle, drawWordmark });
-  pg.shareCard = Object.freeze({ generateLevelUpShareCard, generateAchievementShareCard, shareGeneratedCard, createShareButton, drawing });
+  pg.shareCard = Object.freeze({ generateLevelUpShareCard, generateAchievementShareCard, shareGeneratedCard, createShareButton, openStoryPreview, drawing });
 })(window);

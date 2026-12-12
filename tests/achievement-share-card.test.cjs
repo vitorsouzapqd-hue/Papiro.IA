@@ -152,6 +152,19 @@ test("quatro Stories de progresso exportam os dados do dia selecionado e do perf
   assert.equal(stories.dayModel("2026-12-10", snapshot, data.heatmap), null);
 });
 
+test("Story de matérias mostra os totais e usa o avatar oficial quando disponível", async () => {
+  const { stories, png, drawnText } = makeEnvironment();
+  const image = await loadImage(path.join(root, "assets/avatars/lingua-portuguesa.webp"));
+  const rows = [
+    { name: "Língua Portuguesa", handle: "@linguaportuguesa", total: 12, initials: "LP", image },
+    { name: "Direito Penal", handle: "@direitopenal", total: 6, initials: "DP" }
+  ];
+  await pngBytes(await png(stories.dayDisciplines({ date: new Date("2026-12-12"), total: 20 }, rows)));
+  for (const value of ["18", "questões com matéria identificada", "Língua Portuguesa", "@linguaportuguesa", "12", "Direito Penal", "DP", "Papiragram"]) {
+    assert.ok(drawnText.some(entry => entry.text === value), value);
+  }
+});
+
 test("disparo usa File nativo, respeita cancelamento e descarrega PNG com cópia de texto no fallback", async () => {
   const input = { blob: new Blob(["png"], { type: "image/png" }), filename: "card.png", title: "Papiragram", text: "Meu nível" };
   const native = makeEnvironment({
