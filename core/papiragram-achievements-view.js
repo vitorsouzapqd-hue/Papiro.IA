@@ -47,11 +47,15 @@
     return svg;
   }
 
-  function appendBadgeArt(container, imageSrc, alt, iconKey) {
+  function appendBadgeArt(container, imageSrc, alt, iconKey, lazy) {
     const fallback = icon(iconKey);
     if (imageSrc) {
       const image = el("img");
       image.alt = alt;
+      image.width = 216;
+      image.height = 216;
+      image.decoding = "async";
+      image.loading = lazy ? "lazy" : "eager";
       image.addEventListener("error", () => image.replaceWith(fallback), { once: true });
       image.src = imageSrc;
       container.append(image);
@@ -60,31 +64,31 @@
     }
   }
 
-  function renderTrailBadgeFrame({ level, imageSrc, alt, size = "sm", iconKey }) {
+  function renderTrailBadgeFrame({ level, imageSrc, alt, size = "sm", iconKey, lazy }) {
     const frame = el("span", null, "pg-ach-trail-frame");
     frame.dataset.tier = String(Math.min(7, Math.max(1, Math.trunc(Number(level)) || 1)));
     frame.dataset.size = size;
     const ring = el("span", null, "pg-ach-trail-ring");
     const center = el("span", null, "pg-ach-trail-center");
-    appendBadgeArt(center, imageSrc, alt, iconKey);
+    appendBadgeArt(center, imageSrc, alt, iconKey, lazy);
     ring.append(center);
     frame.append(ring);
     return frame;
   }
 
-  function renderAchievementBadge(entry, { size, locked = false, showTier = false } = {}) {
+  function renderAchievementBadge(entry, { size, locked = false, showTier = false, lazy = false } = {}) {
     const wrap = el("span", null, "pg-ach-medal");
     let circle;
     if (!locked && Number(entry?.tier) > 0) {
       circle = renderTrailBadgeFrame({
-        level: entry.tier, imageSrc: entry.badge_image, alt: entry.name, size, iconKey: entry.icon_key
+        level: entry.tier, imageSrc: entry.badge_image, alt: entry.name, size, iconKey: entry.icon_key, lazy
       });
       wrap.dataset.size = circle.dataset.size;
     } else {
       wrap.dataset.size = String(size ?? 54);
       circle = el("span", null, "pg-ach-medal-face");
       circle.dataset.tier = locked && !entry ? "locked" : String(entry?.tier ?? 1);
-      appendBadgeArt(circle, entry?.badge_image, "", entry?.icon_key || (locked ? "lock" : undefined));
+      appendBadgeArt(circle, entry?.badge_image, "", entry?.icon_key || (locked ? "lock" : undefined), lazy);
       if (locked && !entry) circle.append(el("span", "?", "pg-ach-medal-question"));
     }
     circle.setAttribute("aria-hidden", "true");
@@ -113,22 +117,22 @@
     }
   }
 
-  function revealed(entry, unlock) {
+  function revealed(entry, unlock, lazy) {
     const row = el("button", null, "pg-native-row pg-ach-revealed");
     row.type = "button";
     row.addEventListener("click", () => openCelebration(entry, unlock, row));
     const copy = el("div", null, "pg-ach-copy");
     copy.append(el("strong", entry.name), el("small", entry.condition));
     appendPhrase(copy, entry.phrase);
-    row.append(renderAchievementBadge(entry), copy,
+    row.append(renderAchievementBadge(entry, { lazy }), copy,
       el("span", reward(unlock), "pg-ach-pill" + (unlock.historical ? " is-historical" : "")));
     if (unlock.historical) copy.append(el("small", "Histórico"));
     return row;
   }
 
-  function secretTile(entry, unlock) {
+  function secretTile(entry, unlock, lazy) {
     const tile = el(unlock ? "button" : "div", null, "pg-native-row pg-ach-revealed pg-ach-secret");
-    tile.append(renderAchievementBadge(entry, { locked: !unlock }),
+    tile.append(renderAchievementBadge(entry, { locked: !unlock, lazy }),
       el("strong", unlock ? entry.name : "Secreta", "pg-ach-copy"));
     if (!unlock) return tile;
 
@@ -137,7 +141,7 @@
     return tile;
   }
 
-  function trailRow(trail, metrics, unlocks, isOpen) {
+  function trailRow(trail, metrics, unlocks, isOpen, lazy) {
     const done = trail.levels.filter(level => unlocks.has(level.id));
     const achieved = done.at(-1);
     const next = trail.levels.find(level => !unlocks.has(level.id));
@@ -157,7 +161,7 @@
       const prefix = current === 0 ? "Meta: " : remaining === 1 ? "Falta " : "Faltam ";
       copy.append(el("small", remaining > 0 ? prefix + goal : "Meta alcançada", "pg-ach-next"));
     }
-    head.append(renderAchievementBadge(achieved || { ...target, tier: 0 }, { showTier: true }), copy);
+    head.append(renderAchievementBadge(achieved || { ...target, tier: 0 }, { showTier: true, lazy }), copy);
     section.append(head);
     if (!done.length) return section;
 
@@ -225,17 +229,21 @@
       const rows = [];
       list.dataset.layout = active === 0 ? "trails" : "grid";
       if (active === 0) {
-        for (const trail of catalog.trails) {
-          rows.push(trailRow(trail, metrics, unlocks, open.includes(trail.id)));
+        for (const [index, trail] of catalog.trails.entries()) {
+          rows.push(trailRow(trail, metrics, unlocks, open.includes(trail.id), index >= 4));
         }
       } else if (active === 1) {
         const ordered = [...catalog.secrets.filter(entry => unlocks.has(entry.id)),
           ...catalog.secrets.filter(entry => !unlocks.has(entry.id))];
-        for (const entry of ordered) rows.push(secretTile(entry, unlocks.get(entry.id)));
+        for (const [index, entry] of ordered.entries()) {
+          rows.push(secretTile(entry, unlocks.get(entry.id), index >= 6));
+        }
       } else {
         rows.push(el("h3", "Minhas Conquistas", "pg-ach-legacy-title"));
         for (const entry of catalog.entries.filter(entry => unlocks.has(entry.id))) {
-          rows.push(entry.tier === "secret" ? secretTile(entry, unlocks.get(entry.id)) : revealed(entry, unlocks.get(entry.id)));
+          const unlock = unlocks.get(entry.id);
+          const lazy = rows.length > 4;
+          rows.push(entry.tier === "secret" ? secretTile(entry, unlock, lazy) : revealed(entry, unlock, lazy));
         }
         for (const item of [...legacy, ...legacyCalculated]) {
           const row = el("div", null, "pg-native-row pg-ach-revealed");
@@ -312,7 +320,7 @@
       };
       card.append(share.createShareButton(() => share.generateAchievementShareCard(data), {
         filename: "papiragram-conquista.png", label: "Compartilhar conquista", icon: icon("share_sheet"),
-        title, text: "Desbloqueei “" + title + "” no Papiragram!"
+        title, text: "Desbloqueei “" + title + "”."
       }));
     }
     card.append(continuation);

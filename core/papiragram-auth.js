@@ -131,7 +131,7 @@
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
   }
 
-  function buildField({ id, label, type = "text", placeholder = "", autocomplete = "off", icon = null, passwordToggle = false, hint = "" }) {
+  function buildField({ id, label, type = "text", placeholder = "", autocomplete = "off", icon = null, passwordToggle = false, hint = "", enterKeyHint = "next" }) {
     const group = el("div", null, "pg-auth-field");
     const lbl = el("label", label, "pg-auth-label");
     lbl.htmlFor = id;
@@ -148,6 +148,11 @@
     input.type = type;
     input.placeholder = placeholder;
     input.autocomplete = autocomplete;
+    input.enterKeyHint = enterKeyHint;
+    if (type === "email") {
+      input.inputMode = "email";
+      input.autocapitalize = "none";
+    }
     wrap.append(input);
 
     if (passwordToggle) {
@@ -193,6 +198,9 @@
     ring.setAttribute("aria-hidden", "true");
     const ringIn = el("div", null, "pg-auth-ring-in");
     const logoImg = el("img", null, "pg-auth-logo");
+    logoImg.width = 192;
+    logoImg.height = 192;
+    logoImg.decoding = "async";
     logoImg.src = "icons/icon-192.png";
     logoImg.alt = "Papiragram";
     ringIn.append(logoImg);
@@ -261,6 +269,7 @@
           type: "email",
           placeholder: "voce@exemplo.com",
           autocomplete: "email",
+          enterKeyHint: "send",
           icon: AUTH_ICONS.mail()
         });
         emailField.input.value = savedEmail;
@@ -325,6 +334,7 @@
           type: "password",
           placeholder: "Sua senha",
           autocomplete: "current-password",
+          enterKeyHint: "go",
           icon: AUTH_ICONS.lock(),
           passwordToggle: true
         });
@@ -405,6 +415,7 @@
         type: "password",
         placeholder: "Crie uma senha",
         autocomplete: "new-password",
+        enterKeyHint: "go",
         icon: AUTH_ICONS.lock(),
         passwordToggle: true,
         hint: "Mínimo de 6 caracteres"
@@ -489,7 +500,7 @@
 
     const close = () => {
       backdrop.remove();
-      doc.removeEventListener("keydown", onEsc);
+      backdrop.removeEventListener("keydown", onEsc);
     };
     const onEsc = e => {
       if (closable && e.key === "Escape") {
@@ -497,7 +508,7 @@
         close();
       }
     };
-    doc.addEventListener("keydown", onEsc);
+    backdrop.addEventListener("keydown", onEsc);
     if (closable) {
       backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });
     }

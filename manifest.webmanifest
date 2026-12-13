@@ -8,7 +8,7 @@
   "lang": "pt-BR",
   "display": "standalone",
   "background_color": "#f3f0e7",
-  "theme_color": "#171a1f",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "assets/brand/papiro-icon-192.png",
@@ -19,6 +19,13 @@
       "src": "assets/brand/papiro-icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "assets/brand/papiro-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
-  ]
+  ],
+  "orientation": "portrait"
 }

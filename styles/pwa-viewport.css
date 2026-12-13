@@ -3,6 +3,17 @@
   --pwa-inset-right: env(safe-area-inset-right, 0px);
   --pwa-inset-bottom: env(safe-area-inset-bottom, 0px);
   --pwa-inset-left: env(safe-area-inset-left, 0px);
+  --pwa-vh: 1vh;
+  --pwa-modal-vh: var(--pwa-vh);
+  color-scheme: light;
+  background-color: var(--pg-native-bg);
+  overscroll-behavior-y: none;
+}
+
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@supports (height: 100dvh) {
+  :root { --pwa-vh: 1dvh; }
 }
 
 html,
@@ -19,6 +30,105 @@ body {
   box-sizing: border-box;
   margin-inline: 0;
   padding-inline: var(--pwa-inset-left) var(--pwa-inset-right);
+}
+
+html[data-pwa-modal-open] { overflow: hidden; }
+html[data-pwa-modal-open] > body {
+  position: fixed;
+  inset: var(--pwa-lock-top, 0px) var(--pwa-lock-gutter, 0px) auto 0;
+  width: auto;
+}
+
+:where(dialog, [aria-modal="true"]) {
+  overscroll-behavior: contain;
+}
+
+:where(dialog:modal) {
+  box-sizing: border-box;
+  inset: var(--pwa-inset-top) var(--pwa-inset-right) var(--pwa-inset-bottom) var(--pwa-inset-left);
+  max-width: calc(100% - var(--pwa-inset-left) - var(--pwa-inset-right) - 16px);
+  max-height: calc(100 * var(--pwa-modal-vh) - var(--pwa-inset-top) - var(--pwa-inset-bottom) - 16px);
+}
+
+html[data-pwa-keyboard] {
+  --pwa-modal-vh: calc(var(--pwa-visible-height) / 100);
+}
+
+[data-pwa-keyboard] :is(.pg-sheet-backdrop, .pg-auth-backdrop, .estudos-modal-backdrop, #mh-sync-panel) {
+  top: var(--pwa-visible-top);
+  bottom: var(--pwa-keyboard-bottom);
+}
+
+[data-pwa-keyboard] dialog:modal {
+  inset-block: var(--pwa-visible-top) var(--pwa-keyboard-bottom);
+  max-height: calc(var(--pwa-visible-height) - 16px);
+}
+
+[data-pwa-keyboard] :is(.pg-sheet-backdrop, .estudos-modal-backdrop) > :is(.pg-sheet, .estudos-modal) {
+  max-height: 100%;
+}
+
+[data-pwa-keyboard] #papiragram-official.is-auth {
+  height: var(--pwa-visible-height);
+}
+
+.pg-auth-stage-wrap { overflow-y: auto; }
+.pg-auth-stage-slot { margin-block: auto; flex-shrink: 0; }
+
+#mh-sync-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: max(16px, var(--pwa-inset-top)) max(16px, var(--pwa-inset-right))
+    max(16px, var(--pwa-inset-bottom)) max(16px, var(--pwa-inset-left));
+  background: var(--overlay);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+#mh-sync-card, .pg-auth-backdrop > .pg-auth-card {
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+}
+
+[data-pwa-keyboard] :is(.pg-dock, .mh-mobile-only-nav, .mh-pwa-offline) {
+  visibility: hidden;
+}
+
+body:has(#papiragram-official:not([hidden]) [data-pg-offline-status]:not([hidden])) .mh-pwa-offline {
+  visibility: hidden;
+}
+
+body:has(.pg-dock:not([hidden])) .mh-pwa-offline {
+  bottom: calc(var(--pwa-inset-bottom) + 80px);
+}
+
+@media (max-width: 760px) {
+  body:has(.mh-mobile-only-nav) .mh-pwa-offline {
+    bottom: calc(var(--pwa-inset-bottom) + var(--nav-aluno) + 12px);
+  }
+}
+
+:where(button, a, summary, [role="button"], [role="tab"], [role="menuitem"], .ig-photo-box) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+:where(button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"],
+  .pg-native-header, .ig-topbar, .pg-ach-medal, .pg-ach-trail-frame, .pg-hud-stat, .pg-native-chip, .mh-tag) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+:where(button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"]):active:not(:disabled):not([aria-disabled="true"]) {
+  opacity: 0.84;
 }
 
 /* Páginas sem o shell Papiragram reservam o topo no próprio documento. */
@@ -39,12 +149,26 @@ body[data-pwa-document] .mh-topbar::before {
   position: absolute;
   inset: auto 0 100%;
   height: var(--pwa-inset-top);
-  background: inherit;
+  background: var(--pg-native-bg);
   pointer-events: none;
 }
 
 @media (pointer: coarse), (max-width: 760px) {
   body :is(input, select, textarea) {
     font-size: max(16px, 1rem) !important;
+  }
+
+  .pg-filter-search-clear { min-width: 44px; min-height: 44px; }
+  .ig-opt, .ig-poll-opt, .pg-native-chip, .pg-gam-tab { min-height: 44px; }
+  #papiragram-acervo .ig-topbar .ig-top-right { column-gap: 14px; }
+  .ig-topbar button.ig-icon-btn:not(.pg-hud-stat) { position: relative; }
+  #btn-shuffle-dice::after,
+  #btn-pg-profile::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
   }
 }

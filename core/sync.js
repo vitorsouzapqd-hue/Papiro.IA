@@ -807,11 +807,11 @@
       h += '<div style="display:flex;flex-direction:column;gap:8px">' +
           '<div style="display:flex;flex-direction:column;gap:4px">' +
             '<label for="mh-sync-email" style="font-size:12px;font-weight:600;color:var(--text-primary)">E-mail</label>' +
-            '<input id="mh-sync-email" class="mh-input" type="email" placeholder="voce@exemplo.com" autocomplete="email" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:var(--radius-md);border:1px solid var(--border-default);background:var(--surface-page);color:var(--text-primary);font-size:14px" />' +
+            '<input id="mh-sync-email" class="mh-input" type="email" placeholder="voce@exemplo.com" autocomplete="email" inputmode="email" autocapitalize="none" enterkeyhint="next" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:var(--radius-md);border:1px solid var(--border-default);background:var(--surface-page);color:var(--text-primary);font-size:14px" />' +
           '</div>' +
           '<div style="display:flex;flex-direction:column;gap:4px">' +
             '<label for="mh-sync-pass" style="font-size:12px;font-weight:600;color:var(--text-primary)">Senha (mín. 6 caracteres)</label>' +
-            '<input id="mh-sync-pass" class="mh-input" type="password" placeholder="••••••••" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:var(--radius-md);border:1px solid var(--border-default);background:var(--surface-page);color:var(--text-primary);font-size:14px" />' +
+            '<input id="mh-sync-pass" class="mh-input" type="password" placeholder="••••••••" autocomplete="current-password" enterkeyhint="go" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:var(--radius-md);border:1px solid var(--border-default);background:var(--surface-page);color:var(--text-primary);font-size:14px" />' +
           '</div>' +
         '</div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
@@ -852,7 +852,9 @@
     closePanel();
     var bd = document.createElement("div");
     bd.id = "mh-sync-panel";
-    bd.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;z-index:70;background:var(--overlay);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;";
+    bd.setAttribute("role", "dialog");
+    bd.setAttribute("aria-modal", "true");
+    bd.setAttribute("aria-label", "Sincronização na nuvem");
     var card = document.createElement("div");
     card.id = "mh-sync-card";
     card.className = "mh-card mh-stack";
@@ -860,6 +862,11 @@
     bd.appendChild(card);
     document.body.appendChild(bd);
     renderPanel(card);
+    bd.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      closePanel();
+    });
 
     bd.addEventListener("click", async function (e) {
       if (e.target === bd) { closePanel(); return; }
@@ -915,9 +922,6 @@
     });
   }
 
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && document.getElementById("mh-sync-panel")) closePanel();
-  });
 
   /* ---------- inicialização ---------- */
 

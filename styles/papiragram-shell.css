@@ -23,6 +23,9 @@
   touch-action: manipulation;
 }
 
+.pg-brand-trigger { position: relative; }
+.pg-brand-trigger::after { content: ""; position: absolute; inset: -2px 0; }
+
 .pg-brand-trigger:disabled {
   cursor: default;
 }
@@ -139,7 +142,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   scrollbar-width: none;
 }
 
@@ -247,7 +250,7 @@
   overflow-x: hidden;
   overscroll-behavior-y: none;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   scrollbar-width: none;
 }
 
@@ -1092,7 +1095,10 @@ body.is-guest-challenge .pg-feed-dropdown,
   color: var(--ig-text-muted);
 }
 
+.pg-native-search-clear::after { content: ""; position: absolute; inset: -8px; }
+
 .pg-native-search-clear {
+  position: relative;
   width: 28px;
   height: 28px;
   border: 0;
@@ -1396,7 +1402,7 @@ body.pg-subpage-body .pg-topic-progress,
 
 @media (max-width: 760px) {
   body.pg-subpage-body .pg-topic-progress.pg-subpage-frame {
-    height: 100dvh;
+    height: calc(100 * var(--pwa-vh));
   }
 }
 
@@ -1997,7 +2003,7 @@ details[open] > summary > .pg-native-disclosure-chevron {
 .pg-sheet-dialog {
   width: calc(100% - var(--pwa-inset-left) - var(--pwa-inset-right));
   max-width: 460px;
-  max-height: min(88dvh, calc(100dvh - var(--pwa-inset-top)));
+  max-height: min(calc(88 * var(--pwa-modal-vh)), calc(100 * var(--pwa-modal-vh) - var(--pwa-inset-top) - var(--pwa-inset-bottom)));
   inset-inline-start: var(--pwa-inset-left);
   inset-inline-end: var(--pwa-inset-right);
   margin: auto;
@@ -2529,7 +2535,7 @@ button.pg-profile-avatar-lg {
 .pg-sheet.pg-progress-share-sheet {
   position: fixed;
   inset: 0;
-  width: min(100% - var(--space-6), 480px);
+  width: min(calc(100% - var(--pwa-inset-left) - var(--pwa-inset-right) - var(--space-6)), 480px);
   margin: auto;
   font: inherit;
   color: var(--ig-text);
@@ -2566,7 +2572,7 @@ button.pg-profile-avatar-lg {
   min-height: 0;
   padding: var(--space-3) var(--space-4);
   overflow: auto;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 
 .pg-progress-share-stage canvas {

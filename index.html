@@ -2,7 +2,8 @@
 <html lang="pt-BR" data-theme="light" data-sync-autoreload>
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -140,9 +141,9 @@
     @media (prefers-reduced-motion: reduce) {
       .estudos-row-fg { transition: none !important; }
     }
-    .estudos-modal-backdrop { position: fixed; inset: 0; z-index: 60; background: var(--overlay); display: flex; align-items: center; justify-content: center; padding: var(--space-4); }
+    .estudos-modal-backdrop { position: fixed; inset: 0; z-index: 60; background: var(--overlay); display: flex; align-items: center; justify-content: center; padding: max(var(--space-4), var(--pwa-inset-top)) max(var(--space-4), var(--pwa-inset-right)) max(var(--space-4), var(--pwa-inset-bottom)) max(var(--space-4), var(--pwa-inset-left)); }
     .estudos-modal-backdrop[hidden] { display: none; }
-    .estudos-modal { width: 100%; max-width: 720px; max-height: 88vh; display: flex; flex-direction: column; gap: var(--space-4); overflow-y: auto; }
+    .estudos-modal { width: 100%; max-width: 720px; max-height: calc(88 * var(--pwa-modal-vh)); display: flex; flex-direction: column; gap: var(--space-4); overflow-y: auto; }
     .estudos-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-subtle); }
     .estudos-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
     @media (max-width: 639px) { .estudos-kpis { grid-template-columns: repeat(2, 1fr); } }
@@ -159,7 +160,7 @@
     .estudos-bar-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: 12px; }
     .estudos-bar-track { width: 100%; height: 6px; border-radius: var(--radius-pill); background: var(--surface-card); overflow: hidden; }
     .estudos-bar-fill { height: 100%; border-radius: var(--radius-pill); }
-    .estudos-mistakes { display: flex; flex-direction: column; gap: var(--space-2); max-height: 36vh; overflow-y: auto; padding-right: 4px; }
+    .estudos-mistakes { display: flex; flex-direction: column; gap: var(--space-2); max-height: calc(36 * var(--pwa-modal-vh)); overflow-y: auto; padding-right: 4px; }
     .estudos-mistake { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-page); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 6px; }
     .estudos-mistake__q { margin: 0; font-size: 14px; font-weight: 600; color: var(--text-primary); }
     @media (max-width: 760px) {
@@ -186,7 +187,7 @@
     <header class="mh-topbar">
       <div class="mh-topbar__in">
         <a class="mh-brand" href="index.html">
-          <span class="mh-brand__mark" aria-hidden="true"><img src="assets/brand/papiro-icon-64.png" alt="" style="width:100%;height:100%;display:block;border-radius:inherit" /></span>
+          <span class="mh-brand__mark" aria-hidden="true"><img src="assets/brand/papiro-icon-64.png" width="64" height="64" decoding="async" alt="" style="width:100%;height:100%;display:block;border-radius:inherit" /></span>
           <span class="mh-brand__name">Papiro IA</span>
         </a>
         <div style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">
@@ -283,7 +284,7 @@
                 <svg class="mh-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
                 </svg>
-                <input class="mh-input" id="search-input" type="search" placeholder="Buscar assunto, tema ou regra..." />
+                <input class="mh-input" id="search-input" type="search" inputmode="search" enterkeyhint="search" placeholder="Buscar assunto, tema ou regra..." />
               </div>
               <button id="btn-toggle-filters" type="button" class="mh-btn mh-btn--secondary mh-btn--sm estudos-filter-toggle" aria-expanded="false">Filtros</button>
             </div>
@@ -1946,7 +1947,7 @@
       if (e.target === elReportBackdrop) closeReportModal();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !elReportBackdrop.hidden) closeReportModal();
+      if (e.key === "Escape" && !e.defaultPrevented && !elReportBackdrop.hidden) closeReportModal();
     });
     elBtnModalCopy.addEventListener("click", async () => {
       if (!currentModalReport) return;
@@ -2120,6 +2121,11 @@
     if (elImportBackdrop) {
       elImportBackdrop.addEventListener("click", (e) => {
         if (e.target === elImportBackdrop) closeImportModal();
+      });
+      elImportBackdrop.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        closeImportModal();
       });
     }
 

@@ -332,7 +332,7 @@ a.pg-topic-mastery-slot {
   grid-template-columns: minmax(0, .9fr) minmax(0, 1.6fr) minmax(0, .65fr) minmax(0, .9fr);
 }
 #papiragram-official .pg-feed-tab { padding-inline: var(--space-1); }
-.pg-official-stage.is-notebook { touch-action: pan-y; user-select: text; }
+.pg-official-stage.is-notebook { touch-action: pan-y pinch-zoom; user-select: text; }
 .pg-notebook[hidden], .ig-deck[hidden] { display: none; }
 .pg-notebook {
   box-sizing: border-box;

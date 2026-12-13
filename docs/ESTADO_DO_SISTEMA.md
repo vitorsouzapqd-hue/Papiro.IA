@@ -5,6 +5,7 @@
 - O Papiro IA é o acervo de estudo offline-first. O Papiragram acrescenta feed mobile, prática, progresso, economia e edição de conteúdo. As páginas usam HTML, CSS e JavaScript puros.
 - A Vercel serve `dist/` e mantém os endpoints de desafio em `api/`. O build `node tools/build-public.cjs` aplica versões por hash, prepara o cache inicial da PWA e exclui os scripts de teste do HTML publicado.
 - `sw.js` é o modelo do service worker. O build grava a versão e o manifesto em `dist/sw.js` e a versão do cliente em `dist/core/pwa.js`.
+- **12/12/2026 (Manaus)**. `core/pwa.js` e `styles/pwa-viewport.css` sincronizam a cor da barra, sinalizam perda de conexão e ajustam os modais à área visível, preservando a posição da página. Os dois manifests têm orientação retrato e ícones adaptativos publicados fora do cache inicial. Referências em `tools/build-public.cjs` e `tests/publication.test.cjs`.
 - **12/12/2026 (Manaus)**. A cópia local do Tailwind continua disponível em `dist/` e só entra no precache se uma página publicada a referenciar. O limite de 5 MiB é verificado em `tests/publication.test.cjs`.
 - A sincronização opcional do acervo usa chaves `mh-estudos-*` e `user_state`. O navegador chama Auth e PostgREST por `fetch`. A Fábrica usa `@supabase/supabase-js` no Node local.
 - O projeto Supabase `Papiro.IA` está em `us-east-1` com PostgreSQL 17. O browser usa a chave pública e, com sessão, o token do usuário. A chave `service_role` da Fábrica é local.

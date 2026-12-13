@@ -1492,9 +1492,10 @@
 
         var img = document.createElement("img");
         img.className = "ig-photo-img";
-        img.src = post.image;
         img.alt = post.badge;
-        img.loading = "eager";
+        img.decoding = "async";
+        img.loading = idx === 0 ? "eager" : "lazy";
+        img.src = post.image;
         photoBox.appendChild(img);
 
         var badge = document.createElement("span");

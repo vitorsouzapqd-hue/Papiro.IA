@@ -75,7 +75,7 @@ html, body {
       overscroll-behavior-y: contain;
       border-bottom: 1px solid var(--ig-border);
       z-index: 10;
-      touch-action: pan-x;
+      touch-action: pan-x pinch-zoom;
     }
 
     .ig-icon-btn {
@@ -269,7 +269,7 @@ html, body {
       overflow: hidden;
       background: var(--ig-canvas);
       overscroll-behavior-y: contain;
-      touch-action: none;
+      touch-action: pinch-zoom;
       user-select: none;
       -webkit-user-select: none;
     }
@@ -369,7 +369,6 @@ html, body {
       inset: 0;
       display: flex;
       flex-direction: column;
-      will-change: transform, opacity;
       background: var(--ig-canvas);
       overscroll-behavior-y: contain;
     }
@@ -512,7 +511,7 @@ html, body {
       flex-direction: column;
       gap: 10px;
       scrollbar-width: thin;
-      touch-action: pan-y;
+      touch-action: pan-y pinch-zoom;
     }
     .ig-post-body--media {
       padding: 0;
@@ -576,7 +575,7 @@ html, body {
     #papiragram-official .pg-official-stage .ig-card.ig-card--flashcard {
       aspect-ratio: 4 / 5;
       min-height: 0;
-      touch-action: pan-y;
+      touch-action: pan-y pinch-zoom;
     }
 
     #papiragram-official .pg-official-stage .ig-post-body.ig-flashcard__body {
@@ -1055,7 +1054,6 @@ html, body {
       font-size: 11px;
       font-weight: 800;
       letter-spacing: 0.03em;
-      backdrop-filter: blur(8px);
     }
     .ig-photo-caption {
       flex-shrink: 0;
@@ -1099,7 +1097,7 @@ html, body {
       scroll-snap-type: x mandatory;
       scroll-behavior: smooth;
       scrollbar-width: none;
-      touch-action: pan-x;
+      touch-action: pan-x pinch-zoom;
     }
     .ig-car-track::-webkit-scrollbar { display: none; }
 
@@ -1423,6 +1421,8 @@ html, body {
       gap: 6px;
     }
     .ig-act-btn {
+      position: relative;
+      min-width: 44px;
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -1438,6 +1438,7 @@ html, body {
       cursor: pointer;
       transition: background-color 0.14s ease, transform 0.12s ease;
     }
+    .ig-act-btn::after { content: ""; position: absolute; inset: -5px 0; }
     .ig-act-btn:hover { background: var(--ig-surface); }
     .ig-act-btn:active { transform: scale(0.92); }
     .ig-act-btn.is-liked { color: var(--ig-like); }
@@ -1517,7 +1518,6 @@ html, body {
       padding: 8px 12px 8px 9px;
       border-radius: var(--radius-pill);
       background: var(--surface-bar-card);
-      backdrop-filter: blur(18px);
       border: 1px solid color-mix(in srgb, var(--ig-text) 12%, transparent);
       box-shadow: var(--shadow-lg);
       color: var(--ig-text);
@@ -1669,6 +1669,8 @@ html, body {
       font-weight: 800;
       color: var(--ig-text);
     }
+    .pg-sheet-head .ig-icon-btn { position: relative; }
+    .pg-sheet-head .ig-icon-btn::after { content: ""; position: absolute; inset: -6px; }
     .pg-sheet-body {
       flex: 1;
       min-height: 0;
@@ -2175,7 +2177,7 @@ html, body {
 /* Seletores de feed e ciclo */
 .pg-sheet-backdrop.pg-selection-backdrop {
   align-items: flex-end;
-  padding: var(--pwa-inset-top) 0 0;
+  padding: var(--pwa-inset-top) var(--pwa-inset-right) 0 var(--pwa-inset-left);
 }
 
 .pg-sheet.pg-filter-sheet {
@@ -3066,7 +3068,7 @@ html, body {
 .pg-official {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  height: 100dvh;
+  height: calc(100 * var(--pwa-vh));
   max-width: 38rem;
   margin-inline: auto;
   background: var(--surface-page);
@@ -3243,9 +3245,10 @@ html, body {
   overflow: auto;
   overscroll-behavior: contain;
 }
-.pg-levelup-dialog[open] { display: grid; place-items: center; }
+.pg-levelup-dialog[open] { display: grid; place-items: safe center; }
 .pg-levelup-dialog::backdrop {
   background: var(--pg-levelup-backdrop, var(--overlay));
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
 .pg-levelup-panel {
@@ -3401,6 +3404,7 @@ html, body {
   height: 100%;
   border-radius: inherit;
   background: var(--pg-levelup-blue);
+  transform-origin: left center;
   animation: pg-levelup-fill-enter 700ms ease-out both;
 }
 .pg-levelup-message {
@@ -3449,7 +3453,7 @@ html, body {
   to { scale: 1.6; opacity: 0; }
 }
 @keyframes pg-levelup-rays-spin { to { rotate: 1turn; } }
-@keyframes pg-levelup-fill-enter { from { width: 0; } }
+@keyframes pg-levelup-fill-enter { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) {
   .pg-levelup-banner, .pg-levelup-panel, .pg-levelup-medallion-face, .pg-levelup-wave, .pg-levelup-rays, .pg-levelup-fill { animation: none; }
   .pg-levelup-close { transition: none; }
@@ -3672,7 +3676,7 @@ html, body {
 }
 
 .pg-cycle-tools .pg-nf-clear {
-  min-height: 36px;
+  min-height: 44px;
   white-space: nowrap;
 }
 
@@ -3852,7 +3856,8 @@ html, body {
   top: 0;
   left: 0;
   right: 0;
-  height: 0;
+  height: var(--pg-slot-max-pull);
+  clip-path: inset(0 0 calc(100% - var(--pg-slot-pull, 0px)));
   opacity: 0;
   z-index: 6;
   overflow: hidden;
@@ -3865,7 +3870,7 @@ html, body {
   box-sizing: border-box;
   background: var(--ig-canvas);
   pointer-events: none;
-  transition: height 0.2s ease, opacity 0.2s ease;
+  transition: clip-path 0.2s ease, opacity 0.2s ease;
 }
 
 .pg-slot-drawer.is-open {
@@ -3902,7 +3907,6 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  will-change: transform;
 }
 
 .pg-slot-reel.is-spinning .pg-slot-strip {
@@ -5622,7 +5626,7 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
 }
 
 #papiragram-official.is-guest-challenge .pg-official-stage {
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 
 #papiragram-official.is-guest-challenge .pg-official-stage:has(.ig-slide.is-guest-series:last-child .ig-card.is-resolved) .pg-guest-swipe-hint {
@@ -6098,11 +6102,13 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   inset: 0;
   z-index: 95;
   background: var(--overlay);
+  -webkit-backdrop-filter: blur(5px);
   backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: max(16px, var(--pwa-inset-top)) max(16px, var(--pwa-inset-right))
+    max(16px, var(--pwa-inset-bottom)) max(16px, var(--pwa-inset-left));
   box-sizing: border-box;
   overflow-y: auto;
 }
@@ -6131,6 +6137,8 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   height: 40px;
   border-radius: var(--radius-pill);
 }
+
+.pg-auth-close::after { content: ""; position: absolute; inset: -2px; }
 
 .pg-auth-head {
   display: flex;
@@ -6806,7 +6814,7 @@ button.pg-ach-secret:focus-visible { outline: 2px solid var(--ig-verified); outl
 .pg-ach-secret-dialog {
   box-sizing: border-box;
   width: min(384px, 92%);
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100 * var(--pwa-modal-vh) - var(--pwa-inset-top) - var(--pwa-inset-bottom) - 32px);
   padding: 0;
   border: 1px solid var(--ig-border);
   border-radius: 32px;
@@ -6822,6 +6830,7 @@ button.pg-ach-secret:focus-visible { outline: 2px solid var(--ig-verified); outl
 .pg-ach-secret-dialog::backdrop { background: var(--pg-medal-backdrop); }
 .pg-ach-secret-dialog > button { margin: var(--space-5); }
 .pg-ach-celebration-card { position: relative; padding: 64px 24px 16px; }
+.pg-ach-close::after { content: ""; position: absolute; inset: -6px; }
 .pg-ach-close {
   position: absolute;
   top: 20px;

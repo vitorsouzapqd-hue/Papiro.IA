@@ -746,14 +746,16 @@
       return footer.likeBtn;
     }
 
-    function renderPhoto(cardEl, body, item) {
+    function renderPhoto(cardEl, body, item, lazyImage) {
       body.classList.add("ig-post-body--media");
       const payload = item.card.content_payload;
       const photoBox = element("div", null, "ig-photo-box pg-photo-box-official");
       const img = element("img", null, "ig-photo-img");
-      img.src = payload.image_url;
+      img.decoding = "async";
+      img.loading = lazyImage ? "lazy" : "eager";
       img.alt = payload.titulo;
       img.referrerPolicy = "no-referrer";
+      img.src = payload.image_url;
       photoBox.addEventListener("click", () => photoBox.classList.toggle("is-zoomed"));
       photoBox.append(img, element("span", payload.tag || payload.titulo, "ig-photo-badge"));
 
@@ -793,7 +795,7 @@
       return footer.likeBtn;
     }
 
-    function renderCard(item) {
+    function renderCard(item, { lazyImage = false } = {}) {
       const slide = element("div", null, "ig-slide");
       slide.classList.toggle("is-guest-series", item.visitorChallenge && item.guestStage === "mini_series");
       if (item?.card?.id) slide.dataset.cardId = item.card.id;
@@ -823,7 +825,7 @@
           });
           break;
         case "short_post": likeBtn = renderShortPost(cardEl, body, item); break;
-        case "photo_post": likeBtn = renderPhoto(cardEl, body, item); break;
+        case "photo_post": likeBtn = renderPhoto(cardEl, body, item, lazyImage); break;
         case "flashcard": likeBtn = renderFlashcard(cardEl, body, item); break;
       }
 

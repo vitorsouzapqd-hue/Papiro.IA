@@ -77,7 +77,7 @@
     }
 
     rootEl.innerHTML =
-      '<div class="min-h-screen flex flex-col bg-[var(--background)]">' +
+      '<div class="mh-min-viewport flex flex-col bg-[var(--background)]">' +
         '<div id="zen-hover-zone" class="hidden" aria-hidden="true"></div>' +
         '<header id="bateria-header" class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] shadow-sm">' +
           '<div class="h-1 w-full bg-[var(--primary)]"></div>' +
@@ -249,7 +249,7 @@
               '</div>' +
               '<div id="mistakes-wrap" class="space-y-2.5 pt-2 border-t border-[var(--border)]">' +
                 '<div class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Para revisar (erros e chutes)</div>' +
-                '<ul id="mistakes-list" class="space-y-2.5 max-h-[45vh] overflow-y-auto pr-1"></ul>' +
+                '<ul id="mistakes-list" class="space-y-2.5 mh-battery-mistakes overflow-y-auto pr-1"></ul>' +
               '</div>' +
               '<div class="flex flex-wrap items-center justify-end gap-2.5 pt-2">' +
                 '<button id="btn-copy-metrics" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors duration-200"><span id="icon-copy"></span><span id="btn-copy-label">Copiar métricas</span></button>' +

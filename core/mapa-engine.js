@@ -71,7 +71,7 @@
     }
 
     rootEl.innerHTML =
-      '<div class="h-screen flex flex-col overflow-hidden bg-[var(--background)]">' +
+      '<div class="mh-full-viewport flex flex-col overflow-hidden bg-[var(--background)]">' +
         '<div id="zen-hover-zone" class="hidden" aria-hidden="true"></div>' +
         '<header id="mapa-header" class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] shadow-sm z-20">' +
           '<div class="h-1 w-full bg-[var(--primary)]"></div>' +
@@ -97,7 +97,7 @@
                   '<span id="progress-pill" class="text-xs font-semibold tabular-nums text-[var(--muted-foreground)]">0/' + totalItems + '</span>' +
                 '</div>' +
                 '<label class="sr-only" for="search-input">Buscar regra</label>' +
-                '<input id="search-input" type="search" placeholder="Filtrar regras ou exemplos..." class="hidden sm:block w-44 md:w-56 px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder-[var(--placeholder)]" />' +
+                '<input id="search-input" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Filtrar regras ou exemplos..." class="hidden sm:block w-44 md:w-56 px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder-[var(--placeholder)]" />' +
               '</div>' +
               '<div class="flex items-center gap-1.5 shrink-0">' +
                 '<button id="btn-map-theme" type="button" aria-label="Alternar tema" data-tip="Alternar tema claro/escuro" class="inline-flex items-center justify-center w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">' +
@@ -110,7 +110,7 @@
             '</div>' +
             '<div id="mobile-search-row" class="sm:hidden flex items-center gap-2 pb-2.5">' +
               '<label class="sr-only" for="search-input-mobile">Buscar regra</label>' +
-              '<input id="search-input-mobile" type="search" placeholder="Filtrar regras ou exemplos..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder-[var(--placeholder)]" />' +
+              '<input id="search-input-mobile" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Filtrar regras ou exemplos..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder-[var(--placeholder)]" />' +
               '<span id="progress-pill-mobile" class="text-xs font-medium tabular-nums text-[var(--muted-foreground)] shrink-0">0/' + totalItems + '</span>' +
             '</div>' +
           '</div>' +
@@ -152,7 +152,7 @@
             '<button id="btn-reopen-reader" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] shrink-0">Abrir leitura</button>' +
           '</div>' +
           '<div id="reader-backdrop" class="reader-backdrop hidden fixed inset-0 bg-[var(--overlay)] z-30 transition-opacity"></div>' +
-          '<aside id="reader-pane" aria-label="Explicação do tópico" class="reader-pane fixed inset-x-0 bottom-0 h-[82vh] bg-[var(--card)] border-t border-[var(--border)] rounded-t-2xl flex flex-col z-40 translate-y-full transition-transform duration-200">' +
+          '<aside id="reader-pane" aria-label="Explicação do tópico" class="reader-pane fixed inset-x-0 bottom-0 mh-map-reader bg-[var(--card)] border-t border-[var(--border)] rounded-t-2xl flex flex-col z-40 translate-y-full transition-transform duration-200">' +
             '<div id="reader-header" class="shrink-0 px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2 transition-colors duration-200">' +
               '<div class="flex items-center gap-2 min-w-0">' +
                 '<span id="reader-dot" class="w-2.5 h-2.5 rounded-full bg-[var(--primary)] shrink-0"></span>' +
@@ -658,7 +658,7 @@
         toggleMapZen();
         return;
       }
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !e.defaultPrevented) {
         closeMobileDrawer();
       } else if (!isTyping && !viewMap.classList.contains("hidden")) {
         var idx = ALL_LESSONS.findIndex(function (l) { return l.id === currentLessonId; });

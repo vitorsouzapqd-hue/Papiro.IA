@@ -89,7 +89,9 @@
   }
 
   function triggerSubtleHaptic() {
-    root.navigator?.vibrate?.([18, 45, 28]);
+    try {
+      if (typeof root.navigator?.vibrate === "function") root.navigator.vibrate([18, 45, 28]);
+    } catch (_) {}
   }
 
   // Fanfarra curta (~900ms) em 4 notas ascendentes (C5 - E5 - G5 - C6)

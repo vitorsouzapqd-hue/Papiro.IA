@@ -2,7 +2,8 @@
 <html lang="pt-BR" data-theme="dark">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d12">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -39,7 +40,7 @@
   <script src="design-system/motion/motion.min.js"></script>
   <script src="core/motion.js"></script>
   <script src="core/catalog.js"></script>
-  <script src="core/pwa.js?v=2"></script>
+  <script src="core/pwa.js?v=2" defer></script>
   <link rel="stylesheet" href="design-system/papiragram-onboarding.css?v=2" />
   <link rel="stylesheet" href="design-system/papiragram-community.css" />
   <script src="design-system/icons/lucide.min.js" defer></script>
@@ -227,7 +228,7 @@
           <span class="pg-filter-search-ico" aria-hidden="true">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           </span>
-          <input id="pg-search-input" type="search" class="pg-filter-search-input" placeholder="Ex: art. 5º, 8.112, 14.133, súmula, crase..." autocomplete="off" />
+          <input id="pg-search-input" type="search" inputmode="search" enterkeyhint="search" class="pg-filter-search-input" placeholder="Ex: art. 5º, 8.112, 14.133, súmula, crase..." autocomplete="off" />
           <button id="pg-search-clear" type="button" class="pg-filter-search-clear" aria-label="Limpar busca" hidden>×</button>
         </div>
         <div id="pg-search-suggestions" class="pg-search-suggestions" aria-label="Sugestões rápidas"></div>

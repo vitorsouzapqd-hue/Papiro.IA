@@ -117,3 +117,46 @@ test("publicação incompleta preserva o cache anterior", async () => {
   await assert.rejects(app.install(), /Arquivo de outra publicação: reels\.html/);
   assert.deepEqual([...app.stores.keys()], [oldCache]);
 });
+
+test("as duas PWAs publicam ícones com as dimensões declaradas e permitem zoom", () => {
+  function verifyPng(path, size) {
+    const png = files.get(path);
+    assert.ok(png, path);
+    assert.equal(png.toString("ascii", 12, 16), "IHDR", path);
+    assert.equal(png.readUInt32BE(16), size, path);
+    assert.equal(png.readUInt32BE(20), size, path);
+    return png;
+  }
+
+  for (const [manifestPath, start] of [
+    ["manifest.webmanifest", "./index.html"],
+    ["papiragram.webmanifest", "./reels.html"]
+  ]) {
+    const manifest = JSON.parse(files.get(manifestPath));
+    assert.equal(manifest.display, "standalone");
+    assert.equal(manifest.orientation, "portrait");
+    assert.equal(manifest.start_url, start);
+    assert.match(manifest.theme_color, /^#[a-f\d]{6}$/i);
+    assert.match(manifest.background_color, /^#[a-f\d]{6}$/i);
+    for (const size of [192, 512]) {
+      const icon = manifest.icons.find(icon => icon.sizes === size + "x" + size && !icon.purpose);
+      assert.ok(icon);
+      verifyPng(icon.src, size);
+    }
+    const maskable = manifest.icons.find(icon => icon.purpose === "maskable");
+    assert.ok(maskable);
+    assert.equal(verifyPng(maskable.src, 512)[25], 2, "RGB opaco");
+    assert.ok(!release.precache.includes(maskable.src));
+  }
+
+  for (const page of release.pages) {
+    const html = files.get(page).toString();
+    const viewport = html.match(/<meta name="viewport"[^>]+>/)[0];
+    assert.match(viewport, /viewport-fit=cover/);
+    assert.doesNotMatch(viewport, /maximum-scale|user-scalable/);
+    assert.match(html, /<meta name="theme-color" content="#[a-f\d]{6}">/i);
+    const icon = html.match(/rel="apple-touch-icon" sizes="180x180" href="([^"]+)"/);
+    assert.ok(icon, page);
+    verifyPng(icon[1], 180);
+  }
+});

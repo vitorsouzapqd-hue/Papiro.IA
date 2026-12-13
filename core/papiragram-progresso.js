@@ -165,9 +165,6 @@
     renderProficiencyGuide();
     guide.showModal();
   });
-  guide?.addEventListener("click", event => {
-    if (event.target === guide) guide.close();
-  });
   renderProficiencyGuide();
 
   editCycleBtn?.addEventListener("click", () => {

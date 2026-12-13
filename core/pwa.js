@@ -22,19 +22,211 @@
   }
 
   const pwa = window.PapiroPwa = { version: APP_VERSION, checkUpdate: async () => "unsupported" };
-  if (navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches) {
-    if (document.readyState === "complete") window.scrollTo(0, 0);
-    else window.addEventListener("load", () => window.scrollTo(0, 0), { once: true });
 
-    const stopZoom = event => {
-      if (event.cancelable) event.preventDefault();
+  function initMobileSurface() {
+    const html = document.documentElement;
+    const theme = document.querySelector('meta[name="theme-color"]');
+    const syncTheme = () => {
+      const color = getComputedStyle(html).getPropertyValue("--pg-native-bg").trim();
+      if (theme && color) theme.content = color;
     };
-    // Não cancela a rolagem de um dedo nem a restauração do histórico.
-    document.addEventListener("gesturestart", stopZoom, { passive: false });
-    document.addEventListener("touchmove", event => {
-      if (event.touches.length > 1) stopZoom(event);
-    }, { passive: false });
+    syncTheme();
+    new MutationObserver(syncTheme).observe(html, { attributes: true, attributeFilter: ["data-theme"] });
+
+    const status = document.createElement("div");
+    status.className = "mh-pwa-offline";
+    status.setAttribute("role", "status");
+    document.body.append(status);
+    const syncConnection = () => { status.textContent = navigator.onLine === false ? "Sem conexão" : ""; };
+    window.addEventListener("offline", syncConnection);
+    window.addEventListener("online", syncConnection);
+    window.addEventListener("pageshow", syncConnection);
+    syncConnection();
+
+    watchOverlays(html);
+    watchKeyboard(html);
   }
+
+  function watchOverlays(html) {
+    const selector = "dialog, [aria-modal]";
+    const focusable = 'button, input, select, textarea, a[href], summary, [tabindex]';
+    const overlays = [];
+    let active = null;
+    let pageScroll;
+    let touch;
+    let backdropPress;
+    let returnFocus;
+    let lastFocus = document.activeElement;
+
+    function tabStops(node) {
+      return [...node.querySelectorAll(focusable)].filter(control =>
+        control.tabIndex >= 0 && !control.matches(":disabled") && control.getClientRects().length);
+    }
+
+    function focusOverlay() {
+      if (active instanceof HTMLDialogElement) return;
+      tabStops(active)[0]?.focus({ preventScroll: true });
+      if (!active.contains(document.activeElement)) {
+        active.setAttribute("tabindex", "-1");
+        active.focus({ preventScroll: true });
+      }
+    }
+
+    function syncOverlays() {
+      const open = [...document.querySelectorAll(selector)].filter(node =>
+        node.matches(":modal") || node.matches('[aria-modal="true"]:not([hidden])') &&
+          !node.closest("[hidden]") && node.getClientRects().length);
+      for (let i = overlays.length - 1; i >= 0; i--) {
+        if (!open.includes(overlays[i])) overlays.splice(i, 1);
+      }
+      overlays.push(...open.filter(node => !overlays.includes(node)));
+      const next = overlays.findLast(node => node.matches(":modal")) || overlays.at(-1) || null;
+      if (next === active) return;
+      if (next && !pageScroll) {
+        pageScroll = { x: window.scrollX, y: window.scrollY };
+        returnFocus = lastFocus;
+        html.style.setProperty("--pwa-lock-top", -pageScroll.y + "px");
+        html.style.setProperty("--pwa-lock-gutter", window.innerWidth - html.clientWidth + "px");
+        html.setAttribute("data-pwa-modal-open", "");
+        document.addEventListener("touchmove", onTouchMove, { passive: false });
+        document.addEventListener("wheel", onWheel, { passive: false });
+      }
+      active = next;
+      if (active) {
+        if (!active.contains(document.activeElement)) focusOverlay();
+      } else if (pageScroll) {
+        const { x, y } = pageScroll;
+        pageScroll = null;
+        html.removeAttribute("data-pwa-modal-open");
+        html.style.removeProperty("--pwa-lock-top");
+        html.style.removeProperty("--pwa-lock-gutter");
+        document.removeEventListener("touchmove", onTouchMove);
+        document.removeEventListener("wheel", onWheel);
+        window.scrollTo({ left: x, top: y, behavior: "instant" });
+        if (document.activeElement === document.body && returnFocus?.isConnected) {
+          returnFocus.focus({ preventScroll: true });
+        }
+        returnFocus = null;
+      }
+    }
+
+    function canScroll(target, dx, dy) {
+      if (!(target instanceof Element) || !active?.contains(target)) return false;
+      const horizontal = Math.abs(dx) > Math.abs(dy);
+      const delta = horizontal ? dx : dy;
+      for (let node = target; node; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        const overflow = horizontal ? style.overflowX : style.overflowY;
+        if (overflow === "auto" || overflow === "scroll") {
+          const offset = horizontal ? node.scrollLeft : node.scrollTop;
+          const max = horizontal ? node.scrollWidth - node.clientWidth : node.scrollHeight - node.clientHeight;
+          if (delta < 0 ? offset > 0 : offset < max - 1) return true;
+          if (max > 1 && (horizontal ? style.overscrollBehaviorX : style.overscrollBehaviorY) === "contain") return false;
+        }
+        if (node === active) break;
+      }
+      return false;
+    }
+
+    function onTouchMove(event) {
+      const point = event.touches[0];
+      if (event.touches.length !== 1 || !touch || touch.id !== point.identifier) return;
+      const dx = touch.x - point.clientX;
+      const dy = touch.y - point.clientY;
+      touch.x = point.clientX;
+      touch.y = point.clientY;
+      if ((dx || dy) && event.cancelable && !canScroll(event.target, dx, dy)) event.preventDefault();
+    }
+
+    function onWheel(event) {
+      if (!event.ctrlKey && event.cancelable && !canScroll(event.target, event.deltaX, event.deltaY)) event.preventDefault();
+    }
+
+    document.addEventListener("touchstart", event => {
+      if (!active) return;
+      const point = event.touches[0];
+      touch = event.touches.length === 1 ? { id: point.identifier, x: point.clientX, y: point.clientY } : null;
+    }, { passive: true });
+    document.addEventListener("focusin", event => {
+      const destination = event.target.closest(selector);
+      if (active?.isConnected && active.matches('[aria-modal="true"]:not([hidden])') && !active.contains(event.target) && !destination) {
+        focusOverlay();
+      }
+      if (!destination) lastFocus = event.target;
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Tab" || event.defaultPrevented || !active?.contains(event.target) ||
+          active instanceof HTMLDialogElement) return;
+      const controls = tabStops(active);
+      const first = controls[0];
+      const last = controls.at(-1);
+      const limit = event.shiftKey ? first : last;
+      if (!controls.includes(event.target) || event.target === limit) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    });
+
+    function outsideDialog(event) {
+      if (!(active instanceof HTMLDialogElement) || event.target !== active) return false;
+      const bounds = active.getBoundingClientRect();
+      return event.clientX < bounds.left || event.clientX >= bounds.right ||
+        event.clientY < bounds.top || event.clientY >= bounds.bottom;
+    }
+
+    document.addEventListener("pointerdown", event => {
+      backdropPress = event.button === 0 && outsideDialog(event) ? active : null;
+    }, true);
+    document.addEventListener("click", event => {
+      if (backdropPress === active && outsideDialog(event)) {
+        if (typeof active.requestClose === "function") active.requestClose();
+        else if (active.dispatchEvent(new Event("cancel", { cancelable: true }))) active.close();
+      }
+      backdropPress = null;
+    });
+
+    const concernsOverlay = node => node.nodeType === 1 && (node.matches(selector) || node.querySelector(selector));
+    new MutationObserver(records => {
+      if (records.some(record => record.type === "attributes"
+        ? record.attributeName === "aria-modal" || concernsOverlay(record.target)
+        : [...record.addedNodes, ...record.removedNodes].some(concernsOverlay))) syncOverlays();
+    }).observe(document.body, {
+      subtree: true, childList: true, attributes: true, attributeFilter: ["open", "hidden", "aria-modal"]
+    });
+    syncOverlays();
+  }
+
+  function watchKeyboard(html) {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    let frame;
+    const sync = () => {
+      frame = null;
+      const editing = document.activeElement?.matches(
+        'textarea, input:not([type]), input:is([type="text"], [type="email"], [type="password"], [type="search"], [type="tel"], [type="url"], [type="number"])'
+      );
+      const bottom = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      const keyboard = editing && viewport.scale <= 1.01 && window.innerHeight - viewport.height > 100;
+      html.toggleAttribute("data-pwa-keyboard", keyboard);
+      if (keyboard) {
+        html.style.setProperty("--pwa-visible-height", viewport.height + "px");
+        html.style.setProperty("--pwa-visible-top", Math.max(0, viewport.offsetTop) + "px");
+        html.style.setProperty("--pwa-keyboard-bottom", bottom + "px");
+      }
+    };
+    const schedule = () => {
+      if (frame == null) frame = requestAnimationFrame(sync);
+    };
+    viewport.addEventListener("resize", schedule);
+    viewport.addEventListener("scroll", schedule);
+    document.addEventListener("focusin", schedule);
+    document.addEventListener("focusout", schedule);
+    schedule();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initMobileSurface, { once: true });
+  else initMobileSurface();
+
   if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
   if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
     navigator.serviceWorker.getRegistrations().then(function (regs) {

@@ -48,9 +48,11 @@ function preparePublic() {
   const marker = 'const APP_VERSION = "local";';
   if (!client.includes(marker)) throw Error("Marcador da versão PWA ausente");
   files.set("core/pwa.js", Buffer.from(client.replace(marker, 'const APP_VERSION = "' + version + '";')));
+  // Ícones adaptativos servem à instalação. O shell offline mantém os ícones comuns.
   // Uma página que referencia o Tailwind local ainda o adiciona ao precache com hash abaixo.
   const precache = new Set(names.filter(name => !name.startsWith("assets/avatars/") &&
-    !name.startsWith("assets/reels/") && name !== "design-system/vendor/tailwindcss.min.js"));
+    !name.startsWith("assets/reels/") && !name.endsWith("-maskable-512.png") &&
+    name !== "design-system/vendor/tailwindcss.min.js"));
   const assetVersions = new Map();
 
   for (const page of pages) {

@@ -654,8 +654,9 @@
     deck.querySelectorAll(".pg-feed-sentinel, .pg-feed-end-note").forEach(node => node.remove());
 
     const freshItems = continuousTracker.filterNewItems(items);
-    for (const item of freshItems) {
-      const slide = cardsMod.renderCard(item);
+    const hasCards = Boolean(deck.querySelector(".ig-slide"));
+    for (const [index, item] of freshItems.entries()) {
+      const slide = cardsMod.renderCard(item, { lazyImage: hasCards || index > 0 });
       deck.append(slide);
     }
 
@@ -923,6 +924,7 @@
   const SLOT_MAX_PULL = 110;
   const slotDrawer = element("div", null, "pg-slot-drawer");
   slotDrawer.setAttribute("aria-hidden", "true");
+  slotDrawer.style.setProperty("--pg-slot-max-pull", SLOT_MAX_PULL + "px");
   const slotReelsWrap = element("div", null, "pg-slot-reels");
   const slotLabel = element("span", "Puxe para embaralhar", "pg-slot-label");
   const slotStrips = [
@@ -950,7 +952,7 @@
     const ready = clamped >= SLOT_THRESHOLD;
     slotDrawer.classList.toggle("is-open", clamped > 0);
     slotDrawer.classList.toggle("is-ready", ready);
-    slotDrawer.style.height = clamped + "px";
+    slotDrawer.style.setProperty("--pg-slot-pull", clamped + "px");
     slotDrawer.style.opacity = String(Math.min(1, clamped / 44));
     const progress = Math.min(1, clamped / SLOT_THRESHOLD);
     slotStrips.forEach(({ strip, reel }, idx) => {
@@ -964,7 +966,7 @@
   function resetSlotDrawer() {
     slotSpinning = false;
     slotDrawer.classList.remove("is-open", "is-ready", "is-spinning");
-    slotDrawer.style.height = "0px";
+    slotDrawer.style.removeProperty("--pg-slot-pull");
     slotDrawer.style.opacity = "0";
     slotStrips.forEach(({ reel, strip }) => {
       reel.classList.remove("is-spinning", "is-locked");
@@ -984,7 +986,7 @@
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     slotDrawer.classList.add("is-open", "is-spinning");
     slotDrawer.classList.remove("is-ready");
-    slotDrawer.style.height = SLOT_THRESHOLD + "px";
+    slotDrawer.style.setProperty("--pg-slot-pull", SLOT_THRESHOLD + "px");
     slotDrawer.style.opacity = "1";
     slotLabel.textContent = "embaralhando feed...";
     const slide = continuousModeActive ? deck : deck.querySelector(".ig-slide");

@@ -677,7 +677,7 @@
           searchInput.value = "";
           clearTimeout(searchDebounce);
           activeSearchRunner?.("");
-          searchInput.focus();
+          searchInput.focus({ preventScroll: true });
         });
       }
       activeSearchRunner = runSearch;
@@ -685,7 +685,7 @@
       searchOpenQuery = searchInput.value || "";
       searchBody.replaceChildren(element("p", "Carregando disciplinas e assuntos…", "pg-search-status"));
       searchBackdrop.hidden = false;
-      searchInput.focus();
+      searchInput.focus({ preventScroll: true });
 
       const [taxonomy] = await Promise.all([ensureTaxonomyCatalog(), analytics?.load()?.catch(() => null)]);
       catalog = taxonomy;
@@ -1038,7 +1038,7 @@
       syncActions();
       filterBackdrop.hidden = false;
       filterBody.scrollTop = 0;
-      filterCloseBtn?.focus();
+      filterCloseBtn?.focus({ preventScroll: true });
 
       filterBackdrop.addEventListener("keydown", event => {
         if (event.key !== "Tab") return;
