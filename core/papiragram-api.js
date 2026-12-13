@@ -8,6 +8,29 @@
   const TAXONOMY_ORDER = "sort_order.asc.nullslast,name.asc,id.asc";
   const LEADERBOARD_COLUMNS = "league_id,user_id,display_name,avatar_url,weekly_xp,tier_level,is_private,equipped_frame,equipped_title,equipped_badge";
   const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  let catalogPolicyCache = null;
+
+  function normalizeCatalogPolicy(policy) {
+    return {
+      objective_questions_only: policy?.objective_questions_only !== false,
+      factory_v2_catalog_only: Boolean(policy?.factory_v2_catalog_only)
+    };
+  }
+
+  async function getCatalogPolicy({ force = false, signal } = {}) {
+    if (!force && catalogPolicyCache) return catalogPolicyCache;
+    try {
+      const result = await publicRequest("rpc/get_papiragram_catalog_policy", { body: {}, signal });
+      catalogPolicyCache = normalizeCatalogPolicy(result);
+      return catalogPolicyCache;
+    } catch (error) {
+      if (error?.code === "PGRST202") {
+        catalogPolicyCache = { objective_questions_only: true, factory_v2_catalog_only: false };
+        return catalogPolicyCache;
+      }
+      throw error;
+    }
+  }
 
   function apiError(message, code, status) {
     const error = new Error(message);
@@ -72,6 +95,9 @@
   }
 
   function createStudioClient(userId) {
+    const reviewCard = (name, card, fields = {}) => rpc(name, {
+      p_card_id: requiredId(card.id, "cardId"), p_expected_version_token: card.card_version_token, ...fields
+    }, undefined, userId);
     return {
       catalog: () => rpc("get_studio_catalog_summary", {}, undefined, userId),
       examCoverage: templateId => rpc("get_studio_exam_coverage", { p_template_id: requiredId(templateId, "templateId") }, undefined, userId),
@@ -87,12 +113,14 @@
       listMrp: (body, signal) => rpc("factory_list_mrp", body, signal, userId),
       setMrpTarget: (body) => rpc("factory_set_mrp_target", body, undefined, userId),
       reviewFactory: (body, signal) => rpc("factory_review_queue", body, signal, userId),
-      approveFactory: (body) => rpc("factory_approve_batch", body, undefined, userId),
-      returnFactoryCard: (card, reason) => rpc("factory_return_card", {
-        p_card_id: requiredId(card.id, "cardId"), p_review_token: card.review_token, p_reason: reason
-      }, undefined, userId),
-      editFactoryCard: (card, patch) => rpc("factory_edit_review_card", {
-        p_card_id: requiredId(card.id, "cardId"), p_review_token: card.review_token, p_patch: patch
+      approveFactoryCard: card => reviewCard("studio_approve_factory_card", card, { p_is_gold_example: card.is_gold_example }),
+      editAndApproveFactoryCard: (card, patch, gold) => reviewCard("studio_edit_and_approve_factory_card", card,
+        { p_patch: patch, p_is_gold_example: gold }),
+      rejectFactoryCard: (card, category, note) => reviewCard("studio_reject_factory_card", card,
+        { p_reason_category: category, p_reason_note: note || null }),
+      setFactoryGoldExample: (card, gold) => reviewCard("studio_set_factory_gold_example", card, { p_is_gold_example: gold }),
+      publishFactoryBatch: id => rpc("studio_publish_factory_batch", {
+        p_dossier_id: requiredId(id, "dossierId")
       }, undefined, userId),
       previewLegacy: (id) => rpc("factory_legacy_archive_preview", {
         p_node_id: requiredId(id, "nodeId")
@@ -159,7 +187,12 @@
   }
 
   function getAccess({ signal, userId } = {}) {
-    return rpc("get_papiragram_access", {}, signal, userId);
+    return rpc("get_papiragram_access", {}, signal, userId).then(access => {
+      if (access && ("objective_questions_only" in access || "factory_v2_catalog_only" in access)) {
+        catalogPolicyCache = normalizeCatalogPolicy(access);
+      }
+      return access;
+    });
   }
 
   async function getProfilePhoto(userId) {
@@ -236,13 +269,19 @@
 
   // Para seleção pedagógica por nó. Os modos do Explorar usam getExploreFeed.
   async function listApprovedCards({ disciplineId, nodeId, cardType, cardTypes, conceptKey, difficultyTier, limit = 20, offset = 0, signal } = {}) {
+    const policy = await getCatalogPolicy({ signal });
     const query = { select: CARD_COLUMNS, status: "eq.aprovado", order: "created_at.desc,id.desc", ...page(limit, offset) };
     const discipline = optionalId(disciplineId, "disciplineId");
     const node = optionalId(nodeId, "nodeId");
     if (discipline) query.discipline_id = "eq." + discipline;
     if (node) query.primary_node_id = "eq." + node;
+    if (policy.factory_v2_catalog_only) query.dossier_id = "not.is.null";
     const types = cardType != null ? [cardType] : cardTypes;
-    if (types?.length) {
+    if (policy.objective_questions_only) {
+      if (types?.length && !types.includes("question")) return [];
+      query.card_type = "eq.question";
+      query["content_payload->>formato"] = "in.(certo_errado,multipla_escolha)";
+    } else if (types?.length) {
       if (!types.every(contracts.isCardType)) throw new TypeError("Tipo de card inválido.");
       const storedTypes = [...new Set(types.includes("flashcard") ? [...types, "question"] : types)];
       query.card_type = storedTypes.length === 1 ? "eq." + storedTypes[0] : "in.(" + storedTypes.join(",") + ")";
@@ -258,6 +297,45 @@
       query.difficulty_tier = "eq." + difficultyTier;
     }
     return (await rows("feed_cards", query, signal)).map(contracts.normalizeApprovedCard);
+  }
+
+  async function getCatalogSupplementCards({ nodeId = null, disciplineId = null, excludeIds = [], limit = 20, signal } = {}) {
+    try {
+      const result = await rpc("get_catalog_supplement_cards", {
+        p_node_id: optionalId(nodeId, "nodeId"),
+        p_discipline_id: optionalId(disciplineId, "disciplineId"),
+        p_exclude_ids: Array.isArray(excludeIds) ? excludeIds : [],
+        p_limit: limit
+      }, signal);
+      if (!result?.success) return [];
+      return (Array.isArray(result.items) ? result.items : []).map(contracts.normalizeApprovedCard);
+    } catch (error) {
+      if (error?.code !== "PGRST202") throw error;
+      return listApprovedCards({ nodeId, disciplineId, limit, signal });
+    }
+  }
+
+  async function getStudyNextQuestion({ nodeId, excludeIds = [], reshuffle = false, signal } = {}) {
+    try {
+      const result = await rpc("get_study_next_question", {
+        p_node_id: requiredId(nodeId, "nodeId"),
+        p_exclude_ids: Array.isArray(excludeIds) ? excludeIds : [],
+        p_reshuffle: Boolean(reshuffle)
+      }, signal);
+      if (!result?.success || !result.card) return null;
+      return contracts.normalizeApprovedCard({ ...result.card, status: "aprovado" });
+    } catch (error) {
+      if (error?.code !== "PGRST202") throw error;
+      const excluded = new Set(Array.isArray(excludeIds) ? excludeIds : []);
+      for (let offset = 0; ; offset += 20) {
+        const cards = await listApprovedCards({ nodeId, cardType: "question", offset, signal });
+        const available = cards.filter(candidate => !excluded.has(candidate.id));
+        const card = available[reshuffle ? Math.floor(Math.random() * available.length) : 0];
+        if (card) return card;
+        if (cards.length < 20) break;
+      }
+      return null;
+    }
   }
 
   function listCardInteractions({ cardId, cardIds, nodeId, feedSource, answeredSince, limit = 50, offset = 0, signal } = {}) {
@@ -692,8 +770,57 @@
     return normalized;
   }
 
+  async function registerPublishedChallenge({ cardId, ticket = null } = {}) {
+    return rpc("register_published_challenge", {
+      p_card_id: requiredId(cardId, "cardId"),
+      p_ticket: optionalId(ticket, "ticket")
+    });
+  }
+
+  async function getPublishedChallengeCard({ cardId = null, shortId = null, ticket = null } = {}) {
+    const cleanCard = optionalId(cardId, "cardId");
+    const cleanTicket = optionalId(ticket, "ticket");
+    try {
+      const raw = await publicRequest("rpc/get_published_challenge_card", {
+        body: { p_card_id: cleanCard, p_short_id: shortId || null, p_ticket: cleanTicket }
+      });
+      if (!raw) return null;
+      const isArchived = raw.status === "arquivado" || Boolean(raw.challenge_archived);
+      const normalized = contracts.normalizeApprovedCard({ ...raw, status: "aprovado" });
+      normalized.status = isArchived ? "arquivado" : "aprovado";
+      normalized.challenge_archived = isArchived;
+      if (raw.discipline_name) normalized._disciplineName = raw.discipline_name;
+      if (raw.discipline_slug) normalized._disciplineSlug = raw.discipline_slug;
+      if (raw.topic_name) normalized._topicName = raw.topic_name;
+      return normalized;
+    } catch (error) {
+      if (error?.code !== "PGRST202") throw error;
+      return cleanCard ? getApprovedCardById(cleanCard) : null;
+    }
+  }
+
   async function listGuestMiniSeriesQuestions({ disciplineId = null, nodeId = null, excludeId = null, limit = 3 } = {}) {
     const safeLimit = Math.min(Math.max(1, Number(limit) || 3), 10);
+    try {
+      const res = await publicRequest("rpc/get_guest_mini_series_questions", {
+        body: {
+          p_discipline_id: optionalId(disciplineId, "disciplineId"),
+          p_node_id: optionalId(nodeId, "nodeId"),
+          p_exclude_id: optionalId(excludeId, "excludeId"),
+          p_limit: safeLimit
+        }
+      });
+      if (!res?.success) return [];
+      return (Array.isArray(res.items) ? res.items : []).map(r => {
+        const card = contracts.normalizeApprovedCard({ ...r, status: "aprovado" });
+        if (r._disciplineName) card._disciplineName = r._disciplineName;
+        if (r._disciplineSlug) card._disciplineSlug = r._disciplineSlug;
+        if (r._topicName) card._topicName = r._topicName;
+        return card;
+      });
+    } catch (error) {
+      if (error?.code !== "PGRST202") throw error;
+    }
     const picked = [];
     const seen = new Set(excludeId ? [String(excludeId)] : []);
     const prioritizeFast = cards => {
@@ -705,7 +832,7 @@
       });
     };
     const collect = async query => {
-      query.or = "(content_payload->>formato.is.null,content_payload->>formato.neq.flashcard)";
+      query["content_payload->>formato"] = "in.(certo_errado,multipla_escolha)";
       if (excludeId && UUID.test(String(excludeId))) query.id = "neq." + excludeId;
       const rowsData = await publicRequest("feed_cards", { query });
       if (!Array.isArray(rowsData) || !rowsData.length) return;
@@ -750,10 +877,23 @@
   }
 
   async function listNextChallengeQuestion({ disciplineId = null, nodeId = null, excludeId = null } = {}) {
+    try {
+      const res = await publicRequest("rpc/get_next_challenge_question", {
+        body: {
+          p_discipline_id: optionalId(disciplineId, "disciplineId"),
+          p_node_id: optionalId(nodeId, "nodeId"),
+          p_exclude_id: optionalId(excludeId, "excludeId")
+        }
+      });
+      if (!res?.success || !res.card) return null;
+      return contracts.normalizeApprovedCard({ ...res.card, status: "aprovado" });
+    } catch (error) {
+      if (error?.code !== "PGRST202") return null;
+    }
     const query = {
       select: CARD_COLUMNS,
       card_type: "eq.question",
-      or: "(content_payload->>formato.is.null,content_payload->>formato.neq.flashcard)",
+      "content_payload->>formato": "in.(certo_errado,multipla_escolha)",
       status: "eq.aprovado",
       limit: "10"
     };
@@ -776,6 +916,11 @@
     createStudioClient,
     getProfile,
     getAccess,
+    getCatalogPolicy,
+    getCatalogSupplementCards,
+    getStudyNextQuestion,
+    registerPublishedChallenge,
+    getPublishedChallengeCard,
     recordFunnel: (name, key, properties, userId) =>
       rpc("record_papiragram_funnel", { p_name: name, p_key: key, p_properties: properties }, undefined, userId),
     getProfilePhoto,

@@ -83,7 +83,7 @@ Todos os scripts do Papiragram devem respeitar esta precedência em HTMLs que os
    * `core/papiragram-feed.js` (`Papiragram.feed`): fila oficial *Para Você*/*Explorar*, clique otimista e Sanduíche paralelo.
    * `core/papiragram-acervo.js`: modo legado/offline `?acervo=1` (contém `mhCreatePapiragramFeed`, deve preceder `papiragram-official.js`).
    * `core/papiragram-official.js`: orquestrador fino da sessão em `reels.html`.
-   * `core/papiragram-studio.js`: painel editorial em `studio.html`.
+   * `core/papiragram-studio.js`: painel editorial em `studio.html`. Carregue `papiragram-studio-factory-form.js` antes de `papiragram-studio-factory.js`, e ambos antes do painel.
 
 ---
 

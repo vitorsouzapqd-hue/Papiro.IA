@@ -18,14 +18,14 @@ Escolha uma folha ativa em **MRP Editorial**. A lacuna desconta os cards novos a
 
 Na linha escolhida, selecione **Copiar comando local**. Copie o UUID que aparece depois de `--node` e use o mesmo valor no terminal e no chat do Codex. Execute o comando copiado na raiz ou use o equivalente abaixo.
 
-Para folhas G, obtenha o UUID pelo parâmetro `node` do link **Catálogo** da linha e use o comando abaixo. A interface atual omite **Copiar comando local** para a densidade G.
-
 ```powershell
 $nodeId = 'COLE_O_UUID_DO_ASSUNTO'
 npm run factory:mrp -- --node $nodeId --quantity 20
 ```
 
 O comando gera um `batch_id` único e imprime os comandos seguintes já com esse ID. Para nomear o lote na criação, passe `--batch lote-01`. Cada lote tem um dossiê próprio e guarda a receita em `batch_plan` de `00-order.json`.
+
+Na criação, o comando também grava `editorial_memory` com os motivos mais frequentes, as correções recentes e exemplos publicados de padrão ouro. A retomada usa o arquivo original do lote.
 
 **Estoque por folha.** A matriz 40/40/20 substitui a curva anterior de 60/30/10 e as metas antigas de P/M/G. As metas automáticas são P = 25 (10/10/5), M = 50 (20/20/10) e G = 100 (40/40/20) questões objetivas. M é a densidade padrão. Os demais formatos têm meta automática zero. Metas manuais em `editorial_mrp_targets` prevalecem.
 
@@ -94,17 +94,15 @@ O CLI exibe o host de `SUPABASE_URL` e verifica a versão do MRP no destino ante
 
 ## 5. Revisar e aprovar no Studio
 
-Em **Fila de revisão**, selecione o lote. Confira cada card em **Revisão obrigatória** e use **Aprovar card** quando o conteúdo estiver correto ou **Devolver card** com o motivo da correção.
-
-No **Lote limpo**, confira a **Amostra obrigatória (15%)**, o procedimento normal para cards sem alerta. Para o primeiro piloto, revise **100% dos cards** antes de aprovar e abra **Demais cards sem alerta** quando a seção estiver disponível.
+Em **Fila de revisão**, selecione o lote e confira cada card. Use **Aprovar** (A), **Editar** (E) ou **Reprovar** (R) e navegue entre cards com as setas.
 
 - Confira a fonte, a vigência e a aplicação ao caso quando couber.
 - Confirme que cada questão tem um único gabarito defensável.
 - Leia a explicação e confirme que ela justifica o gabarito e esclarece a pegadinha.
 - Compare os cards entre si e confirme que cada ângulo explora um aspecto distinto.
-- Após a aprovação, confira a leitura, a navegação e o feedback no feed.
+- Após publicar, confira a leitura, a navegação e o feedback no feed.
 
-Quando os cards estiverem prontos, marque **Conferi os cards da amostra** e use **Aprovar lote limpo** para publicar os cards sem alerta daquele lote.
+Use **Padrão ouro** (G) nos aceites que devem servir de exemplo quando publicados. **Publicar aprovados** mostra quantos cards do lote têm aceite válido e quantos seguem em rascunho.
 
 ### Retomar um lote ou corrigir uma devolução
 

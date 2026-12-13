@@ -46,8 +46,10 @@ function studio(module, ui, globals = {}) {
     applyDisciplineAvatar() {}, disciplineInitials: () => "D"
   }, appendRichText() {}, normativeBasisBlock: () => null }, mhPapiragramUi: { httpsUrl: () => null },
     mhPapiragramContracts: { isFlashcard: () => false, normalizePayload: (_, payload) => payload }, ...globals };
-  runInNewContext(readFileSync(join(__dirname, "../core/papiragram-studio-" + module + ".js"), "utf8"),
-    { window, AbortController, Option: function (label, value) { return { ...node("option", label), value }; } });
+  const globalsForStudio = { window, AbortController, Option: function (label, value) { return { ...node("option", label), value }; } };
+  for (const name of module === "factory" ? ["factory-form", "factory"] : [module]) {
+    runInNewContext(readFileSync(join(__dirname, "../core/papiragram-studio-" + name + ".js"), "utf8"), globalsForStudio);
+  }
   return { pg: window.Papiragram, confirmations, ui: {
     control(id) {
       if (!controls.has(id)) controls.set(id, node("control"));
@@ -87,7 +89,7 @@ test("Catálogo identifica assuntos inativos e confirma só os avulsos do assunt
 
 test("MRP mostra a lacuna e o bloqueio, salva os overrides e confirma a prévia exata", async () => {
   const formats = { questions: 2, carousels: 0, flashcards: 0, pills: 0, polls: 0 };
-  const order = { primary_node_id: "node", topic_name: "Assunto", discipline_name: "Direito", density_tier: "P",
+  const order = { primary_node_id: "node", topic_name: "Assunto", discipline_name: "Direito", density_tier: "G", production_blocked: false,
     priority: "P1", target_overrides: {}, targets: formats, replacement: formats, published: formats,
     pending: formats, gaps: formats, gap_total: 2, legacy_count: 2, approval_gap: 3, can_archive: false,
     style_mix: { papiragram: 40 }, style_gaps: { papiragram: 1 }, difficulty_mix: { N1: 60 },
@@ -96,7 +98,8 @@ test("MRP mostra a lacuna e o bloqueio, salva os overrides e confirma a prévia 
   const fixture = studio("factory", {
     types: { question: "Questão", flashcard: "Flashcard" }, toast() {}, refreshCatalog() {},
     client: {
-      listMrp: async args => { sort = args.p_sort; return [order]; },
+      listMrp: async args => { sort = args.p_sort; return [order,
+        { ...order, primary_node_id: "grupo", topic_name: "Grupo", density_tier: "P", production_blocked: true, can_archive: true }]; },
       setMrpTarget: async args => { saved = args; },
       previewLegacy: async () => ({ total: 2, formats: { question: 1, flashcard: 1 }, token: "preview" }),
       archiveLegacy: async (...args) => { archived = args; return 2; }
@@ -109,8 +112,10 @@ test("MRP mostra a lacuna e o bloqueio, salva os overrides e confirma a prévia 
   const host = control("mrp-host");
   assert.equal(sort, "need");
   assert.equal(labeled(host, "2 faltam").length, 1);
+  assert.equal(labeled(host, "Copiar comando local").length, 1);
+  assert.equal(labeled(host, "Planeje a substituição nos subassuntos.").length, 1);
   assert.equal(labeled(host, "N1 (60%) · 2").length, 1);
-  assert.equal(labeled(host, "Arquivar legado do assunto")[0].disabled, true);
+  assert.ok(labeled(host, "Arquivar legado do assunto").every(button => button.disabled));
   assert.equal(labeled(host, "Faltam 3 cards novos aprovados para cobrir a meta.").length, 1);
   labeled(host, "Configurar meta")[0].events.click();
   const fields = control("factory-fields");
@@ -127,6 +132,7 @@ test("MRP mostra a lacuna e o bloqueio, salva os overrides e confirma a prévia 
   assert.equal(saved.p_targets.flashcards, null);
   order.can_archive = true;
   await fixture.pg.studioFactory.loadMrp();
+  assert.deepEqual(labeled(host, "Arquivar legado do assunto").map(button => button.disabled), [false, true]);
   await labeled(host, "Arquivar legado do assunto")[0].events.click();
   assert.match(control("factory-copy").textContent, /2 cards legados/);
   assert.equal(labeled(fields, "Questão · 1\nFlashcard · 1").length, 1);
@@ -136,87 +142,127 @@ test("MRP mostra a lacuna e o bloqueio, salva os overrides e confirma a prévia 
   assert.deepEqual(archived, ["node", "preview"]);
 });
 
-test("Fila inspeciona a amostra e os demais, devolve com motivo e recarrega os três recortes", async () => {
-  const sample = { id: "uuid-amostra", dossier_id: "lote-id", block_slug: "lote", card_type: "question",
-    concept_key: "conceito", legal_refs: ["Art. 4"], qa_flags: [], status: "gerado_ia", review_token: "card-token",
-    content_payload: { enunciado: "Questão de amostra" } };
-  const other = { ...sample, id: "uuid-fora-amostra", content_payload: { enunciado: "Questão fora da amostra" } };
-  const updates = { queue: 0, mrp: 0, catalog: 0 };
-  const copied = [], decisions = [];
-  let editor;
+test("Fila faz triagem individual por tecla e clique e publica somente o total pronto", async () => {
+  const document = node("document");
+  const first = { id: "questao", dossier_id: "lote-id", block_slug: "lote", card_type: "question",
+    concept_key: "conceito", legal_refs: ["Art. 4"], qa_flags: [], status: "gerado_ia", card_version_token: "v1",
+    review_status: "pending", content_payload: { enunciado: "Questão", cognitive_tier: "memorizacao",
+      gabarito: "C", alternativas: [{ id: "C", texto: "Certo" }, { id: "E", texto: "Errado" }], sub_angle: "regra" } };
+  const second = { ...first, id: "enquete", card_type: "poll", content_payload: {
+    pergunta: "Enquete", gabarito: "A", opcoes: [{ id: "A", texto: "Opção A" }, { id: "B", texto: "Opção B" }]
+  } };
+  const cards = [first, second];
+  const actions = [];
   const fixture = studio("factory", {
-    types: {}, toast() {}, copy: async value => copied.push(value), refreshCatalog: async () => { updates.catalog++; },
-    editReview: (card, onSave) => { editor = { card, onSave }; },
+    types: {}, toast() {}, copy: async value => actions.push(value), refreshCatalog: async () => {},
     client: {
       reviewFactory: async () => {
-        updates.queue++;
-        return { batches: [{ id: "lote-id", block_slug: "lote", topic_name: "Assunto", pending: 2 }],
-          flagged: [], flagged_count: 0, clean_count: 2, sample: [sample], remaining: [other], clean_token: "batch-token" };
+        const drafts = cards.filter(card => card.status === "gerado_ia");
+        const ready = drafts.filter(card => card.review_status.endsWith("approved")).length;
+        return { batches: [{ id: "lote-id", block_slug: "lote", topic_name: "Assunto", pending: drafts.length }],
+          cards, ready_count: ready, pending_count: drafts.length - ready, total: cards.length };
       },
-      listMrp: async () => { updates.mrp++; return []; },
-      returnFactoryCard: async (card, reason) => { decisions.push([card.id, reason]); },
-      approveFactory: async args => { decisions.push([args.p_dossier_id, args.p_clean_token]); return 2; }
+      listMrp: async () => [],
+      approveFactoryCard: async card => { actions.push(["approve", card.id]); card.review_status = "approved"; },
+      editAndApproveFactoryCard: async (card, patch) => {
+        actions.push(["edit", card.id, JSON.parse(JSON.stringify(patch))]);
+        card.review_status = "edited_approved";
+      },
+      setFactoryGoldExample: async (card, gold) => { actions.push(["gold", card.id, gold]); card.is_gold_example = gold; },
+      rejectFactoryCard: async (card, reason, note) => {
+        actions.push(["reject", card.id, reason, note]);
+        card.review_status = "rejected";
+        card.status = "arquivado";
+        card.reason_category = reason;
+      },
+      publishFactoryBatch: async id => {
+        actions.push(["publish", id]);
+        cards.shift();
+        return { published: 1, pending: 0 };
+      }
     }
-  });
+  }, { document, mhPapiragramContracts: { COGNITIVE_TIERS: ["memorizacao", "atencao", "caso_concreto"] } });
   const { control } = fixture.ui;
   const host = control("review-host");
+  const publish = control("review-publish");
+  const fields = control("factory-fields");
+  const key = (value, input = false) => document.events.keydown({ key: value, preventDefault() {},
+    target: { closest: () => input } });
+  const submit = () => control("factory-form").events.submit({ preventDefault() {} });
   control("review-batch").value = "lote-id";
   fixture.pg.studioFactory.init(fixture.ui);
   await fixture.pg.studioFactory.loadReview();
-  assert.equal(labeled(host, "Amostra obrigatória (15%)").length, 1);
-  assert.equal(labeled(host, "Demais cards sem alerta (1)")[0].tag, "summary");
-  assert.equal(labeled(host, "Card uuid-fora-amostra").length, 1);
-  assert.equal(labeled(host, "Lote lote · lote-id").length, 2);
-  assert.equal(labeled(host, "Referência legal · Art. 4").length, 2);
-  await labeled(host, "Copiar UUID")[0].events.click();
-  assert.deepEqual(copied, ["uuid-amostra"]);
-  labeled(host, "Editar")[1].events.click();
-  assert.equal(editor.card.id, other.id);
-  await editor.onSave();
-  assert.deepEqual(updates, { queue: 2, mrp: 1, catalog: 1 });
-  labeled(host, "Devolver card")[0].events.click();
-  const reason = descendants(control("factory-fields")).find(item => item.tag === "textarea");
-  const submit = () => control("factory-form").events.submit({ preventDefault() {} });
-  reason.value = "   ";
+  assert.equal(labeled(host, "Pendente").length, 2);
+  assert.equal(publish.disabled, true);
+  await key("a", true);
+  assert.deepEqual(actions, []);
+  await key("a");
+  assert.equal(labeled(host, "Aprovado").length, 1);
+  assert.equal(publish.textContent, "Publicar 1 aprovado (1 pendente segue em rascunho)");
+  assert.equal(publish.disabled, false);
+  await key("g");
+  assert.equal(labeled(host, "Padrão ouro").filter(item => item.tag === "span").length, 1);
+  key("ArrowDown");
+  assert.equal(host.children[1].open, true);
+  key("e");
+  labeled(fields, "Alternativa B")[0].children[0].value = "Opção revista";
   await submit();
-  assert.equal(decisions.length, 0);
-  assert.match(control("factory-error").textContent, /motivo/);
-  reason.value = "  Revisar o inciso. ";
+  assert.equal(labeled(host, "Editado e aprovado").length, 1);
+  labeled(host, "Reprovar")[1].events.click();
   await submit();
-  assert.deepEqual(decisions, [["uuid-amostra", "Revisar o inciso."]]);
-  assert.deepEqual(updates, { queue: 3, mrp: 2, catalog: 2 });
-  const approval = labeled(host, "Aprovar lote limpo")[0];
-  assert.equal(approval.disabled, true);
-  const ack = descendants(host).find(item => item.type === "checkbox");
-  ack.checked = true;
-  ack.events.change();
-  assert.equal(approval.disabled, false);
-  await approval.events.click();
-  assert.deepEqual(decisions[1], ["lote-id", "batch-token"]);
-  assert.deepEqual(updates, { queue: 4, mrp: 3, catalog: 3 });
+  assert.match(control("factory-error").textContent, /Escolha um motivo/);
+  labeled(fields, "Gabarito ambíguo")[0].events.click();
+  labeled(fields, "Observação opcional")[0].children[0].value = "  Ajuste a opção. ";
+  await submit();
+  assert.equal(labeled(host, "Reprovado").length, 1);
+  await publish.events.click();
+  assert.equal(publish.disabled, true);
+  assert.deepEqual(actions, [
+    ["approve", "questao"], ["gold", "questao", true],
+    ["edit", "enquete", { opcoes: { B: "Opção revista" } }],
+    ["reject", "enquete", "ambiguidade_gabarito", "Ajuste a opção."], ["publish", "lote-id"]
+  ]);
 });
 
-test("O modal compartilhado salva o card da Fila com o token e mantém o status", async () => {
-  let saved, refreshed = 0;
-  const fixture = studio("curate", {
-    types: {}, statuses: {}, tiers: {}, addOptions() {}, toast() {},
-    client: { editFactoryCard: async (...args) => { saved = args; } }
-  });
-  fixture.pg.studioCurate.init(fixture.ui);
-  const card = { id: "id", dossier_id: "lote", card_type: "question", review_token: "token",
-    status: "gerado_ia", difficulty_tier: "letra_lei", legal_refs: ["Art. 1"], content_payload: { sub_angle: "regra" } };
-  const { control } = fixture.ui;
-  fixture.pg.studioCurate.editReview(card, async () => { refreshed++; });
-  assert.equal(control("edit-dialog").open, true);
-  assert.equal(control("edit-status-field").hidden, true);
-  control("edit-concept").value = "novo-conceito";
-  await control("edit-form").events.submit({ preventDefault() {} });
-  assert.equal(saved[0].review_token, "token");
-  assert.equal(saved[1].concept_key, "novo-conceito");
-  assert.equal(saved[1].content_payload.sub_angle, "regra");
-  assert.equal(Object.hasOwn(saved[1], "status"), false);
-  assert.equal(refreshed, 1);
-  assert.equal(control("edit-dialog").open, false);
+test("MRP grava a memória dos estilos planejados e mantém o arquivo idêntico na retomada", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "papiro-mrp-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const args = { node: "066042df-df49-4631-b04f-cc9289d371ef", batch: "lote-memoria", quantity: "10" };
+  const source = readFileSync(join(__dirname, "../factory/scripts/mrp.cjs"), "utf8");
+  const calls = [];
+  const memory = { top_rejection_patterns: [{ reason_category: "outro", count: 3 }],
+    recent_corrections: [], gold_examples: [] };
+  const stock = { primary_node_id: args.node, factory_matrix_version: 2, production_blocked: false, question_stock: {},
+    density_tier: "M", priority: "P1", targets: { questions: 50 }, gaps: { questions: 1 },
+    published: { questions: 49 }, style_gaps: {}, difficulty_gaps: {}, blocked_sub_angles: [] };
+  function run() {
+    const module = {};
+    runInNewContext(source, { module, console: { log() {}, table() {} }, require(name) {
+      if (name === "./lib/workspace.cjs") {
+        return { ...require("../factory/scripts/lib/workspace.cjs"), run: (_, execute) => execute(args, dir) };
+      }
+      if (name === "./lib/supabase-admin.cjs") return { result: value => value, client: () => ({
+        rpc(method, params) {
+          calls.push([method, JSON.parse(JSON.stringify(params))]);
+          return method === "get_mrp_production_order" ? stock : memory;
+        }
+      }) };
+      return require("../factory/scripts/lib/editorial-matrix.cjs");
+    } });
+    return module.exports;
+  }
+  await run();
+  const path = join(dir, "00-order.json");
+  const saved = readFileSync(path, "utf8");
+  assert.deepEqual(JSON.parse(saved).editorial_memory, memory);
+  assert.deepEqual(calls, [
+    ["get_mrp_production_order", { p_node_id: args.node }],
+    ["get_mrp_editorial_memory", { p_node_id: args.node, p_styles: ["papiragram"] }]
+  ]);
+  memory.top_rejection_patterns[0].count = 99;
+  await run();
+  assert.equal(readFileSync(path, "utf8"), saved);
+  assert.equal(calls.length, 2);
 });
 
 test("O validador do CLI reusa o ID pelos ângulos do próprio dossiê e bloqueia os de outros lotes", async t => {

@@ -21,13 +21,16 @@ module.exports = run({ quantity: { type: "string" }, "partial-tolerance": { type
       throw new Error("A receita deste lote já foi gravada. Use outro --batch para planejar uma receita diferente.");
     }
   } else {
-    const stock = await result(client().rpc("get_mrp_production_order", { p_node_id: node }));
+    const supabase = client();
+    const stock = await result(supabase.rpc("get_mrp_production_order", { p_node_id: node }));
     const plan = createPlan(stock, Number(quantity ?? 20), partialTolerance);
     if (stock.production_blocked) throw new Error("Produção disponível somente em folhas ativas do assunto.");
     if (!plan.quantity && !Object.values(retentionGaps).some(key => stock.gaps[key] > 0)) {
       throw new Error("O assunto está sem lacuna de produção.");
     }
-    order = { ...stock, batch_id: batch, dossier_id: dossierId, batch_plan: plan };
+    const styles = Object.keys(plan.distribution).filter(style => Object.values(plan.distribution[style]).some(Boolean));
+    const editorialMemory = await result(supabase.rpc("get_mrp_editorial_memory", { p_node_id: node, p_styles: styles }));
+    order = { ...stock, batch_id: batch, dossier_id: dossierId, batch_plan: plan, editorial_memory: editorialMemory };
     await writeJson(dir, "00-order.json", order, { createOnly: true });
   }
   console.log(order.topic_name + " (" + order.density_tier + ", " + order.priority + ")");

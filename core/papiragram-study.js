@@ -149,7 +149,13 @@
         .sort((a, b) => Number(!a.needs_sandwich_reinforcement) - Number(!b.needs_sandwich_reinforcement) ||
           (Date.parse(a.due_date) || now) - (Date.parse(b.due_date) || now));
       const order = reshuffle ? [...eligible].sort(() => Math.random() - 0.5) : eligible;
+      const excluded = [...seenQuestions, ...(excludeIds || [])];
       for (const node of order) {
+        if (typeof api.getStudyNextQuestion === "function") {
+          const card = await api.getStudyNextQuestion({ nodeId: node.node_id, excludeIds: excluded, reshuffle });
+          if (card) return card;
+          continue;
+        }
         for (let offset = 0; ; offset += 20) {
           const cards = await api.listApprovedCards({ nodeId: node.node_id, cardType: "question", offset });
           const available = cards.filter(candidate => !seenQuestions.has(candidate.id) && !excludeIds?.has(candidate.id));
@@ -177,7 +183,12 @@
     async function sandwich(card, feedSource) {
       const nodeId = card.primary_node_id;
       if (!nodeId) return [];
-      const types = ["carousel", "short_post", "poll"];
+      const policy = typeof api.getCatalogPolicy === "function"
+        ? await api.getCatalogPolicy().catch(() => null)
+        : { objective_questions_only: true };
+      if (!policy) return [];
+      const objectiveOnly = policy.objective_questions_only !== false;
+      const types = objectiveOnly ? [] : ["carousel", "short_post", "poll"];
       const parentId = taxonomy.get(nodeId)?.parent_id;
       const [candidateSets, validations] = await Promise.all([
         Promise.all(types.map(cardType => api.listApprovedCards({ nodeId, cardType, limit: 5 }))),

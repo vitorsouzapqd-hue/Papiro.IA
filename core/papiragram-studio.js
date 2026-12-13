@@ -417,7 +417,7 @@
         nodeName: id => snapshot?.topics.find(topic => topic.node_id === id)?.topic_name };
       pg.studioCurate.init(shared);
       pg.studioImport.init(shared);
-      pg.studioFactory.init({ ...shared, copy, editReview: pg.studioCurate.editReview });
+      pg.studioFactory.init({ ...shared, copy });
       access.hidden = true;
       host.hidden = false;
       doc.addEventListener("mh-auth-changed", () => {

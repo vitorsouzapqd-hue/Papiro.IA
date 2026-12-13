@@ -1108,6 +1108,15 @@
         ctx.openNotebook();
         return;
       }
+      if (source === "for_you" || source === "explore") {
+        const policy = typeof api.getCatalogPolicy === "function"
+          ? await api.getCatalogPolicy().catch(() => null)
+          : { objective_questions_only: true, factory_v2_catalog_only: false };
+        if (!policy) {
+          throw new Error("Não foi possível verificar a política de catálogo.");
+        }
+        adaptive.setObjectiveOnly?.(policy.objective_questions_only);
+      }
       if (source === "for_you") {
         const profile = ctx.getProfile();
         if (state.focus) {
@@ -1231,7 +1240,10 @@
         .filter(id => !represented.has(id)).slice(0, missing + 1);
       const extra = await Promise.all(others.map(async disciplineId => {
         const offset = mixOffsets.get(disciplineId) || 0;
-        const page = await api.listApprovedCards({ disciplineId, limit: 24, offset }).catch(() => null);
+        const fetcher = typeof api.getCatalogSupplementCards === "function"
+          ? api.getCatalogSupplementCards({ disciplineId, excludeIds: [...excludeIds], limit: 24 })
+          : api.listApprovedCards({ disciplineId, limit: 24, offset });
+        const page = await fetcher.catch(() => null);
         if (!page) return [];
         const available = page.filter(card => !excludeIds.has(card.id)).slice(0, 3);
         if (!available.length) mixOffsets.set(disciplineId, page.length < 24 ? 0 : offset + 24);
@@ -1371,7 +1383,10 @@
       const revision = feedRevision;
       const pages = await Promise.all(topics.map(async ({ node_id }) => {
         quotaProbes.add(node_id);
-        return api.listApprovedCards({ nodeId: node_id, limit: 12 }).catch(() => []);
+        const fetcher = typeof api.getCatalogSupplementCards === "function"
+          ? api.getCatalogSupplementCards({ nodeId: node_id, excludeIds: [...adaptive.seen, ...state.skippedIds], limit: 12 })
+          : api.listApprovedCards({ nodeId: node_id, limit: 12 });
+        return fetcher.catch(() => []);
       }));
       if (revision !== feedRevision) return;
       const excluded = new Set([...adaptive.seen, ...state.skippedIds, ...state.pending.map(({ card }) => card.id)]);
@@ -1498,13 +1513,21 @@
           return;
         }
         if (state.feedSource === "explore" && state.page.mode !== "browse") {
-          ctx.panel("Nada por aqui", "Nenhum card disponível nesse filtro agora.", uiKit.button("Ver todos os cards", () => {
+          ctx.panel("Nada por aqui", "Nenhuma questão elegível encontrada neste recorte agora.", uiKit.button("Ver todos os cards", () => {
             state.page = { ...state.page, mode: "browse", offset: 0 };
             switchFeed("explore");
           }, true));
           return;
         }
         if (state.feedSource === "for_you" && !state.onboarding) {
+          if (state.batch.cards === 0 && adaptive.seen.size === 0) {
+            ctx.panel(
+              "Nenhuma questão disponível neste recorte",
+              "Ainda não há questões elegíveis para o seu edital ou filtro atual. Você pode explorar outras matérias no Feed Personalizado.",
+              uiKit.button("Abrir Feed Personalizado", () => switchFeed("explore"), true)
+            );
+            return;
+          }
           ctx.panel("Você fechou a meta de hoje!", "Todos os tópicos de hoje foram estudados. Aproveite o Feed Personalizado ou gire a roleta para revisar.", uiKit.button("Revisar no Feed Personalizado", () => switchFeed("explore"), true));
           return;
         }

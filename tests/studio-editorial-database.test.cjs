@@ -476,4 +476,239 @@ test("Studio Editorial com as migrations versionadas no Postgres local", { skip:
     const { rows } = await db.query("select id,batch_id from public.editorial_dossiers where primary_node_id=$1 order by batch_id", [small]);
     assert.deepEqual(rows, [first, second].map(({ id, batch_id }) => ({ id, batch_id })));
   });
+
+  await t.test("Entrega 1B exige aceite da versão exata e preserva restaurações comprovadas", async t => {
+    await db.exec("reset role");
+    const beforeMigration = await node("Versões anteriores", discipline, 2, 25);
+    const lotId = await one(`insert into public.editorial_dossiers (primary_node_id,block_slug,source_title,page_range,status)
+      values ($1,'revisao-individual','Fonte','1','aprovado') returning id value`, [beforeMigration]);
+    const quarantined = await card("Analisada", beforeMigration, "aprovado", lotId, admin);
+    const archived = await card("Arquivada", beforeMigration, "arquivado", lotId, admin);
+    const changed = await card("Anterior", beforeMigration, "revisao", lotId, admin);
+    await db.query("update public.feed_cards set status='revisao' where id=$1", [quarantined]);
+
+    const install = migration("20261213160000_factory_individual_review");
+    await db.exec(install);
+    await db.exec(install);
+    const publisher = randomUUID();
+    await db.query("insert into auth.users (id) values ($1)", [publisher]);
+    await db.query("insert into public.papiragram_profiles (user_id,is_admin) values ($1,true)", [publisher]);
+    const lot = await one("select to_jsonb(d) value from public.editorial_dossiers d where id=$1", [lotId]);
+    const draft = (question, style = "cebraspe") => ({
+      id: randomUUID(), dossier_id: lotId, card_type: "question", status: "gerado_ia",
+      primary_node_id: beforeMigration, discipline_id: discipline, difficulty_tier: "letra_lei",
+      style, concept_key: question, legal_refs: ["Art. 1"], qa_flags: [],
+      content_payload: {
+        formato: style === "fgv" ? "multipla_escolha" : "certo_errado", banca: style.toUpperCase(),
+        enunciado: question, cognitive_tier: "memorizacao", sub_angle: question, block_slug: lot.block_slug,
+        comentario: "Comentário", ponto_chave: "Ponto-chave", internal: { legal: "Art. 1" },
+        gabarito: style === "fgv" ? "A" : "C",
+        alternativas: Array.from(style === "fgv" ? "ABCDE" : "CE", id => ({ id, texto: "Opção " + id, internal: id }))
+      }
+    });
+    const accepted = draft("Aceite");
+    const edited = draft("Edição", "fgv");
+    const rejected = draft("Devolução");
+    const stale = draft("Edição concorrente");
+    const resent = draft("Reenvio");
+    const retention = { ...draft("Carrossel"), card_type: "carousel", content_payload: {
+      title: "Título", legal_basis: "Art. 1", sub_angle: "carrossel",
+      slides: [{ heading: "Anterior", layout: "cover", micro_check: {
+        question: "Confere?", correct_option: "C", feedback_short: "Sim", extra: "preservar"
+      } }]
+    } };
+    const untouched = draft("Sem decisão");
+    const stage = cards => one("select public.factory_stage_batch($1,$2) value", [lot, JSON.stringify(cards)]);
+    const queue = () => one("select public.factory_review_queue($1,51,0) value", [lotId]);
+    const cardInQueue = async id => (await queue()).cards.find(row => row.id === id);
+    const status = id => one(`select to_jsonb(f) || jsonb_build_object('token',public.card_version_token(f)) value
+      from public.feed_cards f where id=$1`, [id]);
+    const decide = (name, row, ...args) =>
+      one("select public." + name + "(" + [row.id, row.card_version_token, ...args].map((_, i) => "$" + (i + 1)) +
+        ") value", [row.id, row.card_version_token, ...args]);
+    const approve = (row, gold = false) => decide("studio_approve_factory_card", row, gold);
+    const edit = (row, patch, gold = false) => decide("studio_edit_and_approve_factory_card", row, patch, gold);
+    const reject = (row, reason = "ambiguidade_gabarito") => decide("studio_reject_factory_card", row, reason, "Confira.");
+    const gold = row => decide("studio_set_factory_gold_example", row, true);
+    const publish = () => one("select public.studio_publish_factory_batch($1) value", [lotId]);
+    const curate = id => one("select public.studio_batch_update_card_status(array[$1]::uuid[],'approved') value", [id]);
+    const memory = styles => one("select public.get_mrp_editorial_memory($1,$2) value", [beforeMigration, styles]);
+    const legacy = token => one("select public.factory_approve_batch($1,$2,null) value", [lotId, token]);
+    const decisions = id => one(`select jsonb_agg(to_jsonb(d) order by created_at, id) value
+      from public.editorial_review_decisions d where card_id=$1`, [id]);
+
+    await assert.rejects(card("Inserção direta", beforeMigration, "aprovado", lotId, admin), { code: "42501" });
+    await act("", "service_role");
+    await stage([accepted, edited, rejected, stale, resent, retention, untouched]);
+    await act(admin);
+    assert.equal(await curate(untouched.id), 0);
+    assert.equal(await legacy((await queue()).clean_token), 0);
+    await db.exec("select set_config('papiragram.factory_approval','on',false)");
+    await assert.rejects(db.query(`update public.feed_cards set status='aprovado',reviewed_by=$2,
+      published_version_token='forjado' where id=$1`, [untouched.id, admin]), { code: "42501" });
+    assert.equal(await curate(quarantined), 1);
+    assert.equal(await curate(archived), 1);
+    assert.equal(await decisions(archived), null);
+    await db.query("update public.feed_cards set concept_key='mudou' where id=$1", [changed]);
+    assert.equal(await curate(changed), 0);
+    await assert.rejects(db.query("update public.feed_cards set status='aprovado' where id=$1", [changed]), { code: "42501" });
+
+    const a = await cardInQueue(accepted.id);
+    const b = await cardInQueue(edited.id);
+    const r = await cardInQueue(rejected.id);
+    const s = await cardInQueue(stale.id);
+    const re = await cardInQueue(resent.id);
+    const c = await cardInQueue(retention.id);
+    await assert.rejects(gold(a), { code: "40001" });
+    await approve(a);
+    await approve(a, true);
+    assert.equal((await decisions(a.id)).length, 1);
+    assert.equal((await decisions(a.id))[0].is_gold_example, true);
+    await assert.rejects(edit(b, { sub_angle: "Outro" }), { code: "22023" });
+    await assert.rejects(edit(b, { banca: "FCC" }), { code: "22023" });
+    await assert.rejects(edit(b, { cognitive_tier: "inválido" }), { code: "22023" });
+    await assert.rejects(edit(b, { gabarito: "F" }), { code: "22023" });
+    await assert.rejects(edit(b, { alternativas: { E: "" } }), { code: "22023" });
+    await db.query("update public.feed_cards set content_payload = jsonb_set(content_payload,'{alternativas}',(content_payload->'alternativas')-4) where id=$1", [b.id]);
+    await assert.rejects(edit(await cardInQueue(b.id), { enunciado: "Sem a quinta" }), { code: "22023" });
+    await db.query("update public.feed_cards set content_payload=$2 where id=$1", [b.id, b.content_payload]);
+    await edit(b, { enunciado: "Enunciado corrigido", gabarito: "E", alternativas: { E: "Nova alternativa" } }, true);
+    const [editedDecision] = await decisions(b.id);
+    assert.equal(editedDecision.decision, "edited_approved");
+    assert.notEqual(editedDecision.card_version_token, b.card_version_token);
+    assert.deepEqual(editedDecision.payload_before, b.content_payload);
+    assert.deepEqual(editedDecision.payload_after.internal, b.content_payload.internal);
+    assert.equal(editedDecision.payload_after.sub_angle, b.content_payload.sub_angle);
+    assert.equal(editedDecision.payload_after.block_slug, lot.block_slug);
+    assert.deepEqual(editedDecision.payload_after.alternativas[4], { id: "E", texto: "Nova alternativa", internal: "E" });
+    await assert.rejects(edit(c, { slides: { 0: { layout: "summary" } } }), { code: "22023" });
+    await edit(c, { title: "Título revisto", slides: { 0: { heading: "Nova", micro_check: { feedback_short: "Revisto" } } } });
+    const [carouselDecision] = await decisions(c.id);
+    assert.equal(carouselDecision.payload_after.legal_basis, "Art. 1");
+    assert.equal(carouselDecision.payload_after.slides[0].micro_check.extra, "preservar");
+    await assert.rejects(reject(r, null), { code: "22023" });
+    await reject(r);
+    const [rejection] = await decisions(r.id);
+    assert.deepEqual(rejection.payload_before, r.content_payload);
+    assert.equal(rejection.payload_after, null);
+    assert.equal((await cardInQueue(r.id)).review_status, "rejected");
+    assert.equal(await one("select reason value from public.editorial_factory_returns where card_id=$1", [r.id]), "Confira.");
+
+    await approve(s);
+    await approve(re);
+    const staleSnapshot = await queue();
+    assert.equal(staleSnapshot.ready_count, 5);
+    await one("select public.factory_edit_review_card($1,$2,$3) value", [s.id, s.card_version_token, { enunciado: "Nova edição" }]);
+    await assert.rejects(approve(s), { code: "40001" });
+    await assert.rejects(legacy(staleSnapshot.clean_token), { code: "40001" });
+    await act("", "service_role");
+    const newPayload = { ...resent.content_payload, enunciado: "Reenvio atualizado" };
+    assert.deepEqual(await stage([{ ...resent, content_payload: newPayload }]), { inserted: 0, revised: 1, existing: 0 });
+    assert.deepEqual((await memory(["cebraspe"])).gold_examples, []);
+    await db.exec("reset role");
+    for (const row of [a, b, r, s, re]) assert.equal((await status(row.id)).reviewed_by, null);
+    await act(publisher);
+    assert.equal((await cardInQueue(re.id)).review_status, "stale");
+    assert.notEqual((await cardInQueue(re.id)).card_version_token, re.card_version_token);
+    assert.deepEqual(await publish(), { published: 3, pending: 3 });
+    assert.deepEqual(await publish(), { published: 0, pending: 3 });
+    await db.exec("reset role");
+    const published = await status(a.id);
+    assert.equal(published.reviewed_by, admin);
+    assert.equal(published.published_by, publisher);
+    assert.ok(published.published_at);
+    assert.equal(published.token, a.card_version_token);
+    assert.equal(published.published_version_token, a.card_version_token);
+    assert.equal((await status(s.id)).status, "gerado_ia");
+    assert.equal((await status(archived)).reviewed_by, admin);
+    assert.equal((await status(quarantined)).published_by, null);
+
+    await act("", "service_role");
+    assert.deepEqual((await memory(["fgv"])).gold_examples.map(x => [x.style, x.level]), [["fgv", "N1"], ["cebraspe", "N1"]]);
+    const fixed = { ...rejected, content_payload: { ...rejected.content_payload, enunciado: "Devolução corrigida" } };
+    assert.deepEqual(await stage([fixed]), { inserted: 0, revised: 1, existing: 0 });
+    await act(admin);
+    assert.equal((await cardInQueue(r.id)).review_status, "stale");
+    await db.query("update public.feed_cards set content_payload=$2 where id=$1", [s.id, s.content_payload]);
+    assert.equal((await cardInQueue(s.id)).card_version_token, s.card_version_token);
+    assert.equal((await cardInQueue(s.id)).review_status, "stale");
+    assert.equal(await curate(s.id), 0);
+    const mrp = await one("select public.factory_list_mrp($1,20,0,'canonical') value", [beforeMigration]);
+    assert.equal(mrp[0].editorial_memory, undefined);
+    const calls = [() => approve(a), () => edit(b, {}), () => reject(r), () => gold(a), publish, queue,
+      () => legacy(null), () => curate(a.id),
+      () => one("select public.factory_edit_review_card($1,$2,'{}') value", [a.id, a.card_version_token]),
+      () => one("select public.factory_return_card($1,$2,'Motivo') value", [a.id, a.card_version_token]),
+      () => one("select public.studio_approve_filtered_drafts(null,'',false,0) value")];
+    for (const [id, role] of [[student, "authenticated"], ["", "anon"], [admin, "service_role"], ["", "authenticated"]]) {
+      await act(id, role);
+      for (const call of calls) await assert.rejects(call(), { code: "42501" });
+    }
+    for (const [id, role] of [[admin, "authenticated"], [student, "authenticated"], ["", "anon"], ["", "service_role"]]) {
+      await act(id, role);
+      await assert.rejects(db.exec("insert into public.editorial_review_decisions default values"), { code: "42501" });
+      await assert.rejects(db.exec("update public.editorial_review_decisions set is_gold_example=true"), { code: "42501" });
+      await assert.rejects(db.exec("delete from public.editorial_review_decisions"), { code: "42501" });
+    }
+    await act(student);
+    assert.equal(await decisions(a.id), null);
+    await assert.rejects(memory(["fgv"]), { code: "42501" });
+
+    await t.test("Memória prioriza assunto, disciplina e estilos com janela e limites exatos", async () => {
+      await db.exec("reset role");
+      const otherDiscipline = await node("Outra disciplina", null, 1, 30);
+      const sameDiscipline = await node("Outra folha de Direito", discipline, 2, 30);
+      const historic = [
+        ["fora_padrao_banca", 91, beforeMigration, discipline, "fgv"],
+        ["enunciado_longo", 6, beforeMigration, discipline, "fgv"],
+        ["enunciado_longo", 5, beforeMigration, discipline, "fgv"],
+        ["enunciado_longo", 1, sameDiscipline, discipline, "fgv"],
+        ["distrator_obvio", 4, sameDiscipline, discipline, "fgv"],
+        ["pegadinha_rasa", 3, otherDiscipline, otherDiscipline, "fgv"],
+        ["tom_didatico_ia", 2, otherDiscipline, otherDiscipline, "fgv"],
+        ["desatualizado_lei", 1, otherDiscipline, otherDiscipline, "fgv"],
+        ["outro", 1, otherDiscipline, otherDiscipline, "fgv"],
+        ["duplicidade_angulo", 1, beforeMigration, discipline, "fgv"],
+        ["duplicidade_angulo", 2, beforeMigration, discipline, "fgv"],
+        ["duplicidade_angulo", 3, beforeMigration, discipline, "fgv"],
+        ["enunciado_longo", 6, beforeMigration, discipline, "cebraspe"]
+      ];
+      for (const [reason, days, subject, categoryDiscipline, style] of historic) {
+        await db.query(`insert into public.editorial_review_decisions (card_id, node_id, discipline_id, style,
+          card_version_token, decision, reason_category, reason_note, payload_before, reviewer_id, created_at)
+          values ($1,$2,$3,$4,'histórico','rejected',$5,'Nota editorial',jsonb_build_object('enunciado',repeat('á',600)),
+            $6,now() - $7 * interval '1 day')`, [r.id, subject, categoryDiscipline, style, reason, admin, days]);
+      }
+      const examples = Array.from({ length: 8 }, (_, i) => {
+        const newCard = draft("Ouro " + i, i % 2 ? "fgv" : "cebraspe");
+        newCard.content_payload.enunciado += " " + "á".repeat(740);
+        return newCard;
+      });
+      await act("", "service_role");
+      await stage(examples);
+      await act(admin);
+      for (const example of examples) await approve(await cardInQueue(example.id), true);
+      await act("", "service_role");
+      const before = await memory(["fgv"]);
+      assert.deepEqual(before.top_rejection_patterns, [
+        { reason_category: "duplicidade_angulo", count: 3 }, { reason_category: "enunciado_longo", count: 3 },
+        { reason_category: "ambiguidade_gabarito", count: 1 }, { reason_category: "distrator_obvio", count: 1 },
+        { reason_category: "desatualizado_lei", count: 1 }, { reason_category: "outro", count: 1 }
+      ]);
+      assert.equal(before.recent_corrections.length, 8);
+      assert.ok(before.recent_corrections.slice(0, 7).every(row => row.style === "fgv"));
+      const correction = before.recent_corrections.find(row => row.reason_note === "Nota editorial");
+      assert.equal(correction.before.length, 350);
+      assert.equal(correction.after, null);
+      assert.equal(before.gold_examples.length, 2);
+      await act(publisher);
+      assert.deepEqual(await publish(), { published: 8, pending: 4 });
+      await act("", "service_role");
+      const after = await memory(["fgv"]);
+      assert.equal(after.gold_examples.length, 6);
+      assert.deepEqual(after.gold_examples.map(row => row.style), ["fgv", "fgv", "fgv", "fgv", "fgv", "cebraspe"]);
+      assert.equal(after.gold_examples[0].example.length, 550);
+      assert.match(after.gold_examples[0].example, /^A · Ponto-chave · Ouro /);
+    });
+  });
 });

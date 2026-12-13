@@ -1018,12 +1018,19 @@
         if (profile !== account || !root.open) return;
         status.textContent = !offset && !list.length ? "Você ainda não salvou cards." : "";
         list.forEach((entry, index) => {
-          const payload = cards[index]?.content_payload || {};
+          const card = cards[index];
+          const isArchived = card?.status === "arquivado";
+          const payload = card?.content_payload || {};
           const row = element("details", null, "pg-native-row");
           const text = payload.enunciado || payload.frente || payload.front || payload.texto || payload.pergunta ||
             payload.titulo || payload.title || "Card arquivado";
-          const title = element("summary", text.length > 85 ? text.slice(0, 82) + "…" : text);
+          const prefix = isArchived ? "[Arquivado · consulta] " : "";
+          const summaryText = prefix + (text.length > 85 ? text.slice(0, 82) + "…" : text);
+          const title = element("summary", summaryText);
           const content = element("div");
+          if (isArchived) {
+            content.append(element("p", "Este card foi arquivado pela curadoria e segue disponível apenas para consulta."));
+          }
           const addText = value => {
             if (typeof value === "string" && value.trim()) pg.appendRichText(content, value);
           };
@@ -1567,7 +1574,12 @@
 
   async function resolveIncomingChallenge() {
     if (hasRequestedCard) {
-      const card = await api.getApprovedCardById(requestedCard);
+      const card = typeof api.getPublishedChallengeCard === "function"
+        ? await api.getPublishedChallengeCard({ cardId: requestedCard, ticket: requestedTicket })
+        : await api.getApprovedCardById(requestedCard);
+      if (card?.challenge_archived || card?.status === "arquivado") {
+        return null;
+      }
       return card?.card_type === "question" ? { card, challenge: { senderHit: requestedSenderHit, ticket: requestedTicket } } : null;
     }
     if (requestedChallenge) {

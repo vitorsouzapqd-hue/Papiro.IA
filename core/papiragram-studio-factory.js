@@ -6,24 +6,38 @@
     questions: "Questões", carousels: "Carrosséis", flashcards: "Flashcards", pills: "Pílulas", polls: "Enquetes"
   };
   const STYLES = { papiragram: "Papiragram", cebraspe: "Cebraspe", fgv: "FGV", fcc: "FCC" };
+  const REVIEWS = {
+    pending: ["Pendente"], approved: ["Aprovado", "is-success"], edited_approved: ["Editado e aprovado", "is-success"],
+    stale: ["Desatualizado (requer novo aceite)", "is-warning"], rejected: ["Reprovado", "is-warning"]
+  };
+  const REASONS = {
+    enunciado_longo: "Enunciado longo", pegadinha_rasa: "Pegadinha rasa", distrator_obvio: "Distrator óbvio",
+    tom_didatico_ia: "Tom didático de IA", ambiguidade_gabarito: "Gabarito ambíguo",
+    desatualizado_lei: "Lei desatualizada", fora_padrao_banca: "Fora do padrão da banca",
+    duplicidade_angulo: "Ângulo repetido", outro: "Outro"
+  };
   const PAGE = 20;
   let views;
 
-  function init({ control, el, button, table, notice, toast, pill, confirm, number, client, types, copy,
-    editReview, refreshCatalog, studioLink, saveScope }) {
+  function init({ control, el, button, table, notice, toast, pill, number, client, types, copy,
+    refreshCatalog, studioLink, saveScope }) {
     const mrp = control("mrp-host");
     const query = control("mrp-search");
     const sort = control("mrp-sort");
     const review = control("review-host");
     const batch = control("review-batch");
+    const publish = control("review-publish");
     const dialog = control("factory-dialog");
     const dialogError = control("factory-error");
     const submit = control("factory-submit");
     const cancel = control("factory-cancel");
     let mrpOffset = 0;
     let reviewOffset = 0;
-    let remainingOffset = 0;
-    let remainingOpen = false;
+    let reviewTotal = 0;
+    let readyCount = 0;
+    let activeIndex = 0;
+    let reviewRows = [];
+    let reviewBusy = false;
     let mrpRequest;
     let reviewRequest;
     let dialogAction;
@@ -92,7 +106,7 @@
     }
 
     function archiveBlock(order) {
-      if (order.density_tier === "G") return "Planeje a substituição nos subassuntos.";
+      if (order.production_blocked) return "Planeje a substituição nos subassuntos.";
       if (!order.legacy_count) return "Não há legado ativo neste assunto.";
       if (order.approval_gap) {
         return order.approval_gap === 1 ? "Falta 1 card novo aprovado para cobrir a meta." :
@@ -137,7 +151,7 @@
       detail.append(el("summary", "Detalhar questões"));
       for (const [title, mix, gaps, labels] of [
         ["Lacunas por estilo", order.style_mix, order.style_gaps, STYLES],
-        ["Lacunas por dificuldade (60/30/10)", order.difficulty_mix, order.difficulty_gaps, {}]
+        ["Lacunas por dificuldade", order.difficulty_mix, order.difficulty_gaps, {}]
       ]) {
         const list = el("ul");
         for (const key of Object.keys(mix).sort((a, b) => mix[b] - mix[a])) {
@@ -164,11 +178,11 @@
         const density = el("td", order.density_tier + " · " + order.priority);
         const gap = el("td");
         gap.append(el("strong", number(order.gap_total)));
-        if (order.density_tier !== "G") gap.append(mrpDetails(order));
+        if (!order.production_blocked) gap.append(mrpDetails(order));
         row.append(subject, density, gap);
         for (const [key, label] of Object.entries(FORMATS)) {
           const cell = el("td");
-          if (order.density_tier === "G") {
+          if (order.production_blocked) {
             cell.append(el("strong", "0 faltam"), el("small", number(order.published[key]) + " aprovados no acervo"));
           } else {
             const target = order.targets[key];
@@ -186,7 +200,7 @@
         const actions = el("td");
         const stack = el("div", null, "pg-studio-actions");
         stack.append(button("Configurar meta", () => configureTarget(order)));
-        if (order.density_tier !== "G") {
+        if (!order.production_blocked) {
           stack.append(button("Copiar comando local", async () => {
             try {
               await copy("npm run factory:mrp -- --node " + order.primary_node_id);
@@ -195,10 +209,10 @@
           }));
         }
         const archive = button("Arquivar legado do assunto", () => previewArchive(order, archive));
-        archive.disabled = !order.can_archive;
+        archive.disabled = order.production_blocked || !order.can_archive;
         stack.append(archive);
         actions.append(stack);
-        if (!order.can_archive) actions.append(el("small", archiveBlock(order)));
+        if (archive.disabled) actions.append(el("small", archiveBlock(order)));
         if (order.returned_cards.length) {
           const returns = el("details");
           returns.append(el("summary", "Cards devolvidos (" + number(order.returned_cards.length) + ")"));
@@ -235,46 +249,75 @@
       }
     }
 
-    function refreshReviewState() {
-      return Promise.all([loadReview(), loadMrp(), refreshCatalog()]);
+    async function reviewAction(action, message, fromDialog = false, changesStock = false) {
+      if (reviewBusy) return;
+      reviewBusy = true;
+      publish.disabled = true;
+      try {
+        const result = await action();
+        if (fromDialog) dialog.close();
+        toast(typeof message === "function" ? message(result) : message);
+      } catch (error) {
+        if (fromDialog && error.code !== "40001") throw error;
+        if (fromDialog) dialog.close();
+        toast(error.message);
+      } finally {
+        reviewBusy = false;
+        publish.disabled = !batch.value || !readyCount;
+      }
+      await Promise.all([loadReview(reviewOffset, activeIndex, true), ...(changesStock ? [loadMrp(), refreshCatalog()] : [])]);
     }
 
-    function returnDraft(card) {
-      const reason = el("textarea", null, "pg-studio-textarea pg-studio-factory-reason");
-      reason.required = true;
-      reason.maxLength = 2000;
-      openDialog("Devolver card", "O card sai da fila até o reenvio. Descreva o que precisa ser corrigido.",
-        [field("Motivo da devolução", reason)], "Devolver card", async () => {
-          const message = reason.value.trim();
-          if (!message) {
-            dialogError.textContent = "Informe o motivo da devolução.";
-            reason.focus();
+    function rejectDraft(card) {
+      const reasons = el("div", null, "mh-chips pg-studio-review-form-wide");
+      reasons.setAttribute("role", "group");
+      reasons.setAttribute("aria-label", "Motivo da devolução");
+      let category;
+      const chips = Object.entries(REASONS).map(([key, label]) => {
+        const chip = button(label, () => {
+          category = key;
+          chips.forEach(choice => choice.setAttribute("aria-pressed", String(choice === chip)));
+          dialogError.textContent = "";
+        }, "mh-chip");
+        chip.setAttribute("aria-pressed", "false");
+        return chip;
+      });
+      reasons.append(...chips);
+      const note = el("textarea", null, "pg-studio-textarea pg-studio-factory-reason");
+      note.maxLength = 2000;
+      openDialog("Reprovar e devolver", "Escolha um motivo para orientar a correção do card.",
+        [reasons, field("Observação opcional", note)], "Reprovar e devolver", async () => {
+          if (!category) {
+            dialogError.textContent = "Escolha um motivo para reprovar.";
+            chips[0].focus();
             return;
           }
-          try {
-            await client.returnFactoryCard(card, message);
-            dialog.close();
-            toast("Card devolvido. O motivo está disponível no MRP e no comando local.");
-          } catch (error) {
-            if (error.code !== "40001") throw error;
-            dialog.close();
-            toast(error.message);
-          }
-          await refreshReviewState();
+          await reviewAction(() => client.rejectFactoryCard(card, category, note.value.trim()),
+            "Card reprovado e devolvido à Fábrica.", true, true);
+        });
+    }
+
+    function editDraft(card) {
+      const form = pg.studioFactoryForm.createEditForm(card, { el, field, select, number });
+      openDialog("Editar e aprovar", "As mudanças serão aceitas como uma nova versão do card.", form.fields,
+        "Salvar e aprovar", () => {
+          const { patch, gold } = form.read();
+          return reviewAction(() => client.editAndApproveFactoryCard(card, patch, gold), "Versão aprovada.", true);
         });
     }
 
     function renderDraft(card) {
       const payload = card.content_payload;
-      const title = payload.enunciado || payload.title || payload.pergunta || payload.front || payload.texto;
+      const title = payload.enunciado || payload.title || payload.pergunta || payload.front || payload.texto ||
+        payload.titulo || card.concept_key || "Card sem título";
       const detail = el("details", null, "pg-studio-review-card");
       const summary = el("summary");
       summary.append(el("strong", types[card.card_type] || card.card_type), " · " + title);
-      if (card.qa_flags.length) {
-        const flags = el("span", null, "pg-studio-review-flags");
-        flags.append(...card.qa_flags.map(flag => pill(flag, "is-warning")));
-        summary.append(flags);
-      }
+      const flags = el("span", null, "pg-studio-review-flags");
+      flags.append(pill(...REVIEWS[card.review_status]));
+      if (card.is_gold_example) flags.append(pill("Padrão ouro"));
+      flags.append(...card.qa_flags.map(flag => pill(flag, "is-warning")));
+      summary.append(flags);
       detail.append(summary);
       const content = el("div", null, "pg-studio-review-content");
       const metadata = el("div", null, "pg-studio-factory-meta");
@@ -288,7 +331,7 @@
         ...(payload.alternativas || payload.opcoes || []).map(choice =>
           "• " + choice.texto + (choice.id === payload.gabarito ? " **(gabarito)**" : "")),
         payload.comentario || payload.back || payload.explicacao,
-        payload.explanation
+        payload.explanation || payload.legenda
       ].filter(Boolean).join("\n\n"));
       content.append(text);
       if (card.card_type === "question") {
@@ -306,7 +349,7 @@
         block.append(el("h4", number(index + 1) + ". " + slide.heading));
         pg.appendRichText(block, [
           slide.body, slide.highlight, ...(slide.bullets || []), slide.callout?.text,
-          ...[slide.left, slide.right].filter(Boolean).flatMap(side => [side.title, ...side.items]),
+          ...[slide.left, slide.right].filter(Boolean).flatMap(side => [side.title, ...(side.items || [])]),
           slide.statement, slide.verdict, slide.reason, slide.micro_check?.question,
           slide.micro_check ? (slide.micro_check.correct_option === "C" ? "Certo. " : "Errado. ") +
             slide.micro_check.feedback_short : null
@@ -314,118 +357,122 @@
         content.append(block);
       }
       const actions = el("div", null, "pg-studio-actions");
+      const shortcuts = {};
+      if (card.status === "gerado_ia") {
+        const accepted = ["approved", "edited_approved"].includes(card.review_status);
+        shortcuts.a = () => reviewAction(() => client.approveFactoryCard(card), "Versão aprovada.");
+        shortcuts.e = () => editDraft(card);
+        shortcuts.r = () => rejectDraft(card);
+        if (accepted) shortcuts.g = () => reviewAction(() => client.setFactoryGoldExample(card, !card.is_gold_example),
+          card.is_gold_example ? "Marcação removida." : "Versão marcada como padrão ouro.");
+        const gold = button("Padrão ouro", shortcuts.g || (() => {}),
+          card.is_gold_example ? "pg-pill-btn pg-studio-primary" : "pg-pill-btn");
+        gold.disabled = !accepted;
+        gold.setAttribute("aria-pressed", String(card.is_gold_example));
+        actions.append(button("Aprovar", shortcuts.a), button("Editar", shortcuts.e), button("Reprovar", shortcuts.r), gold);
+      } else {
+        content.append(el("p", [REASONS[card.reason_category], card.reason_note].filter(Boolean).join(" · ")));
+      }
       actions.append(button("Copiar UUID", async () => {
         try {
           await copy(card.id);
           toast("UUID copiado.");
         } catch (_) { toast("Não deu pra copiar o UUID."); }
-      }), button("Editar", () => editReview(card, refreshReviewState)),
-      button("Devolver card", () => returnDraft(card)));
-      if (card.qa_flags.length) {
-        actions.append(button("Aprovar card", () => confirm("Aprovar card",
-          "Confirme a revisão dos alertas e do gabarito antes de publicar.",
-          () => client.approveFactory({
-            p_dossier_id: card.dossier_id, p_flagged_id: card.id, p_clean_token: card.review_token
-          }), refreshReviewState)));
-      }
+      }));
       if (studioLink) actions.append(studioLink("curate", "Ver card no Radar", { card: card.id }),
         studioLink("curate", "Ver lote no Radar", { lot: card.dossier_id }));
       content.append(actions);
       detail.append(content);
-      return detail;
+      return { detail, summary, shortcuts };
     }
 
-    function renderQueue(data, scope, offset, cleanOffset) {
-      review.replaceChildren();
-      const flagged = el("section", null, "pg-studio-review-section");
-      flagged.append(el("h2", "Revisão obrigatória (" + number(data.flagged_count) + ")"));
-      if (data.flagged.length) {
-        flagged.append(...data.flagged.map(renderDraft), pagination(offset, number(offset + 1) + " a " +
-          number(offset + data.flagged.length), offset + data.flagged.length < data.flagged_count,
-          loadReview, "Páginas dos cards com alerta"));
-      } else flagged.append(el("p", "Nenhum card com alerta neste recorte."));
-      review.append(flagged);
-      if (!scope) {
-        review.append(el("p", data.batches.length ? "Selecione um lote para conferir a amostra dos cards sem alerta." :
-          "A fila está vazia."));
-        return;
-      }
-      const clean = el("section", null, "pg-studio-review-section");
-      clean.append(el("h2", "Lote limpo (" + number(data.clean_count) + ")"));
-      if (!data.clean_count) {
-        clean.append(el("p", "Nenhum card sem alerta neste lote."));
-      } else {
-        const sampleMessage = data.sample.length === 1 ? "Confira o card da amostra antes de publicar o lote." :
-          "Confira os " + number(data.sample.length) + " cards da amostra antes de publicar o lote.";
-        clean.append(el("h3", "Amostra obrigatória (15%)"), el("p", sampleMessage),
-          ...data.sample.map(renderDraft));
-        const remainingCount = data.clean_count - data.sample.length;
-        if (remainingCount) {
-          const remaining = el("details", null, "pg-studio-review-card");
-          remaining.open = remainingOpen;
-          remaining.addEventListener("toggle", () => { remainingOpen = remaining.open; });
-          remaining.append(el("summary", "Demais cards sem alerta (" + number(remainingCount) + ")"),
-            ...data.remaining.map(renderDraft));
-          if (remainingCount > PAGE) remaining.append(pagination(cleanOffset,
-            number(cleanOffset + 1) + " a " + number(cleanOffset + data.remaining.length),
-            cleanOffset + data.remaining.length < remainingCount, page => loadReview(offset, page),
-            "Páginas dos demais cards sem alerta"));
-          clean.append(remaining);
-        }
-        const approval = button("Aprovar lote limpo", async () => {
-          approval.disabled = input.disabled = true;
-          try {
-            const changed = await client.approveFactory({ p_dossier_id: scope, p_flagged_id: null, p_clean_token: data.clean_token });
-            toast(number(changed) + " cards aprovados.");
-          } catch (error) {
-            toast(error.message);
-          } finally {
-            await refreshReviewState();
-          }
-        }, "pg-pill-btn pg-studio-primary");
-        approval.disabled = true;
-        const label = el("label", null, "pg-studio-review-ack");
-        const input = el("input");
-        input.type = "checkbox";
-        input.addEventListener("change", () => { approval.disabled = !input.checked; });
-        label.append(input, "Conferi os cards da amostra");
-        clean.append(label, approval);
-      }
-      review.append(clean);
+    function activateCard(index, focus) {
+      activeIndex = index;
+      reviewRows.forEach((row, i) => { row.detail.open = i === index; });
+      if (focus && !control("panel-review").hidden) reviewRows[index]?.summary.focus();
     }
 
-    async function loadReview(offset = reviewOffset, cleanOffset = remainingOffset) {
+    function renderQueue(data, scope, index, focus) {
+      reviewRows = data.cards.map(renderDraft);
+      reviewTotal = data.total;
+      readyCount = scope ? data.ready_count : 0;
+      const ready = number(readyCount) + (readyCount === 1 ? " aprovado" : " aprovados");
+      const pending = number(data.pending_count) + (data.pending_count === 1 ? " pendente segue" : " pendentes seguem");
+      publish.textContent = scope ? "Publicar " + ready + " (" + pending + " em rascunho)" : "Selecione um lote para publicar";
+      publish.disabled = reviewBusy || !readyCount;
+      if (!reviewRows.length) return notice(review, "A fila está vazia.");
+      reviewRows.forEach((row, i) => row.summary.addEventListener("click", event => {
+        event.preventDefault();
+        activateCard(i, true);
+      }));
+      review.replaceChildren(...reviewRows.map(row => row.detail));
+      if (reviewTotal > PAGE) review.append(pagination(reviewOffset,
+        number(reviewOffset + 1) + " a " + number(reviewOffset + reviewRows.length) + " de " + number(reviewTotal),
+        reviewOffset + reviewRows.length < reviewTotal, offset => loadReview(offset, 0, true)));
+      activateCard(Math.min(index, reviewRows.length - 1), focus);
+    }
+
+    async function loadReview(offset = reviewOffset, index = activeIndex, focus = false) {
       reviewRequest?.abort();
       const request = reviewRequest = new AbortController();
       const scope = batch.value || null;
+      readyCount = 0;
+      publish.disabled = true;
+      reviewRows = [];
       notice(review, "Carregando fila de revisão…");
       try {
         const data = await client.reviewFactory({
-          p_dossier_id: scope, p_limit: PAGE, p_offset: offset, p_clean_offset: cleanOffset
+          p_dossier_id: scope, p_limit: PAGE, p_offset: offset
         }, request.signal);
         if (request.signal.aborted) return;
         batch.replaceChildren(new Option("Todos os lotes", ""), ...data.batches.map(item =>
-          new Option(item.topic_name + " · " + item.block_slug + " (" + number(item.pending) + ")", item.id)));
+          new Option(item.topic_name + " · " + (item.batch_id || item.block_slug) + " (" + number(item.pending) + ")", item.id)));
         if (scope && !data.batches.some(item => item.id === scope)) {
-          remainingOpen = false;
-          return loadReview(0, 0);
+          batch.value = "";
+          return loadReview(0, 0, focus);
         }
         batch.value = scope || "";
-        if (!data.flagged.length && offset > 0) return loadReview(offset - PAGE, cleanOffset);
-        if (!data.remaining.length && cleanOffset > 0) return loadReview(offset, cleanOffset - PAGE);
+        if (!data.cards.length && offset > 0) return loadReview(Math.max(0, offset - PAGE), 0, focus);
         reviewOffset = offset;
-        remainingOffset = cleanOffset;
-        renderQueue(data, scope, offset, cleanOffset);
+        renderQueue(data, scope, index, focus);
       } catch (error) {
         if (!request.signal.aborted) notice(review, "Não deu pra carregar a fila. " + error.message,
-          () => loadReview(offset, cleanOffset));
+          () => loadReview(offset, index, focus));
+      }
+    }
+
+    function reviewKey(event) {
+      if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || dialog.open ||
+          control("panel-review").hidden || reviewBusy || !reviewRows.length ||
+          event.target?.closest?.("input, textarea, select, [contenteditable]")) return;
+      const direction = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
+      if (direction) {
+        event.preventDefault();
+        const index = activeIndex + direction;
+        if (reviewRows[index]) activateCard(index, true);
+        else if (reviewOffset + index >= 0 && reviewOffset + index < reviewTotal) {
+          loadReview(reviewOffset + direction * PAGE, direction < 0 ? PAGE - 1 : 0, true);
+        }
+        return;
+      }
+      const action = reviewRows[activeIndex]?.shortcuts[event.key.toLowerCase()];
+      if (action) {
+        event.preventDefault();
+        return action();
       }
     }
 
     control("mrp-form").addEventListener("submit", event => { event.preventDefault(); loadMrp(0); });
     sort.addEventListener("change", () => loadMrp(0));
     control("review-refresh").addEventListener("click", () => loadReview());
-    batch.addEventListener("change", () => { remainingOpen = false; loadReview(0, 0); });
+    batch.addEventListener("change", () => loadReview(0, 0));
+    publish.addEventListener("click", () => {
+      if (publish.disabled) return;
+      return reviewAction(() => client.publishFactoryBatch(batch.value), result =>
+        number(result.published) + (result.published === 1 ? " card publicado. " : " cards publicados. ") +
+        number(result.pending) + (result.pending === 1 ? " pendente em rascunho." : " pendentes em rascunho."), false, true);
+    });
+    root.document?.addEventListener("keydown", reviewKey);
     cancel.addEventListener("click", () => dialog.close());
     dialog.addEventListener("cancel", event => { if (submit.disabled) event.preventDefault(); });
     control("factory-form").addEventListener("submit", async event => {

@@ -35,7 +35,7 @@
     windowSize: 5,
     minLightPerWindow: 3,
     maxConsecutiveLevel3: 1,
-    consolidationTargets: Object.freeze({ 1: 0.5, 2: 0.35, 3: 0.15 })
+    consolidationTargets: Object.freeze({ 1: 0.4, 2: 0.4, 3: 0.2 })
   });
   const EDITORIAL_TIERS = Object.freeze(["P1", "P2", "P3"]);
   const FEED_SOURCES = Object.freeze(["for_you", "explore", "weekend_challenge"]);

@@ -91,6 +91,9 @@ test("CLI cria dois lotes independentes, ingere Markdown e reenvia correção co
     const url = new URL(request.url);
     assert.equal(url.host, "factory-test.invalid");
     if (url.pathname.endsWith("/get_mrp_production_order")) return Response.json(remoteOrder);
+    if (url.pathname.endsWith("/get_mrp_editorial_memory")) {
+      return Response.json({ top_rejection_patterns: [], recent_corrections: [], gold_examples: [] });
+    }
     assert.ok(url.pathname.endsWith("/factory_stage_batch"));
     captures.push(await request.json());
     return Response.json({ inserted: 0, revised: 1, existing: 9 });

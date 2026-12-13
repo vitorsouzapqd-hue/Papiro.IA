@@ -54,8 +54,32 @@ function parseSlugOrQuery(req) {
   return { rawSlug, fullUuid, shortId8, disciplineSlug, senderHit, ticket: UUID_RE.test(ticket) ? ticket : null };
 }
 
-async function resolveCard({ fullUuid, shortId8 }) {
+async function fetchRpc(name, body) {
+  const url = new URL("/rest/v1/rpc/" + name, SUPABASE_URL);
+  const res = await fetch(url.toString(), {
+    method: "POST",
+    signal: AbortSignal.timeout(2500),
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Accept: "application/json",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(body)
+  });
+  if (res.status === 404) return { missing: true, data: null };
+  if (!res.ok) return { missing: false, data: null };
+  return { missing: false, data: await res.json().catch(() => null) };
+}
+
+async function resolveCard({ fullUuid, shortId8, ticket }) {
   if (!shortId8) return null;
+  const rpcRes = await fetchRpc("get_published_challenge_card", {
+    p_card_id: fullUuid || null,
+    p_short_id: fullUuid ? null : shortId8,
+    p_ticket: ticket || null
+  }).catch(() => ({ missing: false, data: null }));
+  if (!rpcRes.missing) return rpcRes.data || null;
+
   const query = new URLSearchParams({ select: CARD_COLUMNS, status: "eq.aprovado" });
   if (fullUuid) {
     query.set("id", "eq." + fullUuid);
@@ -70,6 +94,7 @@ async function resolveCard({ fullUuid, shortId8 }) {
 }
 
 async function resolveDisciplineName(card, disciplineSlug) {
+  if (card?.discipline_name) return card.discipline_name;
   if (card?.discipline_id) {
     try {
       const nodes = await fetchJson("taxonomy_nodes", {
@@ -112,7 +137,7 @@ module.exports = async function handler(req, res) {
 
   let card = null;
   try {
-    if (isCrawler || !fullUuid) card = await resolveCard({ fullUuid, shortId8 });
+    if (isCrawler || !fullUuid) card = await resolveCard({ fullUuid, shortId8, ticket });
   } catch (_) {}
 
   const resolvedUuid = card?.id || fullUuid || "";
@@ -133,8 +158,12 @@ module.exports = async function handler(req, res) {
   }
 
   const disciplineName = await resolveDisciplineName(card, disciplineSlug);
-  const title = `${disciplineName} · Você acerta essa questão? | Papiragram`;
-  const description = buildDescription(card);
+  const title = card?.challenge_archived
+    ? `${disciplineName} · Desafio encerrado | Papiragram`
+    : `${disciplineName} · Você acerta essa questão? | Papiragram`;
+  const description = card?.challenge_archived
+    ? "Este desafio foi arquivado pela curadoria. Acesse o Papiragram para resolver novas questões da matéria."
+    : buildDescription(card);
   const proto = String(req.headers?.["x-forwarded-proto"] || "https").split(",")[0].trim();
   const host = String(req.headers?.["x-forwarded-host"] || req.headers?.host || PRODUCTION_HOST).split(",")[0].trim();
   const baseOrigin = `${proto}://${host}`;

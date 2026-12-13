@@ -59,6 +59,16 @@ Projeto estático offline-first (**HTML/CSS/JS puros, sem transpilação TS**) p
 7. **Persistência e Teclado:**
    - Chaves `localStorage` começam com `mh-estudos-` (adicionar em `SYNC_KEYS` de `core/sync.js` se precisarem sincronizar). Atalhos de `keydown` ignoram `INPUT`, `TEXTAREA` e `SELECT`.
 
+## Regra obrigatória de UI · Reutilização e Design System
+
+Esta regra vale para toda tarefa de UI no Papiro IA e no Papiragram.
+
+- Antes de editar, consulte `docs/padrao-visual-telas.md` e `design-system/PADRAO-PAPIRAGRAM.md`. Procure um equivalente nas telas e nos módulos relevantes para a tarefa.
+- Quando existir um componente ou renderizador compartilhado para a mesma função, use-o diretamente, com as classes, tokens e estados já adotados. Para um padrão existente apenas em outra tela, siga a mesma composição e reaproveite as classes. Extraia um componente compartilhado se isso evitar duplicar comportamento e preservar os usos atuais.
+- Aplique a regra a modais, drawers, chips, botões, badges, barras de progresso, estados vazios e compartilhamento. Para cards de Stories, procure pelo fluxo de prévia e exportação, além da aparência da tela.
+- Se faltar um equivalente, componha o novo elemento com as classes e os tokens oficiais. Confirme os temas claro e escuro, o layout mobile e, quando aplicável, foco e teclado. Rode `check-papiragram-css.js`, `check-design-system.py` e os demais validadores exigidos pelo `AGENTS.md`.
+- No relatório final, cite cada componente reaproveitado com seu arquivo de origem. Para cada elemento novo, explique qual necessidade os padrões existentes não atendiam e como ele foi validado.
+
 ## 4. Validação obrigatória antes de concluir
 - Toda mudança em `.html`, `.css` ou `core/*.js` exige rodar `node tools/build-public.cjs` para atualizar hashes/versão em `sw.js` e `dist/`.
 - Rode todos os validadores a partir da raiz e corrija qualquer erro até todos retornarem código 0:

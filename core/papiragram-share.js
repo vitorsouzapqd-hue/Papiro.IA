@@ -1007,6 +1007,7 @@
   async function shareChallengeLink({ card, disciplineName = "", disciplineSlug = "", senderHit = null, ticket, scoreboardText = "", showStatus } = {}) {
     if (root.document?.body?.classList?.contains("is-guest-challenge")) return { shared: false, mode: "blocked" };
     if (!card?.id) return { shared: false, mode: "invalid" };
+    root.mhPapiragramApi?.registerPublishedChallenge?.({ cardId: card.id, ticket: ticket || null }).catch(() => {});
     const url = buildChallengeUrl({
       cardId: card.id,
       disciplineName,

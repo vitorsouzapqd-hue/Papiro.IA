@@ -2,6 +2,8 @@
 
 Leia `00-order.json` e o dossiê aprovado em `02-dossier.json` no workspace do lote. Planeje ângulos inéditos e exclua os presentes em `blocked_sub_angles`, salvo as correções dos cards do próprio dossiê.
 
+Antes de planejar, leia `editorial_memory` em `00-order.json`. Evite repetir as falhas de `top_rejection_patterns` e `recent_corrections`. Use os `gold_examples` como referência de estilo e concisão, com ângulos próprios.
+
 Explore regra, exceção, prazo, contraste e caso concreto em ângulos distintos. Use um `cluster_id` comum no mesmo subtema e `sub_angle` exclusivo para cada card.
 
 Use a quantidade e cada par `(style, N1/N2/N3)` de `batch_plan.distribution` como receita. A [matriz de estoque e as receitas](../README.md#1-escolher-o-subassunto-e-gerar-a-ordem) usam 40/40/20. Quando a lacuna for menor, siga a receita reduzida já calculada na ordem. Trabalhe em folhas ativas, inclusive as de densidade G.

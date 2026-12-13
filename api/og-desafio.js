@@ -57,19 +57,35 @@ module.exports = async function handler(req, res) {
   let excerpt = "Você consegue acertar esta questão de prova? Responda e confira o comentário na lei.";
 
   try {
-    let cards = null;
-    if (UUID_RE.test(rawId)) {
-      cards = await fetchJson(`/rest/v1/feed_cards?id=eq.${encodeURIComponent(rawId)}&status=eq.aprovado&select=id,discipline_id,content_payload&limit=1`);
-    } else if (SHORT8_RE.test(rawId)) {
-      const pfx = rawId.toLowerCase();
-      cards = await fetchJson(`/rest/v1/feed_cards?id=gte.${pfx}-0000-0000-0000-000000000000&id=lte.${pfx}-ffff-ffff-ffff-ffffffffffff&status=eq.aprovado&select=id,discipline_id,content_payload&limit=1`);
+    const rpcRes = await fetch(new URL("/rest/v1/rpc/get_published_challenge_card", SUPABASE_URL).toString(), {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        p_card_id: UUID_RE.test(rawId) ? rawId : null,
+        p_short_id: SHORT8_RE.test(rawId) ? rawId.toLowerCase() : null,
+        p_ticket: UUID_RE.test(String(query.ticket || "")) ? String(query.ticket) : null
+      })
+    }).catch(() => null);
+    let card = null;
+    if (rpcRes && rpcRes.ok) {
+      card = await rpcRes.json().catch(() => null);
+    } else if (!rpcRes || rpcRes.status === 404) {
+      let cards = null;
+      if (UUID_RE.test(rawId)) {
+        cards = await fetchJson(`/rest/v1/feed_cards?id=eq.${encodeURIComponent(rawId)}&status=eq.aprovado&select=id,discipline_id,content_payload&limit=1`);
+      } else if (SHORT8_RE.test(rawId)) {
+        const pfx = rawId.toLowerCase();
+        cards = await fetchJson(`/rest/v1/feed_cards?id=gte.${pfx}-0000-0000-0000-000000000000&id=lte.${pfx}-ffff-ffff-ffff-ffffffffffff&status=eq.aprovado&select=id,discipline_id,content_payload&limit=1`);
+      }
+      card = Array.isArray(cards) ? cards[0] : null;
     }
-    const card = Array.isArray(cards) ? cards[0] : null;
     if (card) {
       const p = card.content_payload || {};
       const text = String(p.enunciado || p.titulo || p.title || p.texto || p.pergunta || "").trim();
       if (text) excerpt = text;
-      if (card.discipline_id) {
+      if (card.discipline_name) {
+        disciplineName = card.discipline_name;
+      } else if (card.discipline_id) {
         const nodes = await fetchJson(`/rest/v1/taxonomy_nodes?id=eq.${encodeURIComponent(card.discipline_id)}&select=name&limit=1`);
         if (Array.isArray(nodes) && nodes[0]?.name) disciplineName = nodes[0].name;
       }

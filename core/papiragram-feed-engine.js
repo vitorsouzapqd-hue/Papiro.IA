@@ -13,7 +13,7 @@
     windowSize: 5,
     minLightPerWindow: 3,
     maxConsecutiveLevel3: 1,
-    consolidationTargets: { 1: 0.5, 2: 0.35, 3: 0.15 }
+    consolidationTargets: { 1: 0.4, 2: 0.4, 3: 0.2 }
   };
   const CONSOLIDATION_TARGETS = FEED_CADENCE.consolidationTargets;
   const MAX_HEAVY_IN_WINDOW = Math.max(0, FEED_CADENCE.windowSize - FEED_CADENCE.minLightPerWindow);
@@ -326,6 +326,7 @@
     const consolidationStats = new Map();
     let activeDisciplineIds = null;
     let focusFilter = null;
+    let objectiveOnly = true;
     let position = 0;
     let errors = 0;
     let dense = 0;
@@ -473,13 +474,14 @@
         focusQuery: focusFilter?.query || "",
         topicMap: focusFilter?.topicMap || null });
       const hasValidation = ranked.some(row => row.reason === "validation");
-      const candidates = !flashcardRhythm || hasValidation
+      const candidates = objectiveOnly || !flashcardRhythm || hasValidation
         ? ranked : flashcardCadence(ranked, row => row.entry.card, flashcardRhythm);
       const recentDisciplines = focusFilter || hasValidation
         ? [] : shuffleDiscipline ? [shuffleDiscipline] : lastDisciplines;
-      const paced = hasValidation || needsBreak() ? candidates : editorialCadence(candidates, previousCard, objectiveCount);
+      const paced = objectiveOnly || hasValidation || needsBreak()
+        ? candidates : editorialCadence(candidates, previousCard, objectiveCount);
       const chosen = selectNextWithCadence(paced, {
-        lastComplexity, recentLights, forceLight: needsBreak(), recentDisciplines
+        lastComplexity, recentLights, forceLight: objectiveOnly ? false : needsBreak(), recentDisciplines
       });
       if (!chosen?.selected) return null;
       chosen.selected.entry.adaptiveReason = chosen.adaptiveReason;
@@ -489,6 +491,7 @@
     function needsBreak() { return errors >= 2 || dense >= 5; }
 
     async function addBreather(pending, current) {
+      if (objectiveOnly) return false;
       const needsCadenceLight = needsBreak() || getQuestionComplexity(current) === 3 || needsLightForBlock(recentLights);
       if (!needsCadenceLight || !current.primary_node_id ||
         pending.some(entry => !seen.has(entry.card.id) && isLightCard(entry.card))) return false;
@@ -510,6 +513,7 @@
     }
 
     function reinforceFromMemory(pending, origin) {
+      if (objectiveOnly) return false;
       const unavailable = new Set([...seen, ...pending.filter(entry => entry.reinforces).map(entry => entry.card.id)]);
       return injectReinforcement(pending, origin, findReinforcement(origin,
         [...pending.map(entry => entry.card), ...catalog.values()], unavailable), seen);
@@ -520,6 +524,7 @@
       const pair = await api.getSandwichPair?.({ cardId: origin.id, excludeIds: [...seen] }).catch(() => null);
       if (key !== context) return null;
       if (pair?.success) remember([pair.reinforcement, pair.validation]);
+      if (objectiveOnly) return null;
       const match = findReinforcement(origin, [pair?.reinforcement], seen);
       if (match) return match;
       if (!origin.primary_node_id) return null;
@@ -557,7 +562,11 @@
       resetCadence();
     }
 
-    return { setContext, setActiveDisciplines, setFocusFilter, getFocusFilter: () => focusFilter, seen, shown, answer, resetCadence, prepare, pick, addBreather,
+    function setObjectiveOnly(value) {
+      objectiveOnly = value !== false;
+    }
+
+    return { setContext, setActiveDisciplines, setFocusFilter, setObjectiveOnly, getFocusFilter: () => focusFilter, seen, shown, answer, resetCadence, prepare, pick, addBreather,
       withinReinforcementWindow: shownAt => position - shownAt <= 1,
       reinforceFromMemory, fetchReinforcement, readReinforcement,
       inject: (pending, origin, candidate) => injectReinforcement(pending, origin, candidate, seen) };
