@@ -17,6 +17,7 @@
   const unbeatenHost = app.querySelector("#pg-unbeaten");
   const simuladoView = app.querySelector("#pg-sim-view");
   const simuladoHub = app.querySelector("#pg-sim-hub");
+  const examInShell = () => simuladoView.contains(examHost);
   const comboBanner = app.querySelector("#pg-official-combo");
   const controls = app.querySelector("#pg-official-controls");
   const hud = app.querySelector("#pg-official-hud");
@@ -900,7 +901,7 @@
     closeNotebook,
     openExam,
     closeExam: () => {
-      if (examHost.parentNode !== simuladoView) closeExam();
+      if (!examInShell()) closeExam();
       if (unbeatenHost.parentNode !== simuladoView) closeUnbeaten();
     },
     onVisitorSetup: () => openVisitorSetup(),
@@ -992,8 +993,16 @@
       }
       return null;
     },
+    isShellView: examInShell,
+    onScreenChange: screen => {
+      if (!examInShell()) return;
+      const setupPanel = document.getElementById("pg-sim-setup-panel");
+      const parent = screen === "setup" ? setupPanel : simuladoView;
+      if (examHost.parentNode !== parent) parent.append(examHost);
+      simuladoHub.hidden = screen !== "setup";
+    },
     onClose: () => {
-      if (examHost.parentNode === simuladoView) {
+      if (examInShell()) {
         closeExam();
         updateHUD();
         simuladoView.focus({ preventScroll: true });
@@ -1018,10 +1027,10 @@
     },
     onOpenErrors: () => {
       if (!profile?.is_pro) return openPaywall("virada_de_chave");
-      if (examHost.parentNode === simuladoView) pg.shell?.navigate?.("feed");
+      if (examInShell()) pg.shell?.navigate?.("feed");
       return feedCtrl.switchFeed("errors");
     },
-    onOpenUnbeaten: () => openUnbeaten({ inShell: examHost.parentNode === simuladoView }),
+    onOpenUnbeaten: () => openUnbeaten(),
     onOpenAuth: () => pg.auth?.openAuthModal?.({ initialTab: "login", closable: true }),
     onPaywall: trigger => openPaywall(trigger)
   });
@@ -1060,19 +1069,29 @@
 
   function openExam(options = {}) {
     if (options.inShell && !profile?.user_id) return;
+    const setupPanel = options.fromHub ? document.getElementById("pg-sim-setup-panel") : null;
+    if (setupPanel && examHost.parentNode === setupPanel && !examHost.hidden) return;
     const resume = Boolean(options?.resume || requestedExamResume);
     requestedExamResume = false;
-    if (!options.inShell || unbeatenHost.parentNode === simuladoView) closeUnbeaten();
-    mountTrainingHost(examHost, options.inShell, "examActive");
+    if (setupPanel) {
+      if (document.body.dataset.examActive === "1") closeExam();
+      if (examHost.parentNode !== setupPanel) setupPanel.append(examHost);
+    } else {
+      closeUnbeaten();
+      mountTrainingHost(examHost, options.inShell, "examActive");
+    }
     exam.setViewActive(true);
-    exam.open(profile.user_id, { resume });
-    updateHUD();
-    examHost.focus({ preventScroll: true });
+    const opening = exam.open(profile.user_id, { resume });
+    if (!options.fromHub) {
+      updateHUD();
+      examHost.focus({ preventScroll: true });
+    }
+    return opening;
   }
 
   function closeExam() {
     exam.close();
-    if (examHost.parentNode === simuladoView) {
+    if (examInShell()) {
       simuladoHub.hidden = false;
       return;
     }
@@ -1096,7 +1115,7 @@
   function openUnbeaten(options = {}) {
     if (!unbeaten || !unbeatenHost) return;
     if (options.inShell && !profile?.user_id) return;
-    if (!options.inShell || examHost.parentNode === simuladoView) closeExam();
+    if (!options.inShell || examInShell()) closeExam();
     mountTrainingHost(unbeatenHost, options.inShell, "unbeatenActive");
     unbeaten.open({
       disciplineId: options?.disciplineId || null,
@@ -1227,7 +1246,6 @@
     if (requestedExamSetup && pg.shell?.getActiveTab?.() === "simulado") {
       requestedExamSetup = false;
       pg.shell.navigate("simulado");
-      openExam({ inShell: true });
     }
   }
 
@@ -1358,7 +1376,7 @@
     },
     openExam,
     setExamRouteVisible: active => {
-      if (examHost.parentNode === simuladoView) exam.setViewActive(active);
+      if (examInShell()) exam.setViewActive(active);
     },
     openSharedExam: token => openSharedExam(token),
     openUnbeaten: (options = {}) => openUnbeaten(options),

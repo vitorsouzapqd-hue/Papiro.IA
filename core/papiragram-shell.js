@@ -1093,10 +1093,6 @@
     return [];
   }
 
-  function openExamFlow(resume = false) {
-    bridge()?.openExam?.({ resume, inShell: true });
-  }
-
   function openInvictaFlow({ disciplineId = "", banca = "" } = {}) {
     bridge()?.openUnbeaten?.({
       disciplineId: disciplineId || null,
@@ -1120,24 +1116,29 @@
     const tabsEl = element("div", null, "pg-gam-tabs");
     tabsEl.setAttribute("role", "tablist");
     tabsEl.setAttribute("aria-label", "Modos de treino");
-    const simTabBtn = element("button", "Simulado", "pg-gam-tab");
+    const simTabBtn = element("button", "Montar prova", "pg-gam-tab");
     simTabBtn.type = "button";
     const invTabBtn = element("button", "Sequência Invicta", "pg-gam-tab");
     invTabBtn.type = "button";
     tabsEl.append(simTabBtn, invTabBtn);
-    const panel = element("div");
-    panel.id = "pg-sim-panel";
+    const setupPanel = element("div", null, "pg-sim-tab-panel");
+    setupPanel.id = "pg-sim-setup-panel";
+    setupPanel.setAttribute("role", "tabpanel");
+    const panel = element("div", null, "pg-sim-tab-panel pg-sim-invicta-panel");
+    panel.id = "pg-sim-invicta-panel";
     panel.setAttribute("role", "tabpanel");
     const body = element("div", null, "pg-sim-panel");
     const footer = element("footer", null, "pg-sim-footer");
     panel.append(body, footer);
-    simuladoHub.append(makeNativeHeader("Treino e Simulados"), tabsEl, panel);
+    simuladoHub.append(makeNativeHeader("Simulado"), tabsEl, setupPanel, panel);
     const tabButtons = [simTabBtn, invTabBtn];
     tabButtons.forEach((tabButton, index) => {
       const tab = SIMULADO_TABS[index];
       tabButton.id = "pg-sim-tab-" + tab;
       tabButton.setAttribute("role", "tab");
-      tabButton.setAttribute("aria-controls", panel.id);
+      const tabPanel = index === 0 ? setupPanel : panel;
+      tabButton.setAttribute("aria-controls", tabPanel.id);
+      tabPanel.setAttribute("aria-labelledby", tabButton.id);
       tabButton.addEventListener("click", () => {
         currentTab = tab;
         renderHubBody();
@@ -1152,141 +1153,113 @@
     });
 
     function renderHubBody() {
-      const userId = bridge()?.getProfile?.()?.user_id || root.mhSync?.getSessionUserId?.() || "";
-      const saved = readActiveMockExamSummary(root.localStorage, userId);
-      const data = buildSimuladoSheetData({
-        savedExam: saved,
-        records,
-        disciplines: resolveAvailableDisciplines(),
-        selectedDisciplineId,
-        selectedBanca
-      });
-
+      const showSetup = currentTab === "simulado";
+      setupPanel.hidden = !showSetup;
+      panel.hidden = showSetup;
       tabButtons.forEach((tabButton, index) => {
         const active = currentTab === SIMULADO_TABS[index];
         tabButton.setAttribute("aria-selected", String(active));
         tabButton.tabIndex = active ? 0 : -1;
         tabButton.classList.toggle("is-active", active);
-        if (active) panel.setAttribute("aria-labelledby", tabButton.id);
       });
 
+      if (showSetup) {
+        if (bridge()?.getProfile?.()?.user_id) bridge()?.openExam?.({ inShell: true, fromHub: true });
+        return;
+      }
+
+      const data = buildSimuladoSheetData({
+        records,
+        disciplines: resolveAvailableDisciplines(),
+        selectedDisciplineId,
+        selectedBanca
+      });
       const children = [];
       const footerChildren = [];
+      const recGeneral = element("div", null, "pg-insight-row");
+      recGeneral.append(
+        element("span", "Recorde geral", "pg-insight-label"),
+        element("strong", number(data.generalBest) + " seguidas", "pg-insight-val")
+      );
+      children.push(recGeneral);
 
-      if (currentTab === "simulado") {
-        if (data.hasSavedExam) {
-          const resumeBtn = buildNativeRow({
-            icon: ICONS.timer?.(true),
-            title: "Retomar simulado em andamento",
-            desc: data.savedLabel,
-            onClick: () => openExamFlow(true)
-          });
-          resumeBtn.classList.add("pg-sim-resume-row");
-          children.push(resumeBtn);
-
-          footerChildren.push(actionButton({
-            label: "Descartar andamento",
-            variant: "text",
-            onClick: () => {
-              root.Papiragram?.examEngine?.clearExamState?.(root.localStorage, userId);
-              syncDock();
-              renderHubBody();
-            }
-          }));
-        }
-
-        children.push(element("p", "Monte sua prova com filtros de matéria, banca, dificuldade e cronômetro.", "pg-sim-note"));
-        footerChildren.push(actionButton({
-          label: "Montar simulado",
-          variant: "primary",
-          onClick: () => openExamFlow(false)
-        }));
-      } else {
-        const recGeneral = element("div", null, "pg-insight-row");
-        recGeneral.append(
-          element("span", "Recorde geral", "pg-insight-label"),
-          element("strong", number(data.generalBest) + " seguidas", "pg-insight-val")
+      if (data.selectedDisciplineId) {
+        const recScope = element("div", null, "pg-insight-row");
+        recScope.append(
+          element("span", data.scopeLabel, "pg-insight-label"),
+          element("strong", number(data.disciplineBest) + " seguidas", "pg-insight-val")
         );
-        children.push(recGeneral);
+        children.push(recScope);
+      } else {
+        children.push(element("p", "Acertou, segue. Errou uma, encerra na hora.", "pg-sim-note"));
+      }
 
-        if (data.selectedDisciplineId) {
-          const recScope = element("div", null, "pg-insight-row");
-          recScope.append(
-            element("span", data.scopeLabel, "pg-insight-label"),
-            element("strong", number(data.disciplineBest) + " seguidas", "pg-insight-val")
-          );
-          children.push(recScope);
-        } else {
-          children.push(element("p", "Acertou, segue. Errou uma, encerra na hora.", "pg-sim-note"));
-        }
+      const discField = element("label", null, "pg-sim-invicta-field");
+      discField.append(element("span", "Matéria", "pg-sim-label"));
+      const discSelect = doc.createElement("select");
+      discSelect.className = "pg-sim-select";
+      const allOpt = doc.createElement("option");
+      allOpt.value = "";
+      allOpt.textContent = "Todas as matérias";
+      discSelect.append(allOpt);
+      for (const d of data.disciplines) {
+        const opt = doc.createElement("option");
+        opt.value = d.id;
+        opt.textContent = d.name;
+        discSelect.append(opt);
+      }
+      discSelect.value = data.selectedDisciplineId;
+      discSelect.addEventListener("change", () => {
+        selectedDisciplineId = discSelect.value;
+        renderHubBody();
+      });
+      discField.append(discSelect);
+      children.push(discField);
 
-        const discField = element("label", null, "pg-sim-invicta-field");
-        discField.append(element("span", "Matéria", "pg-sim-label"));
-        const discSelect = doc.createElement("select");
-        discSelect.className = "pg-sim-select";
-        const allOpt = doc.createElement("option");
-        allOpt.value = "";
-        allOpt.textContent = "Todas as matérias";
-        discSelect.append(allOpt);
-        for (const d of data.disciplines) {
-          const opt = doc.createElement("option");
-          opt.value = d.id;
-          opt.textContent = d.name;
-          discSelect.append(opt);
-        }
-        discSelect.value = data.selectedDisciplineId;
-        discSelect.addEventListener("change", () => {
-          selectedDisciplineId = discSelect.value;
+      const bancaField = element("div", null, "pg-sim-invicta-field");
+      bancaField.append(element("span", "Banca (opcional)", "pg-sim-label"));
+      const chips = chipBar({
+        items: SIMULADO_BANCAS.map(bancaVal => ({
+          id: bancaVal,
+          label: bancaVal === "PAPIRAGRAM" ? "Papiragram" : (bancaVal || "Todas")
+        })),
+        value: data.selectedBanca,
+        flush: true,
+        ariaLabel: "Filtrar por banca",
+        onSelect: bancaVal => {
+          selectedBanca = bancaVal;
           renderHubBody();
-        });
-        discField.append(discSelect);
-        children.push(discField);
-
-        const bancaField = element("div", null, "pg-sim-invicta-field");
-        bancaField.append(element("span", "Banca (opcional)", "pg-sim-label"));
-        const chips = chipBar({
-          items: SIMULADO_BANCAS.map(bancaVal => ({
-            id: bancaVal,
-            label: bancaVal === "PAPIRAGRAM" ? "Papiragram" : (bancaVal || "Todas")
-          })),
-          value: data.selectedBanca,
-          flush: true,
-          ariaLabel: "Filtrar por banca",
-          onSelect: bancaVal => {
-            selectedBanca = bancaVal;
-            renderHubBody();
-          }
-        });
-        bancaField.append(chips);
-        children.push(bancaField);
-
-        const shareCapable = typeof root.Papiragram?.storyTemplates?.openUnbeatenPreview === "function";
-        if (shareCapable && data.activeBest > 0) {
-          footerChildren.push(actionButton({
-            label: "Compartilhar recorde",
-            variant: "text",
-            onClick: () => {
-              const prof = bridge()?.getProfile?.() || null;
-              root.Papiragram.storyTemplates.openUnbeatenPreview({
-                scopeLabel: data.scopeLabel,
-                bestStreak: data.activeBest,
-                banca: data.selectedBanca || null,
-                userName: prof?.display_name || "",
-                isRecord: true
-              }, msg => bridge()?.showStatus?.(msg));
-            }
-          }));
         }
+      });
+      bancaField.append(chips);
+      children.push(bancaField);
 
+      const shareCapable = typeof root.Papiragram?.storyTemplates?.openUnbeatenPreview === "function";
+      if (shareCapable && data.activeBest > 0) {
         footerChildren.push(actionButton({
-          label: "Iniciar Sequência Invicta",
-          variant: "primary",
-          onClick: () => openInvictaFlow({
-            disciplineId: data.selectedDisciplineId,
-            banca: data.selectedBanca
-          })
+          label: "Compartilhar recorde",
+          variant: "text",
+          onClick: () => {
+            const prof = bridge()?.getProfile?.() || null;
+            root.Papiragram.storyTemplates.openUnbeatenPreview({
+              scopeLabel: data.scopeLabel,
+              bestStreak: data.activeBest,
+              banca: data.selectedBanca || null,
+              userName: prof?.display_name || "",
+              isRecord: true
+            }, msg => bridge()?.showStatus?.(msg));
+          }
         }));
       }
+
+      footerChildren.push(actionButton({
+        label: "Iniciar Sequência Invicta",
+        variant: "primary",
+        onClick: () => openInvictaFlow({
+          disciplineId: data.selectedDisciplineId,
+          banca: data.selectedBanca
+        })
+      }));
 
       body.replaceChildren(...children);
       footer.replaceChildren(...footerChildren);
@@ -1304,7 +1277,6 @@
     invTabBtn.addEventListener("click", loadHubRecords);
     refreshSimuladoHub = renderHubBody;
     renderHubBody();
-    loadHubRecords();
   }
 
   function syncDockActive() {

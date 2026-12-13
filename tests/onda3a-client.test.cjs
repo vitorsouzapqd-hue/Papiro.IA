@@ -317,7 +317,7 @@ test("Onda 3A · Cliente: montagem personalizada com prévia de estoque em tempo
 
   let btn = findStartBtn(host);
   assert.equal(btn.disabled, true);
-  assert.equal(btn.textContent, "0 questões disponíveis");
+  assert.equal(btn.textContent, "Iniciar simulado");
 
   mockStock = 14;
   cfg.quantity = 20;

@@ -17,7 +17,9 @@ function makeNode(tag, text = null, className = "") {
     textContent: text == null ? "" : String(text),
     get className() { return [...classes].join(" "); },
     get childNodes() { return this.children; },
+    get firstChild() { return this.children[0]; },
     get lastChild() { return this.children.at(-1); },
+    get isConnected() { return this.tagName === "BODY" || Boolean(this.parentNode?.isConnected); },
     set className(val) {
       classes.clear();
       String(val || "").split(/\s+/).filter(Boolean).forEach(c => classes.add(c));
@@ -54,10 +56,15 @@ function makeNode(tag, text = null, className = "") {
       if (!node.disabled) node.dispatch("click");
     },
     focus() { this.focused = true; },
+    showModal() { this.open = true; },
+    close() { this.open = false; this.dispatch("close"); },
     append(...items) {
       for (const item of items) {
         if (item == null) continue;
-        if (typeof item === "object") item.parentNode = node;
+        if (typeof item === "object") {
+          item.remove();
+          item.parentNode = node;
+        }
         this.children.push(item);
       }
     },
@@ -75,7 +82,7 @@ function makeNode(tag, text = null, className = "") {
       this.parentNode = null;
     },
     replaceChildren(...items) {
-      this.children = [];
+      for (const child of [...this.children]) child.remove();
       this.append(...items);
     },
     querySelectorAll(sel) {
@@ -113,7 +120,9 @@ function textOf(node) {
   return collectNodes(node).map(n => n.textContent || "").join("");
 }
 
-test("Dock de cinco rotas permanece visível e ativo no hub e durante a prova, inclusive ao voltar de outra aba", async () => {
+const findButton = (node, label) => collectNodes(node).find(n => n.tagName === "BUTTON" && textOf(n) === label);
+
+test("Hub abre a montagem direto e mantém o dock durante a prova, o mapa, o riscado e a entrega", async () => {
   const shell = require("../core/papiragram-shell.js");
 
   // 1. Rotas e URL helpers
@@ -154,6 +163,7 @@ test("Dock de cinco rotas permanece visível e ativo no hub e durante a prova, i
   const hub = makeNode("div");
   hub.id = "pg-sim-hub";
   const examHost = makeNode("section");
+  examHost.hidden = true;
   simuladoView.append(hub, examHost);
   frame.append(stage, simuladoView);
   app.append(frame);
@@ -165,7 +175,8 @@ test("Dock de cinco rotas permanece visível e ativo no hub e durante a prova, i
       id: "sim-1",
       timer_seconds: 60,
       questions: ["q1", "q2", "q3"].map(card_id => ({
-        card_id, enunciado: card_id, alternativas: [{ id: "A", texto: "Alternativa A" }, { id: "B", texto: "Alternativa B" }]
+        card_id, enunciado: card_id, formato: "multipla_escolha",
+        alternativas: [{ id: "A", texto: "Alternativa A" }, { id: "B", texto: "Alternativa B" }, { id: "C", texto: "Alternativa C" }]
       }))
     },
     answers: [["q1", { option_id: "A" }]]
@@ -177,6 +188,8 @@ test("Dock de cinco rotas permanece visível e ativo no hub e durante a prova, i
   let exam;
   let tick;
   let now = 0;
+  let submitted;
+  let stockChecked;
   const assignedUrls = [];
 
   const doc = {
@@ -225,8 +238,10 @@ test("Dock de cinco rotas permanece visível e ativo no hub e durante a prova, i
         }),
         refreshFromTop: () => { refreshCount++; },
         openExam: opts => {
+          const setupPanel = doc.getElementById("pg-sim-setup-panel");
+          if (!examHost.hidden && examHost.parentNode === setupPanel) return;
           examOpenedOpts = opts;
-          hub.hidden = true;
+          setupPanel.append(examHost);
           openExam = exam.open("u1", opts);
         },
         setExamRouteVisible: active => exam.setViewActive(active),
@@ -254,6 +269,25 @@ test("Dock de cinco rotas permanece visível e ativo no hub e durante a prova, i
   exam = ctx.Papiragram.exam.create({
     host: examHost,
     ui,
+    api: {
+      countMockExamCandidates: async () => { stockChecked?.(); return { success: true, total: 2119 }; },
+      getMockExamHistory: async () => ({
+        success: true,
+        items: [{ id: "previous", finished_at: "2026-12-13T14:00:00Z", utilization_pct: 75, elapsed_ms: 128000 }]
+      }),
+      finishMockExam: async (id, result) => {
+        submitted = { id, result };
+        return { success: true, report: { total: 3, utilization_pct: 75, elapsed_ms: 5000, questions: [] } };
+      }
+    },
+    charts: { percent: value => value + "%" },
+    dialog: () => ({ root: makeNode("dialog"), close: makeNode("button") }),
+    isShellView: () => true,
+    onScreenChange(screen) {
+      const isSetup = screen === "setup";
+      (isSetup ? doc.getElementById("pg-sim-setup-panel") : simuladoView).append(examHost);
+      hub.hidden = !isSetup;
+    },
     richText: (node, value) => { node.textContent = value; }
   });
   vm.runInContext(read("core/papiragram-shell.js"), ctx);
@@ -280,7 +314,11 @@ test("Dock de cinco rotas permanece visível e ativo no hub e durante a prova, i
   assert.equal(simBtn.getAttribute("aria-label"), "Simulado, prova em andamento");
 
   // A rota abre o hub no frame, com o dock fora do contêiner e ativo.
+  const stockReady = new Promise(resolve => { stockChecked = resolve; });
   simBtn.click();
+  await openExam;
+  await stockReady;
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(simuladoView.hidden, false);
   assert.equal(simuladoView.parentNode, frame);
   assert.equal(stage.hidden, true);
@@ -289,9 +327,19 @@ test("Dock de cinco rotas permanece visível e ativo no hub e durante a prova, i
   assert.equal(simBtn.classList.contains("is-active"), true);
   assert.equal(simBtn.getAttribute("aria-current"), "page");
   assert.equal(simBtn.getAttribute("aria-haspopup"), null);
+  assert.equal(examOpenedOpts?.fromHub, true);
+  assert.equal(hub.querySelector(".pg-native-header").leftBtn, null);
+  assert.ok(hub.querySelector(".pg-exam-subject-row"));
+  assert.equal(hub.querySelectorAll(".pg-gam-tab").length, 2);
   assert.ok(textOf(hub).includes("Retomar simulado em andamento"));
   assert.ok(textOf(hub).includes("1 de 3 respondidas"));
-  assert.ok(textOf(hub).includes("Montar simulado"));
+  assert.equal(findButton(hub, "Montar simulado"), undefined);
+  assert.ok(findButton(hub, "Iniciar simulado (20 questões)"), textOf(hub));
+  assert.ok(textOf(hub).includes("2.119 questões disponíveis"));
+  const historyCard = hub.querySelector(".pg-exam-history-card");
+  for (const value of ["13/12", "75%", "Tempo 02:08", "Revisar gabarito"]) {
+    assert.ok(textOf(historyCard).includes(value), value);
+  }
 
   // Alterna para aba Sequência Invicta
   const invictaTab = collectNodes(hub).find(n => n.tagName === "BUTTON" && textOf(n) === "Sequência Invicta");
@@ -300,12 +348,10 @@ test("Dock de cinco rotas permanece visível e ativo no hub e durante a prova, i
   assert.ok(textOf(hub).includes("Iniciar Sequência Invicta"));
 
   // Volta à aba Simulado e retoma simulado em andamento
-  const simTab = collectNodes(hub).find(n => n.tagName === "BUTTON" && textOf(n) === "Simulado");
+  const simTab = findButton(hub, "Montar prova");
   simTab.click();
   const resumeBtn = collectNodes(hub).find(n => n.tagName === "BUTTON" && textOf(n).includes("Retomar simulado em andamento"));
   resumeBtn.click();
-  await openExam;
-  assert.equal(examOpenedOpts?.resume, true);
   assert.equal(examOpenedOpts?.inShell, true);
   assert.equal(hub.hidden, true);
   assert.ok(examHost.querySelector(".pg-exam-run-page"));
@@ -315,7 +361,36 @@ test("Dock de cinco rotas permanece visível e ativo no hub e durante a prova, i
   assert.equal(simBtn.classList.contains("is-active"), true);
 
   now += 2000;
-  examHost.querySelectorAll(".pg-exam-nav-btn")[1].click();
+  const firstStrike = examHost.querySelector(".pg-exam-strike-btn");
+  const firstChoice = examHost.querySelector(".pg-exam-choice");
+  assert.equal(firstStrike.getAttribute("aria-label"), "Riscar alternativa");
+  assert.equal(firstStrike.title, "Riscar alternativa");
+  assert.equal(firstStrike.getAttribute("aria-pressed"), "false");
+  firstStrike.click();
+  assert.equal(firstStrike.getAttribute("aria-pressed"), "true");
+  assert.equal(firstChoice.classList.contains("is-crossed-out"), true);
+  firstStrike.click();
+  assert.equal(firstStrike.getAttribute("aria-pressed"), "false");
+  assert.equal(firstChoice.classList.contains("is-crossed-out"), false);
+
+  const header = examHost.querySelector(".pg-exam-run-topbar");
+  assert.equal(findButton(examHost.querySelector(".pg-exam-run-footer"), "Entregar simulado"), undefined);
+  findButton(header, "Entregar").click();
+  let confirmation = body.querySelector(".pg-exam-confirm-body").parentNode;
+  assert.equal(confirmation.open, true);
+  assert.equal(submitted, undefined);
+  findButton(confirmation, "Continuar prova").click();
+
+  findButton(examHost, "Marcar dúvida").click();
+  findButton(examHost, "1/3").click();
+  const map = body.querySelector(".pg-exam-map-sheet");
+  assert.equal(map.open, true);
+  const jumps = map.querySelectorAll(".pg-exam-jump-btn");
+  assert.equal(jumps[0].getAttribute("aria-current"), "step");
+  assert.equal(jumps[0].dataset.state, "doubt");
+  assert.equal(jumps[1].dataset.state, "unanswered");
+  jumps[1].click();
+  assert.equal(map.open, false);
   examHost.querySelector(".pg-exam-choice").click();
   const questionPage = examHost.querySelector(".pg-exam-run-page");
   const timer = examHost.querySelector(".pg-exam-timer");
@@ -339,6 +414,22 @@ test("Dock de cinco rotas permanece visível e ativo no hub e durante a prova, i
   now += 3000;
   tick();
   assert.notEqual(timer.textContent, timeAtExit);
+
+  const counter = findButton(examHost, "2/3");
+  counter.click();
+  const answeredJump = body.querySelector(".pg-exam-map-sheet").querySelectorAll(".pg-exam-jump-btn")[1];
+  assert.equal(answeredJump.dataset.state, "answered");
+  body.querySelector(".pg-exam-map-sheet").close();
+  assert.equal(counter.getAttribute("aria-expanded"), "false");
+  findButton(examHost.querySelector(".pg-exam-run-footer"), "Próxima").click();
+  assert.ok(findButton(examHost, "3/3"));
+  findButton(examHost.querySelector(".pg-exam-run-footer"), "Finalizar e entregar").click();
+  confirmation = body.querySelector(".pg-exam-confirm-body").parentNode;
+  assert.equal(confirmation.open, true);
+  findButton(confirmation, "Entregar simulado").click();
+  await Promise.resolve();
+  assert.equal(submitted.id, "sim-1");
+  assert.equal(submitted.result.responses.q2.option_id, "A");
 
   items[2].click();
   items[2].click();

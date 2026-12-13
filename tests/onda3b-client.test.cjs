@@ -301,7 +301,7 @@ test("Onda 3B · Cliente: Shared Mock Exam (persistência, fluxo visitante bloqu
   // Verifica que salvou localmente com prefixo mh-estudos-
   assert.ok(win.localStorage.keys().some(k => k.startsWith(shared.SHARED_RUN_PREFIX)));
 
-  const submitBtn = collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n) === "Entregar simulado");
+  const submitBtn = collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n) === "Entregar");
   assert.ok(submitBtn);
   submitBtn.click();
 

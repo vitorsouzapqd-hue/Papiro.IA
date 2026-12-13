@@ -2401,10 +2401,28 @@ body[data-unbeaten-active="1"] .pg-official-frame {
   gap: 0;
 }
 
-.pg-sim-view > .pg-exam {
+.pg-sim-view > .pg-exam,
+.pg-sim-hub,
+.pg-sim-tab-panel {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
   height: auto;
+}
+
+.pg-sim-tab-panel > .pg-exam {
+  min-height: 0;
+}
+
+.pg-sim-hub .pg-gam-tab.is-active {
+  background: var(--pg-exam-selection-bg);
+  border-color: var(--pg-exam-selection-border);
+  color: var(--pg-exam-selection-fg);
+}
+
+.pg-sim-invicta-panel {
+  overflow-y: auto;
 }
 
 body[data-shell-tab="simulado"] .pg-official-frame {

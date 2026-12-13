@@ -486,6 +486,10 @@
   --radius-sm: 10px;
   --radius-md: 12px;
   --radius-box: 14px;
+  --pg-exam-card-bg: color-mix(in srgb, var(--ig-surface) 55%, var(--pg-native-bg));
+  --pg-exam-selection-bg: var(--surface-info);
+  --pg-exam-selection-fg: var(--text-info);
+  --pg-exam-selection-border: var(--ig-verified);
   --radius-lg: 16px;
   --radius-xl: 20px;
   --radius-pill: 999px;

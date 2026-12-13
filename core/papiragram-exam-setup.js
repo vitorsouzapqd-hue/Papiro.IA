@@ -25,9 +25,9 @@
     const ICONS = uiKit?.ICONS || {};
     const number = uiKit?.number || (v => String(v ?? 0));
 
-    let activeSubTab = "custom";
     let stockTimer = null;
     let stockGeneration = 0;
+    let historyPanel;
 
     function createDefaultConfig() {
       return {
@@ -319,125 +319,107 @@
       };
     }
 
-    function render({ host, config, catalog, savedState, history, starting, onConfigChanged, backLabel = "Voltar ao feed" }) {
-      const page = el("div", null, "pg-native-page pg-exam-setup-page");
+    function buildSharedSection(config, embedded) {
+      const section = el("details", null, "pg-exam-filter-block pg-exam-shared-options");
+      section.append(el("summary", "Simulado por link", "pg-exam-block-title"));
+      const shareStatus = el("p", "", "pg-notebook-copy");
+      shareStatus.setAttribute("role", "status");
+      let shareQty = [5, 10].includes(config.quantity) ? config.quantity : 5;
+      const shareQtyChips = buildChipsRow(
+        [{ id: 5, label: "5 questões" }, { id: 10, label: "10 questões" }],
+        id => shareQty === id,
+        id => {
+          shareQty = id;
+          shareQtyChips.sync(shareQty);
+        },
+        "Quantidade de questões do simulado por link"
+      );
+      const genLinkBtn = uiKit.actionButton({
+        label: "Gerar link (Pro)",
+        variant: "secondary",
+        onClick: () => onShareConfigLink?.({
+          quantity: shareQty,
+          btn: genLinkBtn,
+          setStatus: msg => { shareStatus.textContent = msg; }
+        })
+      });
+      const codeRow = el("div", null, "pg-exam-code-row");
+      const codeInput = el("input", null, "pg-sim-select");
+      codeInput.type = "text";
+      codeInput.placeholder = "Cole um código ou link";
+      codeInput.setAttribute("aria-label", "Código do simulado compartilhado");
+      const openCodeBtn = uiKit.actionButton({
+        label: "Abrir",
+        variant: "secondary",
+        onClick: () => {
+          const match = String(codeInput.value || "").trim().match(/(?:simulado=)?([a-z0-9]{6,16})$/i);
+          if (match) onOpenSharedToken?.(match[1].toLowerCase());
+          else shareStatus.textContent = "Informe um código válido (8 caracteres).";
+        }
+      });
+      codeRow.append(codeInput, openCodeBtn);
+      section.append(
+        el("p", "Gere um link com os filtros atuais ou abra um simulado compartilhado.", "pg-notebook-copy"),
+        shareQtyChips, genLinkBtn, codeRow, shareStatus
+      );
+      if (!embedded) section.append(uiKit.actionButton({
+        label: "Sequência Invicta",
+        variant: "secondary",
+        onClick: () => onOpenUnbeaten?.()
+      }));
+      return section;
+    }
 
-      const header = uiKit.nativeHeader({
+    function updateHistory(history) {
+      if (!historyPanel) return;
+      if (!Array.isArray(history) || !history.length) {
+        const status = history === null ? "Carregando histórico…"
+          : history === false ? "Não deu para carregar o histórico agora."
+            : "Seu primeiro simulado concluído aparece aqui.";
+        historyPanel.replaceChildren(el("p", status, "pg-notebook-copy pg-exam-hist-empty"));
+        return;
+      }
+      historyPanel.replaceChildren(...history.map(item => {
+        const card = el("article", null, "pg-exam-history-card");
+        const facts = el("div", null, "pg-exam-history-facts");
+        const finished = new Date(item.finished_at);
+        if (item.finished_at && Number.isFinite(finished.getTime())) {
+          const date = el("time", finished.toLocaleDateString("pt-BR", {
+            day: "2-digit", month: "2-digit"
+          }));
+          date.dateTime = finished.toISOString();
+          facts.append(date);
+        }
+        if (item.elapsed_ms != null) facts.append(el("span", "Tempo " + engine.formatTime(item.elapsed_ms)));
+        const score = el("strong", charts.percent(item.utilization_pct), "pg-exam-history-score");
+        const title = el("h3", item.template_title || "Simulado personalizado", "pg-exam-block-title");
+        const review = uiKit.actionButton({
+          label: "Revisar gabarito",
+          variant: "text",
+          onClick: () => onOpenReport(item.id)
+        });
+        card.append(title, score, facts, review);
+        return card;
+      }));
+    }
+
+    function render({ host, config, catalog, savedState, history, starting, embedded = false }) {
+      const page = el("div", null, "pg-native-page pg-exam-setup-page pg-exam-builder");
+      if (!embedded) page.append(uiKit.nativeHeader({
         title: "Simulado",
         leftAction: {
-          ariaLabel: backLabel,
+          ariaLabel: "Voltar ao feed",
           icon: ICONS.chevronLeft?.(),
           onClick: () => onBackToFeed?.()
         }
-      });
-      page.append(header);
-
-      const tabs = el("div", null, "pg-gam-tabs");
-      tabs.setAttribute("role", "tablist");
-      const tabCustom = el("button", "Montar prova", "pg-gam-tab" + (activeSubTab === "custom" ? " is-active" : ""));
-      tabCustom.type = "button";
-      tabCustom.setAttribute("role", "tab");
-      tabCustom.setAttribute("aria-selected", String(activeSubTab === "custom"));
-
-      const tabWave3b = el("button", "Desafios e Invicta", "pg-gam-tab" + (activeSubTab === "onda3b" ? " is-active" : ""));
-      tabWave3b.type = "button";
-      tabWave3b.setAttribute("role", "tab");
-      tabWave3b.setAttribute("aria-selected", String(activeSubTab === "onda3b"));
-
-      tabCustom.addEventListener("click", () => {
-        if (activeSubTab === "custom") return;
-        activeSubTab = "custom";
-        render({ host, config, catalog, savedState, history, starting, onConfigChanged });
-      });
-      tabWave3b.addEventListener("click", () => {
-        if (activeSubTab === "onda3b") return;
-        activeSubTab = "onda3b";
-        render({ host, config, catalog, savedState, history, starting, onConfigChanged });
-      });
-      tabs.append(tabCustom, tabWave3b);
-      page.append(tabs);
-
-      if (activeSubTab === "onda3b") {
-        const secHead = el("div", null, "pg-section-head");
-        secHead.append(el("h2", "Desafios e Sequência Invicta"));
-        const list = el("div", null, "pg-native-results-list");
-
-        const shareStatus = el("p", "", "pg-notebook-copy pg-exam-hist-empty");
-        shareStatus.setAttribute("role", "status");
-        let shareQty = 5;
-
-        const shareBlock = el("div", null, "pg-exam-filter-block");
-        const shareQtyChips = buildChipsRow(
-          [{ id: 5, label: "5 questões" }, { id: 10, label: "10 questões" }],
-          id => shareQty === id,
-          id => {
-            shareQty = id;
-            shareQtyChips.sync(shareQty);
-          },
-          "Quantidade de questões"
-        );
-        shareBlock.append(
-          el("h2", "Simulado compartilhado por link", "pg-exam-block-title"),
-          el("p", "Exclusivo Pro. Gere um link curto de 5 ou 10 questões usando seus filtros atuais para comparar nota e tempo.", "pg-notebook-copy"),
-          shareQtyChips
-        );
-        const genLinkBtn = uiKit.actionButton({
-          label: "Gerar link compartilhável",
-          variant: "primary",
-          onClick: () => onShareConfigLink?.({
-            quantity: shareQty,
-            btn: genLinkBtn,
-            setStatus: msg => { shareStatus.textContent = msg; }
-          })
-        });
-        shareBlock.append(genLinkBtn, shareStatus);
-
-        const rowStreak = el("button", null, "pg-native-row");
-        rowStreak.type = "button";
-        const copyStreak = el("span", null, "pg-native-row-copy");
-        copyStreak.append(
-          el("strong", "Sequência Invicta"),
-          el("small", "Fluxo contínuo de questões objetivas até o primeiro erro, com recorde geral e por disciplina.")
-        );
-        const rightStreak = el("span", null, "pg-native-row-right");
-        if (ICONS.chevronRight) {
-          const chev = el("span", null, "pg-native-row-chev");
-          chev.append(ICONS.chevronRight());
-          rightStreak.append(chev);
-        }
-        rowStreak.append(copyStreak, rightStreak);
-        rowStreak.addEventListener("click", () => onOpenUnbeaten?.());
-        list.append(rowStreak);
-
-        const codeBlock = el("div", null, "pg-exam-filter-block");
-        codeBlock.append(el("h2", "Abrir simulado por código", "pg-exam-block-title"));
-        const codeRow = el("div", null, "pg-exam-code-row");
-        const codeInput = el("input", null, "pg-sim-select");
-        codeInput.type = "text";
-        codeInput.placeholder = "Cole o código ou link...";
-        codeInput.setAttribute("aria-label", "Código do simulado compartilhado");
-        const openCodeBtn = uiKit.actionButton({
-          label: "Abrir",
-          variant: "secondary",
-          fullWidth: false,
-          onClick: () => {
-            const raw = String(codeInput.value || "").trim();
-            const match = raw.match(/(?:simulado=)?([a-z0-9]{6,16})$/i);
-            if (match) onOpenSharedToken?.(match[1].toLowerCase());
-            else shareStatus.textContent = "Informe um código válido (8 caracteres).";
-          }
-        });
-        codeRow.append(codeInput, openCodeBtn);
-        codeBlock.append(codeRow);
-
-        page.append(secHead, shareBlock, list, codeBlock);
-        host.replaceChildren(page);
-        return;
-      }
+      }));
+      const filters = el("div", null, "pg-exam-builder-scroll");
+      const scrollTop = host.querySelector(".pg-exam-builder-scroll")?.scrollTop || 0;
 
       if (savedState?.exam?.id) {
         const totalQ = savedState.exam.questions.length;
         const answeredQ = (savedState.answers || []).filter(([, ans]) => ans && ans.option_id !== null).length;
+        const savedCard = el("section", null, "pg-exam-filter-block pg-exam-saved-card");
         const resumeRow = el("button", null, "pg-native-row pg-sim-resume-row");
         resumeRow.type = "button";
         if (ICONS.timer) {
@@ -458,7 +440,7 @@
         }
         resumeRow.append(resumeCopy, resumeRight);
         resumeRow.addEventListener("click", () => onResumeSaved(savedState));
-        page.append(resumeRow);
+        savedCard.append(resumeRow);
 
         const discardBar = el("div", null, "pg-exam-discard-row");
         const discardBtn = uiKit.actionButton({
@@ -467,7 +449,8 @@
           onClick: () => onDiscardSaved()
         });
         discardBar.append(discardBtn);
-        page.append(discardBar);
+        savedCard.append(discardBar);
+        filters.append(savedCard);
       }
 
       const subjectRow = el("button", null, "pg-native-row pg-exam-subject-row");
@@ -478,7 +461,8 @@
         subjectRow.append(ico);
       }
       const subjectCopy = el("span", null, "pg-native-row-copy");
-      subjectCopy.append(el("strong", "Matérias e assuntos"), el("small", summarizeSelection(config, catalog)));
+      const subjectSummary = el("small", summarizeSelection(config, catalog));
+      subjectCopy.append(el("strong", "Matérias e assuntos"), subjectSummary);
       const subjectRight = el("span", null, "pg-native-row-right");
       subjectRight.append(el("span", "Selecionar", "pg-exam-row-action"));
       if (ICONS.chevronRight) {
@@ -488,58 +472,56 @@
       }
       subjectRow.append(subjectCopy, subjectRight);
       subjectRow.addEventListener("click", () => openTopicPicker(config, catalog, () => {
-        onConfigChanged();
-        render({ host, config, catalog, savedState, history, starting, onConfigChanged });
+        subjectSummary.textContent = summarizeSelection(config, catalog);
+        queueStock();
+        subjectRow.focus?.();
       }));
-      page.append(subjectRow);
+      const subjectWrap = el("div", null, "pg-exam-filter-block pg-exam-subject-block");
+      subjectWrap.append(subjectRow);
+      filters.append(subjectWrap);
 
       const bancaWrap = el("div", null, "pg-exam-filter-block");
       bancaWrap.append(el("h2", "Banca", "pg-exam-block-title"));
       const bancaOpts = [{ id: "TODAS", label: "Todas" }, ...engine.EXAM_BANCAS.map(b => ({ id: b, label: b === "PAPIRAGRAM" ? "Papiragram" : b }))];
-      bancaWrap.append(buildChipsRow(
-        bancaOpts,
-        id => id === "TODAS" ? config.bancas.size === 0 : config.bancas.has(id),
-        id => {
-          if (id === "TODAS") config.bancas.clear();
-          else if (config.bancas.has(id)) config.bancas.delete(id);
-          else config.bancas.add(id);
-          onConfigChanged();
-          render({ host, config, catalog, savedState, history, starting, onConfigChanged });
-        }
-      ));
-      const autoRule = engine.computeAutoScoringRule([...config.bancas]);
-      if (autoRule === "cebraspe") {
-        bancaWrap.append(el("p", "Regra CEBRASPE ativada: 1 errada anula 1 certa, com opção de deixar em branco.", "pg-exam-rule-note"));
+      const bancaSelected = id => id === "TODAS" ? config.bancas.size === 0 : config.bancas.has(id);
+      const bancaChips = buildChipsRow(bancaOpts, bancaSelected, id => {
+        if (id === "TODAS") config.bancas.clear();
+        else if (config.bancas.has(id)) config.bancas.delete(id);
+        else config.bancas.add(id);
+        bancaChips.sync(bancaSelected);
+        syncScoringRule();
+        queueStock();
+      }, "Banca");
+      const ruleNote = el("p", "Regra CEBRASPE. Uma errada anula uma certa. Você pode deixar em branco.", "pg-exam-rule-note");
+      function syncScoringRule() {
+        ruleNote.hidden = engine.computeAutoScoringRule([...config.bancas]) !== "cebraspe";
       }
-      page.append(bancaWrap);
+      syncScoringRule();
+      bancaWrap.append(bancaChips, ruleNote);
+      filters.append(bancaWrap);
 
       const tierWrap = el("div", null, "pg-exam-filter-block");
       tierWrap.append(el("h2", "Dificuldade", "pg-exam-block-title"));
-      tierWrap.append(buildChipsRow(
-        [{ id: "ALL", label: "Todas" }, ...TIER_OPTIONS],
-        id => id === "ALL" ? config.cognitiveTiers.size === 0 : config.cognitiveTiers.has(id),
-        id => {
-          if (id === "ALL") config.cognitiveTiers.clear();
-          else if (config.cognitiveTiers.has(id)) config.cognitiveTiers.delete(id);
-          else config.cognitiveTiers.add(id);
-          onConfigChanged();
-          render({ host, config, catalog, savedState, history, starting, onConfigChanged });
-        }
-      ));
-      page.append(tierWrap);
+      const tierSelected = id => id === "ALL" ? config.cognitiveTiers.size === 0 : config.cognitiveTiers.has(id);
+      const tierChips = buildChipsRow([{ id: "ALL", label: "Todas" }, ...TIER_OPTIONS], tierSelected, id => {
+        if (id === "ALL") config.cognitiveTiers.clear();
+        else if (config.cognitiveTiers.has(id)) config.cognitiveTiers.delete(id);
+        else config.cognitiveTiers.add(id);
+        tierChips.sync(tierSelected);
+        queueStock();
+      }, "Dificuldade");
+      tierWrap.append(tierChips);
+      filters.append(tierWrap);
 
       const sourceWrap = el("div", null, "pg-exam-filter-block");
       sourceWrap.append(el("h2", "Origem das questões", "pg-exam-block-title"));
-      sourceWrap.append(buildChipsRow(
-        SOURCE_OPTIONS,
-        id => config.sourceMode === id,
-        id => {
-          config.sourceMode = id;
-          onConfigChanged();
-          render({ host, config, catalog, savedState, history, starting, onConfigChanged });
-        }
-      ));
-      page.append(sourceWrap);
+      const sourceChips = buildChipsRow(SOURCE_OPTIONS, id => config.sourceMode === id, id => {
+        config.sourceMode = id;
+        sourceChips.sync(id);
+        queueStock();
+      }, "Origem das questões");
+      sourceWrap.append(sourceChips);
+      filters.append(sourceWrap);
 
       const qtyWrap = el("div", null, "pg-exam-filter-block pg-exam-inline-block");
       const qtyMeta = el("div", null, "pg-exam-inline-meta");
@@ -569,170 +551,118 @@
       qtyInput.addEventListener("change", () => applyQty(qtyInput.value));
       qtyControls.append(minusBtn, qtyInput, plusBtn);
       qtyWrap.append(qtyMeta, qtyControls);
-      page.append(qtyWrap);
+      filters.append(qtyWrap);
 
       const timerWrap = el("div", null, "pg-exam-filter-block");
       timerWrap.append(el("h2", "Cronômetro", "pg-exam-block-title"));
-      timerWrap.append(buildChipsRow(
-        TIMER_OPTIONS,
-        id => config.timerMode === id,
-        id => {
-          config.timerMode = id;
-          render({ host, config, catalog, savedState, history, starting, onConfigChanged });
-        }
-      ));
-
+      const timerChips = buildChipsRow(TIMER_OPTIONS, id => config.timerMode === id, id => {
+        config.timerMode = id;
+        timerChips.sync(id);
+        syncTimerFields();
+        updatePrimaryCta();
+      }, "Cronômetro");
       const timerNote = el("p", "", "pg-notebook-copy");
-      if (config.timerMode === "free") {
-        timerNote.textContent = "Sem limite de tempo. O relógio registra seu ritmo sem pressão.";
-      } else if (config.timerMode === "exam") {
-        timerNote.textContent = "1 min por questão Certo/Errado e 2 min por Múltipla Escolha.";
-      } else {
-        const manualRow = el("label", "Minutos (1 a 240)", "pg-exam-manual-row");
-        const minInput = el("input", null, "pg-exam-qty-input");
-        minInput.type = "number";
-        minInput.min = "1";
-        minInput.max = "240";
+      const manualRow = el("label", "Minutos (1 a 240)", "pg-exam-manual-row");
+      const minInput = el("input", null, "pg-exam-qty-input");
+      minInput.type = "number";
+      minInput.min = "1";
+      minInput.max = "240";
+      minInput.value = String(config.manualMinutes);
+      minInput.addEventListener("change", () => {
+        config.manualMinutes = Math.max(1, Math.min(240, Math.round(Number(minInput.value) || 30)));
         minInput.value = String(config.manualMinutes);
-        minInput.addEventListener("change", () => {
-          config.manualMinutes = Math.max(1, Math.min(240, Math.round(Number(minInput.value) || 30)));
-          minInput.value = String(config.manualMinutes);
-        });
-        manualRow.append(minInput);
-        timerWrap.append(manualRow);
+      });
+      manualRow.append(minInput);
+      function syncTimerFields() {
+        manualRow.hidden = config.timerMode !== "manual";
+        timerNote.hidden = !manualRow.hidden;
+        timerNote.textContent = config.timerMode === "free" ? "Sem limite de tempo. O relógio registra seu ritmo."
+          : "1 min por questão Certo/Errado e 2 min por Múltipla Escolha.";
       }
-      if (timerNote.textContent) timerWrap.append(timerNote);
-      page.append(timerWrap);
+      syncTimerFields();
+      timerWrap.append(timerChips, timerNote, manualRow);
+      filters.append(timerWrap, buildSharedSection(config, embedded));
 
-      const startBox = el("div", null, "pg-exam-start-box");
+      const histHead = el("div", null, "pg-section-head pg-exam-hist-head");
+      histHead.append(el("h2", "Simulados anteriores"));
+      historyPanel = el("div", null, "pg-exam-history-list");
+      updateHistory(history);
+      filters.append(histHead, historyPanel);
+
+      const startBox = el("footer", null, "pg-exam-start-box");
       const stockStatus = el("p", "", "pg-notebook-copy pg-exam-stock-note");
       stockStatus.setAttribute("role", "status");
+      let startPending = false;
       const startBtn = uiKit.actionButton({
-        label: "Calculando estoque…",
+        label: "Iniciar simulado",
         variant: "primary",
         className: "pg-nf-apply",
         disabled: true,
-        onClick: () => onStart(startBtn, lastStock)
+        onClick: async () => {
+          const stock = lastStock;
+          startPending = true;
+          startStatus.textContent = "";
+          updatePrimaryCta();
+          try {
+            await onStart(startBtn, stock);
+          } finally {
+            startPending = false;
+            updatePrimaryCta();
+          }
+        }
       });
-      const shareConfigBtn = uiKit.actionButton({
-        label: "Compartilhar simulado por link (Pro)",
-        variant: "secondary",
-        fullWidth: true,
-        onClick: () => onShareConfigLink?.({
-          quantity: config.quantity,
-          btn: shareConfigBtn,
-          setStatus: msg => { stockStatus.textContent = msg; }
-        })
-      });
-      shareConfigBtn.hidden = ![5, 10].includes(config.quantity);
-      startBox.append(startBtn, shareConfigBtn, stockStatus);
-      page.append(startBox);
+      const startStatus = el("p", "", "pg-notebook-copy pg-exam-start-status");
+      startStatus.setAttribute("role", "status");
+      const timerEstimate = el("p", "", "pg-notebook-copy pg-exam-stock-note");
+      startBox.append(stockStatus, timerEstimate, startStatus, startBtn);
+      page.append(filters, startBox);
 
       let lastStock = null;
 
       function updatePrimaryCta() {
-        if (!lastStock) {
-          startBtn.disabled = true;
-          startBtn.textContent = "Calculando estoque…";
-          return;
-        }
-        const available = Math.max(0, Number(lastStock.total || 0));
-        shareConfigBtn.hidden = ![5, 10].includes(config.quantity) || available < config.quantity;
-        if (available === 0) {
-          startBtn.disabled = true;
-          startBtn.textContent = "0 questões disponíveis";
-          stockStatus.textContent = "Nenhuma questão encontrada para esses filtros. Ajuste banca, nível ou origem.";
-          return;
-        }
+        const available = Math.max(0, Number(lastStock?.total || 0));
         const effective = Math.min(config.quantity, available);
-        startBtn.disabled = Boolean(starting);
-        startBtn.textContent = "Iniciar simulado (" + number(effective) + (effective === 1 ? " questão)" : " questões)");
-        if (config.timerMode === "exam") {
+        startBtn.disabled = Boolean(starting) || startPending || !effective;
+        startBtn.textContent = effective
+          ? "Iniciar simulado (" + number(effective) + (effective === 1 ? " questão)" : " questões)")
+          : "Iniciar simulado";
+        stockStatus.textContent = !lastStock ? "Consultando questões disponíveis…"
+          : lastStock.success === false ? "Não deu para consultar as questões agora."
+            : number(available) + (available === 1 ? " questão disponível" : " questões disponíveis");
+        timerEstimate.hidden = !effective || config.timerMode !== "exam";
+        if (!timerEstimate.hidden) {
           const estSec = engine.computeExamTimerSeconds({ ...lastStock, quantity: effective }, "exam");
-          stockStatus.textContent = "Tempo estimado de prova: " + engine.formatTime(estSec * 1000) +
-            (available < config.quantity ? " · Estoque atual: " + number(available) : "");
-        } else if (available < config.quantity) {
-          stockStatus.textContent = "Estoque atual para esta seleção: " + number(available) + " questões.";
-        } else {
-          stockStatus.textContent = number(available) + " questões disponíveis neste recorte.";
+          timerEstimate.textContent = "Tempo estimado: " + engine.formatTime(estSec * 1000);
         }
       }
 
-      async function refreshStock() {
+      function queueStock() {
         const gen = ++stockGeneration;
-        const payload = buildFilterPayload(config, catalog);
-        try {
-          if (typeof api.countMockExamCandidates !== "function") {
-            lastStock = { total: config.quantity, certo_errado_count: 0, multipla_escolha_count: config.quantity };
-            updatePrimaryCta();
-            return;
+        lastStock = null;
+        startStatus.textContent = "";
+        updatePrimaryCta();
+        clearTimeout(stockTimer);
+        stockTimer = setTimeout(async () => {
+          let result;
+          try {
+            result = typeof api.countMockExamCandidates === "function"
+              ? await api.countMockExamCandidates(buildFilterPayload(config, catalog))
+              : { success: true, total: config.quantity, certo_errado_count: 0, multipla_escolha_count: config.quantity };
+          } catch (_) {
+            result = null;
           }
-          const res = await api.countMockExamCandidates(payload);
           if (gen !== stockGeneration || !startBtn.isConnected) return;
-          if (!res?.success) {
-            lastStock = { total: 0 };
-            stockStatus.textContent = "Não foi possível consultar o estoque agora.";
-            startBtn.disabled = true;
-            startBtn.textContent = "Indisponível no momento";
-            return;
-          }
-          lastStock = res;
+          lastStock = result?.success ? result : { success: false };
           updatePrimaryCta();
-        } catch (_) {
-          if (gen !== stockGeneration || !startBtn.isConnected) return;
-          lastStock = { total: 0 };
-          startBtn.disabled = true;
-          startBtn.textContent = "Erro ao consultar estoque";
-        }
-      }
-
-      clearTimeout(stockTimer);
-      stockTimer = setTimeout(refreshStock, 60);
-
-      const histHead = el("div", null, "pg-section-head pg-exam-hist-head");
-      histHead.append(el("h2", "Simulados anteriores"));
-      page.append(histHead);
-
-      if (!history) {
-        page.append(el("p", "Carregando histórico…", "pg-notebook-copy pg-exam-hist-empty"));
-      } else if (!history.length) {
-        page.append(el("p", "Seu primeiro simulado concluído aparece aqui.", "pg-notebook-copy pg-exam-hist-empty"));
-      } else {
-        if (history.length > 1 && charts?.renderTrendSparkline) {
-          page.append(charts.renderTrendSparkline([...history].reverse().map(item => ({
-            questions_answered: item.total,
-            accuracy_pct: item.utilization_pct
-          })), { days: history.length }));
-        }
-        const histList = el("div", null, "pg-native-results-list");
-        for (const item of history) {
-          const date = new Date(item.finished_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-          const rule = (item.scoring_rule || item.criterion) === "cebraspe" ? "CEBRASPE" : "Padrão";
-          const row = el("button", null, "pg-native-row");
-          row.type = "button";
-          const copy = el("span", null, "pg-native-row-copy");
-          copy.append(
-            el("strong", (item.template_title || "Simulado personalizado") + " · " + date),
-            el("small", rule + " · " + number(item.total) + " questões")
-          );
-          const right = el("span", null, "pg-native-row-right");
-          right.append(el("span", charts.percent(item.utilization_pct), "pg-native-row-val"));
-          if (ICONS.chevronRight) {
-            const chev = el("span", null, "pg-native-row-chev");
-            chev.append(ICONS.chevronRight());
-            right.append(chev);
-          }
-          row.append(copy, right);
-          row.addEventListener("click", () => onOpenReport(item.id));
-          histList.append(row);
-        }
-        page.append(histList);
+        }, 60);
       }
 
       host.replaceChildren(page);
+      filters.scrollTop = scrollTop;
+      queueStock();
     }
 
-    return { createDefaultConfig, buildFilterPayload, render };
+    return { createDefaultConfig, buildFilterPayload, render, updateHistory };
   }
 
   root.Papiragram = Object.assign(root.Papiragram || {}, {

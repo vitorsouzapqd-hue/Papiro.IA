@@ -38,7 +38,7 @@
     return { disciplines: [...byDisc.values()], topicMap };
   }
 
-  function create({ host, api, analytics, charts, ui, dialog, richText, getDisciplines, getProfile, getCatalog, onClose, onOpenErrors, onPaywall, onOpenUnbeaten, onOpenAuth }) {
+  function create({ host, api, analytics, charts, ui, dialog, richText, getDisciplines, getProfile, getCatalog, onClose, onOpenErrors, onPaywall, onOpenUnbeaten, onOpenAuth, isShellView = () => false, onScreenChange }) {
     const { element: el, button } = ui;
     const uiKit = root.Papiragram?.uiKit;
     const ICONS = uiKit?.ICONS || {};
@@ -63,17 +63,15 @@
     let statusMessage = null;
     let finalizing = false;
     let starting = false;
-    let mapOpen = false;
+    let mapSheet = null;
     let finishDialog = null;
     let lastPersistedAt = 0;
-
-    const inShell = () => host.parentNode?.id === "pg-sim-view";
 
     function notifyExamState() {
       const hasSaved = Boolean(engine.loadExamState(root.localStorage, account));
       const executing = Boolean(visible && run);
       if (root.document?.body) {
-        root.document.body.classList.toggle("is-exam-executing", executing && !inShell());
+        root.document.body.classList.toggle("is-exam-executing", executing && !isShellView());
       }
       root.dispatchEvent?.(new root.CustomEvent("papiragram:exam-state", {
         detail: { active: Boolean(visible), executing, hasSaved }
@@ -150,11 +148,11 @@
         if (user !== account) return;
         if (!result.success) throw new Error("Histórico indisponível.");
         history = result.items;
-        if (visible && !run && !report) renderSetup();
+        if (visible && !run && !report && !sharedToken) setupCtrl.updateHistory(history);
       } catch (_) {
         if (user !== account || !visible || run || report) return;
-        history = [];
-        renderSetup();
+        history = false;
+        if (!sharedToken) setupCtrl.updateHistory(history);
       }
     }
 
@@ -229,8 +227,10 @@
     function renderSetup() {
       run = null;
       report = null;
+      sharedToken = null;
+      lockedPreview = null;
       timerText = null;
-      mapOpen = false;
+      onScreenChange?.("setup");
       notifyExamState();
       const savedState = engine.loadExamState(root.localStorage, account);
       setupCtrl.render({
@@ -240,8 +240,7 @@
         savedState,
         history,
         starting,
-        backLabel: inShell() ? "Voltar a Treino e Simulados" : undefined,
-        onConfigChanged: () => {}
+        embedded: isShellView()
       });
     }
 
@@ -249,7 +248,6 @@
       if (!savedState?.exam?.id) return;
       run = engine.createRun(savedState.exam, { initialState: savedState });
       report = null;
-      mapOpen = false;
       renderQuestion();
       notifyExamState();
     }
@@ -302,7 +300,7 @@
         if (visible) renderQuestion();
       } catch (error) {
         if (user === account && generation === requestGeneration && visible) {
-          const msgEl = host.querySelector(".pg-exam-start-box [role='status']");
+          const msgEl = host.querySelector(".pg-exam-start-status");
           if (msgEl) msgEl.textContent = error.message || "Não deu para montar a prova.";
         }
       } finally {
@@ -318,6 +316,50 @@
       run.go(next);
       persistRun(true);
       renderQuestion();
+      host.querySelector(".pg-exam-stem")?.focus({ preventScroll: true });
+    }
+
+    function openQuestionMap(trigger) {
+      if (!run || mapSheet || finalizing) return;
+      const labels = { unanswered: "Em branco", answered: "Respondida", doubt: "Com dúvida" };
+      const grid = el("div", null, "pg-exam-jumps");
+      const legend = el("ul", null, "pg-exam-map-legend");
+      for (const [state, label] of [["current", "Atual"], ...Object.entries(labels)]) {
+        const item = el("li", label);
+        item.dataset.state = state;
+        legend.append(item);
+      }
+      const sheet = uiKit.bottomSheet({
+        mode: "dialog",
+        title: "Mapa de questões",
+        closeLabel: "Voltar à prova",
+        className: "pg-filter-sheet pg-exam-map-sheet",
+        onClose: () => {
+          mapSheet = null;
+          trigger.setAttribute("aria-expanded", "false");
+        }
+      });
+      let currentButton;
+      run.exam.questions.forEach((_, index) => {
+        const state = run.questionState(index);
+        const jump = button(number(index + 1), () => {
+          sheet.close();
+          go(index);
+        });
+        jump.className = "pg-exam-jump-btn";
+        jump.dataset.state = state;
+        jump.setAttribute("aria-label", "Questão " + number(index + 1) + ", " + labels[state].toLowerCase());
+        if (index === run.index) {
+          jump.setAttribute("aria-current", "step");
+          currentButton = jump;
+        }
+        grid.append(jump);
+      });
+      sheet.body.append(grid, legend);
+      mapSheet = sheet;
+      trigger.setAttribute("aria-expanded", "true");
+      sheet.open();
+      currentButton?.focus();
     }
 
     function textBlock(text) {
@@ -327,6 +369,7 @@
     }
 
     function renderQuestion() {
+      onScreenChange?.("run");
       const { exam, index, answers } = run;
       const q = exam.questions[index];
       const count = exam.questions.length;
@@ -340,14 +383,21 @@
       timerText.setAttribute("aria-label", rem !== null ? "Tempo restante" : "Tempo decorrido");
       if (rem !== null && rem <= 60000) timerText.classList.add("is-urgent");
 
-      const mapToggle = button(number(index + 1) + "/" + number(count), () => {
-        mapOpen = !mapOpen;
-        mapGrid.hidden = !mapOpen;
-        mapToggle.setAttribute("aria-expanded", String(mapOpen));
-      });
+      const mapToggle = button(number(index + 1) + "/" + number(count), () => openQuestionMap(mapToggle));
       mapToggle.className = "pg-exam-map-btn";
       mapToggle.setAttribute("aria-label", "Abrir mapa de questões (" + number(index + 1) + " de " + number(count) + ")");
-      mapToggle.setAttribute("aria-expanded", String(mapOpen));
+      mapToggle.setAttribute("aria-haspopup", "dialog");
+      mapToggle.setAttribute("aria-expanded", "false");
+      mapToggle.disabled = finalizing;
+
+      const headerTools = el("div", null, "pg-exam-header-actions");
+      headerTools.append(mapToggle, uiKit.actionButton({
+        label: "Entregar",
+        variant: "secondary",
+        className: "pg-exam-header-submit",
+        disabled: finalizing,
+        onClick: confirmFinish
+      }));
 
       const topBar = uiKit.nativeHeader({
         titleEl: timerText,
@@ -362,7 +412,7 @@
             renderSetup();
           }
         },
-        rightNode: mapToggle,
+        rightNode: headerTools,
         className: "pg-exam-run-topbar"
       });
       topBar.lastChild?.classList?.add("pg-exam-map-slot");
@@ -378,24 +428,6 @@
       progressFill.style.width = (count ? Math.round((run.answered / count) * 100) : 0) + "%";
       progressTrack.append(progressFill);
       page.append(progressTrack);
-
-      const mapGrid = el("div", null, "pg-exam-jumps");
-      mapGrid.hidden = !mapOpen;
-      const jumpButtons = exam.questions.map((question, slot) => {
-        const st = run.questionState(slot);
-        const jump = button(String(slot + 1), () => {
-          mapOpen = false;
-          go(slot);
-        });
-        jump.className = "pg-exam-jump-btn";
-        jump.dataset.state = st;
-        if (slot === index) jump.setAttribute("aria-current", "step");
-        jump.setAttribute("aria-label", "Questão " + (slot + 1) + " · " +
-          (st === "doubt" ? "dúvida" : st === "answered" ? "respondida" : "não respondida"));
-        mapGrid.append(jump);
-        return jump;
-      });
-      page.append(mapGrid);
 
       const stage = el("div", null, "pg-exam-stage");
 
@@ -418,6 +450,7 @@
       stage.append(qHead);
 
       const stemWrap = el("div", null, "ig-question-text pg-exam-stem");
+      stemWrap.tabIndex = -1;
       richText(stemWrap, q.enunciado || "");
       stage.append(stemWrap);
 
@@ -436,15 +469,8 @@
             const struck = run.isStruck(q.card_id, id);
             rowCtrl.btn.classList.toggle("is-crossed-out", struck);
             rowCtrl.strikeBtn.setAttribute("aria-pressed", String(struck));
-            rowCtrl.strikeBtn.textContent = struck ? "Desfazer" : "Riscar";
           }
         }
-        exam.questions.forEach((_, slot) => {
-          const st = run.questionState(slot);
-          jumpButtons[slot].dataset.state = st;
-          jumpButtons[slot].setAttribute("aria-label", "Questão " + (slot + 1) + " · " +
-            (st === "doubt" ? "dúvida" : st === "answered" ? "respondida" : "não respondida"));
-        });
       }
 
       function choose(optionId) {
@@ -459,11 +485,16 @@
           const line = el("div", null, "pg-exam-choice-line");
           const btn = button("", () => choose(option.id));
           btn.className = "ig-opt pg-exam-choice";
-          btn.append(el("span", option.id, "ig-opt__let"), textBlock(option.texto));
+          const letter = el("span", option.id, "ig-opt__let");
+          letter.id = "pg-exam-letter-" + optionRows.size;
+          btn.append(letter, textBlock(option.texto));
 
-          const strikeBtn = el("button", "Riscar", "pg-exam-strike-btn");
+          const strikeBtn = el("button", null, "pg-circle-btn pg-exam-strike-btn");
           strikeBtn.type = "button";
-          strikeBtn.setAttribute("aria-label", "Riscar alternativa " + option.id);
+          strikeBtn.title = "Riscar alternativa";
+          strikeBtn.setAttribute("aria-label", "Riscar alternativa");
+          strikeBtn.setAttribute("aria-describedby", letter.id);
+          strikeBtn.append(ICONS.scissors());
           strikeBtn.addEventListener("click", e => {
             e.stopPropagation();
             if (finalizing) return;
@@ -501,23 +532,21 @@
 
       const footer = el("footer", null, "pg-exam-run-footer");
       const nav = el("div", null, "pg-exam-nav");
-      const previous = button("Anterior", () => go(index - 1));
-      previous.className = "pg-exam-nav-btn";
-      previous.disabled = index === 0 || finalizing;
-
-      const finishBtn = uiKit.actionButton({
-        label: finalizing ? "Corrigindo…" : "Entregar simulado",
-        variant: "primary",
-        className: "pg-exam-finish-btn",
-        disabled: finalizing,
-        onClick: confirmFinish
+      const previous = uiKit.actionButton({
+        label: "Anterior",
+        variant: "secondary",
+        disabled: index === 0 || finalizing,
+        onClick: () => go(index - 1)
       });
-
-      const next = button("Próxima", () => go(index + 1));
-      next.className = "pg-exam-nav-btn";
-      next.disabled = index === count - 1 || finalizing;
-
-      nav.append(previous, finishBtn, next);
+      const last = index === count - 1;
+      const next = uiKit.actionButton({
+        label: finalizing ? "Corrigindo…" : last ? "Finalizar e entregar" : "Próxima",
+        variant: "primary",
+        fullWidth: false,
+        disabled: finalizing,
+        onClick: last ? confirmFinish : () => go(index + 1)
+      });
+      nav.append(previous, next);
       footer.append(nav);
       page.append(footer);
 
@@ -543,7 +572,7 @@
         closeLabel: "Voltar à prova",
         onClose: () => { finishDialog = null; }
       });
-      finishDialog = sheet.root;
+      finishDialog = sheet;
 
       const rows = [
         ["Respondidas", number(run.answered) + " de " + number(total)],
@@ -567,6 +596,8 @@
       const currentRun = run;
       const submission = run.submission();
       finalizing = true;
+      mapSheet?.close();
+      finishDialog?.close();
       renderQuestion();
       if (statusMessage) statusMessage.textContent = "Salvando e corrigindo seu simulado…";
       try {
@@ -625,6 +656,7 @@
 
     function renderLockedPreview() {
       if (!lockedPreview) return;
+      onScreenChange?.("report");
       notifyExamState();
       reportCtrl.renderLockedSharedPreview({
         host,
@@ -658,6 +690,7 @@
     async function openShared(token) {
       const clean = String(token || "").trim().toLowerCase();
       if (!clean) return;
+      onScreenChange?.("shared");
       sharedToken = clean;
       lockedPreview = null;
       report = null;
@@ -715,6 +748,7 @@
 
     function renderReport() {
       if (!report) return;
+      onScreenChange?.("report");
       notifyExamState();
       reportCtrl.render({ host, report, activeFilter: "all", expandedCardId: null });
       host.scrollTop = 0;
@@ -746,6 +780,7 @@
       }
       visible = true;
       host.hidden = false;
+      if (!host.firstChild) host.append(el("p", "Carregando simulado…", "pg-exam-hist-empty"));
       await ensureCatalog();
       if (!visible) return;
       const saved = !run && !report ? engine.loadExamState(root.localStorage, account) : null;
@@ -771,6 +806,7 @@
       }
       visible = false;
       host.hidden = true;
+      mapSheet?.close();
       finishDialog?.close();
       root.clearInterval(timer);
       timer = null;
@@ -788,9 +824,9 @@
       }
     });
     root.addEventListener?.("papiragram:analytics-updated", async () => {
-      if (visible && !run && !report) {
+      if (visible && !run && !report && !sharedToken && !catalog?.disciplines?.length) {
         await ensureCatalog();
-        if (visible && !run && !report) renderSetup();
+        if (visible && !run && !report && !sharedToken) renderSetup();
       }
     });
 
