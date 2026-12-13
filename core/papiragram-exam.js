@@ -146,6 +146,7 @@
     const setupCtrl = setupFactory.buildSetupModule({
       ui,
       uiKit,
+      dialog,
       api,
       charts,
       engine,

@@ -217,20 +217,26 @@ test("Onda 3A · Cliente: montagem personalizada com prévia de estoque em tempo
   const engine = ctx.Papiragram.examEngine;
   const setupMod = ctx.Papiragram.examSetup;
 
+  const openedDialogs = [];
   const ui = {
     element: (t, text, cls) => makeNode(t, text, cls),
     button: (text, fn) => {
       const b = makeNode("button", text);
       b.addEventListener("click", fn);
       return b;
-    },
-    dialog: () => ({ root: makeNode("dialog"), close: makeNode("button") })
+    }
+  };
+  const dialogFn = cls => {
+    const rootNode = makeNode("dialog", null, cls);
+    openedDialogs.push(rootNode);
+    return { root: rootNode, close: makeNode("button") };
   };
 
   let mockStock = 0;
   const host = makeNode("section");
   const mod = setupMod.buildSetupModule({
     ui,
+    dialog: dialogFn,
     uiKit: { ICONS: {}, number: v => String(v) },
     api: {
       countMockExamCandidates: async () => ({
@@ -250,7 +256,25 @@ test("Onda 3A · Cliente: montagem personalizada com prévia de estoque em tempo
   });
 
   const cfg = mod.createDefaultConfig();
-  mod.render({ host, config: cfg, catalog: { disciplines: [], topicMap: new Map() }, savedState: null, history: [], starting: false, onConfigChanged: () => {} });
+  const sampleCatalog = {
+    disciplines: [{ id: "d-penal", name: "Direito Penal", topics: [{ id: "t-1", name: "Tipicidade", discipline_id: "d-penal" }] }],
+    topicMap: new Map([["t-1", { id: "t-1", name: "Tipicidade", discipline_id: "d-penal" }]])
+  };
+  mod.render({ host, config: cfg, catalog: sampleCatalog, savedState: null, history: [], starting: false, onConfigChanged: () => {} });
+
+  // Testa abertura do seletor de matérias quando dialog é passado separado de ui (como em papiragram-official.js)
+  const subjectRow = host.querySelector(".pg-exam-subject-row");
+  assert.ok(subjectRow);
+  subjectRow.click();
+  assert.equal(openedDialogs.length, 1);
+  assert.equal(openedDialogs[0].open, true);
+  const discCheck = openedDialogs[0].querySelector(".pg-nf-disc-check");
+  assert.ok(discCheck);
+  discCheck.click();
+  const applyPickerBtn = openedDialogs[0].querySelector(".pg-nf-apply");
+  assert.ok(applyPickerBtn);
+  applyPickerBtn.click();
+  assert.equal(cfg.disciplineIds.has("d-penal"), true);
 
   await new Promise(r => setTimeout(r, 90));
   const findStartBtn = rootNode => {

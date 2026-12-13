@@ -115,10 +115,6 @@
         page.append(shareWrap);
       }
 
-      const divLobby = el("div", null, "pg-section-divider");
-      divLobby.setAttribute("aria-hidden", "true");
-      page.append(divLobby);
-
       const discWrap = el("div", null, "pg-exam-filter-block");
       discWrap.append(el("h2", "Escopo", "pg-exam-block-title"));
       const select = el("select", null, "pg-sim-select");
@@ -141,7 +137,7 @@
 
       const bancaWrap = el("div", null, "pg-exam-filter-block");
       bancaWrap.append(el("h2", "Banca (opcional)", "pg-exam-block-title"));
-      const chips = el("div", null, "pg-nf-chips pg-exam-chips");
+      const chips = el("div", null, "pg-exam-chips-scroll");
       for (const b of BANCAS) {
         const label = b === "TODAS" ? "Todas" : b === "PAPIRAGRAM" ? "Papiragram" : b;
         const chip = el("button", label, "pg-nf-chip" + (selectedBanca === b ? " is-active" : ""));

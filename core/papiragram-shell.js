@@ -1240,10 +1240,6 @@
             renderSheetBody();
           });
           footerChildren.push(discardBtn);
-
-          const div = element("div", null, "pg-section-divider");
-          div.setAttribute("aria-hidden", "true");
-          children.push(div);
         }
 
         const note = element("p", "Monte sua prova com filtros de matéria, banca, dificuldade e cronômetro.", "pg-sim-note");
@@ -1272,10 +1268,6 @@
           children.push(element("p", "Acertou, segue. Errou uma, encerra na hora.", "pg-sim-note"));
         }
 
-        const div = element("div", null, "pg-section-divider");
-        div.setAttribute("aria-hidden", "true");
-        children.push(div);
-
         const discField = element("label", null, "pg-sim-invicta-field");
         discField.append(element("span", "Matéria", "pg-sim-label"));
         const discSelect = doc.createElement("select");
@@ -1300,7 +1292,7 @@
 
         const bancaField = element("div", null, "pg-sim-invicta-field");
         bancaField.append(element("span", "Banca (opcional)", "pg-sim-label"));
-        const chips = element("div", null, "pg-nf-chips pg-sim-chips");
+        const chips = element("div", null, "pg-exam-chips-scroll pg-sim-chips");
         for (const bancaVal of SIMULADO_BANCAS) {
           const label = bancaVal === "PAPIRAGRAM" ? "Papiragram" : (bancaVal || "Todas");
           const chip = element("button", label, "pg-nf-chip");

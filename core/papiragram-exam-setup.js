@@ -19,8 +19,9 @@
     { id: "N3", label: "N3 · Caso Concreto" }
   ];
 
-  function buildSetupModule({ ui, uiKit, api, charts, engine, onStart, onResumeSaved, onDiscardSaved, onOpenReport, onBackToFeed, onShareConfigLink, onOpenUnbeaten, onOpenSharedToken }) {
-    const { element: el, button, dialog } = ui;
+  function buildSetupModule({ ui, uiKit, dialog, api, charts, engine, onStart, onResumeSaved, onDiscardSaved, onOpenReport, onBackToFeed, onShareConfigLink, onOpenUnbeaten, onOpenSharedToken }) {
+    const { element: el, button } = ui;
+    const openDialog = dialog || ui?.dialog || root.mhPapiragramUi?.dialog;
     const ICONS = uiKit?.ICONS || {};
     const number = uiKit?.number || (v => String(v ?? 0));
 
@@ -48,7 +49,8 @@
     }
 
     function openTopicPicker(config, catalog, onApply) {
-      const modal = dialog("pg-sheet pg-filter-sheet pg-exam-picker-sheet", "Matérias e assuntos");
+      if (typeof openDialog !== "function") return;
+      const modal = openDialog("pg-sheet pg-filter-sheet pg-exam-picker-sheet", "Matérias e assuntos");
       const sheet = modal.root;
       const handle = el("div", null, "pg-sheet-handle");
       handle.setAttribute("aria-hidden", "true");
@@ -130,7 +132,6 @@
           const row = el("div", null, "pg-nf-disc-row");
           const mainBtn = el("button", null, "pg-nf-disc-main");
           mainBtn.type = "button";
-          mainBtn.disabled = !topics.length;
           mainBtn.setAttribute("aria-expanded", String(isOpen));
 
           const av = el("span", makeInitials(disc.name), "ig-avatar-inner pg-nf-disc-av");
@@ -139,6 +140,8 @@
           const selCount = allSelected ? topics.length : topics.filter(t => draftNodes.has(t.id)).length;
           if (topics.length) {
             meta.append(el("span", selCount ? number(selCount) + " de " + number(topics.length) + " assuntos" : number(topics.length) + " assuntos", "pg-nf-disc-count"));
+          } else {
+            meta.append(el("span", allSelected ? "Selecionada" : "Toque para selecionar", "pg-nf-disc-count"));
           }
           const checkSpacer = el("span");
           checkSpacer.setAttribute("aria-hidden", "true");
@@ -146,7 +149,13 @@
           if (topics.length && ICONS.chevronDown) chev.append(ICONS.chevronDown());
           mainBtn.append(av, meta, checkSpacer, chev);
           mainBtn.addEventListener("click", () => {
-            if (!topics.length) return;
+            if (!topics.length) {
+              if (allSelected) draftDiscs.delete(disc.id);
+              else draftDiscs.add(disc.id);
+              renderList();
+              updateFooter();
+              return;
+            }
             if (expandedDiscs.has(disc.id)) expandedDiscs.delete(disc.id);
             else expandedDiscs.add(disc.id);
             renderList();
@@ -259,7 +268,7 @@
     }
 
     function buildChipsRow(options, isSelected, onToggle) {
-      const row = el("div", null, "pg-nf-chips pg-exam-chips");
+      const row = el("div", null, "pg-exam-chips-scroll");
       for (const opt of options) {
         const chip = el("button", opt.label, "pg-nf-chip");
         chip.type = "button";
@@ -388,9 +397,6 @@
         genLinkBtn.classList.add("pg-nf-apply");
         shareBlock.append(genLinkBtn, shareStatus);
 
-        const div3b = el("div", null, "pg-section-divider");
-        div3b.setAttribute("aria-hidden", "true");
-
         const rowStreak = el("button", null, "pg-native-row");
         rowStreak.type = "button";
         const copyStreak = el("span", null, "pg-native-row-copy");
@@ -408,12 +414,10 @@
         rowStreak.addEventListener("click", () => onOpenUnbeaten?.());
         list.append(rowStreak);
 
-        const divCode = el("div", null, "pg-section-divider");
-        divCode.setAttribute("aria-hidden", "true");
         const codeBlock = el("div", null, "pg-exam-filter-block");
         codeBlock.append(el("h2", "Abrir simulado por código", "pg-exam-block-title"));
-        const codeRow = el("div", null, "pg-exam-qty-row");
-        const codeInput = el("input", null, "pg-notebook-select");
+        const codeRow = el("div", null, "pg-exam-code-row");
+        const codeInput = el("input", null, "pg-sim-select");
         codeInput.type = "text";
         codeInput.placeholder = "Cole o código ou link...";
         codeInput.setAttribute("aria-label", "Código do simulado compartilhado");
@@ -423,11 +427,11 @@
           if (match) onOpenSharedToken?.(match[1].toLowerCase());
           else shareStatus.textContent = "Informe um código válido (8 caracteres).";
         });
-        openCodeBtn.className = "pg-pill-btn";
+        openCodeBtn.className = "pg-exam-sec-btn";
         codeRow.append(codeInput, openCodeBtn);
         codeBlock.append(codeRow);
 
-        page.append(secHead, shareBlock, div3b, list, divCode, codeBlock);
+        page.append(secHead, shareBlock, list, codeBlock);
         host.replaceChildren(page);
         return;
       }
@@ -462,13 +466,9 @@
         discardBtn.className = "pg-nf-clear";
         discardBar.append(discardBtn);
         page.append(discardBar);
-
-        const divSaved = el("div", null, "pg-section-divider");
-        divSaved.setAttribute("aria-hidden", "true");
-        page.append(divSaved);
       }
 
-      const subjectRow = el("button", null, "pg-native-row");
+      const subjectRow = el("button", null, "pg-native-row pg-exam-subject-row");
       subjectRow.type = "button";
       if (ICONS.sliders) {
         const ico = el("span", null, "pg-native-row-ico");
@@ -478,6 +478,7 @@
       const subjectCopy = el("span", null, "pg-native-row-copy");
       subjectCopy.append(el("strong", "Matérias e assuntos"), el("small", summarizeSelection(config, catalog)));
       const subjectRight = el("span", null, "pg-native-row-right");
+      subjectRight.append(el("span", "Selecionar", "pg-exam-row-action"));
       if (ICONS.chevronRight) {
         const chev = el("span", null, "pg-native-row-chev");
         chev.append(ICONS.chevronRight());
@@ -489,10 +490,6 @@
         render({ host, config, catalog, savedState, history, starting, onConfigChanged });
       }));
       page.append(subjectRow);
-
-      const div1 = el("div", null, "pg-section-divider");
-      div1.setAttribute("aria-hidden", "true");
-      page.append(div1);
 
       const bancaWrap = el("div", null, "pg-exam-filter-block");
       bancaWrap.append(el("h2", "Banca", "pg-exam-block-title"));
@@ -542,19 +539,20 @@
       ));
       page.append(sourceWrap);
 
-      const qtyWrap = el("div", null, "pg-exam-filter-block");
-      qtyWrap.append(el("h2", "Quantidade (até 50)", "pg-exam-block-title"));
+      const qtyWrap = el("div", null, "pg-exam-filter-block pg-exam-inline-block");
+      const qtyMeta = el("div", null, "pg-exam-inline-meta");
+      qtyMeta.append(el("h2", "Quantidade", "pg-exam-block-title"), el("span", "até 50 questões", "pg-exam-inline-sub"));
       const qtyControls = el("div", null, "pg-exam-qty-row");
-      const minusBtn = el("button", "-", "pg-circle-btn");
+      const minusBtn = el("button", "−", "pg-exam-step-btn");
       minusBtn.type = "button";
       minusBtn.setAttribute("aria-label", "Diminuir quantidade");
-      const qtyInput = el("input", null, "pg-notebook-select pg-exam-qty-input");
+      const qtyInput = el("input", null, "pg-exam-qty-input");
       qtyInput.type = "number";
       qtyInput.min = "1";
       qtyInput.max = "50";
       qtyInput.value = String(config.quantity);
       qtyInput.setAttribute("aria-label", "Quantidade de questões");
-      const plusBtn = el("button", "+", "pg-circle-btn");
+      const plusBtn = el("button", "+", "pg-exam-step-btn");
       plusBtn.type = "button";
       plusBtn.setAttribute("aria-label", "Aumentar quantidade");
 
@@ -568,7 +566,7 @@
       plusBtn.addEventListener("click", () => applyQty(config.quantity + 5));
       qtyInput.addEventListener("change", () => applyQty(qtyInput.value));
       qtyControls.append(minusBtn, qtyInput, plusBtn);
-      qtyWrap.append(qtyControls);
+      qtyWrap.append(qtyMeta, qtyControls);
       page.append(qtyWrap);
 
       const timerWrap = el("div", null, "pg-exam-filter-block");
@@ -589,7 +587,7 @@
         timerNote.textContent = "1 min por questão Certo/Errado e 2 min por Múltipla Escolha.";
       } else {
         const manualRow = el("label", "Minutos (1 a 240)", "pg-exam-manual-row");
-        const minInput = el("input", null, "pg-notebook-select pg-exam-qty-input");
+        const minInput = el("input", null, "pg-exam-qty-input");
         minInput.type = "number";
         minInput.min = "1";
         minInput.max = "240";
@@ -605,17 +603,17 @@
       page.append(timerWrap);
 
       const startBox = el("div", null, "pg-exam-start-box");
-      const stockStatus = el("p", "", "pg-notebook-copy");
+      const stockStatus = el("p", "", "pg-notebook-copy pg-exam-stock-note");
       stockStatus.setAttribute("role", "status");
       const startBtn = button("Calculando estoque…", () => onStart(startBtn, lastStock), true);
-      startBtn.classList.add("pg-nf-apply");
+      startBtn.className = "pg-nf-apply";
       startBtn.disabled = true;
       const shareConfigBtn = button("Compartilhar simulado por link (Pro)", () => onShareConfigLink?.({
         quantity: config.quantity,
         btn: shareConfigBtn,
         setStatus: msg => { stockStatus.textContent = msg; }
       }));
-      shareConfigBtn.className = "pg-pill-btn";
+      shareConfigBtn.className = "pg-exam-sec-btn";
       shareConfigBtn.hidden = ![5, 10].includes(config.quantity);
       startBox.append(startBtn, shareConfigBtn, stockStatus);
       page.append(startBox);
@@ -681,11 +679,7 @@
       clearTimeout(stockTimer);
       stockTimer = setTimeout(refreshStock, 60);
 
-      const div2 = el("div", null, "pg-section-divider");
-      div2.setAttribute("aria-hidden", "true");
-      page.append(div2);
-
-      const histHead = el("div", null, "pg-section-head");
+      const histHead = el("div", null, "pg-section-head pg-exam-hist-head");
       histHead.append(el("h2", "Simulados anteriores"));
       page.append(histHead);
 

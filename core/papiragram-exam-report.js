@@ -13,40 +13,51 @@
     const ICONS = uiKit?.ICONS || {};
     const number = uiKit?.number || (v => String(v ?? 0));
 
-    function renderLockedSharedPreview({ host, preview, isLoggedIn = false, onUnlock, onLogin, onBack }) {
-      const page = el("div", null, "pg-native-page pg-exam-report-page");
-
+    function makeHeader(titleText, ariaLabel, onBack) {
       const backBtn = el("button", null, "pg-circle-btn");
       backBtn.type = "button";
-      backBtn.setAttribute("aria-label", "Voltar");
+      backBtn.setAttribute("aria-label", ariaLabel);
       if (ICONS.chevronLeft) backBtn.append(ICONS.chevronLeft());
       else backBtn.textContent = "<";
-      backBtn.addEventListener("click", () => (onBack || onBackToSetup)());
+      backBtn.addEventListener("click", onBack);
 
       const header = el("header", null, "pg-native-header");
       const leftSlot = el("div", null, "pg-native-header-slot");
       leftSlot.append(backBtn);
       const rightSlot = el("div", null, "pg-native-header-slot");
       rightSlot.setAttribute("aria-hidden", "true");
-      header.append(leftSlot, el("h1", "Resultado pronto", "pg-native-header-title"), rightSlot);
-      page.append(header);
+      header.append(leftSlot, el("h1", titleText, "pg-native-header-title"), rightSlot);
+      return header;
+    }
+
+    function makeMetric(value, label, toneCls = "") {
+      const cell = el("div", null, "pg-exam-metric" + (toneCls ? " " + toneCls : ""));
+      cell.append(
+        el("strong", String(value), "pg-exam-metric-val"),
+        el("span", label, "pg-exam-metric-lbl")
+      );
+      return cell;
+    }
+
+    function renderLockedSharedPreview({ host, preview, isLoggedIn = false, onUnlock, onLogin, onBack }) {
+      const page = el("div", null, "pg-native-page pg-exam-report-page");
+      page.append(makeHeader("Resultado pronto", "Voltar", () => (onBack || onBackToSetup)()));
 
       const hero = el("section", null, "pg-exam-report-hero");
       hero.append(
         el("strong", preview.title || "Simulado compartilhado", "pg-exam-report-score"),
         el("p", "Enviado por " + (preview.creator_name || "Concurseiro") + " · " +
           number(preview.answered) + " de " + number(preview.question_count) + " respondidas · " +
-          engine.formatTime(preview.elapsed_ms), "pg-notebook-copy")
+          engine.formatTime(preview.elapsed_ms), "pg-exam-hero-sub")
       );
+      page.append(hero);
 
-      const divLock = el("div", null, "pg-section-divider");
-      divLock.setAttribute("aria-hidden", "true");
       const lockSec = el("div", null, "pg-exam-section-copy");
       lockSec.append(
         el("strong", "Nota, comparação e gabarito bloqueados"),
         el("p", "Desbloqueie o Papiragram Pro para ver sua nota real, comparar seu desempenho com quem enviou e revisar questão por questão.", "pg-notebook-copy")
       );
-      page.append(hero, divLock, lockSec);
+      page.append(lockSec);
 
       const previewRows = el("div", null, "pg-native-results-list");
       const items = [
@@ -65,11 +76,11 @@
 
       const actions = el("div", null, "pg-exam-start-box");
       const unlockBtn = button("Desbloquear minha nota e gabarito", () => onUnlock?.(), true);
-      unlockBtn.classList.add("pg-nf-apply");
+      unlockBtn.className = "pg-nf-apply";
       actions.append(unlockBtn);
       if (!isLoggedIn && typeof onLogin === "function") {
         const loginBtn = button("Já sou Pro? Entrar na minha conta", () => onLogin());
-        loginBtn.className = "pg-pill-btn";
+        loginBtn.className = "pg-exam-sec-btn";
         actions.append(loginBtn);
       }
       page.append(actions);
@@ -83,38 +94,42 @@
       const questions = Array.isArray(report.questions) ? report.questions : [];
       const page = el("div", null, "pg-native-page pg-exam-report-page");
 
-      const backBtn = el("button", null, "pg-circle-btn");
-      backBtn.type = "button";
-      backBtn.setAttribute("aria-label", "Voltar para montagem");
-      if (ICONS.chevronLeft) backBtn.append(ICONS.chevronLeft());
-      else backBtn.textContent = "<";
-      backBtn.addEventListener("click", () => onBackToSetup());
-
-      const header = el("header", null, "pg-native-header");
-      const leftSlot = el("div", null, "pg-native-header-slot");
-      leftSlot.append(backBtn);
-      const rightSlot = el("div", null, "pg-native-header-slot");
-      rightSlot.setAttribute("aria-hidden", "true");
-      header.append(leftSlot, el("h1", "Resultado", "pg-native-header-title"), rightSlot);
-      page.append(header);
+      page.append(makeHeader("Resultado", "Voltar para montagem", () => onBackToSetup()));
 
       const hero = el("section", null, "pg-exam-report-hero");
       if (charts?.renderDonutGauge) {
-        hero.append(charts.renderDonutGauge(report.utilization_pct, { label: "Aproveitamento" }));
+        const gaugeWrap = el("div", null, "pg-exam-report-gauge");
+        gaugeWrap.append(charts.renderDonutGauge(report.utilization_pct, { label: "Aproveitamento" }));
+        hero.append(gaugeWrap);
       }
-      const primaryScore = criterion === "cebraspe"
+
+      const scoreText = criterion === "cebraspe"
         ? "Nota líquida · " + number(report.score_net) + "/" + number(report.total)
         : "Nota final · " + number(report.score_raw) + "/" + number(report.total);
-      hero.append(el("strong", primaryScore, "pg-exam-report-score"));
-      if (criterion === "cebraspe") {
-        hero.append(el("p", "Nota bruta: " + number(report.score_raw) + "/" + number(report.total) + " (1 errada anula 1 certa)", "pg-notebook-copy"));
-      }
-      hero.append(
-        el("p", number(report.correct) + " certas · " + number(report.incorrect) + " erradas · " + number(report.blank) + " em branco", "pg-notebook-copy"),
-        el("p", "Tempo total: " + engine.formatTime(report.elapsed_ms) + " · Média por questão: " + engine.formatTime(report.avg_ms), "pg-notebook-copy")
-      );
+      hero.append(el("strong", scoreText, "pg-exam-report-score"));
 
-      const shareFeedback = el("p", "", "pg-notebook-copy");
+      if (criterion === "cebraspe") {
+        hero.append(el("p", "Nota bruta " + number(report.score_raw) + "/" + number(report.total) + " · 1 errada anula 1 certa", "pg-exam-hero-sub"));
+      }
+
+      const metrics = el("div", null, "pg-exam-metrics");
+      metrics.append(
+        makeMetric(number(report.correct), "Certas", "is-ok"),
+        makeMetric(number(report.incorrect), "Erradas", "is-err"),
+        makeMetric(number(report.blank), "Em branco", "is-muted")
+      );
+      hero.append(metrics);
+
+      const timeStrip = el("div", null, "pg-exam-time-strip");
+      timeStrip.append(
+        el("span", "Tempo " + engine.formatTime(report.elapsed_ms)),
+        el("span", "·", "pg-exam-time-sep"),
+        el("span", "Média " + engine.formatTime(report.avg_ms) + "/questão")
+      );
+      hero.append(timeStrip);
+
+      const heroActions = el("div", null, "pg-exam-hero-actions");
+      const shareFeedback = el("p", "", "pg-exam-status");
       shareFeedback.setAttribute("role", "status");
       const shareBtn = button("Compartilhar resultado", () => {
         const stories = root.Papiragram?.storyTemplates;
@@ -125,23 +140,26 @@
           stories.share(stories.extractExam(report, summary), msg => { shareFeedback.textContent = msg; });
         }
       }, true);
-      shareBtn.classList.add("pg-nf-apply");
-      hero.append(shareBtn, shareFeedback);
+      shareBtn.className = "pg-nf-apply";
+      heroActions.append(shareBtn);
+
       if ([5, 10].includes(Number(report.total)) && report.mode !== "shared" && report.id && typeof onShareExamLink === "function") {
         const linkBtn = button("Compartilhar simulado por link (Pro)", () => onShareExamLink(report.id, linkBtn, msg => {
           shareFeedback.textContent = msg;
         }));
-        linkBtn.className = "pg-pill-btn";
-        hero.append(linkBtn);
+        linkBtn.className = "pg-exam-sec-btn";
+        heroActions.append(linkBtn);
       }
+      heroActions.append(shareFeedback);
+      hero.append(heroActions);
       page.append(hero);
 
       if (report.comparison) {
         const cmp = report.comparison;
-        const divCmp = el("div", null, "pg-section-divider");
-        divCmp.setAttribute("aria-hidden", "true");
-        const cmpSec = el("div", null, "pg-exam-section-copy");
-        cmpSec.append(el("strong", "Comparação direta · " + (cmp.creator_name || "Quem enviou")));
+        const cmpHead = el("div", null, "pg-section-head pg-exam-sec-head");
+        cmpHead.append(el("h2", "Comparação direta · " + (cmp.creator_name || "Quem enviou")));
+        page.append(cmpHead);
+
         if (cmp.has_creator_benchmark) {
           const diff = Number(cmp.score_diff || 0);
           const diffTxt = diff > 0
@@ -149,58 +167,70 @@
             : diff < 0
               ? "Ficou " + number(Math.abs(diff)) + (Math.abs(diff) === 1 ? " ponto" : " pontos") + " atrás."
               : "Empate exato na pontuação!";
-          cmpSec.append(
-            el("p", "Sua nota: " + number(report.score_net) + "/" + number(report.total) +
-              " (" + charts.percent(report.utilization_pct) + ") · " +
-              (cmp.creator_name || "Criador") + ": " + number(cmp.creator_score_net) + "/" + number(report.total) +
-              " (" + charts.percent(cmp.creator_utilization_pct) + ")", "pg-notebook-copy"),
-            el("p", "Seu tempo: " + engine.formatTime(report.elapsed_ms) + " · Tempo de quem enviou: " +
-              engine.formatTime(cmp.creator_elapsed_ms) + " · " + diffTxt, "pg-notebook-copy")
+
+          const rowYou = el("div", null, "pg-insight-row");
+          rowYou.append(
+            el("span", "Você", "pg-insight-label"),
+            el("strong", number(report.score_net) + "/" + number(report.total) + " (" + charts.percent(report.utilization_pct) + ") · " + engine.formatTime(report.elapsed_ms), "pg-insight-val")
           );
+          const rowCreator = el("div", null, "pg-insight-row");
+          rowCreator.append(
+            el("span", cmp.creator_name || "Criador", "pg-insight-label"),
+            el("strong", number(cmp.creator_score_net) + "/" + number(report.total) + " (" + charts.percent(cmp.creator_utilization_pct) + ") · " + engine.formatTime(cmp.creator_elapsed_ms), "pg-insight-val")
+          );
+          const cmpNote = el("p", diffTxt, "pg-exam-inline-note");
+          page.append(rowYou, rowCreator, cmpNote);
         } else {
-          cmpSec.append(el("p", "Você concluiu este simulado antes de " + (cmp.creator_name || "quem enviou") + ". Seu resultado ficou salvo para comparação.", "pg-notebook-copy"));
+          page.append(el("p", "Você concluiu este simulado antes de " + (cmp.creator_name || "quem enviou") + ". Seu resultado ficou salvo para comparação.", "pg-exam-inline-note"));
         }
-        page.append(divCmp, cmpSec);
       }
 
       const errorsCount = questions.filter(q => q.logged_error).length;
       const archivedCount = questions.filter(q => q.archived_during_exam).length;
 
-      const divVir = el("div", null, "pg-section-divider");
-      divVir.setAttribute("aria-hidden", "true");
-      const viradaSec = el("div", null, "pg-exam-section-copy");
-      if (errorsCount > 0) {
-        viradaSec.append(
+      if (errorsCount > 0 && typeof onOpenErrors === "function") {
+        const errRow = el("button", null, "pg-native-row pg-exam-virada-row");
+        errRow.type = "button";
+        const errCopy = el("span", null, "pg-native-row-copy");
+        errCopy.append(
           el("strong", "Virada de Chave ativada"),
-          el("p", number(errorsCount) + (errorsCount === 1
-            ? " questão errada foi enviada ao Caderno de Erros para voltar no seu feed."
-            : " questões erradas foram enviadas ao Caderno de Erros para voltar no seu feed."), "pg-notebook-copy")
+          el("small", number(errorsCount) + (errorsCount === 1
+            ? " questão errada foi enviada ao Caderno de Erros."
+            : " questões erradas foram enviadas ao Caderno de Erros."))
         );
-        if (typeof onOpenErrors === "function") {
-          const errBtn = button("Revisar meus erros", () => onOpenErrors());
-          errBtn.className = "pg-nf-clear";
-          viradaSec.append(errBtn);
+        const errRight = el("span", null, "pg-native-row-right");
+        errRight.append(el("span", "Revisar", "pg-exam-row-action"));
+        if (ICONS.chevronRight) {
+          const chev = el("span", null, "pg-native-row-chev");
+          chev.append(ICONS.chevronRight());
+          errRight.append(chev);
         }
+        errRow.append(errCopy, errRight);
+        errRow.addEventListener("click", () => onOpenErrors());
+        page.append(errRow);
       } else {
-        viradaSec.append(
-          el("strong", "Virada de Chave"),
-          el("p", "Nenhuma questão errada pendente foi adicionada ao Caderno de Erros neste simulado.", "pg-notebook-copy")
+        const virRow = el("div", null, "pg-native-row pg-exam-virada-row");
+        const virCopy = el("span", null, "pg-native-row-copy");
+        virCopy.append(
+          el("strong", errorsCount > 0 ? "Virada de Chave ativada" : "Virada de Chave"),
+          el("small", errorsCount > 0
+            ? number(errorsCount) + (errorsCount === 1
+              ? " questão errada foi enviada ao Caderno de Erros."
+              : " questões erradas foram enviadas ao Caderno de Erros.")
+            : "Nenhuma questão errada pendente adicionada ao Caderno de Erros.")
         );
+        virRow.append(virCopy);
+        page.append(virRow);
       }
       if (archivedCount > 0) {
-        viradaSec.append(el("p", number(archivedCount) + (archivedCount === 1
-          ? " questão foi arquivada durante a prova, entrou no seu placar mas ficou fora do Caderno de Erros."
-          : " questões foram arquivadas durante a prova, entraram no seu placar mas ficaram fora do Caderno de Erros."), "pg-notebook-copy"));
+        page.append(el("p", number(archivedCount) + (archivedCount === 1
+          ? " questão foi arquivada durante a prova e ficou fora do Caderno de Erros."
+          : " questões foram arquivadas durante a prova e ficaram fora do Caderno de Erros."), "pg-exam-inline-note"));
       }
-      page.append(divVir, viradaSec);
 
       const radar = engine.computeLostTimeRadar(report, 3);
       if (radar.length) {
-        const divR = el("div", null, "pg-section-divider");
-        divR.setAttribute("aria-hidden", "true");
-        page.append(divR);
-
-        const rHead = el("div", null, "pg-section-head");
+        const rHead = el("div", null, "pg-section-head pg-exam-sec-head");
         rHead.append(el("h2", "Radar de tempo perdido"), el("span", "Toque para abrir", "pg-section-sub"));
         page.append(rHead);
 
@@ -232,11 +262,7 @@
         page.append(rList);
       }
 
-      const divG = el("div", null, "pg-section-divider");
-      divG.setAttribute("aria-hidden", "true");
-      page.append(divG);
-
-      const gHead = el("div", null, "pg-section-head");
+      const gHead = el("div", null, "pg-section-head pg-exam-sec-head");
       gHead.append(el("h2", "Gabarito comentado"));
       page.append(gHead);
 
@@ -246,7 +272,8 @@
         blank: questions.filter(q => q.selected_option === null || q.selected_option === undefined).length,
         doubt: questions.filter(q => Boolean(q.doubt)).length
       };
-      const chips = el("div", null, "pg-nf-chips pg-exam-chips pg-exam-review-chips");
+      const chipsWrap = el("div", null, "pg-exam-review-chips-wrap");
+      const chips = el("div", null, "pg-exam-chips-scroll");
       for (const f of REVIEW_FILTERS) {
         const chip = el("button", f.label + " (" + number(counts[f.id]) + ")", "pg-nf-chip");
         chip.type = "button";
@@ -256,12 +283,13 @@
         chip.addEventListener("click", () => render({ host, report, activeFilter: f.id, expandedCardId: null }));
         chips.append(chip);
       }
-      page.append(chips);
+      chipsWrap.append(chips);
+      page.append(chipsWrap);
 
       const filtered = engine.filterReportQuestions(questions, activeFilter);
       const listWrap = el("div", null, "pg-exam-review-list");
       if (!filtered.length) {
-        listWrap.append(el("p", "Nenhuma questão neste filtro.", "pg-notebook-copy"));
+        listWrap.append(el("p", "Nenhuma questão neste filtro.", "pg-exam-inline-note"));
       } else {
         for (const q of filtered) {
           const qNum = q.question_number || (questions.indexOf(q) + 1);
@@ -270,25 +298,33 @@
           if (expandedCardId === q.card_id || filtered.length <= 3) item.open = true;
 
           const summary = el("summary", null, "pg-exam-review-summary");
-          const sLeft = el("span", null, "pg-exam-review-head");
+          const sLeft = el("div", null, "pg-exam-review-head");
+          const sTitle = el("strong", "#" + number(qNum) + " · " + (q.topic || q.discipline || "Questão"), "pg-exam-review-title");
+          const sPills = el("div", null, "pg-exam-review-pills");
           const statusLabel = q.is_correct === true ? "Acertou" : q.is_correct === false ? "Errou" : "Em branco";
           const statusCls = q.is_correct === true ? "is-ok" : q.is_correct === false ? "is-err" : "is-blank";
-          sLeft.append(
-            el("strong", "#" + number(qNum) + " · " + (q.topic || q.discipline || "Questão")),
-            el("span", statusLabel, "pg-exam-status-pill " + statusCls)
-          );
-          if (q.doubt) sLeft.append(el("span", "Dúvida", "pg-exam-status-pill is-doubt"));
-          const sTime = el("span", engine.formatTime(q.tempo_ms ?? q.elapsed_ms ?? 0), "pg-native-row-val");
-          summary.append(sLeft, sTime);
+          sPills.append(el("span", statusLabel, "pg-exam-status-pill " + statusCls));
+          if (q.doubt) sPills.append(el("span", "Dúvida", "pg-exam-status-pill is-doubt"));
+          sLeft.append(sTitle, sPills);
+
+          const sRight = el("span", null, "pg-exam-review-right");
+          sRight.append(el("span", engine.formatTime(q.tempo_ms ?? q.elapsed_ms ?? 0), "pg-native-row-val"));
+          if (ICONS.chevronDown) {
+            const chev = el("span", null, "pg-exam-review-chev");
+            chev.append(ICONS.chevronDown());
+            sRight.append(chev);
+          }
+          summary.append(sLeft, sRight);
           item.append(summary);
 
           const body = el("div", null, "pg-exam-review-body");
           if (q.archived_during_exam) {
             body.append(el("p", "Card arquivado durante a prova. Pontuação mantida apenas neste simulado.", "pg-exam-rule-note"));
           }
-          body.append(el("small", [q.discipline, q.banca].filter(Boolean).join(" · "), "pg-notebook-copy"));
+          const metaLine = [q.discipline, q.banca].filter(Boolean).join(" · ");
+          if (metaLine) body.append(el("span", metaLine, "pg-exam-review-meta"));
 
-          const stem = el("div", null, "pg-exam-text");
+          const stem = el("div", null, "ig-question-text pg-exam-stem");
           richText(stem, q.enunciado || "");
           body.append(stem);
 
@@ -297,12 +333,20 @@
             const isGab = q.gabarito === opt.id;
             const isSel = q.selected_option === opt.id;
             const optRow = el("div", null, "pg-exam-review-opt" + (isGab ? " is-right" : isSel && !isGab ? " is-wrong" : ""));
-            const badges = [opt.id];
-            if (isGab) badges.push("Gabarito");
-            if (isSel) badges.push("Sua resposta");
+            const optTop = el("div", null, "pg-exam-review-opt-top");
+            optTop.append(el("span", opt.id, "ig-opt__let"));
+            const optBody = el("div", null, "pg-exam-review-opt-body");
             const optText = el("div", null, "pg-exam-text");
             richText(optText, opt.texto || "");
-            optRow.append(el("strong", badges.join(" · ")), optText);
+            optBody.append(optText);
+            if (isGab || isSel) {
+              const tags = [];
+              if (isGab) tags.push("Gabarito");
+              if (isSel) tags.push("Sua resposta");
+              optBody.append(el("small", tags.join(" · "), "pg-exam-review-opt-tag"));
+            }
+            optTop.append(optBody);
+            optRow.append(optTop);
             opts.append(optRow);
           }
           body.append(opts);
@@ -334,7 +378,7 @@
 
       const footerActions = el("div", null, "pg-exam-start-box");
       const newBtn = button("Montar novo simulado", () => onBackToSetup(), true);
-      newBtn.classList.add("pg-nf-apply");
+      newBtn.className = "pg-nf-apply";
       footerActions.append(newBtn);
       page.append(footerActions);
 
