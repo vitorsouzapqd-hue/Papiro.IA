@@ -2,7 +2,7 @@
   "use strict";
 
   const pg = root.Papiragram;
-  const { createCard, box, glow, textStyle, drawWordmark } = pg.shareCard.drawing;
+  const { createCard, box, glow, textStyle, drawStorySignature } = pg.shareCard.drawing;
   const number = new Intl.NumberFormat("pt-BR");
   const decimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
   const fullDate = new Intl.DateTimeFormat("pt-BR", { dateStyle: "full", timeZone: "UTC" });
@@ -142,7 +142,7 @@
     }
     text(card, title, left, 275, 52, 800);
     text(card, caption, left, 339, 31, 500, muted);
-    drawWordmark(card);
+    drawStorySignature(card);
     return card;
   }
 

@@ -97,7 +97,7 @@ function loadRenderers() {
   };
   const window = {};
   const context = vm.createContext({ document, window, requestAnimationFrame() {} });
-  for (const file of ["papiragram-core", "papiragram-ui-kit", "papiragram-cards"]) {
+  for (const file of ["brand", "papiragram-core", "papiragram-ui-kit", "papiragram-cards"]) {
     vm.runInContext(fs.readFileSync("core/" + file + ".js", "utf8"), context);
   }
   return window.Papiragram;

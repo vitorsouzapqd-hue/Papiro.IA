@@ -7,7 +7,7 @@ Uso:  python3 design-system/tools/check-design-system.py <arquivos ou pastas>
 Reprova (código de saída 1):
   1. cor solta: #hex, rgb(), rgba(), hsl() em CSS, style="" ou atributos SVG
      (use var(--token); só tokens.css pode declarar cor)
-  2. classe mh-* que não existe em componentes.css / bundle.css
+  2. classe mh-* que não existe em componentes.css / bundle.css ou pwa-viewport.css
   3. fonte fora do sistema: Google Fonts / @import de fonte / font-family literal
   4. gradiente fora da exceção (só o gráfico de linha e o sparkline podem)
 Avisa (não reprova): data-theme="dark" só no <html>, sem fundo no contêiner.
@@ -26,7 +26,11 @@ def find_css():
             return p
     sys.exit('Não achei componentes.css ao lado desta pasta tools/.')
 
-KNOWN = set(re.findall(r'\.(mh-[a-z0-9_-]+)', open(find_css(), encoding='utf-8').read()))
+KNOWN = set()
+for stylesheet in (find_css(), os.path.join(DS, '..', 'styles', 'pwa-viewport.css')):
+    if os.path.isfile(stylesheet):
+        with open(stylesheet, encoding='utf-8') as source:
+            KNOWN.update(re.findall(r'\.(mh-[a-z0-9_-]+)', source.read()))
 
 COLOR_ATTR = re.compile(
     r'(?:color|background|border|outline|fill|stroke|stop-color|box-shadow|shadow)\s*[:=]\s*["\']?[^;"\'}>]*?'

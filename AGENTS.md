@@ -3,6 +3,7 @@
 Projeto estático offline-first (**HTML/CSS/JS puros, sem transpilação TS**) para estudo ativo de concursos (**Papiro IA** + **Papiragram**). Estas instruções valem para qualquer agente (Codex, Claude Code, Antigravity) e priorizam economia extrema de tokens e zero regressão.
 
 ## 1. Mapa oficial do repositório (leia apenas os arquivos da tarefa)
+- **Marca Papiragram.** O slogan oficial é **Dopamina que aprova.** Consulte [Marketing e marca](docs/MARKETING_AND_BRANDING.md) em tarefas de identidade ou divulgação e use os tokens de `core/brand.js` no código.
 - **Acervo offline (Papiro IA):**
   - `index.html`, `caderno-erros.html`, `simulado.html`, `painel.html`, `guia.html`, `bateria.html`, `mapa.html`.
   - `core/bateria-engine.js`, `core/mapa-engine.js`, `core/estudos-runtime.js`, `core/library.js`, `core/catalog.js` (persistência `mh-estudos-*`).
@@ -27,6 +28,13 @@ Projeto estático offline-first (**HTML/CSS/JS puros, sem transpilação TS**) p
 - **Operar ou evoluir a Fábrica de Conteúdo / MRP:** leia `factory/skills/*.md` (apenas a skill da etapa) e `core/papiragram-contracts.js`.
 - **Editar Telas/UI do Papiragram (`reels.html`, `progresso.html`, `studio.html`, `loja.html`, `ligas.html`):** leia **apenas** `docs/padrao-visual-telas.md` e `design-system/PADRAO-PAPIRAGRAM.md` (mais `docs/ARQUITETURA-ESCALA-PAPIRAGRAM.md` somente se adicionar novo script `<script>`).
 - **Aconselhamento técnico:** `/aconselhador` no Antigravity e `$aconselhador` no Codex. Se a interface receber `/aconselhador`, `$aconselhador` ou `Ative o aconselhador` como texto, trate a frase como ativação explícita. Leia `.agents/skills/aconselhador/SKILL.md`, comece por `docs/ESTADO_DO_SISTEMA.md` e mantenha o modo somente leitura durante o chat.
+
+## Documentação Obrigatória de Produto e Marca
+
+- Texto de interface, notificações, conquistas, mensagens de erro e revisão de tom: consulte [Marca e tom de voz](docs/BRAND_AND_VOICE.md), incluindo o Filtro Anti-IA e os termos proibidos.
+- Landing page, onboarding persuasivo, anúncios e respostas a objeções: consulte [Público e copywriting](docs/AUDIENCE_AND_COPY.md).
+- Limite de 15 cards por dia no Grátis, paywall, planos de R$ 19,90/mês e R$ 199,90/ano e regras de acesso: consulte [Monetização e paywall](docs/MONETIZATION_AND_PAYWALL.md).
+- Cards compartilháveis em 9:16, Web Share API e crescimento orgânico: consulte [Crescimento e distribuição](docs/GROWTH_AND_DISTRIBUTION.md).
 
 ## 3. Regras permanentes de arquitetura e domínio
 1. **Stack JS/Node pura:** Todo código de frontend (`core/*.js`) e CLI local (`factory/scripts/*.cjs`) deve ser JavaScript puro compatível com Node e navegador sem etapa de transpilação. Mantenha módulos JS abaixo de ~500 linhas.

@@ -2,6 +2,8 @@
   "use strict";
 
   const { element, dialog } = window.mhPapiragramUi;
+  const { BRAND_NAME } = window.Papiragram.brand;
+  const proName = BRAND_NAME + " Pro";
   const checkout = window.mhPapiragramCheckout;
 
   const SLIDE_ICONS = {
@@ -14,25 +16,25 @@
   };
 
   const slides = [
-    ["memory", "Memória blindada", "Estude hoje o que você ia esquecer amanhã.",
-      "Em 5 minutos no celular você resolve o tópico exato antes que ele suma da memória."],
-    ["shield", "Fim das pegadinhas", "Errou hoje? Na prova essa já é sua.",
-      "Cada erro traz um resumo visual de 10 segundos e uma nova questão para fixar na hora."],
-    ["sliders", "Controle total", "Revise a matéria que acabou de ver na aula.",
-      "Filtre por disciplina, tópico, banca ou Caderno de Erros, sempre começando por inéditas."],
-    ["chart", "Clareza real", "Troque a sensação de atraso por dados.",
-      "Acompanhe o Termômetro do Edital e ataque direto o gargalo que tira pontos da sua nota."],
-    ["trophy", "Ritmo constante", "Constância sem depender de força de vontade.",
-      "Dispute as Ligas Mensais, proteja sua ofensiva e transforme minutos soltos em centenas de questões."],
-    ["flame", "Treino sem limites", "Questões e revisões liberadas todos os dias.",
-      "Pratique sem limites, abra o Cofre do Papiro no 3º lote do dia e chegue afiado na prova."]
+    ["memory", "Revisões rápidas", "Revise aquele assunto que deu branco.",
+      "Use a fila ou a pausa do almoço para rever um ponto da matéria."],
+    ["shield", "Revisão de erros", "Errou uma questão? Volte nela depois.",
+      "Veja o comentário e pratique de novo no Caderno de Erros."],
+    ["sliders", "Filtros do feed", "Revise a matéria que acabou de ver na aula.",
+      "Filtre por banca, matéria ou assunto."],
+    ["chart", "Estatísticas", "Veja os assuntos em que você mais erra.",
+      "Abra o Progresso pra escolher o que revisar."],
+    ["trophy", "Cards salvos", "Guarde a questão que você quer rever.",
+      "Salve quantos cards quiser e abra sua lista quando for revisar."],
+    ["flame", "Feed sem limite diário", "Questões e revisões liberadas todos os dias.",
+      "Faça quantas questões quiser na fila, no almoço ou antes de dormir."]
   ];
 
   const context = {
-    PRO_REQUIRED: ["Escolha exatamente o que estudar hoje.",
-      "No Feed Personalizado você filtra por disciplina, tópico do edital, Caderno de Erros e Salvos para atacar direto o que caiu hoje no cursinho.", "Desbloquear Feed Personalizado"],
+    PRO_REQUIRED: ["Chega de queimar tempo morto no Instagram.",
+      "Com o Pro, você pode filtrar por banca, matéria ou assunto e revisar seus erros e salvos.", "Ver planos"],
     ANALYTICS_PRO_REQUIRED: ["Descubra onde você está perdendo pontos.",
-      "Libere o Termômetro do Edital, o Heatmap de constância e o Radar por Disciplina para direcionar seu estudo com dados reais.", "Ver minhas estatísticas completas"]
+      "Veja seus acertos por assunto e os dias em que você estudou.", "Ver minhas estatísticas completas"]
   };
   let active;
   let waitingForPayment = false;
@@ -67,17 +69,17 @@
   function calibration(data) {
     if (!data) {
       return {
-        kicker: "Diagnóstico concluído",
-        headline: "Transforme tempo de tela em questões na memória.",
-        description: "Minutos soltos na fila ou antes de dormir passam a trabalhar a favor da sua vaga.",
+        kicker: "Teste inicial concluído",
+        headline: "Vai abrir o Reels na próxima pausa?",
+        description: "No intervalo, abra o feed pra fazer umas questões rápidas.",
         metrics: null
       };
     }
     if (data.reinforced > 0) {
       const percent = Math.round(100 * data.recovered / data.reinforced).toLocaleString("pt-BR");
       return {
-        kicker: "Diagnóstico concluído",
-        headline: "Você sentiu a diferença entre ler e lembrar na prova.",
+        kicker: "Teste inicial concluído",
+        headline: "Veja como você foi no teste.",
         description: "Acertou " + data.correct + " de " + data.total + " e recuperou " + percent + "% dos erros após o reforço visual.",
         metrics: [
           [data.correct + "/" + data.total, "Acertos no lote"],
@@ -86,13 +88,10 @@
       };
     }
     return {
-      kicker: "Diagnóstico concluído",
-      headline: "Você tem base. Só precisa blindar os pontos cegos.",
-      description: data.correct + " de " + data.total + " no lote inicial. Deixe o algoritmo revisar o que você está prestes a esquecer.",
-      metrics: [
-        [data.correct + "/" + data.total, "Acertos no lote"],
-        ["100%", "Pegadinhas vencidas"]
-      ]
+      kicker: "Teste inicial concluído",
+      headline: "Veja seus acertos no teste.",
+      description: "Você pode continuar praticando os assuntos do seu edital no feed.",
+      metrics: [[data.correct + "/" + data.total, "Acertos no teste"]]
     };
   }
 
@@ -116,24 +115,22 @@
       {
         id: "annual",
         name: "Anual",
-        badge: "Mais escolhido · -43%",
-        price: "R$ 19,90",
-        unit: "/mês",
-        detail: "12x ou R$ 197 à vista (R$ 0,66/dia)",
-        cta: "Quero destravar minha aprovação · R$ 19,90/mês"
+        badge: "2 meses grátis",
+        price: "R$ 199,90",
+        unit: "/ano",
+        detail: "Equivale a R$ 16,66/mês"
       },
       {
         id: "monthly",
         name: "Mensal",
         badge: null,
-        price: "R$ 34,90",
+        price: "R$ 19,90",
         unit: "/mês",
-        detail: "Sem fidelidade. Cancele quando quiser.",
-        cta: "Liberar acesso mensal · R$ 34,90"
+        detail: "Cancele quando quiser."
       }
     ];
     let selected = offers[0];
-    const submit = element("button", selected.cta, "pg-paywall-cta");
+    const submit = element("button", "Assinar " + proName, "pg-paywall-cta");
     submit.type = "button";
     submit.addEventListener("click", async () => {
       submit.disabled = true;
@@ -142,7 +139,7 @@
         if (!window.PAPIRAGRAM_LOCAL_ONBOARDING) {
           const session = await window.mhSync?.getAccessSession?.().catch(() => null);
           if (!session?.userId) {
-            status.textContent = "Crie sua conta em segundos para liberar sua assinatura e salvar o progresso.";
+            status.textContent = "Entre na sua conta para continuar.";
             submit.disabled = false;
             window.mhSync?.openPanel?.();
             return;
@@ -162,7 +159,7 @@
       input.name = "papiragram-plan";
       input.value = offer.id;
       input.checked = offer === selected;
-      input.addEventListener("change", () => { selected = offer; submit.textContent = offer.cta; });
+      input.addEventListener("change", () => { selected = offer; });
       label.append(input);
       if (offer.badge) label.append(element("span", offer.badge, "pg-paywall-plan__badge"));
 
@@ -188,10 +185,10 @@
 
   function full(data) {
     const info = calibration(data);
-    const { root, close } = openDialog("pg-paywall", "Papiragram Pro");
+    const { root, close } = openDialog("pg-paywall", proName);
     const header = element("header", null, "pg-paywall-heading");
     const brand = element("div", null, "pg-paywall-brand");
-    brand.append(element("span", "Papiragram", "ig-brand__word ig-wordmark-font"), element("span", "PRO", "pg-paywall-pro-tag"));
+    brand.append(element("span", BRAND_NAME, "ig-brand__word ig-wordmark-font"), element("span", "PRO", "pg-paywall-pro-tag"));
     header.append(brand, close);
 
     const body = element("div", null, "pg-paywall-body");
@@ -217,7 +214,7 @@
 
     const carousel = element("section", null, "pg-paywall-carousel");
     const track = element("div", null, "pg-paywall-track");
-    track.setAttribute("aria-label", "Benefícios do Papiragram Pro");
+    track.setAttribute("aria-label", "Benefícios do " + proName);
     track.tabIndex = 0;
     for (const [iconKey, feature, title, copy] of slides) {
       const article = element("article", null, "pg-paywall-slide");
@@ -285,7 +282,7 @@
     const { root, close } = openDialog("pg-paywall pg-paywall-sheet", title);
     const header = element("header", null, "pg-paywall-heading");
     const brand = element("div", null, "pg-paywall-brand");
-    brand.append(element("span", "Papiragram", "ig-brand__word ig-wordmark-font"), element("span", "PRO", "pg-paywall-pro-tag"));
+    brand.append(element("span", BRAND_NAME, "ig-brand__word ig-wordmark-font"), element("span", "PRO", "pg-paywall-pro-tag"));
     header.append(brand, close);
 
     const body = element("div", null, "pg-paywall-body");
@@ -306,10 +303,10 @@
   }
 
   function showWelcomePro(profile, onContinue) {
-    const { root, close } = openDialog("pg-paywall pg-paywall-sheet", "Papiragram Pro ativo");
+    const { root, close } = openDialog("pg-paywall pg-paywall-sheet", proName + " ativo");
     const header = element("header", null, "pg-paywall-heading");
     const brand = element("div", null, "pg-paywall-brand");
-    brand.append(element("span", "Papiragram", "ig-brand__word ig-wordmark-font"), element("span", "PRO", "pg-paywall-pro-tag"));
+    brand.append(element("span", BRAND_NAME, "ig-brand__word ig-wordmark-font"), element("span", "PRO", "pg-paywall-pro-tag"));
     header.append(brand, close);
 
     const body = element("div", null, "pg-paywall-body");
@@ -346,7 +343,7 @@
 
     card.append(
       ring,
-      element("span", "Papiragram Pro ativo", "pg-paywall-kicker"),
+      element("span", proName + " ativo", "pg-paywall-kicker"),
       element("h1", "Acesso liberado. Bom papiro."),
       element("p", "Suas revisões diárias e todos os filtros do edital já estão destravados."),
       perks,
@@ -359,10 +356,10 @@
 
   function openWaitingModal() {
     waitingForPayment = true;
-    const { root, close } = openDialog("pg-paywall pg-paywall-sheet", "Ativação do Papiragram Pro");
+    const { root, close } = openDialog("pg-paywall pg-paywall-sheet", "Ativação do " + proName);
     const header = element("header", null, "pg-paywall-heading");
     const brand = element("div", null, "pg-paywall-brand");
-    brand.append(element("span", "Papiragram", "ig-brand__word ig-wordmark-font"), element("span", "PRO", "pg-paywall-pro-tag"));
+    brand.append(element("span", BRAND_NAME, "ig-brand__word ig-wordmark-font"), element("span", "PRO", "pg-paywall-pro-tag"));
     header.append(brand, close);
 
     const body = element("div", null, "pg-paywall-body");

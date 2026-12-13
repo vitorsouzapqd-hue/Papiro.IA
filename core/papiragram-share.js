@@ -1,6 +1,9 @@
 (function (root) {
   "use strict";
 
+  const { BRAND_NAME, BRAND_SLOGAN, BRAND_SIGNATURE } =
+    typeof module === "object" && module.exports ? require("./brand.js") : root.Papiragram.brand;
+
   let sharingInFlight = false;
   const BRAND_SIZE = 64;
 
@@ -246,10 +249,10 @@
     // photo_post ou fallback
     return {
       type,
-      badgeLabel: firstText(payload.tag, "Papiragram"),
+      badgeLabel: firstText(payload.tag, BRAND_NAME),
       kicker: "",
       title: firstText(payload.titulo, payload.title),
-      body: firstText(payload.legenda, payload.caption, payload.text, payload.body, payload.titulo, "Foco na aprovação"),
+      body: firstText(payload.legenda, payload.caption, payload.text, payload.body, payload.titulo, "Questões no feed"),
       bullets: [],
       callout: "",
       isBinary: false,
@@ -817,7 +820,7 @@
     }
     ctx.restore();
 
-    // 8. Rodapé do Card: Logo estilizada "Papiragram" + Microcopy de Aquisição + CTA
+    // 8. Rodapé do card: logotipo, slogan e CTA.
     const footY = cardY + cardH - footerH;
     ctx.strokeStyle = pal.border;
     ctx.lineWidth = 1.5;
@@ -837,12 +840,11 @@
     ctx.textBaseline = "alphabetic";
     ctx.font = "400 " + BRAND_SIZE + "px " + pal.brandFont;
     ctx.fillStyle = pal.text;
-    ctx.fillText("Papiragram", headX, footY + 75, footerTextW);
+    ctx.fillText(BRAND_NAME, headX, footY + 75, footerTextW);
 
     ctx.font = "500 21px Inter, system-ui, sans-serif";
     ctx.fillStyle = pal.muted;
-    const footerText = "Troque seu tempo de tela pela sua aprovação.";
-    ctx.fillText(footerText, headX, footerTextY, footerTextW);
+    ctx.fillText(BRAND_SLOGAN, headX, footerTextY, footerTextW);
     ctx.font = "700 21px Inter, system-ui, sans-serif";
     const ctaY = footY + (footerH - ctaH) / 2;
     drawRoundedRect(ctx, ctaX, ctaY, ctaW, ctaH, ctaH / 2);
@@ -909,8 +911,8 @@
         try {
           await root.navigator.share({
             files: [file],
-            title: "Papiragram",
-            text: content ? content.badgeLabel + " no Papiragram" : "Desafio no Papiragram!"
+            title: BRAND_NAME,
+            text: content ? `${content.badgeLabel} no ${BRAND_NAME}\n\n${BRAND_SIGNATURE}` : BRAND_SIGNATURE
           });
           if (showStatus) showStatus("Imagem compartilhada!");
           return { shared: true, mode: "native" };
@@ -1082,7 +1084,7 @@
     }
     const meta = el("div", null, "pg-share-preview-meta");
     meta.append(
-      el("strong", disciplineName || "Papiragram", "pg-share-preview-disc"),
+      el("strong", disciplineName || BRAND_NAME, "pg-share-preview-disc"),
       el("span", topicName || "Questão de prova", "pg-share-preview-topic")
     );
     prevTop.append(av, meta);
@@ -1170,7 +1172,7 @@
 
     async function tryNativeStoriesShare() {
       try {
-        await root.navigator.share({ files: [storyFile] });
+        await root.navigator.share({ files: [storyFile], title: BRAND_NAME, text: BRAND_SIGNATURE });
         showStatus?.("Imagem compartilhada!");
         onShared?.("native");
         close();

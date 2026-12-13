@@ -1,6 +1,7 @@
 {
   "name": "Papiragram",
   "short_name": "Papiragram",
+  "description": "Dopamina que aprova. Troque o Reels da fila ou do almoço por questões rápidas de concurso em um feed.",
   "id": "./reels.html",
   "start_url": "./reels.html",
   "scope": "./",

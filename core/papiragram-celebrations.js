@@ -356,7 +356,7 @@
     if (share) {
       panel.append(share.createShareButton(
         () => share.generateLevelUpShareCard({ level, phaseName, totalXp, progressPercent: pct, message }),
-        { filename: "papiragram-nivel-" + level + ".png", title, text: "Cheguei ao nível " + fmtXp(level) + " no Papiragram!" }
+        { filename: "papiragram-nivel-" + level + ".png", title, text: "Cheguei ao nível " + fmtXp(level) + "." }
       ));
     }
     dialog.append(panel);
@@ -416,7 +416,7 @@
   }
 
   function showXpLevelUp({ previous, current, header, anchor, icon, effects = true,
-    message = "Cada questão resolvida aqui fica travada na memória de longo prazo. Bora manter o ritmo." }) {
+    message = "Você subiu de nível. Veja quanto XP falta para o próximo." }) {
     const ui = root.mhPapiragramUi;
     if (!ui || !header?.isConnected || current.level <= previous.level) return;
     const major = current.phase !== previous.phase;

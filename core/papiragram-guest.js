@@ -140,17 +140,15 @@
       const disciplineLabel = guestSession?.initialCard?._disciplineName
         || (guestSession?.initialCard?.discipline_id ? study.node(guestSession.initialCard.discipline_id)?.name : null)
         || subjectLabel;
-      const headline = pct >= 75
-        ? "Excelente ritmo em " + subjectLabel
-        : "Mapeamos seus pontos de ajuste em " + subjectLabel;
+      const headline = "Seu resultado em " + subjectLabel;
 
       const benefits = [
-        "Salve seu histórico e evolua por assunto",
-        "Acesso completo às 21 matérias do edital",
+        "Acompanhe seus acertos por assunto",
+        "Escolha matérias do seu edital",
         "Caderno de Erros automático com revisões",
         "Sprint 60s e flashcards de memorização rápida"
       ];
-      const primaryBtn = button("Assinar o Papiragram e salvar progresso", () => {
+      const primaryBtn = button("Ver planos do Pro", () => {
         const ev = new CustomEvent("papiragram:access-blocked", {
           cancelable: true,
           detail: {

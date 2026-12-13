@@ -1,7 +1,7 @@
 {
   "name": "Papiro IA",
   "short_name": "Papiro IA",
-  "description": "Estudo ativo para concursos públicos com mapas mentais, baterias cronometradas e caderno de erros.",
+  "description": "Estudo ativo para concursos públicos com mapas mentais, baterias cronometradas e caderno de erros. Inclui o feed do Papiragram. Dopamina que aprova.",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",

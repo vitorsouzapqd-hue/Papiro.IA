@@ -5,9 +5,40 @@ const { test } = require("node:test");
 const vm = require("node:vm");
 const { preparePublic } = require("../tools/build-public.cjs");
 const { entries } = require("../core/papiragram-achievements-catalog.js");
+const { BRAND_NAME, BRAND_TITLE, BRAND_DESCRIPTION, BRAND_SLOGAN } = require("../core/brand.js");
 
 const origin = "https://papiragram.example";
 const { files, release } = preparePublic();
+
+test("metadados estáticos e abertura usam a marca oficial", () => {
+  for (const page of ["index.html", "reels.html"]) {
+    const html = files.get(page).toString();
+    assert.ok(html.includes(`<title>${BRAND_TITLE}</title>`), page);
+    assert.ok(html.includes('<meta name="twitter:card" content="summary">'), page);
+    assert.ok(html.includes(`<meta name="description" content="${BRAND_DESCRIPTION}">`), page);
+    for (const prefix of ['property="og:', 'name="twitter:']) {
+      assert.ok(html.includes(`<meta ${prefix}title" content="${BRAND_TITLE}">`), page);
+      assert.ok(html.includes(`<meta ${prefix}description" content="${BRAND_DESCRIPTION}">`), page);
+    }
+  }
+  for (const name of ["manifest.webmanifest", "papiragram.webmanifest"]) {
+    assert.ok(JSON.parse(files.get(name)).description.includes(BRAND_SLOGAN), name);
+  }
+  const manifest = JSON.parse(files.get("papiragram.webmanifest"));
+  assert.equal(manifest.name, BRAND_NAME);
+  assert.equal(manifest.short_name, BRAND_NAME);
+  assert.equal(manifest.description, BRAND_DESCRIPTION);
+  const reels = files.get("reels.html").toString();
+  assert.ok(reels.includes(`<p class="pg-brand-slogan">${BRAND_SLOGAN}</p>`));
+  assert.doesNotMatch(reels.match(/<header class="ig-topbar pg-official-header">[\s\S]*?<\/header>/)[0], /pg-brand-slogan/);
+  const brandScript = release.precache.find(name => /^core\/brand\.js\?v=/.test(name));
+  assert.ok(brandScript);
+  for (const page of ["reels.html", "progresso.html"]) {
+    const html = files.get(page).toString();
+    assert.ok(html.includes(`src="${brandScript}"`));
+    assert.ok(html.indexOf(brandScript) < html.indexOf("core/papiragram-auth.js"));
+  }
+});
 
 function worker() {
   const events = new Map();

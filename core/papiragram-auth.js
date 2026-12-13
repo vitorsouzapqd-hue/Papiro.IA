@@ -100,7 +100,7 @@
     if (/email not confirmed/i.test(msg)) return "Confirme seu e-mail para continuar";
     if (/rate limit|too many requests/i.test(msg) || status === 429) return "Muitas tentativas. Aguarde um instante e tente de novo";
     if (/failed to fetch|network/i.test(msg)) return "Sem conexão no momento. Tente de novo";
-    return msg || "Não foi possível concluir agora. Tente de novo";
+    return "Não deu para continuar. Tente de novo.";
   }
 
   async function postAuth(path, bodyObj) {
@@ -202,13 +202,13 @@
     logoImg.height = 192;
     logoImg.decoding = "async";
     logoImg.src = "icons/icon-192.png";
-    logoImg.alt = "Papiragram";
+    const { BRAND_NAME, BRAND_SLOGAN } = root.Papiragram.brand;
+    logoImg.alt = "";
     ringIn.append(logoImg);
     ring.append(ringIn);
 
-    const wordmark = el("span", "Papiragram", "ig-brand__word ig-wordmark-font pg-auth-wordmark");
-    const subtitle = el("p", "Seu treino diário de questões em ritmo de feed", "pg-auth-sub");
-    head.append(ring, wordmark, subtitle);
+    const wordmark = el("span", BRAND_NAME, "ig-brand__word ig-wordmark-font pg-auth-wordmark");
+    head.append(ring, wordmark, el("p", BRAND_SLOGAN, "pg-brand-slogan"));
 
     const tablist = el("div", null, "pg-auth-tabs");
     tablist.setAttribute("role", "tablist");
@@ -350,7 +350,7 @@
         });
         forgotRow.append(forgotBtn);
 
-        const submitBtn = el("button", "Entrar no Papiragram", "pg-auth-submit");
+        const submitBtn = el("button", "Entrar", "pg-auth-submit");
         submitBtn.type = "submit";
 
         form.addEventListener("submit", async e => {
@@ -371,7 +371,7 @@
             return;
           }
           busy = true;
-          setButtonLoading(submitBtn, true, "Entrar no Papiragram", "Entrando...");
+          setButtonLoading(submitBtn, true, "Entrar", "Entrando...");
           try {
             const data = await postAuth("/auth/v1/token?grant_type=password", { email, password });
             persistSession(data);
@@ -380,7 +380,7 @@
             alertSlot.append(makeAlert(err.message));
           } finally {
             busy = false;
-            setButtonLoading(submitBtn, false, "Entrar no Papiragram", "Entrando...");
+            setButtonLoading(submitBtn, false, "Entrar", "Entrando...");
           }
         });
 

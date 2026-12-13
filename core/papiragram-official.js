@@ -136,7 +136,7 @@
     brandBtn.setAttribute("aria-expanded", "false");
     brandBtn.setAttribute("aria-label", "Alternar modo do feed");
 
-    const wordEl = element("span", "Papiragram", "ig-brand__word ig-wordmark-font");
+    const wordEl = element("span", pg.brand.BRAND_NAME, "ig-brand__word ig-wordmark-font");
     const chevEl = element("span", null, "pg-brand-chev");
     chevEl.setAttribute("aria-hidden", "true");
     chevEl.append(ICONS.chevronDown());
@@ -488,10 +488,10 @@
     const message = result.error || locks[code];
     const extra = [];
     const copyMap = {
-      PRO_REQUIRED: "No Feed Personalizado você filtra por disciplina, tópico do edital, Caderno de Erros e Salvos para atacar direto o que caiu hoje no cursinho.",
-      TRIAL_LIMIT_REACHED: "Em menos de 4 minutos você resolveu 10 questões de prova. Agora o algoritmo já sabe exatamente onde você perde pontos e o que revisar amanhã."
+      PRO_REQUIRED: "Com o Pro, você pode filtrar por matéria e assunto, revisar seus erros ou abrir os cards salvos.",
+      TRIAL_LIMIT_REACHED: "Confira seus acertos no teste inicial."
     };
-    const ctaLabel = code === "TRIAL_LIMIT_REACHED" ? "Ver meu plano de aprovação" : "Desbloquear Feed Personalizado";
+    const ctaLabel = code === "TRIAL_LIMIT_REACHED" ? "Ver planos" : "Ver filtros do Pro";
     if (["explore", "errors"].includes(state.feedSource)) {
       const backBtn = button("Continuar no Para Você", () => feedCtrl.switchFeed("for_you"));
       backBtn.className = "pg-empty-link";

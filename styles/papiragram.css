@@ -6183,13 +6183,32 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   line-height: 1.15;
 }
 
-.pg-auth-sub {
+.pg-brand-lockup {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.pg-brand-lockup[hidden] {
+  display: none;
+}
+
+.pg-setup-brand {
+  margin-block-end: var(--space-2);
+}
+
+.pg-settings-brand {
+  padding-block: var(--space-5) var(--space-3);
+}
+
+.pg-brand-slogan {
   margin: 0;
   font-size: 13px;
   font-weight: 500;
+  letter-spacing: -0.02em;
   line-height: 1.4;
   color: var(--ig-text-muted);
-  max-width: 280px;
 }
 
 .pg-auth-tabs {

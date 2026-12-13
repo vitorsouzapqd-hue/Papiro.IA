@@ -570,7 +570,7 @@
           list.append(buildNativeRow({
             icon: ICONS.search(),
             title: t.displayTitle || t.name || "Assunto",
-            desc: dName || "Papiragram",
+            desc: dName || pg.brand.BRAND_NAME,
             onClick: () => {
               navigate("feed");
               br?.openFocusNode?.(t.id, t.displayTitle || t.name);
@@ -594,7 +594,7 @@
             for (const card of cards.slice(0, 10)) {
               const p = card.content_payload || {};
               const txt = String(p.enunciado || p.titulo || p.texto || p.pergunta || "").replace(/\*\*/g, "").trim();
-              const dName = catalogCache?.nodeMap?.get(card.discipline_id)?.name || "Papiragram";
+              const dName = catalogCache?.nodeMap?.get(card.discipline_id)?.name || pg.brand.BRAND_NAME;
               cList.append(buildNativeRow({
                 icon: ICONS.clipboard(),
                 title: txt.slice(0, 96) + (txt.length > 96 ? "…" : ""),
@@ -880,7 +880,11 @@
         row.disabled = false;
       }
     }), pwaStatus);
-    profileView.replaceChildren(header, identity, divTop, gamRow, progRow, ...shareRows, div1, prefHead, prefList, div2, accHead, accList);
+    const { BRAND_NAME, BRAND_SLOGAN } = pg.brand;
+    const brandFooter = element("footer", null, "pg-brand-lockup pg-settings-brand");
+    brandFooter.append(element("span", BRAND_NAME, "ig-wordmark-font pg-auth-wordmark"),
+      element("p", BRAND_SLOGAN, "pg-brand-slogan"));
+    profileView.replaceChildren(header, identity, divTop, gamRow, progRow, ...shareRows, div1, prefHead, prefList, div2, accHead, accList, brandFooter);
   }
 
   function ensureShellViews() {

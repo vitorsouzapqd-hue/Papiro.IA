@@ -6,6 +6,7 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 const { createCanvas, Image, loadImage } = require("@napi-rs/canvas");
+const { BRAND_SHARE_SIGNATURE } = require("../core/brand.js");
 const catalog = require("../core/papiragram-achievements-catalog.js");
 const { buildGamificationData } = require("../core/papiragram-gamification.js");
 
@@ -22,6 +23,7 @@ function makeEnvironment(navigator = {}) {
   const downloads = [];
   const loaded = [];
   const drawnText = [];
+  const drawnImages = [];
   const document = {
     baseURI, documentElement: {}, body: { append() {} },
     createElement(tag) {
@@ -30,8 +32,15 @@ function makeEnvironment(navigator = {}) {
         const ctx = canvas.getContext("2d");
         const fillText = ctx.fillText.bind(ctx);
         ctx.fillText = (text, ...args) => {
-          drawnText.push({ text, font: ctx.font, align: ctx.textAlign, color: ctx.fillStyle, x: args[0] });
+          drawnText.push({ text, font: ctx.font, align: ctx.textAlign, color: ctx.fillStyle, x: args[0], y: args[1],
+            width: canvas.width, height: canvas.height, scale: ctx.getTransform().a });
           fillText(text, ...args);
+        };
+        const drawImage = ctx.drawImage.bind(ctx);
+        ctx.drawImage = (image, ...args) => {
+          drawnImages.push({ source: [image.width, image.height], target: [canvas.width, canvas.height],
+            bounds: args, smoothing: [ctx.imageSmoothingEnabled, ctx.imageSmoothingQuality] });
+          drawImage(image, ...args);
         };
         return canvas;
       }
@@ -54,10 +63,11 @@ function makeEnvironment(navigator = {}) {
     window, URL, Image: LocalImage, File,
     setTimeout: (fn, delay) => setTimeout(fn, delay).unref(), clearTimeout
   });
-  for (const file of ["papiragram-share.js", "papiragram-share-card.js", "papiragram-progress-share.js"]) {
+  for (const file of ["brand.js", "papiragram-share.js", "papiragram-share-card.js", "papiragram-progress-share.js"]) {
     vm.runInContext(readFileSync(path.join(root, "core", file), "utf8"), context);
   }
-  return { share: window.Papiragram.shareCard, stories: window.Papiragram.progressStories, png: window.Papiragram.share.canvasToBlob, downloads, loaded, drawnText };
+  return { share: window.Papiragram.shareCard, stories: window.Papiragram.progressStories, png: window.Papiragram.share.canvasToBlob,
+    downloads, loaded, drawnText, drawnImages, document };
 }
 
 async function pngBytes(blob) {
@@ -70,19 +80,37 @@ async function pngBytes(blob) {
 }
 
 test("PNG usa o nível dinâmico e carrega WebPs locais para as sete molduras e as oito secretas do seed", async () => {
-  const { share, loaded, drawnText } = makeEnvironment();
-  const assertWordmark = () => {
+  const { share, loaded, drawnText, drawnImages, document } = makeEnvironment();
+  const assertRender = (hasBadge = false) => {
     const labels = drawnText.splice(0);
-    assert.equal(labels.at(-1).text, "Papiragram");
-    assert.match(labels.at(-1).font, /Grand Hotel/);
+    assert.equal(labels.at(-1).text, "PAPIRAGRAM • Dopamina que aprova.");
+    assert.equal(labels.at(-2).text, "Papiragram");
+    assert.match(labels.at(-2).font, /Grand Hotel/);
     assert.ok(labels.every(({ text }) => text !== "Demonstração"));
+    assert.ok(labels.every(({ width, height, scale, x, y }) =>
+      width === 2160 && height === 3840 && scale === 2 && Number.isInteger(x) && Number.isInteger(y)));
+    const images = drawnImages.splice(0);
+    assert.deepEqual(images.pop(), { source: [2160, 3840], target: [1080, 1920],
+      bounds: [0, 0, 1080, 1920], smoothing: [true, "high"] });
+    if (hasBadge) {
+      assert.deepEqual(images[0].source, [216, 216]);
+      assert.deepEqual(images[0].bounds.slice(2), [162, 162]);
+      assert.deepEqual(images[0].smoothing, [true, "high"]);
+    }
   };
   const levelData = { level: 12, phaseName: "Fase de Entrada", totalXp: 4295, progressPercent: 46,
     message: "Cada questão ajuda a manter o ritmo.", author: "Demonstração" };
-  const level = await pngBytes(await share.generateLevelUpShareCard(levelData));
-  assertWordmark();
+  const fontReady = Promise.withResolvers();
+  const fontChecked = Promise.withResolvers();
+  document.fonts = { load: async () => [], get ready() { fontChecked.resolve(); return fontReady.promise; } };
+  const pending = share.generateLevelUpShareCard(levelData);
+  await Promise.race([fontChecked.promise, pending]);
+  assert.equal(drawnText.length, 0);
+  fontReady.resolve();
+  const level = await pngBytes(await pending);
+  assertRender();
   const next = await pngBytes(await share.generateLevelUpShareCard({ ...levelData, level: 13 }));
-  assertWordmark();
+  assertRender();
   assert.notDeepEqual(level, next);
 
   const examples = ["shared_1", "saved_2", "fcc_3", "fgv_4", "combo_5", "correct_6", "cards_7",
@@ -97,7 +125,7 @@ test("PNG usa o nível dinâmico e carrega WebPs locais para as sete molduras e 
       xp: id === "secret_cebraspe_run" ? 0 : entry.xp, imageSrc: entry.badge_image,
       isSecret, trailLevel: isSecret ? 0 : entry.tier, author: levelData.author
     }));
-    assertWordmark();
+    assertRender(true);
     assert.equal(loaded.at(-1), entry.badge_image);
     if (!isSecret) {
       const sample = createCanvas(1, 1).getContext("2d");
@@ -153,6 +181,7 @@ test("quatro Stories de progresso exportam os dados do dia selecionado e do perf
       const cardContext = canvas.getContext("2d");
       assert.notDeepEqual(cardContext.getImageData(176, 187, 1, 1).data, cardContext.getImageData(152, 163, 1, 1).data);
       const brand = labels.find(entry => entry.text === "Papiragram");
+      assert.ok(labels.some(entry => entry.text === "PAPIRAGRAM • Dopamina que aprova." && entry.x === 540));
       assert.equal(brand.align, "center");
       assert.equal(brand.x, 540);
       const background = canvas.getContext("2d").getImageData(0, 1919, 1, 1).data;
@@ -194,12 +223,13 @@ test("Story de matérias mostra os totais e usa o avatar oficial quando disponí
 
 test("disparo usa File nativo, respeita cancelamento e descarrega PNG com cópia de texto no fallback", async () => {
   const input = { blob: new Blob(["png"], { type: "image/png" }), filename: "card.png", title: "Papiragram", text: "Meu nível" };
+  const caption = `${input.text}\n\n${BRAND_SHARE_SIGNATURE}`;
   const native = makeEnvironment({
     canShare: ({ files }) => files[0] instanceof File && files[0].type === "image/png",
     share: async ({ files, title, text }) => {
       assert.equal(files[0].name, input.filename);
       assert.equal(title, input.title);
-      assert.equal(text, input.text);
+      assert.equal(text, caption);
     }
   });
   assert.equal(await native.share.shareGeneratedCard(input), "shared");
@@ -217,13 +247,15 @@ test("disparo usa File nativo, respeita cancelamento e descarrega PNG com cópia
   assert.equal(await expired.share.shareGeneratedCard(input), "ready");
   assert.deepEqual(expired.downloads, []);
 
+  let copied;
   const fallback = makeEnvironment({
     canShare: () => false, share: async () => assert.fail("Não aceita PNGs."),
     clipboard: { writeText: async text => {
-      assert.equal(text, input.text);
+      copied = text;
       throw new DOMException("", "NotAllowedError");
     } }
   });
   assert.equal(await fallback.share.shareGeneratedCard(input), "downloaded");
+  assert.equal(copied, caption);
   assert.deepEqual(fallback.downloads, [input.filename]);
 });

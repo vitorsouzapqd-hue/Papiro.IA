@@ -198,7 +198,7 @@ Sempre que o aluno erra uma `question` no modo **Para Você** (ou quando o toggl
 
 | Regra | Aba "Para Você" (`feed_source = 'for_you'`) | Aba "Explorar" (`feed_source = 'explore'`) |
 | :--- | :--- | :--- |
-| **Acesso** | Free (10 questões coreografadas) e Pro (completo) | **Exclusiva Pro** (enforced na RPC `get_explore_feed`) |
+| **Acesso legado** | Free (10 questões coreografadas) e Pro (completo) | **Exclusiva Pro** (enforced na RPC `get_explore_feed`) |
 | **Abertura do App** | **Sempre abre aqui** | Acessada sob demanda pelo toggle superior |
 | **Protocolo Sanduíche** | Obrigatório | Opcional (toggle no topo do feed) |
 | **XP por Acerto** | **100% do XP base** (+10 XP) | **Trava Anti-Farm: 20% do XP base** (+2 XP) |
@@ -253,7 +253,9 @@ Sempre que o aluno erra uma `question` no modo **Para Você** (ou quando o toggl
 
 ---
 
-## 8. Hard Paywall, Copywriting e Fluxo de Pagamento
+## 8. Hard Paywall, Copywriting e Fluxo de Pagamento (legado)
+
+> A especificação oficial de acesso e preços está em [Monetização e paywall](MONETIZATION_AND_PAYWALL.md). O fluxo de 10 questões e os valores abaixo ficam como referência histórica. Consulte [Marca e tom de voz](BRAND_AND_VOICE.md) para a copy, [Público e copywriting](AUDIENCE_AND_COPY.md) para conversão e [Crescimento e distribuição](GROWTH_AND_DISTRIBUTION.md) para compartilhamento.
 
 O plano gratuito é uma **degustação fechada (Hard Paywall)** de **10 questões vitalícias** (`lifetime_questions_count >= trial_questions_limit`) e **5 vidas**.
 

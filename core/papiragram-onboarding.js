@@ -60,14 +60,14 @@
       const titles = [
         "Qual carreira você quer seguir?",
         "Qual edital você está mirando?",
-        "Quanto tempo de rolagem vira preparação?",
-        "Antes de tudo, um teste rápido de nível."
+        "Qual é sua meta de estudo?",
+        "Vamos ao teste inicial?"
       ];
       const captions = [
-        "Escolha sua área para filtrarmos os editais certos pro seu estudo.",
+        "Escolha uma área para ver os editais.",
         "Seu edital define os assuntos e a sequência inicial de revisão.",
-        "10 minutos no celular sem rumo não mudam sua nota. Esse mesmo tempo aqui vira dezenas de questões resolvidas por semana.",
-        "Você vai resolver 10 questões básicas destas matérias para experimentar o Papiragram e aferirmos seu nível atual:"
+        "Da próxima vez que abrir o Reels na fila ou no almoço, experimente fazer umas questões aqui.",
+        "Responda a 10 questões para descobrir quais assuntos você precisa revisar."
       ];
 
       const stepLabel = element("p", null, "ig-prompt-tag");
@@ -75,7 +75,11 @@
       title.tabIndex = -1;
       const caption = element("p", null, "pg-setup-caption");
       const hero = element("div", null, "pg-setup-hero");
-      hero.append(stepLabel, title, caption);
+      const { BRAND_NAME, BRAND_SLOGAN } = root.Papiragram.brand;
+      const brand = element("div", null, "pg-brand-lockup pg-setup-brand");
+      brand.append(element("span", BRAND_NAME, "ig-wordmark-font pg-auth-wordmark"),
+        element("p", BRAND_SLOGAN, "pg-brand-slogan"));
+      hero.append(brand, stepLabel, title, caption);
 
       const options = element("fieldset", null, "pg-setup-options");
       const description = element("legend", null, "pg-setup-sr");
@@ -125,7 +129,7 @@
       const goals = [
         ["5", "5 min/dia = 5 questões", "150 questões no mês para manter o ritmo", "Leaf", null, null],
         ["15", "12 min/dia = 15 questões", "450 questões no mês na fila ou no ônibus", "Target", null, "Recomendado"],
-        ["30", "25 min/dia = 30 questões", "900 questões no mês para acelerar a posse", "Zap", null, null]
+        ["30", "25 min/dia = 30 questões", "Meta de 900 questões em 30 dias", "Zap", null, null]
       ];
       const subjectsPreview = [
         ["Português", "Uso da crase, vírgula e concordância básica", "BookOpen"],
@@ -181,6 +185,7 @@
       }
 
       function showStep(focus = false) {
+        brand.hidden = step !== 0;
         stepLabel.textContent = "Etapa " + (step + 1) + " de " + stepItems.length;
         stepItems.forEach(({ item, inner, icon }, index) => {
           const state = index < step ? "done" : index === step ? "active" : "pending";

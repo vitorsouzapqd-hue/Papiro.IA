@@ -40,7 +40,7 @@
       [500, "Quinhentos na lata", "500 acertos. Não sobrou absolutamente nada pro concorrente que assiste aula deitado em 2x."]
     ]],
     ["combo", "answer", "zap", "Sequência quente", "Recorde de acertos seguidos sem errar", "t05-sequencia-quente", [
-      [3, "Trinca respeitável", "3 seguidas. Calma, calabreso, não vai financiar o Honda Civic ainda não."],
+      [3, "Trinca respeitável", "3 seguidas. Você já pode desconfiar da próxima pegadinha."],
       [5, "Mão pegando fogo", "5 em fila. Agora dá até um frio na espinha de clicar na próxima e estragar o clima."],
       [8, "Bugou o sistema", "8 seguidas. Nesse ponto você já começou a desconfiar que o app travou no modo fácil."],
       [12, "Absoluto cinema", "12 acertos seguidos. Até o chute hoje tá saindo com fundamentação de ministro do STF."],
@@ -64,7 +64,7 @@
       [40, "Psicológico em dia", "40 do CEBRASPE. Já marca \"Errado\" sem entrar em parafuso achando que é pegadinha dupla."],
       [80, "Saldo gordo de verdade", "80 acertos. Nesse ritmo você não vai precisar deixar 40 itens em branco rezando um Pai-Nosso."],
       [150, "Quebrou a banca", "150 do CEBRASPE. A banca inverteu o conceito achando que era gênio e você só deu risada."],
-      [300, "Dono do Certo e Errado", "300 no CEBRASPE. Uma errada anula uma certa? Problema de quem erra, meu chapa."]
+      [300, "Dono do Certo e Errado", "300 no CEBRASPE. Uma errada anula uma certa. Você já fez essa conta de cabeça."]
     ]],
     ["fgv", "answer", "book", "Psicólogo da FGV", "Acertos em questões Padrão FGV", "t08-psicologo-da-fgv", [
       [3, "Entendeu o caso do Alfa", "3 da FGV acertadas sem coringar com o drama de João, Maria e o Município Alfa."],
@@ -91,7 +91,7 @@
       [12, "Virou o placar", "12 erros antigos viraram acerto. O assunto que te olhava torto finalmente baixou a bola."],
       [25, "Zero ponto dado de graça", "25 reviravoltas. Cada ponto que você ia perder no domingo agora tá voltando pra sua conta."],
       [50, "Reciclagem de trauma", "50 erros convertidos em acerto. Seu histórico de derrotas finalmente começou a dar lucro."],
-      [100, "Vingança servida gelada", "100 questões recuperadas. A pegadinha voltou se achando esperta e saiu sem dente."]
+      [100, "A pegadinha voltou", "100 questões recuperadas. Dessa vez você leu até o último inciso."]
     ]],
     ["theory", "theory", "book", "Teoria sem sono", "Carrosséis e Revisões Rápidas concluídos no feed", "t11-teoria-sem-sono", [
       [1, "Sobreviveu sem capotar", "Primeira revisão lida até o fim. Bem mais humano que abrir um PDF de 240 páginas e chorar."],

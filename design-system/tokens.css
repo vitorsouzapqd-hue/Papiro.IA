@@ -600,6 +600,8 @@
   --pg-ach-eyebrow-ink: #8C5219;
   --pg-levelup-shadow-opacity: rgba(0, 0, 0, .28);
   --pg-share-achievement-border: #252A34;
+  --pg-share-text: #F5F5F7;
+  --pg-share-text-muted: #B4BAC6;
 }
 .pg-ach-stage {
   --pg-ach-stage-glow: radial-gradient(circle, color-mix(in srgb, var(--pg-ach-stage-accent) 22%, transparent), transparent 70%);

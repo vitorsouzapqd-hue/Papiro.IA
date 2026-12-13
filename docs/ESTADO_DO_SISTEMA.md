@@ -3,6 +3,7 @@
 ## 1. Resumo Técnico e Stack
 
 - O Papiro IA é o acervo de estudo offline-first. O Papiragram acrescenta feed mobile, prática, progresso, economia e edição de conteúdo. As páginas usam HTML, CSS e JavaScript puros.
+- **12/12/2026 (Manaus)**. `core/brand.js` reúne o nome, o slogan e a assinatura do Papiragram. A marca aparece na entrada, na abertura, no primeiro passo de configuração, no rodapé de Perfil e nos compartilhamentos. Títulos e descrições das entradas públicas e dos manifests seguem a referência de [marketing e marca](MARKETING_AND_BRANDING.md).
 - A Vercel serve `dist/` e mantém os endpoints de desafio em `api/`. O build `node tools/build-public.cjs` aplica versões por hash, prepara o cache inicial da PWA e exclui os scripts de teste do HTML publicado.
 - `sw.js` é o modelo do service worker. O build grava a versão e o manifesto em `dist/sw.js` e a versão do cliente em `dist/core/pwa.js`.
 - **12/12/2026 (Manaus)**. `core/pwa.js` e `styles/pwa-viewport.css` sincronizam a cor da barra, sinalizam perda de conexão e ajustam os modais à área visível, preservando a posição da página. Os dois manifests têm orientação retrato e ícones adaptativos publicados fora do cache inicial. Referências em `tools/build-public.cjs` e `tests/publication.test.cjs`.
@@ -105,7 +106,7 @@ Há índices parciais para cards aprovados por nó e disciplina. O histórico de
 - **12/12/2026 (Manaus)**. As 30 secretas têm ilustrações WebP em `assets/achievements/s01.webp` a `assets/achievements/s30.webp`, vinculadas por `badge_image` no catálogo e incluídas no cache offline por `tools/build-public.cjs`. O componente usa as imagens no modal de celebração e na coleção e recorre ao SVG se a imagem falhar.
 - **12/12/2026 (Manaus)**. As trilhas com níveis alcançados usam o mesmo chevron dos acordeões de Progresso. Cada nível ocupa uma linha clicável em um painel alinhado à medalha e abre o modal correspondente. Referências em `core/papiragram-achievements-view.js` e `tests/achievements.test.cjs`.
 - **12/12/2026 (Manaus)**. O modal de subida de nível e os modais de conquistas desbloqueadas exportam PNG de 1080 × 1920 em Canvas 2D. O app usa a folha nativa quando aceita PNG ou baixa a imagem e tenta copiar a legenda. Referências em `core/papiragram-share-card.js` e `tests/achievement-share-card.test.cjs`.
-- **12/12/2026 (Manaus)**. O modal de conquista usa medalha de 136 px, ação principal de compartilhamento e fechamento no topo. Os PNGs de conquista e subida de nível exibem o logotipo Papiragram em Grand Hotel no rodapé. Referências em `core/papiragram-achievements-view.js` e `core/papiragram-share-card.js`.
+- **12/12/2026 (Manaus)**. O modal de conquista usa medalha de 136 px, ação principal de compartilhamento e fechamento no topo. Os PNGs de conquista e subida de nível são desenhados em 2160 × 3840 e reduzidos para 1080 × 1920 com suavização alta. Os WebPs de 216 × 216 aparecem com até 162 px no PNG. O rodapé usa a marca em Grand Hotel e a assinatura “PAPIRAGRAM • Dopamina que aprova.” de `core/brand.js`. Referências em `core/papiragram-achievements-view.js`, `core/papiragram-share-card.js` e `tests/achievement-share-card.test.cjs`.
 - **12/12/2026 (Manaus)**. O heatmap abre os cards Questões, Acertos e Matérias do dia selecionado e também permite compartilhar o perfil. Os cards de perfil são Calendário, com o heatmap das últimas 12 semanas, e Painel, com nível e XP em destaque. A prévia e o PNG de 1080 × 1920 usam o mesmo canvas. A migration `20261212222144_papiragram_daily_discipline_totals.sql` agrega respostas por matéria na escrita. No Supabase ativo, a carga inicial conferiu 415 respostas e o RPC autenticado retornou apenas os totais da própria conta. Referências em `core/papiragram-progress-share.js` e `tests/achievement-share-card.test.cjs`.
 - **12/12/2026 (Manaus)**. As cinco prévias de progresso oferecem os temas Claro e Escuro e exibem o nome e a foto de perfil da conta no topo. O seletor começa no tema do app e afeta somente a prévia e o PNG daquela sessão de compartilhamento. Referências em `core/papiragram-share-card.js`, `core/papiragram-progress-share.js` e `core/papiragram-shell.js`.
 - **12/12/2026 (Manaus)**. O seed manual de conquistas usa uma conta de demonstração nova e marcada em banco local. Na mesma sessão, execute `set papiragram.local_demo_seed = 'on';` antes de `supabase/seeds/papiragram-demo-achievements.sql`. O teste local consulta os sete níveis pelo RPC e as secretas S01, S04, S09, S10, S14, S18, S22 e S27.
@@ -187,6 +188,8 @@ Os PDFs ficam em `fontes/` e os checkpoints em `local-factory/workspaces/<UUID>/
 - Mantenha agregação no caminho de escrita das tentativas e use os agregados nas leituras analíticas. Micro-check de carrossel, enquete e card motivacional ficam fora da proficiência e do Caderno de Erros. Flashcards têm classificação própria.
 - Preserve o histórico de conteúdo por arquivamento suave (`arquivado`). Na Fábrica, configure densidade P/M por assunto, subdivida os assuntos G e siga a régua de dificuldade 60% N1, 30% N2 e 10% N3.
 
+- Os quatro [documentos de produto e marca](../README.md#documentação-obrigatória-de-produto-e-marca) definem posicionamento, tom, conversão, acesso e distribuição do Papiragram. A oferta visível usa R$ 19,90/mês e R$ 199,90/ano. O teto diário de 15 cards e o checkout comercial aguardam implementação.
+
 ## 6. Pendências Conhecidas e Pontos de Atenção
 
 - **12/12/2026 · Privilégio administrativo corrigido.** A migration de conquistas restringiu a criação e a edição de `papiragram_profiles` aos campos autorizados. A inspeção posterior confirmou que `authenticated` perdeu a permissão de atualizar `is_admin` e de alterar denúncias diretamente.
@@ -197,6 +200,8 @@ Os PDFs ficam em `fontes/` e os checkpoints em `local-factory/workspaces/<UUID>/
 Os achados de segurança acima foram avaliados por permissões e definições ativas. A inspeção não executou operações de escrita nem consultou registros pessoais.
 
 ## 7. Última Atualização
+
+- **12/12/2026 (Manaus).** Marca em `core/brand.js`, metadados em `index.html` e `reels.html` e assinatura das conquistas e subidas de nível em `core/papiragram-share-card.js`.
 
 - **12/12/2026 (Manaus)**. Retorno ao topo do Feed conferido em `core/papiragram-shell.js` e `core/papiragram-official.js`. Metas das trilhas e faixas do mapa de atividade verificadas em `tests/achievements.test.cjs`.
 - **11/12/2026 (Manaus)**. Código verificado no commit `ba41389` (`Add normative basis rendering and align taxonomy ordering`).

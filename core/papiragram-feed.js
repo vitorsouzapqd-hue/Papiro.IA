@@ -535,7 +535,7 @@
               const dName = catalog.nodeMap.get(card.discipline_id)?.name || "";
               top.append(
                 element("span", cardTypeLabel[card.card_type] || "Card", "pg-search-card-type"),
-                element("span", [dName, tName].filter(Boolean).join(" · ") || "Papiragram", "pg-search-card-path")
+                element("span", [dName, tName].filter(Boolean).join(" · ") || root.Papiragram.brand.BRAND_NAME, "pg-search-card-path")
               );
               const snippet = element("p", cardSnippet(card), "pg-search-card-snippet");
               itemBtn.append(top, snippet);
@@ -737,7 +737,7 @@
       };
       const tierHelp = {
         "": "Combina questões de letra de lei, pegadinhas e todos os estilos de banca.",
-        letra_lei: "Questões diretas de texto de lei para destravar e ganhar ritmo.",
+        letra_lei: "Questões sobre o que está escrito na lei.",
         lei_seca_modificada: "Texto de lei com troca sutil de palavra ou exceção clássica de prova.",
         cebraspe: "Assertivas de Certo ou Errado com foco em interpretação e jurisprudência.",
         fgv: "Casos concretos mais densos e alternativas próximas, estilo prova pesada.",

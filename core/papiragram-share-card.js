@@ -2,25 +2,35 @@
   "use strict";
 
   const pg = root.Papiragram;
-  const width = 1080;
-  const height = 1920;
-  const center = width / 2;
+  const { BRAND_NAME, BRAND_SHARE_SIGNATURE } = pg.brand;
+  const WIDTH = 1080;
+  const HEIGHT = 1920;
+  const SCALE = 2;
+  const center = WIDTH / 2;
   const format = new Intl.NumberFormat("pt-BR");
   const trailRims = ["bronze", "silver", "gold", "gem", "gem", "platinum", "obsidian"];
   const trailRings = ["bronze", "silver", "gold", "sapphire", "emerald", "ruby", "obsidian"];
 
-  function createCard(scope = root.document.documentElement) {
+  function createCard(scope = root.document.documentElement, scale = 1) {
     const canvas = root.document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = WIDTH * scale;
+    canvas.height = HEIGHT * scale;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas indisponível.");
     const styles = root.getComputedStyle(scope);
     const token = name => styles.getPropertyValue("--" + name).trim();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
+    ctx.scale(scale, scale);
     return { canvas, ctx, token };
+  }
+
+  function exportCelebration({ canvas }) {
+    const final = createCard();
+    final.ctx.drawImage(canvas, 0, 0, WIDTH, HEIGHT);
+    return pg.share.canvasToBlob(final.canvas);
   }
 
   function circle(ctx, x, y, radius, color) {
@@ -51,13 +61,38 @@
     ctx.restore();
   }
 
+  function enamel({ ctx, token }, y, radius, offsetX, offsetY) {
+    const gradient = ctx.createRadialGradient(center - offsetX, y - offsetY, 0, center, y, radius);
+    gradient.addColorStop(0, token("pg-levelup-enamel-light"));
+    gradient.addColorStop(1, token("pg-trail-obsidian"));
+    circle(ctx, center, y, radius, gradient);
+  }
+
   function backdrop({ ctx, token }, accent, achievement = false) {
     ctx.fillStyle = token("pg-trail-obsidian");
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
     glow(ctx, center, 476, 675, accent, achievement ? .16 : .23);
     const margin = achievement ? 120 : 96;
-    box(ctx, margin, 280, width - margin * 2, 1296, 54, token("pg-levelup-enamel-mid"),
+    box(ctx, margin, 280, WIDTH - margin * 2, 1296, 54, token("pg-levelup-enamel-mid"),
       token(achievement ? "pg-share-achievement-border" : "pg-share-card-border"));
+    const grain = root.document.createElement("canvas");
+    grain.width = grain.height = 256;
+    const pixels = grain.getContext("2d");
+    const noise = pixels.createImageData(grain.width, grain.height);
+    let seed = 32749;
+    for (let i = 0; i < noise.data.length; i += 4) {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      noise.data[i] = noise.data[i + 1] = noise.data[i + 2] = seed & 1 ? 255 : 0;
+      noise.data[i + 3] = 255;
+    }
+    pixels.putImageData(noise, 0, 0);
+    ctx.save();
+    ctx.globalAlpha = .025;
+    ctx.fillStyle = ctx.createPattern(grain, "repeat");
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.restore();
   }
 
   function textStyle({ ctx, token }, size, weight, color, family = "font-sans") {
@@ -91,14 +126,14 @@
       lines = wrap(ctx, text, maxWidth);
     }
     const spacing = size * 1.28;
-    lines.forEach((line, index) => ctx.fillText(line, center, y + index * spacing, maxWidth));
-    return y + lines.length * spacing;
+    lines.forEach((line, index) => ctx.fillText(line, center, Math.round(y + index * spacing), maxWidth));
+    return Math.round(y + lines.length * spacing);
   }
 
   function pill(card, text, y, { fill, border, color, size = 31 }) {
     const { ctx, token } = card;
     textStyle(card, size, 650, color);
-    const w = Math.min(744, ctx.measureText(text).width + 70);
+    const w = Math.min(744, Math.ceil((ctx.measureText(text).width + 70) / 2) * 2);
     box(ctx, center - w / 2, y - 32, w, 64, 32, token(fill), token(border));
     ctx.fillStyle = token(color);
     ctx.fillText(text, center, y, w - 50);
@@ -108,7 +143,16 @@
     card.ctx.save();
     card.ctx.textAlign = "center";
     textStyle(card, 88, 400, "pg-ach-white", "font-ig-brand");
-    card.ctx.fillText("Papiragram", center, 1670);
+    card.ctx.fillText(BRAND_NAME, center, 1670);
+    card.ctx.restore();
+  }
+
+  function drawStorySignature(card, size = 30) {
+    drawWordmark(card);
+    card.ctx.save();
+    textStyle(card, size, 700, "pg-share-text");
+    card.ctx.letterSpacing = "0.6px";
+    card.ctx.fillText(BRAND_SHARE_SIGNATURE, center, 1742, 840);
     card.ctx.restore();
   }
 
@@ -117,6 +161,17 @@
     const gradient = ctx.createLinearGradient(center - edge, y - edge, center + edge, y + edge);
     for (const [offset, color] of stops) gradient.addColorStop(offset, color);
     return gradient;
+  }
+
+  function rimHighlight({ ctx, token }, y, radius, width = 2) {
+    ctx.beginPath();
+    ctx.arc(center, y, radius, 0, 2 * Math.PI);
+    ctx.lineWidth = width;
+    ctx.strokeStyle = metal(ctx, y, radius, [
+      [0, token("pg-ach-white")], [.42, token("pg-trail-frame-edge")],
+      [.65, token("pg-trail-frame-etch")], [1, token("pg-trail-frame-edge")]
+    ]);
+    ctx.stroke();
   }
 
   function laurel(ctx, y, color) {
@@ -146,8 +201,9 @@
 
   async function generateLevelUpShareCard({ level, phaseName, totalXp, progressPercent, message }) {
     await pg.share.ensureBrandFontLoaded();
-    const card = createCard();
-    const { canvas, ctx, token } = card;
+    await root.document.fonts?.ready;
+    const card = createCard(undefined, SCALE);
+    const { ctx, token } = card;
     const accent = token("pg-levelup-accent");
     const y = 625;
     backdrop(card, accent);
@@ -158,41 +214,50 @@
       [1, token("pg-levelup-rim-dark")]
     ]);
     circle(ctx, center, y, 180, rim);
+    rimHighlight(card, y, 178);
     circle(ctx, center, y, 163, token("pg-levelup-bevel-dark"));
-    circle(ctx, center, y, 155, token("pg-trail-obsidian"));
-    glow(ctx, center - 38, y - 52, 190, token("pg-levelup-enamel-light"), .68);
+    enamel(card, y, 155, 38, 52);
+    rimHighlight(card, y, 155, 1.5);
     laurel(ctx, y, token("pg-levelup-laurel-dark"));
-    textStyle(card, 25, 750, "pg-levelup-silver-muted");
+    textStyle(card, 24, 750, "pg-share-text-muted");
+    ctx.letterSpacing = "1px";
     ctx.fillText("NÍVEL", center, y - 58);
-    textStyle(card, 118, 850, "pg-ach-white");
+    ctx.letterSpacing = "0px";
+    textStyle(card, 118, 800, "pg-share-text");
     ctx.fillText(format.format(level), center, y + 25, 185);
 
-    textStyle(card, 76, 800, "pg-ach-white");
+    textStyle(card, 60, 800, "pg-share-text");
     ctx.fillText("SUBIU DE NÍVEL!", center, 916, 744);
     pill(card, "⚡ " + phaseName + " • " + format.format(totalXp) + " XP acumulados", 1032, {
-      fill: "pg-levelup-enamel-dark", border: "pg-share-card-border", color: "pg-ach-white"
+      fill: "pg-levelup-enamel-dark", border: "pg-share-card-border", color: "pg-share-text"
     });
-    textStyle(card, 34, 700, "pg-levelup-silver-muted");
+    textStyle(card, 30, 700, "pg-share-text-muted");
     ctx.textAlign = "left";
     ctx.fillText("Nv. " + format.format(level), 184, 1170);
     ctx.textAlign = "right";
     ctx.fillText("Nv. " + format.format(Number(level) + 1), 896, 1170);
     ctx.textAlign = "center";
     box(ctx, 184, 1212, 712, 18, 9, token("pg-share-card-border"));
-    const filled = 712 * Math.max(0, Math.min(100, Number(progressPercent) || 0)) / 100;
+    const filled = Math.round(712 * Math.max(0, Math.min(100, Number(progressPercent) || 0)) / 100);
     if (filled) box(ctx, 184, 1212, filled, 18, Math.min(filled / 2, 9), accent);
-    textBlock(card, message, 1332, { size: 36, weight: 500, color: "pg-levelup-silver-muted", maxLines: 4 });
-    drawWordmark(card);
-    return pg.share.canvasToBlob(canvas);
+    textBlock(card, message, 1332, { size: 34, weight: 500, color: "pg-share-text-muted", maxLines: 4 });
+    drawStorySignature(card, 24);
+    return exportCelebration(card);
   }
 
   function drawAchievementArt(card, image, y, maxSize, accent) {
-    const { ctx } = card;
-    if (image) {
-      const ratio = maxSize / Math.max(image.naturalWidth, image.naturalHeight);
+    const { ctx, token } = card;
+    if (image?.naturalWidth && image.naturalHeight) {
+      // Limita a ampliação no canvas de trabalho a 1,5× e preserva a proporção original.
+      const ratio = Math.min(maxSize / Math.max(image.naturalWidth, image.naturalHeight), 1.5 / SCALE);
       const w = ratio * image.naturalWidth;
       const h = ratio * image.naturalHeight;
-      ctx.drawImage(image, center - w / 2, y - h / 2, w, h);
+      ctx.save();
+      ctx.shadowColor = token("pg-levelup-shadow-opacity");
+      ctx.shadowBlur = 10 * SCALE;
+      ctx.shadowOffsetY = 4 * SCALE;
+      ctx.drawImage(image, Math.round(center - w / 2), Math.round(y - h / 2), w, h);
+      ctx.restore();
       return;
     }
     ctx.fillStyle = accent;
@@ -210,11 +275,12 @@
   }
 
   async function generateAchievementShareCard({ title, criteria, description, xp, imageSrc, isSecret, trailLevel }) {
-    const { loadImageSafe, ensureBrandFontLoaded, canvasToBlob } = pg.share;
+    const { loadImageSafe, ensureBrandFontLoaded } = pg.share;
     const url = imageSrc ? new URL(imageSrc, root.document.baseURI).href : "";
     const [image] = await Promise.all([loadImageSafe(url), ensureBrandFontLoaded()]);
-    const card = createCard();
-    const { canvas, ctx, token } = card;
+    await root.document.fonts?.ready;
+    const card = createCard(undefined, SCALE);
+    const { ctx, token } = card;
     const index = Math.max(0, Math.min(6, (Math.trunc(trailLevel) || 1) - 1));
     const accentToken = isSecret ? "pg-ach-gold" : "pg-trail-" + trailRings[index] + "-ring";
     const accent = token(accentToken);
@@ -226,44 +292,49 @@
       const stops = [...rimToken.matchAll(/(#[\da-f]+)\s+(\d+)%/gi)]
         .map(([, color, offset]) => [Number(offset) / 100, color]);
       circle(ctx, center, y, 140, metal(ctx, y, 140, stops));
+      rimHighlight(card, y, 138);
       circle(ctx, center, y, 123, accent);
-      circle(ctx, center, y, 115, token("pg-trail-obsidian"));
+      enamel(card, y, 115, 28, 42);
+      rimHighlight(card, y, 115, 1.5);
     }
-    drawAchievementArt(card, image, y, isSecret ? 280 : 185, accent);
+    drawAchievementArt(card, image, y, isSecret ? 280 : 162, accent);
 
-    textStyle(card, 28, 750, "pg-levelup-silver-muted");
+    textStyle(card, 24, 750, "pg-share-text-muted");
+    ctx.letterSpacing = "1px";
     ctx.fillText(isSecret ? "CONQUISTA SECRETA" : "CONQUISTA DE TRILHA", center, 407, 714);
-    const afterTitle = textBlock(card, title, 894, { size: 67, weight: 800, color: "pg-ach-white", maxLines: 2 });
+    ctx.letterSpacing = "0px";
+    const afterTitle = textBlock(card, title, 894, { size: 60, weight: 800, color: "pg-share-text", maxLines: 2 });
     const afterCriteria = textBlock(card, criteria, afterTitle + 9, {
-      size: 34, weight: 550, color: "pg-levelup-silver-muted", maxWidth: 670, maxLines: 3
+      size: 32, weight: 550, color: "pg-share-text-muted", maxWidth: 670, maxLines: 3
     });
     const badgeY = afterCriteria + 47;
     const badge = (isSecret ? "Conquista secreta" : "Nível " + (index + 1) + " de 7") +
       " • " + (xp > 0 ? "+" + format.format(xp) + " XP" : "Selo Exclusivo");
     pill(card, badge, badgeY, {
-      fill: "pg-levelup-enamel-dark", border: "pg-share-achievement-border", color: "pg-ach-white"
+      fill: "pg-levelup-enamel-dark", border: "pg-share-achievement-border", color: "pg-share-text"
     });
     textBlock(card, "“" + description + "”", badgeY + 95, {
-      size: 34, weight: 500, color: "pg-levelup-silver-muted", maxWidth: 670, maxLines: 5
+      size: 34, weight: 500, color: "pg-share-text-muted", maxWidth: 670, maxLines: 5
     });
-    drawWordmark(card);
-    return canvasToBlob(canvas);
+    drawStorySignature(card, 24);
+    return exportCelebration(card);
   }
 
   async function shareGeneratedCard({ blob, filename, title, text }) {
     const { navigator } = root;
+    const caption = text ? `${text}\n\n${BRAND_SHARE_SIGNATURE}` : BRAND_SHARE_SIGNATURE;
     const file = typeof root.File === "function" ? new root.File([blob], filename, { type: "image/png" }) : null;
     if (file && navigator?.share && navigator.canShare?.({ files: [file] })) {
       if (navigator.userActivation?.isActive === false) return "ready";
       try {
-        await navigator.share({ files: [file], title, text });
+        await navigator.share({ files: [file], title, text: caption });
         return "shared";
       } catch (error) {
         if (error?.name === "AbortError") return "aborted";
       }
     }
     pg.share.downloadBlob(blob, filename);
-    try { await navigator?.clipboard?.writeText(text); } catch (_) {}
+    try { await navigator?.clipboard?.writeText(caption); } catch (_) {}
     return "downloaded";
   }
 
@@ -467,6 +538,6 @@
     });
   }
 
-  const drawing = Object.freeze({ createCard, box, glow, textStyle, drawWordmark });
+  const drawing = Object.freeze({ createCard, box, glow, textStyle, drawStorySignature });
   pg.shareCard = Object.freeze({ generateLevelUpShareCard, generateAchievementShareCard, shareGeneratedCard, createShareButton, openStoryPreview, drawing });
 })(window);

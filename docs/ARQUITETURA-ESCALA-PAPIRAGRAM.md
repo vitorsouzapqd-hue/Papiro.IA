@@ -60,7 +60,7 @@ Papiro.IA/
 
 ### Ordem Obrigatória de `<script defer>` (Papiragram)
 Todos os scripts do Papiragram devem respeitar esta precedência em HTMLs que os carregam:
-1. Base offline/auth (sync, síncrono ou antes dos módulos): `estudos-runtime.js` -> `sync-config.js` -> `sync.js`.
+1. Base offline/auth (sync, síncrono ou antes dos módulos): `estudos-runtime.js` -> `sync-config.js` -> `sync.js`. Carregue `core/brand.js` antes dos módulos do Papiragram que consomem a marca.
 2. Contratos e núcleo reativo (sempre primeiros entre `papiragram-*`):
    * `core/papiragram-contracts.js` (`window.mhPapiragramContracts`): normalização e validação de payloads.
    * `core/papiragram-core.js` (`window.Papiragram`): store reativo (`state`, `swr`), helpers DOM (`el`, `clearNode`), parser único de texto rico (`appendRichText`, `appendInlineBold`), curva de nível (`levelFromXp`), fluidez e `generateClientEventId`.
@@ -71,7 +71,7 @@ Todos os scripts do Papiragram devem respeitar esta precedência em HTMLs que os
    * `core/papiragram-ui.js` (`window.mhPapiragramUi`): `element`, `button`, `httpsUrl`, `localDate`, `dialog`, `bindSubpageChrome`, delegando `computeLevel` para `Papiragram.levelFromXp`.
 4. Simulação local / Checkout / Economia / Conquistas:
    * `dev/papiragram-test-bank.js` + `dev/papiragram-onboarding-test.js`: modo local `?teste-onboarding=1`, excluído da publicação.
-   * `core/papiragram-checkout-config.js` + `core/papiragram-checkout.js` + `core/papiragram-paywall.js`: Hard Paywall (6 slides) e polling de checkout.
+   * `core/papiragram-checkout-config.js` + `core/papiragram-checkout.js` + `core/papiragram-paywall.js`: interface legada do paywall e polling de checkout. A regra oficial de acesso e preços está em [Monetização e paywall](MONETIZATION_AND_PAYWALL.md).
    * `core/papiragram-economy.js` + `core/papiragram-leagues.js` + `core/papiragram-progresso.js` + `core/papiragram-achievements.js`: Loja/Cofre, Ligas/Desafio FDS, Progresso por assunto e conquistas.
 5. UI do Feed e Orquestração (apenas em `reels.html` / `studio.html`):
    * `core/papiragram-ui-kit.js` (`Papiragram.uiKit`): ícones, cores de avatar, som/háptica, wrapper para `Papiragram.appendRichText`.

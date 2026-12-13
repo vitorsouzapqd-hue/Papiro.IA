@@ -1,6 +1,7 @@
 (function (root) {
   "use strict";
 
+  const brand = typeof require === "function" ? require("./brand.js") : root.Papiragram.brand;
   const uiKit = (typeof require === "function" ? require("./papiragram-ui-kit.js") : root.Papiragram?.uiKit) || {};
   const carouselMod = (typeof require === "function" ? require("./papiragram-carousel.js") : root.Papiragram?.carousel) || {};
 
@@ -232,7 +233,7 @@
         saveBtn.disabled = false;
         saveBtn.classList.toggle("is-saved", saved);
         saveBtn.setAttribute("aria-pressed", String(saved));
-        saveBtn.setAttribute("aria-label", saved ? "Remover dos Salvos" : "Salvar no Papiragram");
+        saveBtn.setAttribute("aria-label", saved ? "Remover dos Salvos" : "Salvar no " + brand.BRAND_NAME);
         saveCountEl.textContent = number(baseCounts.saves + (saved ? 1 : 0));
       }
       const outbox = root.Papiragram?.offlineQueue;
@@ -312,9 +313,11 @@
                 if (!prepareOnly && result?.shared && result.mode === "native") onShared("native");
                 return result;
               }
-              const shareText = item.card.content_payload?.front || item.card.content_payload?.enunciado || item.card.content_payload?.titulo || item.card.content_payload?.texto || "Papiragram · Papiro IA";
+              const payload = item.card.content_payload;
+              const excerpt = payload?.front || payload?.enunciado || payload?.titulo || payload?.texto;
+              const shareText = excerpt ? excerpt + "\n\n" + brand.BRAND_SIGNATURE : brand.BRAND_SIGNATURE;
               if (root.navigator?.share) {
-                await root.navigator.share({ title: "Papiragram · Papiro IA", text: shareText });
+                await root.navigator.share({ title: brand.BRAND_NAME, text: shareText });
                 onShared("native");
               } else if (root.navigator?.clipboard?.writeText) {
                 await root.navigator.clipboard.writeText(shareText);

@@ -14,7 +14,7 @@
 
   function model({ badgeLabel, title, hero, heroLabel, metrics, note = "", level = null }) {
     return { type: "achievement", badgeLabel, title, hero, heroLabel, metrics, level,
-      body: note, options: [], bullets: [], callout: "", kicker: "", imageUrl: "", ctaText: "Foco na aprovação" };
+      body: note, options: [], bullets: [], callout: "", kicker: "", imageUrl: "", ctaText: "Abrir o feed" };
   }
 
   function extractExam(report, summary = {}) {
