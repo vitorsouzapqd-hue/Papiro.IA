@@ -625,6 +625,21 @@ a.pg-topic-mastery-slot {
   color: var(--ig-text-muted);
 }
 
+.pg-notebook-select {
+  box-sizing: border-box;
+  width: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--control-sm);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--ig-border);
+  border-radius: var(--radius-sm);
+  background: var(--ig-surface);
+  color: var(--ig-text);
+  font: inherit;
+}
+.pg-notebook-review-card {
+  align-items: start;
+}
 .pg-notebook-review-link {
   justify-self: start;
   text-decoration: none;
@@ -686,6 +701,9 @@ a.pg-topic-mastery-slot {
 }
 
 /* Tela Nativa de Salvos */
+.pg-saved-header {
+  gap: 4px;
+}
 .pg-saved-header-copy {
   display: grid;
   justify-items: center;

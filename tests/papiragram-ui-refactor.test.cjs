@@ -169,6 +169,7 @@ function makeSandbox(files) {
     Error,
     setTimeout,
     clearTimeout,
+    AbortController,
     addEventListener(type, fn) {
       if (!winListeners.has(type)) winListeners.set(type, []);
       winListeners.get(type).push(fn);
@@ -193,6 +194,10 @@ test("Caderno de Erros: oculta topbar do Feed, mantém dock com Treinar ativo, u
 
   const { sandbox, body } = makeSandbox([
     "core/papiragram-core.js",
+    "core/papiragram-proficiency.js",
+    "core/papiragram-gamification.js",
+    "core/papiragram-analytics.js",
+    "core/papiragram-ui.js",
     "core/papiragram-ui-kit.js",
     "core/papiragram-charts.js",
     "core/papiragram-notebook.js"
@@ -416,6 +421,7 @@ test("Modal 'Como a proficiência funciona' em Progresso renderiza níveis estru
     "core/papiragram-proficiency.js",
     "core/papiragram-gamification.js",
     "core/papiragram-analytics.js",
+    "core/papiragram-ui.js",
     "core/papiragram-charts.js",
     "core/papiragram-ui-kit.js"
   ]);
@@ -452,7 +458,7 @@ test("Modal 'Como a proficiência funciona' em Progresso renderiza níveis estru
   const guideLevels = byId.get("pg-topic-guide-levels");
   const cards = guideLevels.querySelectorAll(".pg-topic-guide-card");
   assert.equal(cards.length, 5, "Deve renderizar os 5 estágios oficiais de proficiência");
-  const labels = cards.map(c => textOf(c.querySelector(".pg-proficiency-badge")));
+  const labels = cards.map(c => textOf(c.querySelector(".pg-proficiency-badge")).trim());
   assert.deepEqual(labels, ["Novo", "Descoberta", "Consolidação", "Dominado", "Perito"]);
   assert.ok(cards.every(c => c.querySelector(".pg-topic-guide-criteria")), "Cada card deve exibir critério objetivo");
   assert.ok(byId.get("pg-topic-guide-review").querySelector(".pg-topic-guide-review-box"), "Bloco final de revisão estruturado");
