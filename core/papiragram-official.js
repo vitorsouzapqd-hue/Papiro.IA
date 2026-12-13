@@ -521,22 +521,51 @@
       try { if (Number(localStorage.getItem(pwaDismissal)) > Date.now()) return; } catch (_) {}
     }
     pendingPwaPrompt = false;
-    const { root, close } = window.mhPapiragramUi.dialog("pg-paywall pg-paywall-sheet", "Instalar Papiragram");
-    const body = element("div", null, "pg-paywall-body");
+    const { root: dlgRoot, close } = window.mhPapiragramUi.dialog("pg-sheet pg-paywall pg-paywall-sheet", "Instalar Papiragram");
+    const kit = pg.uiKit || {};
     const ios = mode === "ios";
-    body.append(element("h2", "Leve o Papiragram para a tela inicial"),
-      element("p", ios ? "No Safari, toque em Compartilhar e em Adicionar à Tela de Início."
-        : "Abra direto pelo ícone quando tiver alguns minutos para estudar."));
-    if (!ios) body.append(button("Instalar Papiragram", async () => {
-      const accepted = await window.PapiroPwa.requestInstall();
-      if (!accepted) pauseInstallInvite();
-      root.close();
-    }, true));
-    close.textContent = "Agora não";
-    body.append(close);
-    root.append(body);
-    root.addEventListener("close", () => pauseInstallInvite(), { once: true });
-    root.showModal();
+    const installDesc = ios
+      ? "No Safari, toque em Compartilhar e em Adicionar à Tela de Início."
+      : "Abra direto pelo ícone quando tiver alguns minutos para estudar.";
+    if (typeof kit.bottomSheet === "function") {
+      const modal = kit.bottomSheet({
+        mode: "dialog",
+        dialogEl: dlgRoot,
+        closeButton: close,
+        className: "pg-paywall pg-paywall-sheet",
+        bodyClassName: "pg-paywall-body",
+        title: "Instalar Papiragram",
+        closeLabel: "Agora não",
+        onClose: pauseInstallInvite
+      });
+      modal.body.append(element("h2", "Leve o Papiragram para a tela inicial"), element("p", installDesc));
+      if (!ios) {
+        modal.footer.append(kit.actionButton({
+          label: "Instalar Papiragram",
+          variant: "primary",
+          onClick: async () => {
+            const accepted = await window.PapiroPwa.requestInstall();
+            if (!accepted) pauseInstallInvite();
+            modal.close();
+          }
+        }));
+      }
+      modal.footer.append(kit.actionButton({ label: "Agora não", variant: "secondary", fullWidth: true, onClick: () => modal.close() }));
+      modal.open();
+    } else {
+      const body = element("div", null, "pg-paywall-body");
+      body.append(element("h2", "Leve o Papiragram para a tela inicial"), element("p", installDesc));
+      if (!ios) body.append(button("Instalar Papiragram", async () => {
+        const accepted = await window.PapiroPwa.requestInstall();
+        if (!accepted) pauseInstallInvite();
+        dlgRoot.close();
+      }, true));
+      close.textContent = "Agora não";
+      body.append(close);
+      dlgRoot.append(body);
+      dlgRoot.addEventListener("close", () => pauseInstallInvite(), { once: true });
+      dlgRoot.showModal();
+    }
     pg.funnel?.record("pwa_install_prompt_shown", { method: mode });
   }
 
@@ -1165,23 +1194,49 @@
     const account = profile;
     if (!account) return;
     const opener = document.activeElement;
-    const { root, close } = window.mhPapiragramUi.dialog("pg-paywall pg-paywall-sheet", "Seus salvos");
-    const body = element("div", null, "pg-paywall-body");
+    const { root: dlgRoot, close } = window.mhPapiragramUi.dialog("pg-sheet pg-paywall pg-paywall-sheet", "Seus salvos");
+    const kit = pg.uiKit || {};
+    const modal = typeof kit.bottomSheet === "function"
+      ? kit.bottomSheet({
+          mode: "dialog",
+          dialogEl: dlgRoot,
+          closeButton: close,
+          className: "pg-paywall pg-paywall-sheet",
+          bodyClassName: "pg-paywall-body",
+          title: "Seus salvos",
+          closeLabel: "Fechar"
+        })
+      : null;
+    const root = modal ? modal.root : dlgRoot;
+    const body = modal ? modal.body : element("div", null, "pg-paywall-body");
+    const footer = modal ? modal.footer : body;
     const status = element("p");
     status.setAttribute("role", "status");
     const savedList = element("div");
     const pageSize = 20;
     let offset = 0;
-    const more = button("Carregar mais", loadPage);
-    const review = button("Revisar no Caderno Cirúrgico", () => {
+    const more = typeof kit.actionButton === "function"
+      ? kit.actionButton({ label: "Carregar mais", variant: "secondary", fullWidth: true, onClick: loadPage })
+      : button("Carregar mais", loadPage);
+    const reviewAction = () => {
       root.close();
       pg.shell?.navigate?.("feed");
       feedCtrl.openSavedMode();
-    }, true);
-    body.append(element("h2", "Seus salvos"), status, savedList, more, review, close);
-    root.append(body);
-    root.addEventListener("close", () => opener?.focus?.({ preventScroll: true }), { once: true });
-    root.showModal();
+    };
+    const review = typeof kit.actionButton === "function"
+      ? kit.actionButton({ label: "Revisar no Caderno Cirúrgico", variant: "primary", onClick: reviewAction })
+      : button("Revisar no Caderno Cirúrgico", reviewAction, true);
+    if (!modal) body.append(element("h2", "Seus salvos"));
+    body.append(status, savedList, more);
+    footer.append(review);
+    if (modal) {
+      modal.open();
+    } else {
+      body.append(close);
+      root.append(body);
+      root.addEventListener("close", () => opener?.focus?.({ preventScroll: true }), { once: true });
+      root.showModal();
+    }
 
     async function loadPage() {
       more.disabled = true;

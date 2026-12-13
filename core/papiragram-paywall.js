@@ -27,21 +27,53 @@
   };
   let active;
 
+  function uiKit() {
+    return window.Papiragram?.uiKit || {};
+  }
+
+  function ctaButton(label, onClick, className = "") {
+    const kit = uiKit();
+    if (typeof kit.actionButton === "function") {
+      return kit.actionButton({ label, variant: "primary", brand: true, className, onClick });
+    }
+    const btn = button(label, onClick, true);
+    btn.className = ["pg-btn pg-btn--primary pg-btn--block pg-btn--brand", className].filter(Boolean).join(" ");
+    return btn;
+  }
+
   function sheet(title) {
+    const { root, close } = dialog("pg-sheet pg-paywall pg-paywall-sheet", title);
+    const kit = uiKit();
+    if (typeof kit.bottomSheet === "function") {
+      const modal = kit.bottomSheet({
+        mode: "dialog",
+        dialogEl: root,
+        closeButton: close,
+        className: "pg-paywall pg-paywall-sheet",
+        bodyClassName: "pg-paywall-body",
+        title: BRAND_NAME,
+        subtitle: BRAND_SLOGAN,
+        closeLabel: "Fechar"
+      });
+      modal.titleEl?.classList?.add("ig-wordmark-font");
+      active = modal.root;
+      return modal;
+    }
     const opener = document.activeElement;
-    const { root, close } = dialog("pg-paywall pg-paywall-sheet", title);
-    close.className = "pg-paywall-close";
+    close.className = "pg-circle-btn";
     close.textContent = "×";
     close.setAttribute("aria-label", "Fechar");
     const identity = element("div");
     identity.append(element("strong", BRAND_NAME, "ig-wordmark-font"), element("small", BRAND_SLOGAN));
     const head = element("header", null, "pg-paywall-heading");
     head.append(identity, close);
-    root.append(head);
+    const body = element("div", null, "pg-sheet-body pg-paywall-body");
+    const footer = element("footer", null, "pg-sheet-footer");
+    root.append(head, body, footer);
     root.addEventListener("click", event => { if (event.target === root) root.close(); });
     root.addEventListener("close", () => opener?.focus?.({ preventScroll: true }), { once: true });
     active = root;
-    return root;
+    return { root, body, footer, open: () => root.showModal(), close: () => root.close() };
   }
 
   function radioGroup(title, className, name, values, onChange) {
@@ -63,11 +95,11 @@
   function open(trigger = "settings") {
     if (active?.open) return;
     const [title, copy] = context[trigger] || context.settings;
-    const root = sheet(title);
+    const modal = sheet(title);
     const view = pg.generateClientEventId?.();
     const record = (event, props) => pg.funnel?.record(event, props);
     const recordedView = record("paywall_viewed", { trigger, view });
-    const body = element("div", null, "pg-paywall-body");
+    const { body, footer } = modal;
     const intro = element("div", null, "pg-paywall-intro");
     intro.append(element("h2", title), element("p", copy));
     const list = element("ul", null, "pg-paywall-benefits");
@@ -96,7 +128,7 @@
       methodGroup.hidden = cycle !== "annual";
       record("paywall_plan_selected", { trigger, view, cycle });
     });
-    const submit = button("Assinar " + BRAND_NAME + " Pro", async () => {
+    const submit = ctaButton("Assinar " + BRAND_NAME + " Pro", async () => {
       submit.disabled = true;
       status.textContent = "";
       try {
@@ -105,22 +137,20 @@
       }
       catch (error) { status.textContent = error.message; }
       finally { submit.disabled = false; }
-    }, true);
-    submit.className = "pg-paywall-cta";
-    body.append(intro, list, planGroup, methodGroup, submit,
+    }, "pg-paywall-cta");
+    body.append(intro, list, planGroup, methodGroup);
+    footer.append(submit,
       element("small", "Sem fidelidade no mensal. Seu XP e conquistas são seus para sempre.", "pg-paywall-guarantee"), status);
-    root.append(body);
-    root.showModal();
+    modal.open();
     window.lucide?.createIcons?.();
   }
 
   function showWelcomePro(profile) {
     if (active?.open) active.close();
-    const root = sheet("Seu Pro está ativo");
-    const body = element("div", null, "pg-paywall-body");
-    body.append(element("h2", "Seu Pro está ativo"), button("Voltar ao feed", () => root.close(), true));
-    root.append(body);
-    root.showModal();
+    const modal = sheet("Seu Pro está ativo");
+    modal.body.append(element("h2", "Seu Pro está ativo"));
+    modal.footer.append(ctaButton("Voltar ao feed", () => modal.close()));
+    modal.open();
     document.dispatchEvent(new CustomEvent("papiragram:pro-activated", { detail: profile }));
   }
 
@@ -132,45 +162,53 @@
   document.addEventListener("papiragram:checkout-demo-paid", event => showWelcomePro(event.detail));
   /* dev-only:end */
 
-  const current = new URL(window.location.href);
-  const order = current.searchParams.get("order");
-  if (current.searchParams.get("checkout") !== "return") return;
-  const root = sheet("Situação do pagamento");
-  const body = element("div", null, "pg-paywall-body");
-  const status = element("p", "Buscando seu pedido…");
-  status.setAttribute("role", "status");
-  let timer;
-  let checking = false;
-  async function check() {
-    if (checking || !root.open) return;
-    checking = true;
-    clearTimeout(timer);
-    try {
-      const result = await window.mhPapiragramApi.getCheckoutStatus(order);
-      if (!root.open) return;
-      if (result?.state === "paid") {
-        root.close();
-        showWelcomePro();
-        return;
-      }
-      const messages = { expired: "O checkout expirou.", canceled: "O checkout foi cancelado.",
-        reversed: "O pagamento foi revertido. Confira os detalhes no Asaas." };
-      status.textContent = messages[result?.state] ||
-        (result ? "Aguardando a confirmação do Asaas. Você pode voltar a estudar." : "Este pedido não está disponível nesta conta.");
-      if (["reserved", "pending", "processing"].includes(result?.state)) timer = setTimeout(check, 5000);
-    } catch (error) {
-      status.textContent = error.status === 401 ? "Entre na conta usada no pagamento e confira de novo."
-        : "Não deu para consultar o pedido. Tente de novo quando a conexão voltar.";
-    } finally { checking = false; }
+  function handleCheckoutReturn() {
+    const current = new URL(window.location.href);
+    const order = current.searchParams.get("order");
+    if (current.searchParams.get("checkout") !== "return") return;
+    const modal = sheet("Situação do pagamento");
+    const { root, body, footer } = modal;
+    const status = element("p", "Buscando seu pedido…");
+    status.setAttribute("role", "status");
+    let timer;
+    let checking = false;
+    async function check() {
+      if (checking || !root.open) return;
+      checking = true;
+      clearTimeout(timer);
+      try {
+        const result = await window.mhPapiragramApi.getCheckoutStatus(order);
+        if (!root.open) return;
+        if (result?.state === "paid") {
+          modal.close();
+          showWelcomePro();
+          return;
+        }
+        const messages = { expired: "O checkout expirou.", canceled: "O checkout foi cancelado.",
+          reversed: "O pagamento foi revertido. Confira os detalhes no Asaas." };
+        status.textContent = messages[result?.state] ||
+          (result ? "Aguardando a confirmação do Asaas. Você pode voltar a estudar." : "Este pedido não está disponível nesta conta.");
+        if (["reserved", "pending", "processing"].includes(result?.state)) timer = setTimeout(check, 5000);
+      } catch (error) {
+        status.textContent = error.status === 401 ? "Entre na conta usada no pagamento e confira de novo."
+          : "Não deu para consultar o pedido. Tente de novo quando a conexão voltar.";
+      } finally { checking = false; }
+    }
+    body.append(element("h2", "Situação do pagamento"), status);
+    footer.append(ctaButton("Conferir pedido", check));
+    root.addEventListener("close", () => {
+      clearTimeout(timer);
+      current.searchParams.delete("checkout");
+      current.searchParams.delete("order");
+      window.history.replaceState(null, "", current.href);
+    }, { once: true });
+    modal.open();
+    check();
   }
-  body.append(element("h2", "Situação do pagamento"), status, button("Conferir pedido", check, true));
-  root.append(body);
-  root.addEventListener("close", () => {
-    clearTimeout(timer);
-    current.searchParams.delete("checkout");
-    current.searchParams.delete("order");
-    window.history.replaceState(null, "", current.href);
-  }, { once: true });
-  root.showModal();
-  check();
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", handleCheckoutReturn, { once: true });
+  } else {
+    handleCheckoutReturn();
+  }
 })();

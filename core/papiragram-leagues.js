@@ -6,6 +6,15 @@
   window.mhPapiragramUi.bindSubpageChrome?.();
   const api = window.mhPapiragramApi;
   const { element, button, httpsUrl, computeLevel } = window.mhPapiragramUi;
+  const actionBtn = (label, onClick, primary = false) => {
+    const kit = window.Papiragram?.uiKit;
+    if (typeof kit?.actionButton === "function") {
+      return kit.actionButton({ label, variant: primary ? "primary" : "secondary", fullWidth: primary, onClick });
+    }
+    const b = button(label, onClick, primary);
+    b.className = primary ? "pg-btn pg-btn--primary pg-btn--block" : "pg-btn pg-btn--secondary";
+    return b;
+  };
   const picker = app.querySelector("#pg-league-picker");
   const ranking = app.querySelector("#pg-league-ranking");
   const status = app.querySelector("#pg-league-status");
@@ -223,7 +232,7 @@
       if (offset === 0 && rows.length > 0 && rows.length <= 3) {
         ranking.append(element("div", "▲ ZONA DE PROMOÇÃO (SOBEM PARA " + meta.next.toUpperCase() + ")", "pg-zone-divider is-promo"));
       }
-      if (rows.length === PAGE) ranking.append(button("Mostrar mais participantes", event => {
+      if (rows.length === PAGE) ranking.append(actionBtn("Mostrar mais participantes", event => {
         event.currentTarget.disabled = true;
         loadRanking(leagueId, offset + PAGE, token);
       }));
@@ -232,7 +241,7 @@
       if (token !== selection) return;
       status.textContent = "O ranking não carregou. Tenta de novo.";
       ranking.querySelector("button")?.remove();
-      ranking.append(button("Recarregar ranking", event => {
+      ranking.append(actionBtn("Recarregar ranking", event => {
         event.currentTarget.disabled = true;
         loadRanking(leagueId, offset, token);
       }));
@@ -311,7 +320,7 @@
     const points = run.mode === "cebraspe" ? run.right - (run.answers - run.right) : run.right;
     challenge.replaceChildren(element("h2", closed ? "O horário do desafio acabou" : "Desafio concluído"),
       element("p", format(run.right) + "/" + format(run.answers) + " acertos · " + format(points) + " pontos · " + format(run.xp) + " XP"),
-      button("Voltar aos modos", showChallenge));
+      actionBtn("Voltar aos modos", showChallenge));
     if (!closed) document.dispatchEvent(new CustomEvent("papiragram:weekend-completed", {
       detail: { mode: run.mode, correct: run.right, points, prizeEligible: points > 0 }
     }));
@@ -377,11 +386,11 @@
         const prefix = optionId === null ? "Tempo esgotado. " : correct ? "Acertou. " : "Errou. ";
         if (window.Papiragram?.appendInlineBold) window.Papiragram.appendInlineBold(feedback, prefix + (payload.comentario || ""));
         else feedback.textContent = prefix + (payload.comentario || "");
-        challenge.append(button(run.answers === 10 ? "Ver resultado" : "Próxima questão",
+        challenge.append(actionBtn(run.answers === 10 ? "Ver resultado" : "Próxima questão",
           () => run.answers === 10 ? finalize(run) : renderQuestion(run), true));
       } catch (error) {
         feedback.textContent = error.message || "A conexão travou. Tenta registrar de novo.";
-        actions.replaceChildren(button("Tentar registrar de novo", () => send(optionId), true));
+        actions.replaceChildren(actionBtn("Tentar registrar de novo", () => send(optionId), true));
       } finally { run.pending = false; }
     }
     for (const option of (payload.alternativas || [])) {

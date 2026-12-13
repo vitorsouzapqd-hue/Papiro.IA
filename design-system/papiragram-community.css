@@ -1129,6 +1129,11 @@ body.pg-subpage-body {
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 }
 
+.pg-paywall.pg-sheet {
+  overflow: hidden;
+  padding: 0;
+}
+
 .pg-paywall-heading {
   position: sticky;
   top: 0;

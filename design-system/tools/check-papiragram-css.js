@@ -23,6 +23,8 @@ const CSS_FILES = [
   "design-system/papiragram-community.css"
 ];
 
+const GUARDED_CSS_FILES = [...CSS_FILES, "styles/pwa-viewport.css"];
+
 const CLASS_TOKEN_RE = /\b(?:pg|ig)-[a-z0-9_-]+\b/g;
 
 function readIfExists(relPath) {
@@ -100,6 +102,87 @@ function collectJsClasses(usageMap) {
   }
 }
 
+function extractCssRuleBlocks(cleanCss) {
+  const blocks = [];
+  let i = 0;
+  function walk(endLimit) {
+    while (i < endLimit) {
+      const openIdx = cleanCss.indexOf("{", i);
+      if (openIdx === -1 || openIdx >= endLimit) break;
+      const header = cleanCss.slice(i, openIdx).trim();
+      let depth = 1;
+      let cursor = openIdx + 1;
+      while (cursor < cleanCss.length && depth > 0) {
+        const ch = cleanCss[cursor];
+        if (ch === "{") depth++;
+        else if (ch === "}") depth--;
+        cursor++;
+      }
+      const closeIdx = cursor - 1;
+      const body = cleanCss.slice(openIdx + 1, closeIdx);
+      if (header.startsWith("@media") || header.startsWith("@supports") || header.startsWith("@layer")) {
+        const prev = i;
+        i = openIdx + 1;
+        walk(closeIdx);
+        i = Math.max(prev, closeIdx + 1);
+      } else {
+        if (header && !header.startsWith("@")) {
+          blocks.push({ selector: header, body });
+        }
+        i = closeIdx + 1;
+      }
+    }
+  }
+  walk(cleanCss.length);
+  return blocks;
+}
+
+function selectorTargetsChip(selectorPart) {
+  const withoutNot = selectorPart.replace(/:not\([^)]*\)/g, "");
+  if (/::?(?:before|after)\b/.test(withoutNot)) return false;
+  return /\.(?:pg-chip|pg-nf-chip|pg-native-chip|pg-exam-chips-scroll)(?![a-z0-9_-])/.test(withoutNot);
+}
+
+function checkChipGuards() {
+  const errors = [];
+  const legacyBannedRe = /\.(?:pg-nf-chip|pg-native-chip|pg-exam-chips-scroll)(?![a-z0-9_-])/;
+  const chipHeightPropRe = /(?:^|;)\s*(height|min-height|max-height|block-size|min-block-size)\s*:\s*([^;{}]+)/gi;
+  const viewportBannedPropsRe = /(?:^|;)\s*(height|min-height|max-height|block-size|min-block-size|padding(?:-block|-inline|-top|-bottom)?|font-size)\s*:/i;
+
+  for (const rel of GUARDED_CSS_FILES) {
+    const raw = readIfExists(rel);
+    if (!raw) continue;
+    const clean = raw.replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const block of extractCssRuleBlocks(clean)) {
+      const parts = block.selector.split(",").map(s => s.trim()).filter(Boolean);
+      for (const sel of parts) {
+        const withoutNot = sel.replace(/:not\([^)]*\)/g, "");
+        if (legacyBannedRe.test(withoutNot)) {
+          errors.push(`${rel}: seletor concorrente legado detectado ("${sel}")`);
+          continue;
+        }
+        if (!selectorTargetsChip(sel)) continue;
+
+        for (const m of block.body.matchAll(chipHeightPropRe)) {
+          const prop = m[1].toLowerCase();
+          const val = m[2].trim();
+          const px = val.match(/(-?\d+(?:\.\d+)?)px\b/i);
+          if (px && Number(px[1]) > 32) {
+            errors.push(`${rel}: "${sel}" define ${prop}: ${val} (> 32px)`);
+          } else if (/var\(--control-(?:md|lg)\)/.test(val)) {
+            errors.push(`${rel}: "${sel}" usa altura de controle grande em ${prop}: ${val}`);
+          }
+        }
+
+        if (rel === "styles/pwa-viewport.css" && viewportBannedPropsRe.test(block.body)) {
+          errors.push(`${rel}: override concorrente em chip para "${sel}" (use ::after apenas para hitbox)`);
+        }
+      }
+    }
+  }
+  return errors;
+}
+
 function main() {
   const defined = collectDefinedCssClasses();
   const used = new Map();
@@ -127,7 +210,14 @@ function main() {
     process.exit(1);
   }
 
-  console.log("[check-papiragram-css] OK: 0 classes orfas encontradas.");
+  const chipErrors = checkChipGuards();
+  if (chipErrors.length) {
+    console.error(`[check-papiragram-css] ERRO: ${chipErrors.length} violacao(oes) na blindagem de chips:`);
+    for (const msg of chipErrors) console.error(`  - ${msg}`);
+    process.exit(1);
+  }
+
+  console.log("[check-papiragram-css] OK: 0 classes orfas encontradas | blindagem de chips OK (<= 32px, sem overrides concorrentes).");
   process.exit(0);
 }
 
