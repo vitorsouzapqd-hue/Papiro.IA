@@ -472,6 +472,7 @@ test("Hub, foco, pausa, timeout com reenvio e navegação para o gabarito", asyn
   assert.ok(hub.querySelector(".pg-exam-subject-row"));
   assert.equal(hub.querySelectorAll(".pg-gam-tab").length, 0, "Simulado não deve ter seletor segmentado nem sub-aba da Invicta");
   assert.equal(findButton(hub, "Sequência Invicta"), undefined);
+  assert.equal(findButton(hub, "Até Errar"), undefined);
   assert.ok(textOf(hub).includes("Simulado em andamento"));
   assert.ok(textOf(hub).includes("1 de 3 respondidas"));
   assert.equal(findButton(hub, "Montar simulado"), undefined);
@@ -615,6 +616,7 @@ test("Hub, foco, pausa, timeout com reenvio e navegação para o gabarito", asyn
   const trainView = doc.getElementById("pg-train-view");
   const trainHub = doc.getElementById("pg-train-hub");
   assert.ok(trainView && !trainView.hidden);
+  assert.ok(textOf(trainHub).includes("Até Errar"));
   assert.ok(textOf(trainHub).includes("Recorde: 4 seguidas"));
   assert.equal(dock.hidden, false);
   findButton(trainHub, "Filtrar").click();
@@ -626,7 +628,7 @@ test("Hub, foco, pausa, timeout com reenvio e navegação para o gabarito", asyn
   discSelect.value = "d-1";
   discSelect.dispatch("change");
   findButton(filterSheet, "FGV").click();
-  findButton(filterSheet, "Iniciar Sequência Invicta").click();
+  findButton(filterSheet, "Iniciar Até Errar").click();
   await new Promise(setImmediate);
   assert.deepEqual(unbeatenStarts.at(-1), { disciplineId: "d-1", banca: "FGV" });
   assert.equal(dock.hidden, true);
@@ -661,7 +663,10 @@ test("Hub, foco, pausa, timeout com reenvio e navegação para o gabarito", asyn
   await answerInvicta("Errada");
   assert.equal(dock.hidden, false);
   assert.equal(trainBtn.classList.contains("is-active"), true);
-  assert.match(textOf(unbeatenHost), /A corrida terminou com um erro/);
+  assert.match(textOf(unbeatenHost), /Até Errar/);
+  assert.match(textOf(unbeatenHost), /Fim de linha/);
+  assert.match(textOf(unbeatenHost), /Esquentou, mas a banca não perdoou\./);
+  assert.ok(findButton(unbeatenHost, "Compartilhar"));
 
   findButton(unbeatenHost, "Trocar filtros").click();
   assert.equal(dock.hidden, false);
@@ -864,15 +869,24 @@ test("Etapa 2: Busca blindada, Cadernos neutros/atualizados, Matérias sem soma 
   assert.equal(/Sprint 60s|Revisão Espaçada|Revisões Rápidas|Caderno de Ouro|Caderno Cirúrgico/i.test(initialText), false);
   const cadernos = trainHub.querySelector(".pg-train-cadernos-grid");
   assert.ok(cadernos);
+  assert.match(textOf(trainHub), /Até Errar/);
   assert.match(textOf(cadernos), /Caderno de Erros/);
   assert.match(textOf(cadernos), /Salvos/);
+  const errorsCard = cadernos.querySelectorAll(".pg-train-caderno-card").find(c => c.classList.contains("is-errors"));
+  const errorsSvg = errorsCard?.querySelector(".pg-train-caderno-ico")?.querySelector("svg");
+  assert.ok(errorsSvg, "Caderno de Erros deve renderizar ícone SVG inline visível");
+  assert.equal(errorsSvg.getAttribute("width"), "20");
+  assert.equal(errorsSvg.getAttribute("height"), "20");
   assert.equal(/Em dia/.test(textOf(cadernos)), false);
   assert.equal(/50 salvos/.test(textOf(cadernos)), false);
 
-  // 2. Matérias visível no Free mesmo com PRO_REQUIRED em get_focus_catalog_counts e com badge Pro
+  // 2. Matérias visível no Free mesmo com PRO_REQUIRED em get_focus_catalog_counts, sem <img> ou avatar, e com badge Pro
   const materiasSec = trainHub.querySelector(".pg-train-materias-sec");
+  assert.equal(materiasSec.querySelectorAll("img").length, 0, "Linhas de Matérias não devem conter <img>");
+  assert.equal(materiasSec.querySelectorAll(".pg-filter-disc-av").length, 0, "Linhas de Matérias não devem renderizar avatar");
   assert.match(textOf(materiasSec), /Direito Constitucional/);
   assert.match(textOf(materiasSec), /3 assuntos/);
+  assert.equal(/questão|questões/.test(textOf(materiasSec.querySelector(".pg-train-materia-toggle"))), false);
   materiasSec.querySelector(".pg-train-materia-toggle").click();
   assert.match(textOf(materiasSec), /Direitos Fundamentais/);
   assert.match(textOf(materiasSec), /Tópico Zerado/);
@@ -892,10 +906,11 @@ test("Etapa 2: Busca blindada, Cadernos neutros/atualizados, Matérias sem soma 
   ctx.dispatchEvent(new ctx.CustomEvent("papiragram:saved-count-updated", { detail: { userId: "u-pro", savedCount: 3 } }));
   assert.match(textOf(trainHub.querySelector(".pg-train-cadernos-grid")), /3 salvos/);
 
-  // 4. Com usuário Pro e RPC válida, Matérias NÃO soma filhos (2 + 2) no pai e oculta 0 questões
+  // 4. Com usuário Pro e RPC válida, Matérias NÃO soma filhos (2 + 2) no pai, exibe contagem só nos assuntos-folha e oculta 0 questões
   countsResponse = {
     success: true,
     counts: [
+      { node_id: "d-1", card_count: 1, question_count: 1 },
       { node_id: "n-1", card_count: 2, question_count: 2 },
       { node_id: "n-2", card_count: 2, question_count: 2 },
       { node_id: "n-0", card_count: 0, question_count: 0 }
@@ -903,6 +918,9 @@ test("Etapa 2: Busca blindada, Cadernos neutros/atualizados, Matérias sem soma 
   };
   ctx.Papiragram.shell.refreshTrainView();
   await new Promise(setImmediate);
+  const toggleText = textOf(trainHub.querySelector(".pg-train-materia-toggle"));
+  assert.match(toggleText, /2 assuntos/);
+  assert.equal(/questão|questões/.test(toggleText), false, "Linha da matéria pai deve exibir apenas N assuntos");
   const proMateriasText = textOf(trainHub.querySelector(".pg-train-materias-sec"));
   assert.match(proMateriasText, /2 assuntos/);
   assert.equal(/4 questões/.test(proMateriasText), false, "Matéria pai não deve somar contagens dos assuntos-folha");

@@ -141,23 +141,31 @@
     if (guideIntro) guideIntro.textContent = guideData.intro;
     if (guideLevels) {
       guideLevels.replaceChildren(...guideData.stages.map(stage => {
-        const row = el("li", null, "pg-topic-guide-item");
-        const marker = charts.renderProficiencyBadge(stage.key, { size: 21 });
-        marker.setAttribute("aria-hidden", "true");
-        const copy = el("div");
-        copy.append(
-          el("strong", stage.label, "pg-topic-guide-title"),
-          el("p", stage.summary, "pg-topic-guide-summary"),
-          el("span", stage.criteria, "pg-topic-guide-criteria")
-        );
-        row.append(marker, copy);
-        return row;
+        const card = el("li", null, "pg-topic-guide-card");
+        card.dataset.level = stage.key;
+        const head = el("div", null, "pg-topic-guide-card-head");
+        const badge = charts.renderProficiencyBadge(stage.key, { showLabel: true, size: 16 });
+        head.append(badge);
+        if (stage.criteria) {
+          head.append(el("span", stage.criteria, "pg-topic-guide-criteria"));
+        }
+        card.append(head);
+        if (stage.summary) {
+          card.append(el("p", stage.summary, "pg-topic-guide-summary"));
+        }
+        return card;
       }));
     }
     if (guideReview && guideData.review) {
+      const box = el("div", null, "pg-topic-guide-review-box");
       const head = el("div", null, "pg-topic-guide-review-head");
       head.append(el("span", "Revisar", "pg-topic-review"), el("strong", guideData.review.title));
-      guideReview.replaceChildren(head, el("p", guideData.review.description, "pg-topic-guide-review-copy"));
+      box.append(
+        head,
+        el("p", guideData.review.description, "pg-topic-guide-review-copy"),
+        el("p", "Cada nova tentativa atualiza sua janela recente: acertos consistentes fazem o assunto avançar, enquanto quedas de acerto ou revisões vencidas pedem reforço.", "pg-topic-guide-review-note")
+      );
+      guideReview.replaceChildren(box);
     }
   }
 

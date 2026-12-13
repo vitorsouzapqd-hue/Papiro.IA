@@ -226,7 +226,7 @@
       { id: "first_step", title: "Primeiro Passo", desc: "Responder 1 card", icon: "sprout", current: totalAnswered, target: 1 },
       { id: "steady_pace", title: "Ritmo Constante", desc: "7 dias de ofensiva", icon: "flame", current: bestStreak, target: 7 },
       { id: "unstoppable", title: "Imparável", desc: "30 dias de ofensiva", icon: "crown", current: bestStreak, target: 30 },
-      { id: "unbeaten_10", title: "Sequência Invicta", desc: "10 acertos seguidos na Sequência Invicta", icon: "zap", current: bestUnbeaten, target: 10 },
+      { id: "unbeaten_10", title: "Até Errar", desc: "10 acertos seguidos no Até Errar", icon: "zap", current: bestUnbeaten, target: 10 },
       ...(bestSprint >= 15
         ? [{ id: "sprinter", title: "Velocista", desc: "15 acertos no Sprint 60s · Conquista histórica", icon: "zap", current: bestSprint, target: 15, historical: true }]
         : []),

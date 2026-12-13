@@ -256,16 +256,26 @@
     return share(extractExam(report, summary), showStatus);
   }
 
+  function unbeatenStoryPhrase(streak) {
+    const s = numeric(streak);
+    if (s === 0) return "Caiu na primeira. Teste de humildade concluído.";
+    if (s <= 4) return "Esquentou, mas a banca não perdoou.";
+    if (s <= 9) return "Ritmo forte. Quase entrou no seleto grupo.";
+    return "Atropelou o edital sem olhar para trás.";
+  }
+
   function renderUnbeatenStoryCard(data = {}, summary = {}, scope = root.document.documentElement, identity = null) {
     const pg = root.Papiragram;
     const drawing = pg?.shareCard?.drawing;
     if (!drawing) return null;
-    const { createCard, box, glow, textStyle, drawStorySignature } = drawing;
+    const { createCard, box, glow, textStyle, textBlock, pill, drawStorySignature } = drawing;
     const card = createCard(scope);
     const light = scope?.dataset?.theme === "light";
     if (light) {
       const palette = {
         "pg-ach-white": "ig-text",
+        "pg-share-text": "ig-text",
+        "pg-share-text-muted": "ig-text-muted",
         "pg-levelup-silver-muted": "ig-text-muted",
         "pg-share-card-border": "ig-border",
         "pg-levelup-enamel-light": "ig-surface",
@@ -282,69 +292,77 @@
     const blue = "pg-levelup-accent";
     const green = "pg-trail-emerald-ring";
     const lineColor = "pg-share-card-border";
-    const trackColor = "pg-levelup-enamel-light";
     const left = 140;
     const right = 940;
-    const streak = numeric(data.streak);
-    const best = data.shareRun ? streak : Math.max(streak, numeric(data.bestStreak));
-    const accent = best >= 10 ? green : blue;
+    const streak = data.shareRun ? numeric(data.streak) : Math.max(numeric(data.streak), numeric(data.bestStreak));
+    const personalBest = Math.max(streak, numeric(data.generalBest), numeric(data.bestStreak));
+    const isNewRecord = Boolean(data.newRecord);
+    const scopeText = [data.scopeLabel || "Todas as matérias", data.banca].filter(Boolean).join(" · ");
+    const accent = isNewRecord || streak >= 10 ? green : blue;
 
     card.ctx.fillStyle = card.token("pg-trail-obsidian");
     card.ctx.fillRect(0, 0, 1080, 1920);
-    glow(card.ctx, 540, 482, 740, card.token(accent), light ? 0.08 : 0.17);
+    glow(card.ctx, 540, 560, 760, card.token(accent), light ? 0.08 : 0.18);
 
-    const top = identity ? 120 : 186;
-    box(card.ctx, 84, top, 912, 1600 - top, 52, card.token("pg-levelup-enamel-mid"), card.token(lineColor));
+    box(card.ctx, 84, 132, 912, 1468, 52, card.token("pg-levelup-enamel-mid"), card.token(lineColor));
 
-    if (identity) {
-      const { ctx, token } = card;
-      box(ctx, left, 151, 72, 72, 36, token(trackColor));
-      const side = identity.image && Math.min(identity.image.naturalWidth, identity.image.naturalHeight);
-      if (side) {
-        ctx.save();
-        pg.share.drawRoundedRect(ctx, left, 151, 72, 72, 36);
-        ctx.clip();
-        ctx.drawImage(identity.image, (identity.image.naturalWidth - side) / 2, (identity.image.naturalHeight - side) / 2, side, side, left, 151, 72, 72);
-        ctx.restore();
-      } else {
-        textStyle(card, 27, 750, muted);
-        ctx.fillText(identity.initials || "PG", left + 36, 187, 62);
-      }
-      textStyle(card, 38, 730, white);
-      ctx.textAlign = "left";
-      ctx.fillText(identity.name || "Concurseiro", left + 94, 187, right - left - 94);
-    }
+    card.ctx.textAlign = "center";
+    textStyle(card, 64, 400, white, "font-ig-brand");
+    card.ctx.fillText("Papiragram", 540, 226, 760);
 
-    card.ctx.textAlign = "left";
-    textStyle(card, 50, 800, white);
-    card.ctx.fillText("Sequência Invicta", left, 275, right - left);
-    textStyle(card, 30, 500, muted);
-    card.ctx.fillText(data.scopeLabel || "Todas as matérias", left, 336, right - left);
-
-    textStyle(card, 210, 850, white);
-    card.ctx.fillText(number(best), left, 560, right - left);
-    textStyle(card, 44, 650, muted);
-    card.ctx.fillText(best === 1 ? "questão seguida sem errar" : "questões seguidas sem errar", left, 690, right - left);
-
-    box(card.ctx, left, 780, right - left, 2, 0, card.token(lineColor));
-
-    const rows = [
-      ["Escopo", data.scopeLabel || "Todas as matérias"],
-      ...(data.banca ? [["Banca", data.banca]] : []),
-      ["Recorde geral", number(Math.max(best, numeric(data.generalBest))) + " acertos"]
-    ];
-    rows.forEach(([lbl, val], i) => {
-      const y = 890 + i * 124;
-      card.ctx.textAlign = "left";
-      textStyle(card, 30, 620, muted);
-      card.ctx.fillText(lbl, left, y, 280);
-      card.ctx.textAlign = "right";
-      textStyle(card, 34, 740, white);
-      card.ctx.fillText(val, right, y, 500);
-      if (i < rows.length - 1) box(card.ctx, left, y + 60, right - left, 2, 0, card.token(lineColor));
+    pill(card, "ATÉ ERRAR", 316, {
+      fill: "surface-info",
+      border: "pg-levelup-accent",
+      color: "text-info",
+      size: 28
+    });
+    textBlock(card, scopeText, 402, {
+      size: 32,
+      weight: 600,
+      color: muted,
+      maxWidth: 740,
+      maxLines: 2
     });
 
     card.ctx.textAlign = "center";
+    textStyle(card, 232, 850, white);
+    card.ctx.fillText(number(streak), 540, 675, 760);
+    textStyle(card, 44, 700, muted);
+    card.ctx.fillText(streak === 1 ? "acerto seguido" : "acertos seguidos", 540, 842, 760);
+
+    if (isNewRecord) {
+      pill(card, "NOVO RECORDE", 936, {
+        fill: "pg-gold-soft",
+        border: "ig-gold",
+        color: "ig-gold",
+        size: 28
+      });
+    }
+
+    const phraseY = isNewRecord ? 1044 : 968;
+    textBlock(card, "“" + unbeatenStoryPhrase(streak) + "”", phraseY, {
+      size: 38,
+      weight: 600,
+      color: white,
+      maxWidth: 720,
+      maxLines: 3
+    });
+
+    box(card.ctx, left, 1358, right - left, 2, 0, card.token(lineColor));
+
+    card.ctx.textAlign = "center";
+    if (identity?.name) {
+      textStyle(card, 28, 600, muted);
+      card.ctx.fillText(identity.name, 540, 1412, 740);
+    }
+    textStyle(card, 34, 700, muted);
+    card.ctx.fillText(
+      "Recorde pessoal: " + number(personalBest) + (personalBest === 1 ? " seguida" : " seguidas"),
+      540,
+      identity?.name ? 1474 : 1456,
+      760
+    );
+
     drawStorySignature(card);
     return card.canvas;
   }
@@ -352,7 +370,7 @@
   async function openUnbeatenPreview(data = {}, summary = {}, trigger = null, showStatus = null) {
     const pg = root.Papiragram;
     if (pg?.shareCard?.openStoryPreview) {
-      pg.shareCard.openStoryPreview(data.shareRun ? "Compartilhar corrida" : "Compartilhar recorde", trigger, async () => {
+      pg.shareCard.openStoryPreview(data.shareRun ? "Compartilhar Até Errar" : "Compartilhar recorde", trigger, async () => {
         let identity = null;
         try {
           if (pg.shell?.getShareIdentity && summary?.user_id) {
@@ -363,13 +381,13 @@
             }
           }
         } catch (_) {}
-        const best = data.shareRun ? numeric(data.streak) : Math.max(numeric(data.streak), numeric(data.bestStreak));
+        const streak = data.shareRun ? numeric(data.streak) : Math.max(numeric(data.streak), numeric(data.bestStreak));
         return [{
-          label: data.shareRun ? "Corrida" : "Recorde",
+          label: data.shareRun ? "Resultado" : "Recorde",
           render: scope => renderUnbeatenStoryCard(data, summary, scope, identity),
-          filename: "papiragram-sequencia-invicta.png",
-          text: "Minha Sequência Invicta no Papiragram: " + number(best) + " acertos seguidos sem errar.",
-          alt: "Sequência Invicta no Papiragram: " + number(best) + " questões seguidas sem errar."
+          filename: "papiragram-ate-errar.png",
+          text: "Meu placar no Até Errar do Papiragram: " + number(streak) + (streak === 1 ? " acerto seguido." : " acertos seguidos."),
+          alt: "Card Até Errar do Papiragram: " + number(streak) + (streak === 1 ? " acerto seguido." : " acertos seguidos.")
         }];
       });
       return;

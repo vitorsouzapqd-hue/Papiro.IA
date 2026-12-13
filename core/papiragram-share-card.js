@@ -546,6 +546,6 @@
     });
   }
 
-  const drawing = Object.freeze({ createCard, box, glow, textStyle, drawStorySignature });
+  const drawing = Object.freeze({ createCard, box, glow, textStyle, wrap, textBlock, pill, drawWordmark, drawStorySignature });
   pg.shareCard = Object.freeze({ generateLevelUpShareCard, generateAchievementShareCard, shareGeneratedCard, createShareButton, openStoryPreview, drawing });
 })(window);

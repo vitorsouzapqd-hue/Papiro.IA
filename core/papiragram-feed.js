@@ -1126,6 +1126,7 @@
       sessionHistory.clear();
       ctx.closeNotebook?.();
       ctx.closeExam?.();
+      root.document?.body?.classList?.remove("is-recovery-executing");
       if (source !== "for_you" && state.focus) {
         state.focus = null;
         adaptive.setFocusFilter?.(null);
@@ -1241,9 +1242,13 @@
         state.pending = [];
         state.exhausted = false;
         ctx.closeNotebook();
+        root.document?.body?.classList?.add("is-recovery-executing");
+        root.Papiragram?.shell?.syncDock?.();
         await advance({ animate: false });
       } catch (error) {
         state.recovery = null;
+        root.document?.body?.classList?.remove("is-recovery-executing");
+        root.Papiragram?.shell?.syncDock?.();
         if (error.code === "PRO_REQUIRED") ctx.block(error.code, {});
         else ctx.panel("A sessão não abriu", ctx.network, uiKit.button("Voltar ao Caderno", () => switchFeed("errors"), true));
       } finally { ctx.setBusy(false); }

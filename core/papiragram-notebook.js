@@ -20,18 +20,31 @@
     let before = null;
     let exhausted = false;
     const seen = new Set();
+    const onlyInProgress = filters?.status === "in_progress";
+    const apiFilters = {
+      disciplineId: filters?.disciplineId || null,
+      priority: onlyInProgress ? null : (filters?.priority || null),
+      nodeId: filters?.nodeId || null
+    };
     return {
       shown: 0, answered: 0, recovered: 0, total: null,
       async nextPage() {
         if (exhausted) return [];
-        const page = await api.getErrorNotebook({ ...filters, before, limit: size || 20, includeCards: true });
+        const page = await api.getErrorNotebook({ ...apiFilters, before, limit: size || 20, includeCards: true });
         if (!page.success) throw Object.assign(new Error("Não deu para abrir a sessão."), { code: page.code });
-        if (this.total === null) this.total = size ? Math.min(size, page.total) : page.total;
-        const last = page.items.at(-1);
+        const rawItems = Array.isArray(page.items) ? page.items : [];
+        const filtered = onlyInProgress
+          ? rawItems.filter(item => Number(item?.consecutive_correct) === 1)
+          : rawItems;
+        if (this.total === null) {
+          const baseTotal = onlyInProgress ? filtered.length : page.total;
+          this.total = size ? Math.min(size, baseTotal) : baseTotal;
+        }
+        const last = rawItems.at(-1);
         exhausted = Boolean(size) || !page.has_more || !last;
         before = last ? { at: last.cursor_at, id: last.card_id } : null;
         const entries = [];
-        for (const item of page.items) {
+        for (const item of filtered) {
           if (!item.card || seen.has(item.card_id)) continue;
           if (root.Papiragram?.reports?.isCardDisputed?.(item.card_id)) continue;
           seen.add(item.card_id);
@@ -42,11 +55,21 @@
     };
   }
 
+  function appendFormattedInline(target, rawText) {
+    const clean = String(rawText || "").replace(/\s+/g, " ").trim();
+    if (!clean) return;
+    if (typeof root.Papiragram?.appendInlineBold === "function") {
+      root.Papiragram.appendInlineBold(target, clean);
+      return;
+    }
+    target.textContent = clean.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1");
+  }
+
   function create({ host, api, analytics, charts, ui, startSession, initialNodeId }) {
-    const { element: el, button } = ui;
+    const { element: el, actionButton, chipBar, nativeHeader, ICONS } = ui;
     const number = value => (Number(value) || 0).toLocaleString("pt-BR");
     const pageSize = 20;
-    let filters = { disciplineId: null, priority: null, nodeId: initialNodeId || null };
+    let filters = { disciplineId: null, priority: null, status: null, nodeId: initialNodeId || null };
     let account = null;
     let generation = 0;
     let historyGeneration = 0;
@@ -55,95 +78,278 @@
     let historyLoaded = false;
     let opened = false;
     let lastTotals = null;
+    let availableDisciplines = [];
+    let observedPriorities = new Set();
+    let currentPendingCount = 0;
+    let onBackHandler = null;
 
-    function section(title) {
-      const block = el("section", null, "pg-progress-card pg-notebook-section");
-      block.append(el("h2", title));
-      return block;
-    }
-
-    function selectField(label, defaultItem, options) {
-      const field = el("label", label);
-      const select = el("select", null, "pg-notebook-select");
-      fillSelect(select, defaultItem, options);
-      field.append(select);
-      return { field, select };
-    }
-
-    function fillSelect(select, defaultItem, options, value = "") {
-      select.replaceChildren(...[[defaultItem, ""], ...options].map(([name, id]) => {
-        const option = el("option", name);
-        option.value = id;
-        return option;
-      }));
-      select.value = value || "";
-    }
-
-    const backBtn = el("button", null, "pg-btn pg-btn--text");
+    const backBtn = el("button", null, "pg-native-back-btn");
     backBtn.type = "button";
     backBtn.hidden = true;
-    let onBackHandler = null;
     backBtn.addEventListener("click", () => onBackHandler?.());
-    const title = el("h1", "Caderno de Erros");
-    const rate = el("p", null, "pg-notebook-copy");
-    rate.setAttribute("role", "status");
-    const intro = el("header", null, "pg-notebook-intro");
-    intro.append(backBtn, title, rate);
 
-    const pending = section("Pendentes de correção");
-    const info = el("p", "Acerte duas vezes seguidas ou acerte depois de 24 horas do último erro.", "pg-notebook-copy");
-    const fields = el("div", null, "pg-notebook-filters");
-    const discipline = selectField("Disciplina", "Todas", []);
-    const priority = selectField("Prioridade", "Todas", [["P1", "P1"], ["P2", "P2"], ["P3", "P3"]]);
-    fields.append(discipline.field, priority.field);
-    const scope = button("Limpar filtro de tópico", () => {
-      filters.nodeId = null;
-      scope.hidden = true;
-      loadPending();
-    });
-    scope.className = "pg-pill-btn";
-    const total = el("p", null, "pg-notebook-copy");
-    total.setAttribute("role", "status");
+    const header = typeof nativeHeader === "function"
+      ? nativeHeader({ title: "Caderno de Erros", headingTag: "h1", leftNode: backBtn })
+      : (() => {
+          const h = el("header", null, "pg-native-header");
+          const left = el("div", null, "pg-native-header-slot");
+          left.append(backBtn);
+          const right = el("div", null, "pg-native-header-slot");
+          right.setAttribute("aria-hidden", "true");
+          h.append(left, el("h1", "Caderno de Erros", "pg-native-header-title"), right);
+          return h;
+        })();
+
+    const scrollBody = el("div", null, "pg-notebook-scroll");
+
+    // Hero KPI de Recuperação (padrão Progresso)
+    const hero = el("section", null, "pg-notebook-hero");
+    hero.setAttribute("aria-label", "Resumo de recuperação");
+
+    const heroTop = el("div", null, "pg-notebook-hero-top");
+    const heroTitleWrap = el("div", null, "pg-notebook-hero-copy");
+    heroTitleWrap.append(el("span", "Taxa de recuperação", "pg-notebook-hero-label"));
+    const heroRate = el("strong", "0%", "pg-notebook-hero-value");
+    heroRate.setAttribute("role", "status");
+    heroTitleWrap.append(heroRate);
+    heroTop.append(heroTitleWrap);
+
+    const heroBarWrap = el("div", null, "pg-notebook-hero-bar");
+    const heroKpis = el("div", null, "pg-notebook-kpis");
+    const kpiPending = el("div", null, "pg-notebook-kpi");
+    const kpiPendingVal = el("strong", "0");
+    kpiPending.append(el("span", "Pendentes"), kpiPendingVal);
+    const kpiResolved = el("div", null, "pg-notebook-kpi");
+    const kpiResolvedVal = el("strong", "0 de 0");
+    kpiResolved.append(el("span", "Superados"), kpiResolvedVal);
+    heroKpis.append(kpiPending, kpiResolved);
+
+    const ruleNote = el("p", "Acerte 2 vezes seguidas ou 1 vez após 24h para superar.", "pg-notebook-rule");
 
     function begin(size) {
       startSession({ ...filters }, size);
     }
 
-    const recovery = button("Sessão de Recuperação (5 questões)", () => begin(5), true);
-    const full = button("Sessão Completa", () => begin(null));
-    full.className = "pg-pill-btn";
+    const recovery = typeof actionButton === "function"
+      ? actionButton({ label: "Sessão de Recuperação (5 questões)", variant: "primary", brand: true, fullWidth: true, disabled: true, onClick: () => begin(5) })
+      : ui.button("Sessão de Recuperação (5 questões)", () => begin(5), true);
+    const full = typeof actionButton === "function"
+      ? actionButton({ label: "Revisar todas (0)", variant: "secondary", fullWidth: true, disabled: true, onClick: () => begin(null) })
+      : ui.button("Revisar todas (0)", () => begin(null));
+
     const actions = el("div", null, "pg-notebook-actions");
     actions.append(recovery, full);
+    hero.append(heroTop, heroBarWrap, heroKpis, ruleNote, actions);
+
+    const divAfterHero = el("div", null, "pg-section-divider");
+    divAfterHero.setAttribute("aria-hidden", "true");
+
+    // Filtros em Chips (sem <select>)
+    const filtersSection = el("section", null, "pg-notebook-filters-sec");
+    filtersSection.setAttribute("aria-label", "Filtros do Caderno de Erros");
+    const priorityBarSlot = el("div", null, "pg-notebook-filter-row");
+    const disciplineBarSlot = el("div", null, "pg-notebook-filter-row");
+
+    const scope = typeof actionButton === "function"
+      ? actionButton({
+          label: "Limpar filtro de tópico",
+          variant: "text",
+          fullWidth: false,
+          onClick: () => {
+            filters.nodeId = null;
+            scope.hidden = true;
+            loadPending();
+          }
+        })
+      : ui.button("Limpar filtro de tópico", () => {
+          filters.nodeId = null;
+          scope.hidden = true;
+          loadPending();
+        });
+    scope.hidden = true;
+    filtersSection.append(priorityBarSlot, disciplineBarSlot, scope);
+
+    // Seção de pendentes
+    const pendingSec = el("section", null, "pg-notebook-list-sec");
+    const pendingHead = el("div", null, "pg-section-head");
+    const pendingCountEl = el("span", "", "pg-section-sub");
+    pendingCountEl.setAttribute("role", "status");
+    pendingHead.append(el("h2", "Questões pendentes"), pendingCountEl);
+
     const list = el("div", null, "pg-notebook-items");
-    const more = button("Ver mais pendentes", () => loadPending(true));
-    more.className = "pg-pill-btn";
-    pending.append(info, fields, scope, total, actions, list, more);
+    const more = typeof actionButton === "function"
+      ? actionButton({ label: "Carregar mais pendentes", variant: "secondary", fullWidth: true, onClick: () => loadPending(true) })
+      : ui.button("Carregar mais pendentes", () => loadPending(true));
+    more.hidden = true;
+    const moreWrap = el("div", null, "pg-notebook-more");
+    moreWrap.append(more);
+    pendingSec.append(pendingHead, list, moreWrap);
 
-    const reviews = section("Revisões programadas");
+    const divReviews = el("div", null, "pg-section-divider");
+    divReviews.setAttribute("aria-hidden", "true");
+
+    // Revisões programadas
+    const reviews = el("section", null, "pg-notebook-list-sec");
+    const reviewsHead = el("div", null, "pg-section-head");
+    reviewsHead.append(el("h2", "Revisões programadas"));
     const reviewList = el("div", null, "pg-notebook-items");
-    reviews.append(reviewList);
+    reviews.append(reviewsHead, reviewList);
 
-    const history = el("details", null, "pg-progress-card pg-notebook-section pg-notebook-history");
-    history.append(el("summary", "Erros superados"));
+    const divHistory = el("div", null, "pg-section-divider");
+    divHistory.setAttribute("aria-hidden", "true");
+
+    // Histórico de erros superados
+    const history = el("details", null, "pg-notebook-history");
+    const historySummary = el("summary", null, "pg-notebook-history-head");
+    historySummary.append(el("span", "Erros superados", "pg-notebook-history-title"));
+    if (ICONS?.chevronDown) {
+      const chev = el("span", null, "pg-native-disclosure-chevron");
+      chev.setAttribute("aria-hidden", "true");
+      chev.append(ICONS.chevronDown());
+      historySummary.append(chev);
+    }
+    const historyBody = el("div", null, "pg-notebook-history-body");
     const historyStatus = el("p", null, "pg-notebook-copy");
     historyStatus.setAttribute("role", "status");
     const historyList = el("div", null, "pg-notebook-items");
-    const historyMore = button("Ver mais superados", () => loadHistory(true));
-    historyMore.className = "pg-pill-btn";
+    const historyMore = typeof actionButton === "function"
+      ? actionButton({ label: "Ver mais superados", variant: "secondary", fullWidth: true, onClick: () => loadHistory(true) })
+      : ui.button("Ver mais superados", () => loadHistory(true));
     historyMore.hidden = true;
-    history.append(historyStatus, historyList, historyMore);
+    historyBody.append(historyStatus, historyList, historyMore);
+    history.append(historySummary, historyBody);
+
+    function renderRecoveryBar(pct) {
+      const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+      const track = el("div", null, "pg-topic-segments");
+      track.setAttribute("role", "img");
+      track.setAttribute("aria-label", charts.percent(clamped) + " dos erros superados");
+      if (clamped > 0) {
+        const part = el("span");
+        part.dataset.level = "dominado";
+        part.style.inlineSize = clamped + "%";
+        track.append(part);
+      }
+      return track;
+    }
+
+    function renderPriorityChips() {
+      const activeValue = filters.status === "in_progress" ? "in_progress" : (filters.priority || "");
+      const items = [
+        { id: "", label: "Todas" },
+        { id: "P3", label: "Alta prioridade (P3)" },
+        { id: "in_progress", label: "Em evolução (1/2)" }
+      ];
+      if (observedPriorities.has("P2") || activeValue === "P2") {
+        items.push({ id: "P2", label: "Prioridade P2" });
+      }
+      if (observedPriorities.has("P1") || activeValue === "P1") {
+        items.push({ id: "P1", label: "Prioridade P1" });
+      }
+      const bar = chipBar({
+        items,
+        value: activeValue,
+        ariaLabel: "Filtrar por prioridade ou progresso",
+        onSelect: val => {
+          if (val === "in_progress") {
+            filters.status = "in_progress";
+            filters.priority = null;
+          } else {
+            filters.status = null;
+            filters.priority = val || null;
+          }
+          renderPriorityChips();
+          loadPending();
+        }
+      });
+      priorityBarSlot.replaceChildren(bar);
+    }
+
+    function renderDisciplineChips() {
+      const items = [{ id: "", label: "Todas as matérias" }];
+      for (const d of availableDisciplines) {
+        items.push({ id: d.id, label: d.name });
+      }
+      if (filters.disciplineId && !availableDisciplines.some(d => d.id === filters.disciplineId)) {
+        items.push({ id: filters.disciplineId, label: "Disciplina selecionada" });
+      }
+      if (items.length <= 1) {
+        disciplineBarSlot.hidden = true;
+        disciplineBarSlot.replaceChildren();
+        return;
+      }
+      disciplineBarSlot.hidden = false;
+      const bar = chipBar({
+        items,
+        value: filters.disciplineId || "",
+        ariaLabel: "Filtrar por disciplina",
+        onSelect: val => {
+          filters.disciplineId = val || null;
+          renderDisciplineChips();
+          loadPending();
+        }
+      });
+      disciplineBarSlot.replaceChildren(bar);
+    }
 
     function cardRow(item) {
-      const row = el("article", null, "pg-progress-node pg-notebook-row");
-      const title = el("h3", item.topic_title);
-      const tags = el("div", null, "pg-analytics-topic-tags");
+      const row = el("article", null, "pg-notebook-card");
+      const meta = el("div", null, "pg-notebook-card-meta");
+
+      if (item.discipline_name) {
+        meta.append(el("span", item.discipline_name, "pg-notebook-badge is-discipline"));
+      }
       const stats = analytics.getTopicStats(item.node_id);
-      if (stats) tags.append(charts.renderProficiencyBadge(stats.proficiency_level, { showLabel: true, size: 18 }));
-      tags.append(el("span", item.priority_tier, "pg-pill-badge"),
-        el("span", number(item.mistakes) + (item.mistakes === 1 ? " erro" : " erros"), "pg-analytics-tag"));
-      row.append(title, el("small", item.discipline_name), tags,
-        el("p", item.prompt || "Questão do tópico"), el("strong", progressLabel(item), "pg-notebook-progress"));
+      if (stats) {
+        meta.append(charts.renderProficiencyBadge(stats.proficiency_level, { showLabel: true, size: 14 }));
+      }
+      if (item.priority_tier) {
+        const prio = el("span", item.priority_tier, "pg-notebook-badge is-priority");
+        prio.dataset.priority = item.priority_tier;
+        meta.append(prio);
+      }
+      const mistakesCount = Number(item.mistakes) || 1;
+      meta.append(el("span", number(mistakesCount) + (mistakesCount === 1 ? " erro" : " erros"), "pg-notebook-badge is-mistakes"));
+
+      const topicTitle = el("h3", item.topic_title || "Assunto", "pg-notebook-card-title");
+      const promptEl = el("p", null, "pg-notebook-card-prompt");
+      appendFormattedInline(promptEl, item.prompt || "Questão do tópico");
+
+      const foot = el("div", null, "pg-notebook-card-foot");
+      const resolved = Boolean(item.resolved_at);
+      const hits = resolved ? 2 : (Number(item.consecutive_correct) === 1 ? 1 : 0);
+
+      const steps = el("div", null, "pg-notebook-steps");
+      steps.setAttribute("aria-hidden", "true");
+      for (let i = 0; i < 2; i++) {
+        const step = el("span", null, "pg-notebook-step" + (i < hits ? " is-done" : ""));
+        steps.append(step);
+      }
+
+      const footCopy = el("span", null, "pg-notebook-foot-copy");
+      if (resolved) {
+        footCopy.append(
+          el("strong", "Superado", "pg-notebook-step-label is-done"),
+          el("span", " · 2 acertos seguidos ou 1 após 24h", "pg-notebook-step-hint")
+        );
+      } else {
+        footCopy.append(
+          el("strong", hits + "/2 acertos seguidos", "pg-notebook-step-label" + (hits > 0 ? " is-active" : "")),
+          el("span", " · ou 1 acerto após 24h", "pg-notebook-step-hint")
+        );
+      }
+      foot.append(steps, footCopy);
+
+      row.append(meta, topicTitle, promptEl, foot);
       return row;
+    }
+
+    function syncActionButtons(count) {
+      currentPendingCount = Math.max(0, Number(count) || 0);
+      const labelFull = "Revisar todas (" + number(currentPendingCount) + ")";
+      full.textContent = labelFull;
+      recovery.disabled = currentPendingCount === 0;
+      full.disabled = currentPendingCount === 0;
     }
 
     function renderAnalytics(snapshot) {
@@ -155,23 +361,41 @@
         if (history.open) loadHistory();
       }
       lastTotals = totals;
-      rate.textContent = stats ? charts.percent(stats.recovery_rate_pct) + " de recuperação · " +
-        number(stats.resolved_count) + " de " + number(stats.total_logged) + " erros superados" : "";
+
+      const totalLogged = Number(stats?.total_logged || 0);
+      const resolvedCount = Number(stats?.resolved_count || 0);
+      const pendingCount = stats?.pending_count != null
+        ? Math.max(0, Number(stats.pending_count) || 0)
+        : Math.max(0, totalLogged - resolvedCount);
+      const recoveryPct = stats?.recovery_rate_pct != null
+        ? Number(stats.recovery_rate_pct) || 0
+        : (totalLogged > 0 ? (resolvedCount / totalLogged) * 100 : 0);
+
+      heroRate.textContent = charts.percent(recoveryPct);
+      heroBarWrap.replaceChildren(renderRecoveryBar(recoveryPct));
+      kpiPendingVal.textContent = number(pendingCount);
+      kpiResolvedVal.textContent = number(resolvedCount) + " de " + number(totalLogged);
+
       const queue = dueReviews(snapshot);
       reviewList.replaceChildren();
       if (!queue.length) {
-        reviewList.append(el("p", "Nenhum tópico com revisão vencida agora.", "pg-notebook-copy"));
+        reviewList.append(el("p", "Nenhum tópico com revisão vencida agora.", "pg-notebook-empty-inline"));
         return;
       }
       for (const topic of queue) {
-        const row = el("article", null, "pg-progress-node pg-notebook-row");
-        const link = el("a", "Revisar tópico", "pg-pill-btn");
+        const row = el("article", null, "pg-notebook-card pg-notebook-review-card");
+        const meta = el("div", null, "pg-notebook-card-meta");
+        if (topic.discipline) meta.append(el("span", topic.discipline, "pg-notebook-badge is-discipline"));
+        meta.append(charts.renderProficiencyBadge(topic.proficiency_level, { showLabel: true, size: 14 }));
+        if (topic.priority_tier) {
+          const prio = el("span", topic.priority_tier, "pg-notebook-badge is-priority");
+          prio.dataset.priority = topic.priority_tier;
+          meta.append(prio);
+        }
+        const link = el("a", "Revisar tópico", "pg-btn pg-btn--secondary pg-notebook-review-link");
         link.href = "reels.html?" + new URLSearchParams({ topico: topic.node_id });
         link.setAttribute("aria-label", "Revisar tópico " + topic.title);
-        const badges = el("div", null, "pg-analytics-topic-tags");
-        badges.append(charts.renderProficiencyBadge(topic.proficiency_level, { showLabel: true, size: 18 }),
-          el("span", topic.priority_tier, "pg-pill-badge"));
-        row.append(el("h3", topic.title), el("small", topic.discipline), badges, link);
+        row.append(meta, el("h3", topic.title, "pg-notebook-card-title"), link);
         reviewList.append(row);
       }
     }
@@ -186,29 +410,65 @@
       if (!append) {
         pendingCursor = null;
         list.replaceChildren();
-        total.textContent = "Buscando seus erros…";
-        recovery.disabled = full.disabled = true;
+        pendingCountEl.textContent = "Carregando…";
+        syncActionButtons(0);
       }
       more.hidden = true;
       try {
-        const result = await api.getErrorNotebook({ ...filters, limit: pageSize, before: pendingCursor });
+        const onlyInProgress = filters.status === "in_progress";
+        const result = await api.getErrorNotebook({
+          disciplineId: filters.disciplineId,
+          priority: onlyInProgress ? null : filters.priority,
+          nodeId: filters.nodeId,
+          limit: pageSize,
+          before: pendingCursor
+        });
         if (generation !== request || !opened) return;
         if (!result.success) throw new Error("Caderno indisponível.");
-        const options = result.disciplines.map(d => [d.name, d.id]);
-        if (filters.disciplineId && !result.disciplines.some(d => d.id === filters.disciplineId)) {
-          options.push(["Disciplina selecionada", filters.disciplineId]);
+
+        if (!append && Array.isArray(result.disciplines)) {
+          availableDisciplines = result.disciplines;
+          renderDisciplineChips();
         }
-        fillSelect(discipline.select, "Todas", options, filters.disciplineId);
-        total.textContent = result.total === 1 ? "1 questão pendente" : number(result.total) + " questões pendentes";
-        if (!result.total) list.replaceChildren(el("p", "Nenhum erro pendente nestes filtros.", "pg-notebook-copy"));
-        else list.append(...result.items.map(cardRow));
-        [recovery, full].forEach(control => { control.disabled = !result.total; });
-        pendingCursor = cursor(result);
+        for (const item of result.items || []) {
+          if (item?.priority_tier) observedPriorities.add(item.priority_tier);
+        }
+        renderPriorityChips();
+
+        const visibleItems = onlyInProgress
+          ? (result.items || []).filter(item => Number(item?.consecutive_correct) === 1)
+          : (result.items || []);
+        const totalCount = onlyInProgress ? visibleItems.length : Number(result.total || 0);
+
+        pendingCountEl.textContent = totalCount === 1 ? "1 pendente" : number(totalCount) + " pendentes";
+        if (!append && !visibleItems.length) {
+          const empty = el("div", null, "ig-empty-card pg-topic-notice pg-notebook-empty");
+          empty.append(
+            el("h3", "Nenhum erro pendente neste filtro"),
+            el("p", onlyInProgress
+              ? "Nenhuma questão com 1 acerto seguido no momento."
+              : "Tudo em dia por aqui. Ajuste os filtros ou volte para treinar.")
+          );
+          list.replaceChildren(empty);
+        } else {
+          list.append(...visibleItems.map(cardRow));
+        }
+
+        syncActionButtons(totalCount);
+        pendingCursor = onlyInProgress ? null : cursor(result);
         more.hidden = !pendingCursor;
       } catch (_) {
         if (generation !== request || !opened) return;
-        total.replaceChildren("Não deu para carregar seus erros. Confira a conexão e tente de novo. ",
-          button("Tentar de novo", () => loadPending(append)));
+        pendingCountEl.textContent = "Erro ao carregar";
+        const errBox = el("div", null, "ig-empty-card pg-topic-notice pg-notebook-empty");
+        errBox.append(
+          el("h3", "Não deu para carregar seus erros"),
+          el("p", "Confira a conexão e tente de novo."),
+          typeof actionButton === "function"
+            ? actionButton({ label: "Tentar de novo", variant: "primary", onClick: () => loadPending(append) })
+            : ui.button("Tentar de novo", () => loadPending(append), true)
+        );
+        list.replaceChildren(errBox);
       }
     }
 
@@ -222,38 +482,51 @@
         if (!result.success) throw new Error("Histórico indisponível.");
         if (!append) historyList.replaceChildren();
         historyList.append(...result.items.map(cardRow));
-        historyStatus.textContent = result.total ? number(result.total) + " no histórico" : "Seus primeiros erros superados aparecem aqui.";
+        historyStatus.textContent = result.total
+          ? number(result.total) + (result.total === 1 ? " erro superado" : " erros superados")
+          : "Seus primeiros erros superados aparecem aqui.";
         historyCursor = cursor(result);
         historyMore.hidden = !historyCursor;
         historyLoaded = true;
       } catch (_) {
         if (request !== historyGeneration || !opened) return;
         historyStatus.textContent = "O histórico não carregou.";
-        historyList.replaceChildren(button("Tentar de novo", () => loadHistory()));
+        historyList.replaceChildren(
+          typeof actionButton === "function"
+            ? actionButton({ label: "Tentar de novo", variant: "secondary", fullWidth: false, onClick: () => loadHistory() })
+            : ui.button("Tentar de novo", () => loadHistory())
+        );
       }
     }
 
-    discipline.select.addEventListener("change", () => { filters.disciplineId = discipline.select.value || null; loadPending(); });
-    priority.select.addEventListener("change", () => { filters.priority = priority.select.value || null; loadPending(); });
     history.addEventListener("toggle", () => { if (history.open && opened && !historyLoaded) loadHistory(); });
     root.addEventListener("papiragram:analytics-updated", event => { if (opened) renderAnalytics(event.detail); });
-    host.append(intro, pending, reviews, history);
 
-    function open(userId, nextFilters, { backLabel = "Voltar", onBack = null } = {}) {
+    scrollBody.append(hero, divAfterHero, filtersSection, pendingSec, divReviews, reviews, divHistory, history);
+    host.append(header, scrollBody);
+
+    function open(userId, nextFilters, { backLabel = "Treinar", onBack = null } = {}) {
       if (account !== userId) {
         account = userId;
-        filters = { disciplineId: null, priority: null, nodeId: initialNodeId || null };
+        filters = { disciplineId: null, priority: null, status: null, nodeId: initialNodeId || null };
+        availableDisciplines = [];
+        observedPriorities = new Set();
         history.open = false;
       }
       onBackHandler = typeof onBack === "function" ? onBack : null;
       backBtn.hidden = !onBackHandler;
       if (onBackHandler) {
-        backBtn.textContent = "< " + backLabel;
-        backBtn.setAttribute("aria-label", "Voltar para " + backLabel);
+        const label = backLabel || "Treinar";
+        backBtn.replaceChildren();
+        if (ICONS?.chevronLeft) backBtn.append(ICONS.chevronLeft());
+        else backBtn.append(el("span", "<"));
+        backBtn.append(el("span", label));
+        backBtn.setAttribute("aria-label", "Voltar para " + label);
       }
       if (nextFilters) filters = { ...filters, ...nextFilters };
-      priority.select.value = filters.priority || "";
       scope.hidden = !filters.nodeId;
+      renderPriorityChips();
+      renderDisciplineChips();
       opened = true;
       lastTotals = null;
       host.hidden = false;

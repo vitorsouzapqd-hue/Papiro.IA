@@ -368,18 +368,6 @@
     badge.textContent = formatInvictaBadge(best);
   }
 
-  function trainDisciplineInitials(name) {
-    return pg.uiKit?.disciplineInitials
-      ? pg.uiKit.disciplineInitials(name)
-      : String(name || "M").trim().slice(0, 2).toUpperCase();
-  }
-
-  function applyTrainDisciplineAvatar(el, name, slug, avatarUrl) {
-    if (pg.uiKit?.applyDisciplineAvatar) {
-      pg.uiKit.applyDisciplineAvatar(el, name, slug, avatarUrl);
-    }
-  }
-
   function trainCardSnippet(card) {
     const p = card?.content_payload || {};
     const raw = p.front || p.frente || p.enunciado || p.titulo || p.title || p.texto || p.pergunta || p.legenda || p.ponto_chave || "";
@@ -430,12 +418,16 @@
     return promise;
   }
 
-  function buildTrainCadernoCard({ icon, title, valueText, desc, badgeText = "", onClick }) {
-    const card = element("button", null, "pg-train-caderno-card");
+  function buildTrainCadernoCard({ icon, title, valueText, desc, badgeText = "", className = "", onClick }) {
+    const card = element("button", null, ["pg-train-caderno-card", className].filter(Boolean).join(" "));
     card.type = "button";
     const head = element("div", null, "pg-train-caderno-head");
     const ico = element("span", null, "pg-train-caderno-ico");
     ico.setAttribute("aria-hidden", "true");
+    if (icon?.setAttribute) {
+      icon.setAttribute("width", "20");
+      icon.setAttribute("height", "20");
+    }
     ico.append(icon);
     head.append(ico);
     if (badgeText) head.append(element("span", badgeText, "pg-profile-pro-tag"));
@@ -498,22 +490,18 @@
       toggle.type = "button";
       toggle.setAttribute("aria-expanded", String(isOpen));
 
-      const av = element("span", trainDisciplineInitials(dName), "pg-filter-disc-av");
-      applyTrainDisciplineAvatar(av, dName, disc.slug, disc.avatar_url);
       const copy = element("span", null, "pg-train-materia-copy");
-      copy.append(element("strong", dName, "pg-train-materia-title"));
-      const subParts = [number(visibleTopics.length) + (visibleTopics.length === 1 ? " assunto" : " assuntos")];
-      if (discRpcCount != null) {
-        subParts.unshift(number(discRpcCount) + (discRpcCount === 1 ? " questão" : " questões"));
-      }
-      copy.append(element("span", subParts.join(" · "), "pg-train-materia-sub"));
+      copy.append(
+        element("strong", dName, "pg-train-materia-title"),
+        element("span", number(visibleTopics.length) + (visibleTopics.length === 1 ? " assunto" : " assuntos"), "pg-train-materia-sub")
+      );
 
       const right = element("span", null, "pg-train-materia-right");
       const chev = element("span", null, "pg-native-disclosure-chevron");
       chev.setAttribute("aria-hidden", "true");
       chev.append(ICONS.chevronRight());
       right.append(chev);
-      toggle.append(av, copy, right);
+      toggle.append(copy, right);
       toggle.addEventListener("click", () => {
         if (expandedTrainDiscs.has(disc.id)) expandedTrainDiscs.delete(disc.id);
         else expandedTrainDiscs.add(disc.id);
@@ -528,9 +516,6 @@
         const allMain = element("span", null, "pg-search-topic-main");
         allMain.append(element("span", "Focar em " + dName, "pg-search-topic-name"));
         const allMeta = element("span", null, "pg-search-topic-meta");
-        if (discRpcCount != null) {
-          allMeta.append(element("span", number(discRpcCount) + (discRpcCount === 1 ? " questão" : " questões"), "pg-search-topic-count"));
-        }
         if (isFreeGate) allMeta.append(element("span", "Pro", "pg-profile-pro-tag"));
         focusAllBtn.append(allMain, allMeta);
         focusAllBtn.addEventListener("click", () => {
@@ -581,9 +566,9 @@
     const userId = profile?.user_id || "";
 
     const invictaCard = element("section", null, "pg-train-invicta-card");
-    invictaCard.setAttribute("aria-label", "Sequência Invicta");
+    invictaCard.setAttribute("aria-label", "Até Errar");
     const invictaHead = element("div", null, "pg-train-invicta-head");
-    const invictaTitle = element("h2", "Sequência Invicta", "pg-train-invicta-title");
+    const invictaTitle = element("h2", "Até Errar", "pg-train-invicta-title");
     const invictaBadge = element("span", formatInvictaBadge(br?.getUnbeatenBest?.() ?? 0), "pg-train-invicta-badge");
     invictaHead.append(invictaTitle, invictaBadge);
     const invictaSub = element("p", "Acertou, segue. Errou uma, encerra.", "pg-train-invicta-sub");
@@ -633,6 +618,7 @@
       title: "Caderno de Erros",
       valueText: errorVal,
       desc: "Revise o que já errou",
+      className: "is-errors",
       onClick: () => {
         if (!profile?.is_pro) {
           br?.openPaywall?.("virada_de_chave");
@@ -1216,6 +1202,8 @@
     exploreView.append(trainHub);
     const unbeatenHost = doc.getElementById("pg-unbeaten");
     if (unbeatenHost) exploreView.append(unbeatenHost);
+    const savedHost = doc.getElementById("pg-saved-view");
+    if (savedHost) exploreView.append(savedHost);
 
     profileView = element("section", null, "pg-shell-view pg-profile-view pg-native-page");
     profileView.setAttribute("aria-label", "Perfil e configurações");
@@ -1232,9 +1220,25 @@
       exploreView.append(unbeatenHostEl);
     }
     const active = screen === "run" || screen === "end";
-    if (trainHub) trainHub.hidden = active;
+    const savedHostEl = doc.getElementById("pg-saved-view");
+    if (active && savedHostEl) savedHostEl.hidden = true;
+    const savedOpen = Boolean(savedHostEl && !savedHostEl.hidden);
+    if (trainHub) trainHub.hidden = active || savedOpen;
     if (unbeatenHostEl) unbeatenHostEl.hidden = !active;
-    if (!active && activeTab === "treinar") updateInvictaBadge();
+    if (!active && !savedOpen && activeTab === "treinar") updateInvictaBadge();
+  }
+
+  function setTrainSavedScreen(active, savedHostEl) {
+    if (isProgressoPage) return;
+    ensureShellViews();
+    const hostEl = savedHostEl || doc.getElementById("pg-saved-view");
+    if (hostEl && hostEl.parentNode !== exploreView) {
+      exploreView.append(hostEl);
+    }
+    const show = Boolean(active);
+    if (hostEl) hostEl.hidden = !show;
+    if (trainHub) trainHub.hidden = show;
+    if (!show && activeTab === "treinar") renderExplore();
   }
 
   function refreshTrainView() {
@@ -1269,6 +1273,17 @@
       pill.append(ico);
       btn.append(pill, element("span", r.label, "pg-dock-lbl"));
       btn.addEventListener("click", () => {
+        if (r.id === "treinar" && !isProgressoPage) {
+          if (doc.body.dataset.notebookActive === "1") {
+            bridge()?.exitNotebook?.();
+            return;
+          }
+          const savedHostEl = doc.getElementById("pg-saved-view");
+          if (activeTab === "treinar" && savedHostEl && !savedHostEl.hidden) {
+            bridge()?.closeSavedLibrary?.();
+            return;
+          }
+        }
         if (r.id === "feed" && !isProgressoPage) {
           const feedSource = bridge()?.getState?.()?.feedSource;
           if (feedSource === "simulado" || feedSource === "errors") {
@@ -1298,11 +1313,10 @@
   }
 
   function isExamViewActive() {
-    const stage = doc.getElementById("pg-official-stage");
     return Boolean(
       doc.body.classList.contains("is-exam-executing") ||
       doc.body.classList.contains("is-unbeaten-executing") ||
-      (stage?.classList.contains("is-notebook") && !stage?.classList.contains("is-exam"))
+      doc.body.classList.contains("is-recovery-executing")
     );
   }
 
@@ -1343,9 +1357,11 @@
       email = raw ? (JSON.parse(raw)?.email || "") : "";
     } catch (_) {}
 
+    const effectiveTab = doc.body.dataset.notebookActive === "1" ? "treinar" : activeTab;
+
     dockEl.querySelectorAll(".pg-dock-item").forEach(btn => {
       const id = btn.dataset.dockTab;
-      const isActive = id === activeTab;
+      const isActive = id === effectiveTab;
       btn.classList.toggle("is-active", isActive);
       btn.setAttribute("aria-current", isActive ? "page" : "false");
       const pill = btn.querySelector(".pg-dock-pill");
@@ -1451,6 +1467,7 @@
     const previousTab = activeTab;
     if (previousTab === "treinar" && nextTab !== "treinar") {
       bridge()?.closeUnbeaten?.();
+      bridge()?.closeSavedLibrary?.();
     }
     activeTab = nextTab;
     try {
@@ -1496,7 +1513,7 @@
     observer.observe(doc.body, {
       attributes: true,
       subtree: true,
-      attributeFilter: ["open", "hidden", "class", "data-exam-active", "data-unbeaten-active"]
+      attributeFilter: ["open", "hidden", "class", "data-exam-active", "data-unbeaten-active", "data-notebook-active"]
     });
   }
   root.addEventListener("papiragram:exam-state", scheduleDockSync);
@@ -1567,6 +1584,7 @@
     },
     navigate,
     setTrainUnbeatenScreen,
+    setTrainSavedScreen,
     refreshTrainView,
     sync,
     syncDock,

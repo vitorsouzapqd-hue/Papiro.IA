@@ -402,7 +402,7 @@ test("modal celebra desbloqueios em fila sem depender do banner do Feed", () => 
   assert.equal(getDialog(), second);
 });
 
-test("gamification preserva sprinter apenas como histórica para quem já concluiu e adiciona conquista da Sequência Invicta", () => {
+test("gamification preserva sprinter apenas como histórica para quem já concluiu e adiciona conquista do Até Errar", () => {
   const { buildGamificationData } = require("../core/papiragram-gamification.js");
 
   const novo = buildGamificationData({
@@ -413,6 +413,8 @@ test("gamification preserva sprinter apenas como histórica para quem já conclu
   assert.equal(novo.achievements.some(item => item.id === "sprinter"), false);
   const unbeatenLocked = novo.achievements.find(item => item.id === "unbeaten_10");
   assert.ok(unbeatenLocked);
+  assert.equal(unbeatenLocked.title, "Até Errar");
+  assert.equal(unbeatenLocked.desc, "10 acertos seguidos no Até Errar");
   assert.equal(unbeatenLocked.target, 10);
   assert.equal(unbeatenLocked.current, 9);
   assert.equal(unbeatenLocked.unlocked, false);

@@ -15,6 +15,7 @@
   const notebookHost = app.querySelector("#pg-error-notebook");
   const examHost = app.querySelector("#pg-mock-exam");
   const unbeatenHost = app.querySelector("#pg-unbeaten");
+  const savedHost = app.querySelector("#pg-saved-view");
   const simuladoView = app.querySelector("#pg-sim-view");
   const simuladoHub = app.querySelector("#pg-sim-hub");
   const examInShell = () => simuladoView.contains(examHost);
@@ -911,6 +912,8 @@
       return openFeed();
     },
     renderRecovery: session => {
+      document.body.classList.add("is-recovery-executing");
+      pg.shell?.syncDock?.();
       const text = element("strong", "Recuperação · " + number(session.shown) + "/" + number(session.total));
       const back = button("Voltar ao Caderno", () => feedCtrl.switchFeed("errors"));
       back.className = "pg-pill-btn";
@@ -1175,7 +1178,7 @@
     notebookReturnTab = null;
     closeNotebook();
     state.feedSource = "for_you";
-    if (targetTab === "treinar") {
+    if (!targetTab || targetTab === "treinar") {
       pg.shell?.navigate?.("treinar");
     } else {
       feedCtrl.switchFeed("for_you");
@@ -1184,20 +1187,25 @@
 
   function openNotebook() {
     app.classList.remove("is-auth", "is-setting-up");
+    document.body.classList.remove("is-recovery-executing");
+    document.body.dataset.notebookActive = "1";
     stage.classList.add("is-notebook");
     deck.hidden = true;
-    notebook.open(profile.user_id, null, notebookReturnTab ? {
-      backLabel: notebookReturnTab === "treinar" ? "Treinar" : "Voltar",
+    notebook.open(profile.user_id, null, {
+      backLabel: "Treinar",
       onBack: exitNotebook
-    } : {});
+    });
     updateHUD();
+    pg.shell?.syncDock?.();
     notebookHost.focus({ preventScroll: true });
   }
 
   function closeNotebook() {
     notebook.close();
+    delete document.body.dataset.notebookActive;
     stage.classList.remove("is-notebook");
     deck.hidden = false;
+    pg.shell?.syncDock?.();
   }
 
   filterCloseBtn?.addEventListener("click", feedCtrl.closeFilterModal);
@@ -1280,134 +1288,52 @@
     }
   }
 
+  const savedScreen = pg.saved?.create && savedHost ? pg.saved.create({
+    host: savedHost,
+    api,
+    ui: pg.uiKit,
+    getProfile: () => profile,
+    resolveNodeName: id => {
+      const fromStudy = study.node?.(id)?.name;
+      if (fromStudy) return fromStudy;
+      const snap = pg.analytics?.getSnapshot?.();
+      for (const disc of snap?.disciplines || []) {
+        if (disc.id === id) return disc.name;
+        const topic = (disc.topics || []).find(t => t.node_id === id);
+        if (topic) return topic.title;
+      }
+      return "";
+    },
+    onBack: () => closeSavedLibrary(),
+    onReview: () => {
+      const account = profile;
+      if (!account) return;
+      if (account.is_pro) {
+        closeSavedLibrary();
+        pg.shell?.navigate?.("feed");
+      }
+      feedCtrl.openSavedMode();
+    },
+    onRefreshAccess: () => refreshAccess(true)
+  }) : null;
+
   function openSavedLibrary() {
     const account = profile;
-    if (!account) return;
-    const opener = document.activeElement;
-    const { root: dlgRoot, close } = window.mhPapiragramUi.dialog("pg-sheet pg-paywall pg-paywall-sheet", "Salvos");
-    const kit = pg.uiKit || {};
-    const modal = typeof kit.bottomSheet === "function"
-      ? kit.bottomSheet({
-          mode: "dialog",
-          dialogEl: dlgRoot,
-          closeButton: close,
-          className: "pg-paywall pg-paywall-sheet",
-          bodyClassName: "pg-paywall-body",
-          title: "Salvos",
-          closeLabel: "Fechar"
-        })
-      : null;
-    const root = modal ? modal.root : dlgRoot;
-    const body = modal ? modal.body : element("div", null, "pg-paywall-body");
-    const footer = modal ? modal.footer : body;
-    const status = element("p");
-    status.setAttribute("role", "status");
-    const savedList = element("div");
-    const pageSize = 20;
-    let offset = 0;
-    const loadedQuestions = new Map();
-    const isSavedQuestionCard = card => Boolean(card && (card.card_type === "question" ||
-      (Array.isArray(card.content_payload?.alternativas) && card.content_payload.alternativas.length > 0)));
-    const more = typeof kit.actionButton === "function"
-      ? kit.actionButton({ label: "Carregar mais", variant: "secondary", fullWidth: true, onClick: loadPage })
-      : button("Carregar mais", loadPage);
-    const reviewAction = () => {
-      root.close();
-      if (account.is_pro) pg.shell?.navigate?.("feed");
-      feedCtrl.openSavedMode();
-    };
-    const isFreeGate = Boolean(account.access?.freemium && !account.is_pro);
-    const review = typeof kit.actionButton === "function"
-      ? kit.actionButton({ label: "Revisar nos Salvos", variant: "primary", onClick: reviewAction })
-      : button("Revisar nos Salvos", reviewAction, true);
-    if (isFreeGate) review.append(element("span", "Pro", "pg-profile-pro-tag"));
-    review.disabled = true;
-    const syncReviewAvailability = () => {
-      let hasQuestion = false;
-      for (const ok of loadedQuestions.values()) {
-        if (ok) { hasQuestion = true; break; }
-      }
-      review.disabled = !hasQuestion;
-    };
-    if (!modal) body.append(element("h2", "Salvos"));
-    body.append(status, savedList, more);
-    footer.append(review);
-    if (modal) {
-      modal.open();
-    } else {
-      body.append(close);
-      root.append(body);
-      root.addEventListener("close", () => opener?.focus?.({ preventScroll: true }), { once: true });
-      root.showModal();
+    if (!account || !savedScreen || !savedHost) return;
+    closeUnbeaten();
+    if (pg.shell?.getActiveTab?.() !== "treinar") {
+      pg.shell?.navigate?.("treinar");
     }
+    pg.shell?.setTrainSavedScreen?.(true, savedHost);
+    savedScreen.open(account);
+    pg.shell?.syncDock?.();
+    savedHost.focus({ preventScroll: true });
+  }
 
-    async function loadPage() {
-      more.disabled = true;
-      status.textContent = "Buscando seus salvos…";
-      try {
-        const list = await api.listSavedCards({ limit: pageSize, offset });
-        const cards = await Promise.all(list.map(row => api.getSavedCard(row.card_id, account.user_id)));
-        if (profile !== account || !root.open) return;
-        status.textContent = !offset && !list.length ? "Você ainda não salvou cards." : "";
-        list.forEach((entry, index) => {
-          const card = cards[index];
-          loadedQuestions.set(entry.card_id, isSavedQuestionCard(card));
-          const isArchived = card?.status === "arquivado";
-          const payload = card?.content_payload || {};
-          const row = element("details", null, "pg-native-row");
-          const text = payload.enunciado || payload.frente || payload.front || payload.texto || payload.pergunta ||
-            payload.titulo || payload.title || "Card arquivado";
-          const prefix = isArchived ? "[Arquivado · consulta] " : "";
-          const summaryText = prefix + (text.length > 85 ? text.slice(0, 82) + "…" : text);
-          const title = element("summary", summaryText);
-          const content = element("div");
-          if (isArchived) {
-            content.append(element("p", "Este card foi arquivado pela curadoria e segue disponível apenas para consulta."));
-          }
-          const addText = value => {
-            if (typeof value === "string" && value.trim()) pg.appendRichText(content, value);
-          };
-          addText(text);
-          for (const option of payload.alternativas || payload.opcoes || []) addText(option.texto);
-          [payload.comentario, payload.verso || payload.back, payload.legenda].forEach(addText);
-          for (const slide of payload.slides || []) {
-            [slide.heading || slide.titulo, slide.body || slide.corpo, slide.statement, slide.reason,
-              slide.callout?.text, ...(slide.bullets || [])].forEach(addText);
-          }
-          const remove = button("Remover dos salvos", async () => {
-            if (profile !== account) return;
-            remove.disabled = true;
-            try {
-              const result = await api.setCardSaved(entry.card_id, false, { expectedUserId: account.user_id });
-              if (result?.success) {
-                row.remove();
-                offset = Math.max(0, offset - 1);
-                loadedQuestions.delete(entry.card_id);
-                syncReviewAvailability();
-                if (account.access && account.access.saved_count != null) {
-                  account.access.saved_count = Math.max(0, Number(account.access.saved_count || 0) - 1);
-                  window.dispatchEvent?.(new CustomEvent("papiragram:saved-count-updated", {
-                    detail: { userId: account.user_id, savedCount: account.access.saved_count }
-                  }));
-                }
-                if (!savedList.children.length) status.textContent = "Você ainda não salvou cards.";
-                refreshAccess(true);
-              } else remove.disabled = false;
-            } catch (_) {
-              status.textContent = "Não deu para remover agora. Tente de novo.";
-              remove.disabled = false;
-            }
-          });
-          row.append(title, content, remove);
-          savedList.append(row);
-        });
-        syncReviewAvailability();
-        offset += list.length;
-        more.hidden = list.length < pageSize;
-      } catch (_) { status.textContent = "Os salvos não carregaram. Confira a conexão e tente de novo."; }
-      finally { more.disabled = false; }
-    }
-    loadPage();
+  function closeSavedLibrary() {
+    savedScreen?.close?.();
+    pg.shell?.setTrainSavedScreen?.(false, savedHost);
+    pg.shell?.syncDock?.();
   }
 
   pg.__shellBridge = {
@@ -1421,6 +1347,7 @@
     refreshFromTop,
     openSaved: () => feedCtrl.openSavedMode(),
     openSavedLibrary,
+    closeSavedLibrary,
     openQuickReview: () => feedCtrl.openQuickReview(),
     installPapiragram,
     openInitialTest: () => {
@@ -1437,6 +1364,7 @@
       notebookReturnTab = null;
       closeNotebook();
     },
+    exitNotebook,
     openExam,
     setExamRouteVisible: active => {
       if (examInShell()) exam.setViewActive(active);
@@ -1892,6 +1820,7 @@
 
   function renderAuthGate() {
     closeNotebook();
+    closeSavedLibrary();
     closeExam();
     closeUnbeaten();
     app.classList.add("is-auth");

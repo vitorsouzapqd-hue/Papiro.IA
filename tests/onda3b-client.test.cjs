@@ -386,7 +386,7 @@ test("Onda 3B · Cliente: Shared Mock Exam (persistência, fluxo visitante bloqu
   assert.equal(shared.loadPendingSubmission(win.localStorage, "ab12cd34"), null);
 });
 
-test("Onda 3B · Cliente: Sequência Invicta (sheet Filtrar, fim no 1º erro, Story, filtros e nova corrida)", async () => {
+test("Onda 3B · Cliente: Até Errar (sheet Filtrar, fim no 1º erro, Story, filtros e nova corrida)", async () => {
   const win = makeWindow();
   vm.runInContext(read("core/papiragram-ui-kit.js"), win);
   const storyPreviews = [];
@@ -510,7 +510,7 @@ test("Onda 3B · Cliente: Sequência Invicta (sheet Filtrar, fim no 1º erro, St
   assert.ok(fgvChip);
   fgvChip.click();
 
-  const startFromSheet = collectNodes(sheet).find(n => n.tagName === "BUTTON" && textOf(n) === "Iniciar Sequência Invicta");
+  const startFromSheet = collectNodes(sheet).find(n => n.tagName === "BUTTON" && textOf(n) === "Iniciar Até Errar");
   assert.ok(startFromSheet);
   startFromSheet.click();
   await new Promise(resolve => setTimeout(resolve, 10));
@@ -539,8 +539,13 @@ test("Onda 3B · Cliente: Sequência Invicta (sheet Filtrar, fim no 1º erro, St
   await new Promise(resolve => setTimeout(resolve, 10));
 
   textNow = collectNodes(host).map(n => textOf(n)).join("\n");
-  assert.ok(textNow.includes("A corrida terminou com um erro"));
-  assert.ok(textNow.includes("Você marcou") && textNow.includes("Incorreta") && textNow.includes("Correta"));
+  assert.ok(textNow.includes("Até Errar"));
+  assert.ok(textNow.includes("Fim de linha"));
+  assert.ok(textNow.includes("Esquentou, mas a banca não perdoou."));
+  assert.ok(textNow.includes("Questão que encerrou"));
+  assert.ok(textNow.includes("Direito Penal · FGV"));
+  assert.ok(textNow.includes("Sua resposta:") && textNow.includes("B · Incorreta"));
+  assert.ok(textNow.includes("Gabarito:") && textNow.includes("A · Correta"));
 
   const shareStoryBtn = collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n) === "Compartilhar");
   assert.ok(shareStoryBtn);
@@ -583,7 +588,7 @@ test("Onda 3B · Cliente: Sequência Invicta (sheet Filtrar, fim no 1º erro, St
   assert.equal(resetFilters.banca, null);
 });
 
-test("Sequência Invicta confirma a saída após dois acertos e limpa os dois filtros no sheet Filtrar", async () => {
+test("Até Errar confirma a saída após dois acertos e limpa os dois filtros no sheet Filtrar", async () => {
   const win = makeWindow();
   vm.runInContext(read("core/papiragram-ui-kit.js"), win);
   vm.runInContext(read("core/papiragram-unbeaten.js"), win);
@@ -643,9 +648,172 @@ test("Sequência Invicta confirma a saída após dois acertos e limpa os dois fi
   select.value = "";
   select.dispatch("change");
   findButton(filterSheet, "Todas").click();
-  findButton(filterSheet, "Iniciar Sequência Invicta").click();
+  findButton(filterSheet, "Iniciar Até Errar").click();
   await new Promise(setImmediate);
   assert.equal(starts[1].disciplineId, null);
   assert.equal(starts[1].banca, null);
   assert.equal(screens.at(-1), "run");
+});
+
+test("Até Errar com 0 acertos exibe botão Compartilhar habilitado, pills comparativas e gera prévia 9:16", async () => {
+  const { createCanvas } = require("@napi-rs/canvas");
+  const win = makeWindow();
+  const drawnText = [];
+  const tokensCss = read("design-system/tokens.css");
+  const readTokens = src => new Map([...src.matchAll(/^\s*(--[\w-]+):\s*(.+);$/gm)].map(([, k, v]) => [k, v]));
+  const allTokens = readTokens(tokensCss);
+  const lightTokens = readTokens(tokensCss.slice(0, tokensCss.indexOf('[data-theme="dark"] {')));
+  const resolveToken = (name, theme) => ((theme === "light" && lightTokens.get(name)) || allTokens.get(name) || "")
+    .replace(/var\((--[\w-]+)\)/g, (_, ref) => resolveToken(ref, theme));
+
+  win.document.baseURI = "https://papiroia.vercel.app/reels.html";
+  win.document.documentElement = { dataset: { theme: "dark" } };
+  win.getComputedStyle = scope => ({ getPropertyValue: name => resolveToken(name, scope?.dataset?.theme) });
+  const origCreate = win.document.createElement.bind(win.document);
+  win.document.createElement = tag => {
+    if (tag === "canvas") {
+      const canvas = createCanvas(1, 1);
+      const ctx = canvas.getContext("2d");
+      const origFill = ctx.fillText.bind(ctx);
+      ctx.fillText = (text, ...args) => {
+        drawnText.push({ text: String(text), width: canvas.width, height: canvas.height, color: ctx.fillStyle });
+        return origFill(text, ...args);
+      };
+      return canvas;
+    }
+    return origCreate(tag);
+  };
+  win.File = File;
+  win.document.fonts = { load: async () => [], ready: Promise.resolve() };
+  win.mhPapiragramUi = { element: uiHelpers.element, button: uiHelpers.button, dialog: () => ({ root: makeNode("dialog"), close: makeNode("button") }) };
+
+  vm.runInContext(read("core/brand.js"), win);
+  vm.runInContext(read("core/papiragram-ui-kit.js"), win);
+  vm.runInContext(read("core/papiragram-share.js"), win);
+  vm.runInContext(read("core/papiragram-share-card.js"), win);
+  vm.runInContext(read("core/papiragram-story-templates.js"), win);
+  vm.runInContext(read("core/papiragram-unbeaten.js"), win);
+
+  const previewCalls = [];
+  const origOpenStoryPreview = win.Papiragram.shareCard.openStoryPreview;
+  win.Papiragram.shareCard = {
+    ...win.Papiragram.shareCard,
+    openStoryPreview: async (title, trigger, getModels) => {
+      const models = await getModels();
+      previewCalls.push({ title, trigger, models });
+    }
+  };
+
+  const host = makeNode("section");
+  const api = {
+    async getUnbeatenRecords() {
+      return { success: true, general_best_streak: 6, records: [{ scope_key: "ALL", best_streak: 6, last_streak: 0, total_runs: 2 }] };
+    },
+    async startUnbeatenRun() {
+      return {
+        success: true,
+        session_id: "sess-zero",
+        current_streak: 0,
+        best_streak: 6,
+        general_best_streak: 6,
+        card: {
+          id: "c-zero",
+          discipline: "Direito Constitucional",
+          banca: "CEBRASPE",
+          formato: "certo_errado",
+          enunciado: "Os direitos fundamentais possuem aplicação imediata.",
+          alternativas: [{ id: "C", texto: "Certo" }, { id: "E", texto: "Errado" }]
+        }
+      };
+    },
+    async submitUnbeatenAnswer() {
+      return {
+        success: true,
+        is_correct: false,
+        ended: true,
+        ended_reason: "wrong_answer",
+        current_streak: 0,
+        best_streak: 6,
+        general_best_streak: 6,
+        feedback: {
+          gabarito: "C",
+          comentario: "Art. 5º, § 1º, CF/88.",
+          normative_basis: { ref: "CF/88, art. 5º, § 1º", excerpt: "As normas definidoras dos direitos e garantias fundamentais têm aplicação imediata." }
+        },
+        next_card: null
+      };
+    },
+    async abortUnbeatenRun() { return { success: true }; }
+  };
+
+  const unbeaten = win.Papiragram.unbeaten.create({
+    host,
+    api,
+    ui: uiHelpers,
+    richText: (el, txt) => el.append(makeNode("span", txt)),
+    getProfile: () => ({ user_id: "u1", display_name: "Vítor", is_pro: true }),
+    getDisciplines: () => [{ id: "d1", name: "Direito Constitucional" }]
+  });
+
+  await unbeaten.open({ autoStart: true });
+  const errBtn = collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n).includes("Errado"));
+  assert.ok(errBtn);
+  errBtn.click();
+  await new Promise(resolve => setTimeout(resolve, 10));
+
+  const endText = textOf(host);
+  assert.match(endText, /Fim de linha/);
+  assert.match(endText, /0acertos seguidos/);
+  assert.match(endText, /Caiu na primeira\. Teste de humildade concluído\./);
+  assert.match(endText, /Recorde em Geral/);
+  assert.match(endText, /Recorde geral/);
+  assert.match(endText, /Direito Constitucional · CEBRASPE/);
+  assert.match(endText, /Sua resposta:\s*Errado/);
+  assert.match(endText, /Gabarito:\s*Certo/);
+  assert.ok(host.querySelector(".pg-unbeaten-answer-pill"));
+  assert.ok(host.querySelector(".pg-unbeaten-review-card"));
+
+  const shareBtn = collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n) === "Compartilhar");
+  assert.ok(shareBtn, "Botão Compartilhar deve aparecer mesmo com 0 acertos");
+  assert.equal(shareBtn.disabled, false);
+  assert.ok(shareBtn.querySelector("svg"), "Botão Compartilhar deve exibir ícone");
+
+  shareBtn.click();
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(previewCalls.length, 1);
+  assert.equal(previewCalls[0].title, "Compartilhar Até Errar");
+  assert.equal(previewCalls[0].models.length, 1);
+  const model = previewCalls[0].models[0];
+  assert.equal(model.filename, "papiragram-ate-errar.png");
+
+  // Renderiza o canvas 9:16 em ambos os temas (0 acertos e 12 acertos com novo recorde)
+  for (const theme of ["dark", "light"]) {
+    drawnText.length = 0;
+    const canvasZero = model.render({ dataset: { theme } });
+    assert.equal(canvasZero.width, 1080);
+    assert.equal(canvasZero.height, 1920);
+    const textsZero = drawnText.map(d => d.text);
+    assert.ok(textsZero.includes("Papiragram"));
+    assert.ok(textsZero.includes("ATÉ ERRAR"));
+    assert.ok(textsZero.includes("0"));
+    assert.ok(textsZero.includes("acertos seguidos"));
+    assert.ok(textsZero.join(" ").includes("Teste de humildade concluído"));
+    assert.ok(textsZero.includes("Recorde pessoal: 6 seguidas"));
+    assert.equal(textsZero.includes("NOVO RECORDE"), false);
+
+    drawnText.length = 0;
+    const canvasRecord = win.Papiragram.storyTemplates.renderUnbeatenStoryCard(
+      { streak: 12, bestStreak: 12, generalBest: 12, newRecord: true, scopeLabel: "Direito Constitucional", banca: "CEBRASPE", shareRun: true },
+      { display_name: "Vítor" },
+      { dataset: { theme } }
+    );
+    assert.equal(canvasRecord.width, 1080);
+    assert.equal(canvasRecord.height, 1920);
+    const textsRec = drawnText.map(d => d.text);
+    assert.ok(textsRec.includes("12"));
+    assert.ok(textsRec.includes("NOVO RECORDE"));
+    assert.ok(textsRec.includes("Recorde pessoal: 12 seguidas"));
+    assert.ok(textsRec.some(t => t.includes("Direito Constitucional · CEBRASPE")));
+  }
+  assert.equal(typeof origOpenStoryPreview, "function");
 });

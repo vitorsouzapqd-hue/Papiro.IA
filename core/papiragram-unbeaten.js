@@ -33,6 +33,36 @@
       return disc?.name || "Matéria selecionada";
     };
     const streakText = count => number(count) + (count === 1 ? " acerto seguido" : " acertos seguidos");
+    const recordCountText = count => number(count) + (count === 1 ? " seguida" : " seguidas");
+    function endCopy(streak, reason, newRecord) {
+      if (reason === "daily_limit") {
+        return { badge: "Limite diário atingido", tone: "is-info", subtitle: "Você atingiu o limite diário do plano Grátis por hoje." };
+      }
+      if (reason === "exhausted") {
+        return { badge: "Acervo concluído", tone: "is-info", subtitle: "Você respondeu todas as questões disponíveis neste filtro." };
+      }
+      const s = Math.max(0, Number(streak) || 0);
+      const subtitle = s === 0
+        ? "Caiu na primeira. Teste de humildade concluído."
+        : s <= 4
+          ? "Esquentou, mas a banca não perdoou."
+          : s <= 9
+            ? "Ritmo forte. Quase entrou no seleto grupo."
+            : "Atropelou o edital sem olhar para trás.";
+      return {
+        badge: newRecord ? "Novo recorde!" : "Fim de linha",
+        tone: newRecord ? "is-record" : "is-end",
+        subtitle
+      };
+    }
+    function formatOptionText(card, optionId) {
+      const opts = Array.isArray(card?.alternativas) ? card.alternativas : [];
+      const opt = opts.find(item => item.id === optionId);
+      if (!opt) return optionId || "Não registrada";
+      const isBin = card?.formato === "certo_errado" || (opts.length === 2 && /^(certo|errado)$/i.test(String(opt.texto || "").trim()));
+      if (isBin) return opt.texto || opt.id;
+      return opt.texto ? opt.id + " · " + opt.texto : opt.id;
+    }
 
     async function loadRecords() {
       if (typeof api.getUnbeatenRecords !== "function") return { generalBest, records };
@@ -124,12 +154,16 @@
       sheet.open();
     }
 
-    function shareStory(label, data, statusEl) {
+    function shareStory(label, data, statusEl, opts = {}) {
+      const variant = opts.variant || "text";
       const trigger = uiKit.actionButton({
         label,
-        variant: "text",
+        variant,
+        fullWidth: opts.fullWidth ?? (variant === "primary"),
+        icon: opts.icon || null,
+        className: opts.className || "",
         onClick: () => root.Papiragram?.storyTemplates?.openUnbeatenPreview?.(
-          data, getProfile?.() || {}, trigger, message => { statusEl.textContent = message; }
+          data, getProfile?.() || {}, trigger, message => { if (statusEl) statusEl.textContent = message; }
         )
       });
       return trigger;
@@ -160,7 +194,7 @@
       const sheet = uiKit.bottomSheet({
         mode: "dialog",
         className: "pg-unbeaten-filter-sheet",
-        title: "Sequência Invicta",
+        title: "Até Errar",
         subtitle: "Acertou, segue. Errou uma, encerra.",
         padded: true,
         onClose: () => {
@@ -214,7 +248,7 @@
       statusEl.setAttribute("role", "status");
 
       const startBtn = uiKit.actionButton({
-        label: "Iniciar Sequência Invicta",
+        label: "Iniciar Até Errar",
         variant: "primary",
         onClick: () => startRun({ fromSheet: sheet })
       });
@@ -235,14 +269,17 @@
             streak: scopeBest,
             bestStreak: scopeBest,
             generalBest,
-            scopeLabel: scopeLabel(selectedDisciplineId)
+            newRecord: false,
+            scopeLabel: scopeLabel(selectedDisciplineId),
+            banca: selectedBanca === "TODAS" ? null : selectedBanca,
+            shareRun: false
           }, shareStatus), shareStatus);
         }
         metricsWrap.replaceChildren(...nodes);
         select.disabled = busy;
         statusEl.textContent = statusMsg;
         startBtn.disabled = busy;
-        startBtn.textContent = busy ? "Preparando…" : "Iniciar Sequência Invicta";
+        startBtn.textContent = busy ? "Preparando…" : "Iniciar Até Errar";
       }
 
       sheet.body.append(discWrap, bancaWrap, metricsWrap, statusEl);
@@ -340,7 +377,7 @@
       const isBinary = q.formato === "certo_errado" || (Array.isArray(q.alternativas) && q.alternativas.length === 2);
       const page = el("div", null, "pg-native-page pg-exam-run-page");
       const streakBadge = el("span", number(session.currentStreak) + " seguidas", "pg-unbeaten-score");
-      page.append(makeHeader("Sequência Invicta", streakBadge, true));
+      page.append(makeHeader("Até Errar", streakBadge, true));
 
       const stage = el("div", null, "pg-exam-stage");
       const qHead = el("div", null, "ig-prompt-row pg-exam-q-head");
@@ -514,45 +551,100 @@
     function renderEndScreen() {
       onScreenChange?.("end");
       const result = endedSummary;
-      const page = el("div", null, "pg-native-page pg-exam-report-page");
-      page.append(makeHeader("Sequência Invicta"));
+      const copy = endCopy(result.streak, result.reason, result.newRecord);
+      const page = el("div", null, "pg-native-page pg-unbeaten-end-page");
+      page.append(makeHeader("Até Errar"));
 
-      const messages = {
-        daily_limit: "Limite diário atingido",
-        exhausted: "Você respondeu todas as questões deste filtro",
-        wrong_answer: "A corrida terminou com um erro"
-      };
-      const hero = el("section", null, "pg-exam-report-hero");
+      const body = el("div", null, "pg-unbeaten-end-body");
+
+      // Bloco 1: Hero Card do Placar
+      const hero = el("section", null, "pg-unbeaten-hero-card");
       hero.append(
-        el("h2", streakText(result.streak), "pg-exam-report-score"),
-        el("p", messages[result.reason] || "Corrida encerrada", "pg-notebook-copy")
+        el("span", copy.badge, "pg-unbeaten-end-badge " + copy.tone),
+        el("strong", number(result.streak), "pg-unbeaten-end-number"),
+        el("span", result.streak === 1 ? "acerto seguido" : "acertos seguidos", "pg-unbeaten-end-unit"),
+        el("p", copy.subtitle, "pg-unbeaten-end-sub")
       );
-      if (result.newRecord) hero.append(el("strong", "Novo recorde!"));
-      hero.append(recordRow(selectedDisciplineId ? "Recorde na matéria" : "Recorde geral", streakText(result.bestStreak)));
-      page.append(hero);
+      const recordsGrid = el("div", null, "pg-unbeaten-record-grid");
+      const scopeBox = el("div", null, "pg-unbeaten-record-box");
+      scopeBox.append(
+        el("span", selectedDisciplineId ? "Recorde em " + scopeLabel() : "Recorde em Geral", "pg-unbeaten-record-label"),
+        el("strong", recordCountText(result.bestStreak), "pg-unbeaten-record-val")
+      );
+      const generalBox = el("div", null, "pg-unbeaten-record-box");
+      generalBox.append(
+        el("span", "Recorde geral", "pg-unbeaten-record-label"),
+        el("strong", recordCountText(result.generalBest), "pg-unbeaten-record-val")
+      );
+      recordsGrid.append(scopeBox, generalBox);
+      hero.append(recordsGrid);
+      body.append(hero);
 
+      // Bloco 2: Card Estruturado da Questão que Encerrou
       if (result.reason === "wrong_answer" && result.lastCard && result.lastFeedback) {
         const card = result.lastCard;
         const fb = result.lastFeedback;
-        const review = el("section", null, "pg-exam-section-copy pg-unbeaten-feedback");
-        review.append(el("h2", "Questão que encerrou a corrida", "pg-exam-block-title"));
-        function appendText(label, value, className = "pg-exam-text") {
-          if (!value) return;
-          if (label) review.append(el("strong", label));
-          const text = el("div", null, className);
-          richText(text, value);
-          review.append(text);
+        const review = el("section", null, "pg-unbeaten-review-card");
+        const reviewHead = el("div", null, "pg-unbeaten-review-head");
+        reviewHead.append(el("span", "Questão que encerrou", "pg-unbeaten-review-kicker"));
+        const metaTxt = [card.discipline, card.banca].filter(Boolean).join(" · ");
+        if (metaTxt) reviewHead.append(el("span", metaTxt, "pg-unbeaten-review-meta"));
+        review.append(reviewHead);
+
+        const stem = el("div", null, "ig-question-text pg-exam-stem");
+        richText(stem, card.enunciado || "");
+        review.append(stem);
+
+        const compare = el("div", null, "pg-unbeaten-answer-compare");
+        const makePill = (cls, iconNode, label, valueText) => {
+          const pill = el("div", null, "pg-unbeaten-answer-pill " + cls);
+          const ico = el("span", null, "pg-unbeaten-answer-ico");
+          ico.setAttribute("aria-hidden", "true");
+          if (iconNode) ico.append(iconNode);
+          const textWrap = el("div", null, "pg-unbeaten-answer-body");
+          textWrap.append(el("strong", label + ": "), el("span", valueText, "pg-unbeaten-answer-val"));
+          pill.append(ico, textWrap);
+          return pill;
+        };
+        compare.append(
+          makePill("is-wrong", uiKit.ICONS?.close ? uiKit.ICONS.close() : el("span", "×"), "Sua resposta", formatOptionText(card, result.selectedOption)),
+          makePill("is-right", uiKit.ICONS?.check ? uiKit.ICONS.check() : el("span", "✓"), "Gabarito", formatOptionText(card, fb.gabarito))
+        );
+        review.append(compare);
+
+        const hasDetails = Boolean(fb.comentario || fb.normative_basis?.excerpt || fb.ponto_chave);
+        if (hasDetails) {
+          const divider = el("div", null, "pg-unbeaten-review-divider");
+          divider.setAttribute("aria-hidden", "true");
+          review.append(divider);
+          if (fb.comentario) {
+            const cBlock = el("div", null, "pg-unbeaten-review-block");
+            cBlock.append(el("strong", "Comentário", "pg-unbeaten-review-label"));
+            const cText = el("div", null, "pg-exam-text");
+            richText(cText, fb.comentario);
+            cBlock.append(cText);
+            review.append(cBlock);
+          }
+          if (fb.normative_basis?.excerpt) {
+            const bBlock = el("div", null, "pg-unbeaten-review-block");
+            const bTitle = fb.normative_basis.ref ? "Fundamento · " + fb.normative_basis.ref : "Fundamento";
+            bBlock.append(el("strong", bTitle, "pg-unbeaten-review-label"));
+            const bText = el("div", null, "pg-exam-text");
+            richText(bText, fb.normative_basis.excerpt);
+            bBlock.append(bText);
+            review.append(bBlock);
+          }
+          if (fb.ponto_chave) {
+            const tip = el("div", null, "ig-comment__tip");
+            richText(tip, fb.ponto_chave);
+            review.append(tip);
+          }
         }
-        appendText("", card.enunciado, "ig-question-text pg-exam-stem");
-        appendText("Você marcou", card.alternativas?.find(option => option.id === result.selectedOption)?.texto);
-        appendText("Resposta correta", card.alternativas?.find(option => option.id === fb.gabarito)?.texto);
-        appendText("Comentário", fb.comentario);
-        appendText(fb.normative_basis?.ref || "Base normativa", fb.normative_basis?.excerpt);
-        appendText("Ponto-chave", fb.ponto_chave);
-        page.append(review);
+        body.append(review);
       }
 
-      const actions = el("div", null, "pg-exam-start-box");
+      // Bloco 3: Botões com Hierarquia Única (Compartilhar Sempre Visível)
+      const actions = el("div", null, "pg-unbeaten-end-actions");
       const status = el("p", statusMsg, "pg-exam-status");
       status.setAttribute("role", "status");
       actions.append(uiKit.actionButton({
@@ -563,16 +655,27 @@
           startRun();
         }
       }));
-      if (result.streak > 0) actions.append(shareStory("Compartilhar", {
-        streak: result.streak, bestStreak: result.bestStreak, generalBest: result.generalBest,
-        scopeLabel: scopeLabel(), banca: selectedBanca === "TODAS" ? null : selectedBanca,
-        shareRun: true
-      }, status));
-      actions.append(
-        uiKit.actionButton({ label: "Trocar filtros", variant: "text", onClick: changeFilters }),
-        status
+      const secondaryRow = el("div", null, "pg-unbeaten-end-secondary");
+      secondaryRow.append(
+        shareStory("Compartilhar", {
+          streak: result.streak,
+          bestStreak: result.bestStreak,
+          generalBest: result.generalBest,
+          newRecord: Boolean(result.newRecord),
+          scopeLabel: scopeLabel(),
+          banca: selectedBanca === "TODAS" ? null : selectedBanca,
+          shareRun: true
+        }, status, {
+          variant: "secondary",
+          fullWidth: false,
+          icon: uiKit.ICONS?.share ? uiKit.ICONS.share() : null
+        }),
+        uiKit.actionButton({ label: "Trocar filtros", variant: "secondary", fullWidth: false, onClick: changeFilters })
       );
-      page.append(actions);
+      actions.append(secondaryRow, status);
+      body.append(actions);
+
+      page.append(body);
       host.replaceChildren(page);
       host.scrollTop = 0;
     }
