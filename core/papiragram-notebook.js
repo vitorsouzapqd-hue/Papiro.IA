@@ -79,11 +79,16 @@
       select.value = value || "";
     }
 
+    const backBtn = el("button", null, "pg-btn pg-btn--text");
+    backBtn.type = "button";
+    backBtn.hidden = true;
+    let onBackHandler = null;
+    backBtn.addEventListener("click", () => onBackHandler?.());
     const title = el("h1", "Caderno de Erros");
     const rate = el("p", null, "pg-notebook-copy");
     rate.setAttribute("role", "status");
     const intro = el("header", null, "pg-notebook-intro");
-    intro.append(title, rate);
+    intro.append(backBtn, title, rate);
 
     const pending = section("Pendentes de correção");
     const info = el("p", "Acerte duas vezes seguidas ou acerte depois de 24 horas do último erro.", "pg-notebook-copy");
@@ -234,11 +239,17 @@
     root.addEventListener("papiragram:analytics-updated", event => { if (opened) renderAnalytics(event.detail); });
     host.append(intro, pending, reviews, history);
 
-    function open(userId, nextFilters) {
+    function open(userId, nextFilters, { backLabel = "Voltar", onBack = null } = {}) {
       if (account !== userId) {
         account = userId;
         filters = { disciplineId: null, priority: null, nodeId: initialNodeId || null };
         history.open = false;
+      }
+      onBackHandler = typeof onBack === "function" ? onBack : null;
+      backBtn.hidden = !onBackHandler;
+      if (onBackHandler) {
+        backBtn.textContent = "< " + backLabel;
+        backBtn.setAttribute("aria-label", "Voltar para " + backLabel);
       }
       if (nextFilters) filters = { ...filters, ...nextFilters };
       priority.select.value = filters.priority || "";

@@ -3,24 +3,29 @@
 
   const THEME_KEY = "mh-estudos-theme";
   const SOUND_KEY = "mh-estudos-papiragram-sound-v1";
-  const SPRINT_PREFIX = "mh-estudos-papiragram-sprint-best-v1";
   const EXAM_STORAGE_PREFIX = "mh-estudos-papiragram-mock-exam-v1";
-  const VALID_TABS = Object.freeze(["explorar", "simulado", "feed", "progresso", "perfil"]);
+  const VALID_TABS = Object.freeze(["treinar", "simulado", "feed", "progresso", "perfil"]);
   const DOCK_ROUTES = VALID_TABS;
+
+  function normalizeTab(tab) {
+    return tab === "explorar" ? "treinar" : tab;
+  }
 
   function resolveTabFromUrl(search = "", pathname = "") {
     if (/progresso\.html$/i.test(String(pathname || ""))) return "progresso";
     try {
       const params = new URLSearchParams(String(search || ""));
-      const tab = params.get("tab");
+      const tab = normalizeTab(params.get("tab"));
       if (tab && VALID_TABS.includes(tab)) return tab;
-      if (params.get("modo") === "simulado") return "simulado";
+      const modo = params.get("modo");
+      if (modo === "simulado" || params.get("retomar") === "1") return "simulado";
+      if (modo === "invicta") return "treinar";
     } catch (_) {}
     return "feed";
   }
 
   function buildTabUrl(tab, currentHref = "https://papiroia.vercel.app/reels.html") {
-    const cleanTab = VALID_TABS.includes(tab) ? tab : "feed";
+    const cleanTab = VALID_TABS.includes(normalizeTab(tab)) ? normalizeTab(tab) : "feed";
     let url;
     try {
       url = new URL(currentHref);
@@ -36,7 +41,7 @@
     }
     const target = new URL(baseDir + "reels.html", url.origin);
     if (testOnb) target.searchParams.set("teste-onboarding", "1");
-    if (cleanTab === "explorar" || cleanTab === "simulado" || cleanTab === "perfil") {
+    if (cleanTab === "treinar" || cleanTab === "simulado" || cleanTab === "perfil") {
       target.searchParams.set("tab", cleanTab);
     }
     return target.pathname + target.search;
@@ -115,57 +120,15 @@
     return (prefix.slice(0, 2) || "PG").toUpperCase();
   }
 
-  const SIMULADO_TABS = Object.freeze(["simulado", "invicta"]);
-  const SIMULADO_BANCAS = Object.freeze(["", "Papiragram", "CEBRASPE", "FGV", "FCC"]);
-
-  function normalizeSimuladoTab(tab) {
-    return tab === "invicta" ? "invicta" : "simulado";
-  }
-
-  function buildSimuladoSheetData({
-    savedExam = null,
-    records = null,
-    disciplines = [],
-    selectedDisciplineId = "",
-    selectedBanca = ""
-  } = {}) {
-    const cleanDiscs = (Array.isArray(disciplines) ? disciplines : [])
-      .map(d => ({
-        id: String(d?.id || d?.discipline_id || "").trim(),
-        name: String(d?.name || d?.discipline_name || "Matéria").trim()
-      }))
-      .filter(d => d.id);
-    const discId = cleanDiscs.some(d => d.id === selectedDisciplineId) ? String(selectedDisciplineId) : "";
-    const recMap = records && typeof records === "object" ? records : {};
-    const generalBest = Math.max(0, Number(recMap.general_best || 0));
-    const byDisc = recMap.by_discipline && typeof recMap.by_discipline === "object" ? recMap.by_discipline : {};
-    const disciplineBest = discId ? Math.max(0, Number(byDisc[discId]?.best_streak || 0)) : 0;
-    const selectedDiscObj = discId ? cleanDiscs.find(d => d.id === discId) : null;
-    return {
-      hasSavedExam: Boolean(savedExam),
-      savedLabel: savedExam ? `${Number(savedExam.answered || 0)} de ${Number(savedExam.total || 0)} respondidas` : "",
-      generalBest,
-      disciplineBest,
-      activeBest: discId ? disciplineBest : generalBest,
-      scopeLabel: selectedDiscObj ? selectedDiscObj.name : "Todas as matérias",
-      disciplines: cleanDiscs,
-      selectedDisciplineId: discId,
-      selectedBanca: SIMULADO_BANCAS.includes(selectedBanca) ? selectedBanca : ""
-    };
-  }
-
   const shellExports = {
     VALID_TABS,
     DOCK_ROUTES,
-    SIMULADO_TABS,
     EXAM_STORAGE_PREFIX,
     resolveTabFromUrl,
     buildTabUrl,
     shouldHideShell,
     shouldHideDock,
     readActiveMockExamSummary,
-    normalizeSimuladoTab,
-    buildSimuladoSheetData,
     readThemePreference,
     writeThemePreference,
     readSoundPreference,
@@ -203,9 +166,29 @@
   let dockEl = null;
   let viewsHost = null;
   let exploreView = null;
+  let trainHub = null;
   let profileView = null;
-  let savedCountCache = null;
-  let searchTimer = null;
+  const savedCountByUser = new Map();
+  const expandedTrainDiscs = new Set();
+  const focusCountsByUser = new Map();
+  const TRAIN_SEARCH_TIPS = ["Lei 14.133", "CF/88", "8.112"];
+  const CARD_TYPE_LABELS = {
+    question: "Questão",
+    carousel: "Carrossel",
+    short_post: "Resumo",
+    poll: "Enquete",
+    photo_post: "Foto"
+  };
+  const trainSearchState = {
+    userId: "",
+    query: "",
+    cards: [],
+    loading: false,
+    requestSeq: 0,
+    abortCtrl: null,
+    debounceTimer: null
+  };
+  let trainLayout = null;
   let catalogCache = null;
   let confirmSignOut = false;
   let studioAccess;
@@ -373,348 +356,582 @@
     return row;
   }
 
-  async function runSprint60s() {
-    const br = bridge();
-    const api = br?.getApi?.() || root.mhPapiragramApi;
-    const study = br?.getStudy?.();
-    const profile = br?.getProfile?.();
-    if (!api?.listApprovedCards && !root.PAPIRAGRAM_LOCAL_ONBOARDING) {
-      br?.showStatus?.("Sprint 60s indisponível offline.");
-      return;
-    }
-
-    let tick = null;
-    const timerPill = element("span", "60s", "pg-sprint-timer");
-    const scorePill = element("span", "0 acertos", "pg-sprint-score");
-    const statsBar = element("div", null, "pg-sprint-stats");
-    statsBar.append(timerPill, scorePill);
-    const stageBody = element("div");
-    stageBody.append(element("p", "Carregando questões rápidas…", "pg-subpage-status"));
-
-    const modal = bottomSheet({
-      mode: "overlay",
-      className: "pg-sprint-sheet",
-      backdropClassName: "pg-sprint-backdrop",
-      bodyClassName: "pg-sprint-body",
-      padded: true,
-      title: "Sprint 60s",
-      ariaLabel: "Sprint 60 segundos",
-      closeLabel: "Encerrar Sprint 60s",
-      onClose: () => clearInterval(tick)
-    });
-    modal.body.append(statsBar, stageBody);
-    modal.open();
-    const body = stageBody;
-    const finishAndClose = () => modal.close();
-
-    let cards = [];
-    try {
-      if (root.PAPIRAGRAM_LOCAL_ONBOARDING && root.mhPapiragramTestBank?.questions) {
-        cards = root.mhPapiragramTestBank.questions();
-      } else {
-        const res = await api.listApprovedCards({ limit: 30 });
-        cards = (Array.isArray(res) ? res : []).filter(c => c.card_type === "question");
-      }
-    } catch (_) {
-      cards = [];
-    }
-
-    if (!cards.length) {
-      body.replaceChildren(element("p", "Não foi possível carregar questões agora.", "pg-subpage-status"));
-      return;
-    }
-
-    const pool = [...cards].sort((a, b) => {
-      const ca = pg.feedEngine?.getQuestionComplexity?.(a) || 2;
-      const cb = pg.feedEngine?.getQuestionComplexity?.(b) || 2;
-      return ca - cb;
-    });
-
-    let left = 60;
-    let hits = 0;
-    let total = 0;
-    let idx = 0;
-    let ended = false;
-
-    const endSprint = () => {
-      if (ended) return;
-      ended = true;
-      clearInterval(tick);
-      const userId = profile?.user_id || "";
-      const key = userId ? SPRINT_PREFIX + "-" + userId : SPRINT_PREFIX;
-      let prevBest = 0;
-      try { prevBest = Number(root.localStorage?.getItem(key) || 0) || 0; } catch (_) {}
-      const isRecord = hits > prevBest;
-      if (isRecord) {
-        try { root.localStorage?.setItem(key, String(hits)); } catch (_) {}
-      }
-      pg.celebrations?.playDailyGoalChord?.();
-      const summary = element("div", null, "pg-sprint-summary");
-      summary.append(
-        element("strong", number(hits) + " acertos em 60s", "pg-sprint-big"),
-        element("p", number(total) + " respondidas · " + (isRecord ? "Novo recorde pessoal!" : "Recorde: " + number(prevBest) + " acertos"), "pg-sprint-meta")
-      );
-      const againBtn = actionButton({
-        label: "Jogar outro Sprint",
-        variant: "primary",
-        onClick: () => { finishAndClose(); runSprint60s(); }
-      });
-      const doneBtn = actionButton({
-        label: "Voltar para Explorar",
-        variant: "secondary",
-        fullWidth: true,
-        onClick: () => { finishAndClose(); renderExplore(); }
-      });
-      summary.append(againBtn, doneBtn);
-      body.replaceChildren(summary);
-    };
-
-    const showNext = () => {
-      if (ended) return;
-      const card = pool[idx % pool.length];
-      idx++;
-      const p = card.content_payload || {};
-      const discName = (card.discipline_id && study?.node?.(card.discipline_id)?.name) || "Questão rápida";
-      const wrap = element("div", null, "pg-sprint-q");
-      wrap.append(element("span", discName, "pg-sprint-disc"));
-      const stem = element("p", null, "pg-sprint-stem");
-      uiKit.appendHighlightedText(stem, p.enunciado || "");
-      const opts = element("div", null, p.formato === "certo_errado" ? "ig-options ig-options--bin" : "ig-options");
-      for (const opt of (p.alternativas || [])) {
-        const btn = element("button", opt.texto, p.formato === "certo_errado" ? "ig-opt ig-opt--bin" : "ig-opt");
-        btn.type = "button";
-        btn.addEventListener("click", () => {
-          if (ended) return;
-          total++;
-          const ok = opt.id === p.gabarito;
-          if (ok) {
-            hits++;
-            btn.classList.add("ig-opt--right");
-            uiKit.playFeedbackSound?.(true);
-            uiKit.haptic?.([14]);
-          } else {
-            btn.classList.add("ig-opt--wrong");
-            uiKit.playFeedbackSound?.(false);
-            uiKit.haptic?.([28]);
-          }
-          scorePill.textContent = number(hits) + (hits === 1 ? " acerto" : " acertos");
-          setTimeout(showNext, 260);
-        });
-        opts.append(btn);
-      }
-      wrap.append(stem, opts);
-      body.replaceChildren(wrap);
-    };
-
-    tick = setInterval(() => {
-      left--;
-      timerPill.textContent = number(Math.max(0, left)) + "s";
-      if (left <= 10) timerPill.classList.add("is-urgent");
-      if (left <= 0) endSprint();
-    }, 1000);
-
-    showNext();
+  function formatInvictaBadge(best) {
+    const val = Math.max(0, Number(best || 0));
+    return "Recorde: " + number(val) + (val === 1 ? " seguida" : " seguidas");
   }
 
-  async function renderExplore() {
-    if (!exploreView) return;
+  function updateInvictaBadge() {
+    const badge = trainHub?.querySelector(".pg-train-invicta-badge");
+    if (!badge) return;
+    const best = bridge()?.getUnbeatenBest?.() ?? 0;
+    badge.textContent = formatInvictaBadge(best);
+  }
+
+  function trainDisciplineInitials(name) {
+    return pg.uiKit?.disciplineInitials
+      ? pg.uiKit.disciplineInitials(name)
+      : String(name || "M").trim().slice(0, 2).toUpperCase();
+  }
+
+  function applyTrainDisciplineAvatar(el, name, slug, avatarUrl) {
+    if (pg.uiKit?.applyDisciplineAvatar) {
+      pg.uiKit.applyDisciplineAvatar(el, name, slug, avatarUrl);
+    }
+  }
+
+  function trainCardSnippet(card) {
+    const p = card?.content_payload || {};
+    const raw = p.front || p.frente || p.enunciado || p.titulo || p.title || p.texto || p.pergunta || p.legenda || p.ponto_chave || "";
+    const clean = String(raw).replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+    return clean.length > 118 ? clean.slice(0, 115) + "…" : clean;
+  }
+
+  async function ensureTrainFocusCounts(profile, api, br) {
+    const uid = profile?.user_id || "";
+    const isPro = Boolean(profile?.is_pro);
+    const cached = focusCountsByUser.get(uid);
+    if (cached && cached.settled && cached.valid && cached.isPro === isPro && Date.now() - cached.ts < 60_000) {
+      return cached;
+    }
+    if (cached?.promise && cached.isPro === isPro) return cached.promise;
+    const promise = (async () => {
+      let res = null;
+      if (typeof br?.getFocusCatalogState === "function") {
+        res = await br.getFocusCatalogState().catch(() => null);
+      } else if (typeof api?.getFocusCatalogCounts === "function") {
+        const raw = await api.getFocusCatalogCounts().catch(() => null);
+        if (raw?.success === true && Array.isArray(raw.counts)) {
+          const byNode = new Map();
+          for (const row of raw.counts) {
+            if (row?.node_id) {
+              byNode.set(row.node_id, {
+                card_count: Number(row.card_count || 0),
+                question_count: Number(row.question_count ?? row.card_count ?? 0)
+              });
+            }
+          }
+          res = { valid: true, byNode };
+        } else {
+          res = { valid: false, byNode: new Map() };
+        }
+      }
+      const entry = {
+        settled: true,
+        isPro,
+        ts: Date.now(),
+        valid: Boolean(res?.valid),
+        byNode: res?.valid ? (res.byNode instanceof Map ? res.byNode : new Map()) : new Map()
+      };
+      focusCountsByUser.set(uid, entry);
+      return entry;
+    })();
+    focusCountsByUser.set(uid, { settled: false, isPro, ts: 0, valid: false, byNode: new Map(), promise });
+    return promise;
+  }
+
+  function buildTrainCadernoCard({ icon, title, valueText, desc, badgeText = "", onClick }) {
+    const card = element("button", null, "pg-train-caderno-card");
+    card.type = "button";
+    const head = element("div", null, "pg-train-caderno-head");
+    const ico = element("span", null, "pg-train-caderno-ico");
+    ico.setAttribute("aria-hidden", "true");
+    ico.append(icon);
+    head.append(ico);
+    if (badgeText) head.append(element("span", badgeText, "pg-profile-pro-tag"));
+    const body = element("div", null, "pg-train-caderno-copy");
+    body.append(
+      element("strong", title, "pg-train-caderno-title"),
+      element("span", valueText, "pg-train-caderno-val")
+    );
+    if (desc) body.append(element("small", desc, "pg-train-caderno-desc"));
+    card.append(head, body);
+    if (onClick) card.addEventListener("click", onClick);
+    return card;
+  }
+
+  function renderTrainMaterias(materiasWrap) {
+    if (!materiasWrap) return;
     const br = bridge();
-    const api = br?.getApi?.() || root.mhPapiragramApi;
+    const profile = br?.getProfile?.();
+    const uid = profile?.user_id || "";
+    const isFreeGate = Boolean(profile?.access?.freemium && !profile?.is_pro);
+    const countsEntry = focusCountsByUser.get(uid);
+    const hasValidCounts = Boolean(countsEntry?.settled && countsEntry?.valid);
+    const countsMap = hasValidCounts ? countsEntry.byNode : new Map();
+
+    const secHead = element("div", null, "pg-section-head");
+    secHead.append(element("h2", "Matérias"));
+    if (catalogCache?.disciplines?.length) {
+      const dLen = catalogCache.disciplines.length;
+      secHead.append(element("span", dLen === 1 ? "1 disciplina" : number(dLen) + " disciplinas", "pg-section-sub"));
+    }
+
+    if (!catalogCache) {
+      materiasWrap.replaceChildren(secHead, element("p", "Carregando matérias…", "pg-subpage-status"));
+      return;
+    }
+
+    const disciplines = catalogCache.disciplines || [];
+    if (!disciplines.length) {
+      materiasWrap.replaceChildren(secHead, element("p", "Nenhuma matéria disponível no momento.", "pg-subpage-status"));
+      return;
+    }
+
+    const list = element("div", null, "pg-train-materias-list");
+    for (const disc of disciplines) {
+      const allTopics = catalogCache.topicsByDiscipline?.get(disc.id) || [];
+      const visibleTopics = hasValidCounts
+        ? allTopics.filter(t => {
+            const c = countsMap.get(t.id);
+            return Number(c?.question_count ?? c?.card_count ?? 0) > 0;
+          })
+        : allTopics;
+      const discRpcRow = hasValidCounts ? countsMap.get(disc.id) : null;
+      const discRpcCount = discRpcRow ? Number(discRpcRow.question_count ?? discRpcRow.card_count ?? 0) : null;
+      if (hasValidCounts && !visibleTopics.length && !(discRpcCount > 0)) continue;
+
+      const dName = disc.title || disc.name || "Matéria";
+      const isOpen = expandedTrainDiscs.has(disc.id);
+      const item = element("div", null, "pg-train-materia-item" + (isOpen ? " is-open" : ""));
+      const toggle = element("button", null, "pg-train-materia-toggle");
+      toggle.type = "button";
+      toggle.setAttribute("aria-expanded", String(isOpen));
+
+      const av = element("span", trainDisciplineInitials(dName), "pg-filter-disc-av");
+      applyTrainDisciplineAvatar(av, dName, disc.slug, disc.avatar_url);
+      const copy = element("span", null, "pg-train-materia-copy");
+      copy.append(element("strong", dName, "pg-train-materia-title"));
+      const subParts = [number(visibleTopics.length) + (visibleTopics.length === 1 ? " assunto" : " assuntos")];
+      if (discRpcCount != null) {
+        subParts.unshift(number(discRpcCount) + (discRpcCount === 1 ? " questão" : " questões"));
+      }
+      copy.append(element("span", subParts.join(" · "), "pg-train-materia-sub"));
+
+      const right = element("span", null, "pg-train-materia-right");
+      const chev = element("span", null, "pg-native-disclosure-chevron");
+      chev.setAttribute("aria-hidden", "true");
+      chev.append(ICONS.chevronRight());
+      right.append(chev);
+      toggle.append(av, copy, right);
+      toggle.addEventListener("click", () => {
+        if (expandedTrainDiscs.has(disc.id)) expandedTrainDiscs.delete(disc.id);
+        else expandedTrainDiscs.add(disc.id);
+        renderTrainMaterias(materiasWrap);
+      });
+      item.append(toggle);
+
+      if (isOpen) {
+        const panel = element("div", null, "pg-train-materia-panel");
+        const focusAllBtn = element("button", null, "pg-search-topic-row pg-train-materia-all");
+        focusAllBtn.type = "button";
+        const allMain = element("span", null, "pg-search-topic-main");
+        allMain.append(element("span", "Focar em " + dName, "pg-search-topic-name"));
+        const allMeta = element("span", null, "pg-search-topic-meta");
+        if (discRpcCount != null) {
+          allMeta.append(element("span", number(discRpcCount) + (discRpcCount === 1 ? " questão" : " questões"), "pg-search-topic-count"));
+        }
+        if (isFreeGate) allMeta.append(element("span", "Pro", "pg-profile-pro-tag"));
+        focusAllBtn.append(allMain, allMeta);
+        focusAllBtn.addEventListener("click", () => {
+          if (isFreeGate) return br?.openPaywall?.("filter");
+          navigate("feed");
+          br?.openFocusNode?.(disc.id, dName);
+        });
+        panel.append(focusAllBtn);
+
+        for (const topic of visibleTopics) {
+          const tName = topic.displayTitle || topic.name || "Assunto";
+          const row = element("button", null, "pg-search-topic-row");
+          row.type = "button";
+          const main = element("span", null, "pg-search-topic-main");
+          main.append(element("span", tName, "pg-search-topic-name"));
+          const meta = element("span", null, "pg-search-topic-meta");
+          if (hasValidCounts) {
+            const c = countsMap.get(topic.id);
+            const qCount = Number(c?.question_count ?? c?.card_count ?? 0);
+            meta.append(element("span", number(qCount) + (qCount === 1 ? " questão" : " questões"), "pg-search-topic-count"));
+          }
+          if (isFreeGate) meta.append(element("span", "Pro", "pg-profile-pro-tag"));
+          row.append(main, meta);
+          row.addEventListener("click", () => {
+            if (isFreeGate) return br?.openPaywall?.("filter");
+            navigate("feed");
+            br?.openFocusNode?.(topic.id, tName);
+          });
+          panel.append(row);
+        }
+        item.append(panel);
+      }
+      list.append(item);
+    }
+
+    if (!list.children.length) {
+      materiasWrap.replaceChildren(secHead, element("p", "Nenhum assunto com questões neste recorte.", "pg-subpage-status"));
+      return;
+    }
+    materiasWrap.replaceChildren(secHead, list);
+  }
+
+  function renderTrainModes(modesWrap) {
+    if (!modesWrap) return;
+    const br = bridge();
     const profile = br?.getProfile?.();
     const snap = pg.analytics?.getSnapshot?.() || null;
-
-    const header = makeNativeHeader("Explorar");
-
-    const searchBox = element("div", null, "pg-native-search");
-    const searchIco = element("span", null, "pg-native-search-ico");
-    searchIco.append(ICONS.search());
-    const input = element("input", null, "pg-native-search-input");
-    input.type = "search";
-    input.placeholder = "Buscar assunto, lei ou palavra-chave...";
-    input.setAttribute("aria-label", "Buscar assunto, lei ou palavra-chave");
-    const clearBtn = element("button", "×", "pg-native-search-clear");
-    clearBtn.type = "button";
-    clearBtn.setAttribute("aria-label", "Limpar busca");
-    clearBtn.hidden = true;
-    searchBox.append(searchIco, input, clearBtn);
-
-    const resultsSlot = element("div", null, "pg-native-results-list");
-    const modesWrap = element("div");
-    const divider = element("div", null, "pg-section-divider");
-    divider.setAttribute("aria-hidden", "true");
-    const secHead = element("div", null, "pg-section-head");
-    secHead.append(element("h2", "Modos de treino"));
-    const gridSlot = element("div", null, "pg-native-results-list");
-
-    const errorPending = Number(snap?.retention?.error_notebook?.pending_count ?? 0);
-    const reviewCount = (snap?.disciplines || []).reduce(
-      (sum, d) => sum + (d.topics || []).filter(t => t.needs_review).length,
-      0
-    );
     const userId = profile?.user_id || "";
-    let sprintBest = Number(snap?.summary?.sprint_best || 0);
-    try {
-      const localBest = Number(root.localStorage?.getItem(userId ? SPRINT_PREFIX + "-" + userId : SPRINT_PREFIX) || 0);
-      if (localBest > sprintBest) sprintBest = localBest;
-    } catch (_) {}
 
-    const savedCount = profile?.access?.saved_count ?? savedCountCache;
-    const savedLabel = savedCount != null ? number(savedCount) + (savedCount === 1 ? " salvo" : " salvos") : "Seus favoritos";
-    const savedRow = buildNativeRow({
-      icon: ICONS.bookmark(),
-      title: "Caderno de Ouro (Salvos)",
-      desc: "Cards favoritados no feed",
-      countText: savedLabel,
-      onClick: () => {
-        if (br?.openSavedLibrary) return br.openSavedLibrary();
-        navigate("feed");
-        br?.openSaved?.();
-      }
-    });
+    const invictaCard = element("section", null, "pg-train-invicta-card");
+    invictaCard.setAttribute("aria-label", "Sequência Invicta");
+    const invictaHead = element("div", null, "pg-train-invicta-head");
+    const invictaTitle = element("h2", "Sequência Invicta", "pg-train-invicta-title");
+    const invictaBadge = element("span", formatInvictaBadge(br?.getUnbeatenBest?.() ?? 0), "pg-train-invicta-badge");
+    invictaHead.append(invictaTitle, invictaBadge);
+    const invictaSub = element("p", "Acertou, segue. Errou uma, encerra.", "pg-train-invicta-sub");
+    const invictaActions = element("div", null, "pg-train-invicta-actions");
+    invictaActions.append(
+      actionButton({
+        label: "Jogar agora",
+        variant: "primary",
+        brand: true,
+        fullWidth: false,
+        onClick: event => br?.openUnbeaten?.({
+          disciplineId: null,
+          banca: null,
+          autoStart: true,
+          opener: event?.currentTarget || null
+        })
+      }),
+      actionButton({
+        label: "Filtrar",
+        variant: "secondary",
+        onClick: event => br?.openUnbeatenFilters?.({ opener: event?.currentTarget || null })
+      })
+    );
+    invictaCard.append(invictaHead, invictaSub, invictaActions);
 
-    const errorsRow = buildNativeRow({
+    const hasErrorSnapshot = Boolean(snap?.retention?.error_notebook && snap.retention.error_notebook.pending_count != null);
+    const errorPending = hasErrorSnapshot ? Math.max(0, Number(snap.retention.error_notebook.pending_count) || 0) : null;
+    const errorVal = errorPending == null
+      ? "—"
+      : errorPending > 0
+        ? (errorPending === 1 ? "1 pendente" : number(errorPending) + " pendentes")
+        : "Zerado";
+
+    if (userId && profile?.access?.saved_count != null) {
+      savedCountByUser.set(userId, Math.max(0, Number(profile.access.saved_count) || 0));
+    }
+    const resolvedSaved = profile?.access?.saved_count != null
+      ? Math.max(0, Number(profile.access.saved_count) || 0)
+      : (userId && savedCountByUser.has(userId) ? savedCountByUser.get(userId) : null);
+    const savedVal = resolvedSaved == null
+      ? "—"
+      : (resolvedSaved === 1 ? "1 salvo" : number(resolvedSaved) + " salvos");
+
+    const cadernosGrid = element("div", null, "pg-train-cadernos-grid");
+    const errorsCard = buildTrainCadernoCard({
       icon: ICONS.clipboard(),
       title: "Caderno de Erros",
-      desc: "Revisão focada nos seus erros",
-      countText: errorPending ? number(errorPending) + " pendentes" : "Em dia",
+      valueText: errorVal,
+      desc: "Revise o que já errou",
       onClick: () => {
         if (!profile?.is_pro) {
           br?.openPaywall?.("virada_de_chave");
           return;
         }
         navigate("feed");
-        br?.openErrors?.();
+        br?.openErrors?.({ returnTab: "treinar" });
       }
     });
-
-    const sprintRow = buildNativeRow({
-      icon: ICONS.zap(),
-      title: "Sprint 60s",
-      desc: "Treino relâmpago cronometrado",
-      countText: sprintBest > 0 ? "Recorde: " + number(sprintBest) : "60s",
-      onClick: () => runSprint60s()
-    });
-
-    const reviewRow = buildNativeRow({
-      icon: ICONS.sparkles(),
-      title: "Revisão Espaçada",
-      desc: "Assuntos prontos para revisar",
-      countText: reviewCount > 0 ? number(reviewCount) + " tópicos" : "Em dia",
+    const savedCard = buildTrainCadernoCard({
+      icon: ICONS.bookmark(),
+      title: "Salvos",
+      valueText: savedVal,
+      desc: "Seus cards favoritados",
       onClick: () => {
-        const url = buildTabUrl("progresso", root.location?.href) + (reviewCount > 0 ? "&filter=review" : "");
-        root.location.assign(url.replace("progresso.html&", "progresso.html?"));
+        if (br?.openSavedLibrary) return br.openSavedLibrary();
+        navigate("feed");
+        br?.openSaved?.();
       }
     });
+    cadernosGrid.append(errorsCard, savedCard);
 
-    gridSlot.append(savedRow, errorsRow, sprintRow, reviewRow);
-    if (profile?.is_pro || profile?.access?.freemium) gridSlot.append(buildNativeRow({
-      icon: ICONS.sparkles(),
-      title: "Revisões Rápidas",
-      desc: "Resumos e carrosséis para revisar em poucos minutos",
-      onClick: () => { navigate("feed"); br?.openQuickReview?.(); }
-    }));
-    modesWrap.append(divider, secHead, gridSlot);
+    const div1 = element("div", null, "pg-section-divider");
+    div1.setAttribute("aria-hidden", "true");
+    const materiasWrap = element("section", null, "pg-train-materias-sec");
+    renderTrainMaterias(materiasWrap);
 
-    if (savedCount == null && api?.listSavedCards && profile?.user_id) {
-      api.listSavedCards({ limit: 50 }).then(rows => {
-        if (!Array.isArray(rows)) return;
-        savedCountCache = rows.length;
-        const val = savedRow.querySelector(".pg-native-row-val");
-        if (val) val.textContent = number(savedCountCache) + (savedCountCache === 1 ? " salvo" : " salvos");
+    modesWrap.replaceChildren(invictaCard, cadernosGrid, div1, materiasWrap);
+    if (trainLayout) trainLayout.materiasWrap = materiasWrap;
+
+    if (!br?.isUnbeatenRecordsLoaded?.() && userId && br?.loadUnbeatenRecords) {
+      br.loadUnbeatenRecords().then(res => {
+        if (invictaBadge.isConnected && res) {
+          invictaBadge.textContent = formatInvictaBadge(res.generalBest);
+        }
+      }).catch(() => {});
+    }
+  }
+
+  function renderTrainSearchResults(layout) {
+    if (!layout) return;
+    const { clearBtn, suggestionsWrap, resultsSlot, modesWrap } = layout;
+    const br = bridge();
+    const profile = br?.getProfile?.();
+    const uid = profile?.user_id || "";
+    const clean = trainSearchState.query.trim();
+    clearBtn.hidden = !clean;
+    if (suggestionsWrap) suggestionsWrap.hidden = Boolean(clean);
+    resultsSlot.replaceChildren();
+    modesWrap.hidden = Boolean(clean);
+    if (!clean) return;
+
+    if (profile?.access?.freemium && !profile.is_pro) {
+      resultsSlot.append(buildNativeRow({
+        icon: ICONS.search(),
+        title: "Buscar por assunto no Pro",
+        badgeText: "Pro",
+        onClick: () => br?.openPaywall?.("filter")
+      }));
+      return;
+    }
+
+    const ctaBtn = element("button", null, "pg-search-focus-cta");
+    ctaBtn.type = "button";
+    const ctaTitle = trainSearchState.loading
+      ? "Focar em \"" + clean + "\" (buscando cards…)"
+      : "Focar em \"" + clean + "\"";
+    ctaBtn.append(ICONS.search(), element("span", ctaTitle));
+    ctaBtn.addEventListener("click", () => {
+      navigate("feed");
+      br?.openFocusQuery?.(clean, { prefetchedCards: trainSearchState.cards });
+    });
+    resultsSlot.append(ctaBtn);
+
+    const q = normSearch(clean);
+    const topics = (catalogCache?.leafTopics || []).filter(t => {
+      const dName = catalogCache.nodeMap?.get(t.discipline_id)?.name || "";
+      return normSearch(t.displayTitle || t.name).includes(q) || normSearch(dName).includes(q);
+    }).slice(0, 12);
+
+    const countsEntry = focusCountsByUser.get(uid);
+    const hasValidCounts = Boolean(countsEntry?.settled && countsEntry?.valid);
+    const countsMap = hasValidCounts ? countsEntry.byNode : new Map();
+
+    if (topics.length) {
+      const secHeadRes = element("div", null, "pg-section-head");
+      secHeadRes.append(element("h2", "Assuntos"), element("span", number(topics.length), "pg-section-sub"));
+      const list = element("div", null, "pg-native-results-list");
+      for (const t of topics) {
+        const dName = catalogCache.nodeMap?.get(t.discipline_id)?.name || "";
+        let countText = "";
+        if (hasValidCounts) {
+          const c = countsMap.get(t.id);
+          const qCount = Number(c?.question_count ?? c?.card_count ?? 0);
+          countText = number(qCount) + (qCount === 1 ? " questão" : " questões");
+        }
+        list.append(buildNativeRow({
+          icon: ICONS.search(),
+          title: t.displayTitle || t.name || "Assunto",
+          desc: dName || pg.brand.BRAND_NAME,
+          countText,
+          onClick: () => {
+            navigate("feed");
+            br?.openFocusNode?.(t.id, t.displayTitle || t.name);
+          }
+        }));
+      }
+      resultsSlot.append(secHeadRes, list);
+    }
+
+    if (clean.length >= 2) {
+      if (trainSearchState.loading) {
+        resultsSlot.append(element("p", "Buscando cards e leis…", "pg-subpage-status"));
+      } else {
+        const visibleCards = (trainSearchState.cards || []).slice(0, 10);
+        if (visibleCards.length) {
+          const cHead = element("div", null, "pg-section-head");
+          cHead.append(element("h2", "Leis e enunciados"), element("span", number(visibleCards.length), "pg-section-sub"));
+          const cList = element("div", null, "pg-search-card-list");
+          for (const card of visibleCards) {
+            const itemBtn = element("button", null, "pg-search-card-row");
+            itemBtn.type = "button";
+            const top = element("div", null, "pg-search-card-top");
+            const tName = catalogCache?.nodeMap?.get(card.primary_node_id)?.name || "";
+            const dName = catalogCache?.nodeMap?.get(card.discipline_id)?.name || "";
+            top.append(
+              element("span", CARD_TYPE_LABELS[card.card_type] || "Card", "pg-search-card-type"),
+              element("span", [dName, tName].filter(Boolean).join(" · ") || pg.brand.BRAND_NAME, "pg-search-card-path")
+            );
+            const snippet = element("p", trainCardSnippet(card) || "Card encontrado", "pg-search-card-snippet");
+            itemBtn.append(top, snippet);
+            if (Array.isArray(card.legal_refs) && card.legal_refs.length) {
+              const refsWrap = element("div", null, "pg-search-card-refs");
+              for (const ref of card.legal_refs.slice(0, 3)) {
+                refsWrap.append(element("span", ref, "pg-search-ref-chip"));
+              }
+              itemBtn.append(refsWrap);
+            }
+            itemBtn.addEventListener("click", () => {
+              navigate("feed");
+              br?.openFocusQuery?.(clean, { priorityCardId: card.id, prefetchedCards: trainSearchState.cards });
+            });
+            cList.append(itemBtn);
+          }
+          resultsSlot.append(cHead, cList);
+        } else if (!topics.length) {
+          resultsSlot.append(element("p", "Nada encontrado para \"" + clean + "\".", "pg-subpage-status"));
+        }
+      }
+    } else if (!topics.length) {
+      resultsSlot.append(element("p", "Nenhum assunto encontrado para \"" + clean + "\".", "pg-subpage-status"));
+    }
+  }
+
+  async function executeTrainSearch(raw) {
+    const clean = String(raw || "").trim();
+    trainSearchState.query = String(raw || "");
+    const br = bridge();
+    const api = br?.getApi?.() || root.mhPapiragramApi;
+    const profile = br?.getProfile?.();
+    const seq = ++trainSearchState.requestSeq;
+    if (trainSearchState.abortCtrl) {
+      trainSearchState.abortCtrl.abort();
+      trainSearchState.abortCtrl = null;
+    }
+
+    if (!clean || (profile?.access?.freemium && !profile.is_pro)) {
+      trainSearchState.cards = [];
+      trainSearchState.loading = false;
+      renderTrainSearchResults(trainLayout);
+      return;
+    }
+
+    if (!catalogCache && br?.ensureCatalog) {
+      catalogCache = await br.ensureCatalog().catch(() => null);
+      if (seq !== trainSearchState.requestSeq) return;
+    }
+
+    ensureTrainFocusCounts(profile, api, br).then(() => {
+      if (seq === trainSearchState.requestSeq && trainLayout && trainSearchState.query.trim() === clean) {
+        renderTrainSearchResults(trainLayout);
+      }
+    }).catch(() => {});
+
+    if (clean.length < 2 || typeof api?.searchFocusCards !== "function") {
+      trainSearchState.cards = [];
+      trainSearchState.loading = false;
+      renderTrainSearchResults(trainLayout);
+      return;
+    }
+
+    trainSearchState.loading = true;
+    renderTrainSearchResults(trainLayout);
+    const ctrl = typeof root.AbortController === "function" ? new root.AbortController() : null;
+    trainSearchState.abortCtrl = ctrl;
+    try {
+      const res = await api.searchFocusCards({ query: clean, limit: 15, signal: ctrl?.signal });
+      if (seq !== trainSearchState.requestSeq || trainSearchState.query.trim() !== clean) return;
+      trainSearchState.cards = res?.success && Array.isArray(res.cards) ? res.cards : [];
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+      if (seq !== trainSearchState.requestSeq) return;
+      trainSearchState.cards = [];
+    } finally {
+      if (seq === trainSearchState.requestSeq) {
+        trainSearchState.loading = false;
+        renderTrainSearchResults(trainLayout);
+      }
+    }
+  }
+
+  async function renderExplore() {
+    if (!exploreView || !trainHub) return;
+    const br = bridge();
+    const api = br?.getApi?.() || root.mhPapiragramApi;
+    const profile = br?.getProfile?.();
+    const uid = profile?.user_id || "";
+
+    if (trainSearchState.userId && trainSearchState.userId !== uid) {
+      clearTimeout(trainSearchState.debounceTimer);
+      trainSearchState.abortCtrl?.abort();
+      trainSearchState.abortCtrl = null;
+      trainSearchState.requestSeq++;
+      trainSearchState.query = "";
+      trainSearchState.cards = [];
+      trainSearchState.loading = false;
+      expandedTrainDiscs.clear();
+    }
+    trainSearchState.userId = uid;
+
+    if (!trainLayout || !trainHub.contains(trainLayout.header)) {
+      const header = makeNativeHeader("Treinar");
+      const searchBox = element("div", null, "pg-native-search");
+      const searchIco = element("span", null, "pg-native-search-ico");
+      searchIco.append(ICONS.search());
+      const input = element("input", null, "pg-native-search-input");
+      input.type = "search";
+      input.placeholder = "Buscar assunto, lei ou palavra-chave...";
+      input.setAttribute("aria-label", "Buscar assunto, lei ou palavra-chave");
+      const clearBtn = element("button", "×", "pg-native-search-clear");
+      clearBtn.type = "button";
+      clearBtn.setAttribute("aria-label", "Limpar busca");
+      clearBtn.hidden = true;
+      searchBox.append(searchIco, input, clearBtn);
+
+      const suggestionsWrap = element("div", null, "pg-train-suggestions");
+      suggestionsWrap.setAttribute("aria-label", "Sugestões de busca");
+      for (const term of TRAIN_SEARCH_TIPS) {
+        const chip = element("button", term, "pg-search-suggestion-chip");
+        chip.type = "button";
+        chip.addEventListener("click", () => {
+          clearTimeout(trainSearchState.debounceTimer);
+          input.value = term;
+          executeTrainSearch(term);
+        });
+        suggestionsWrap.append(chip);
+      }
+
+      const resultsSlot = element("div", null, "pg-native-results-list");
+      const modesWrap = element("div");
+
+      input.addEventListener("input", () => {
+        trainSearchState.query = input.value;
+        clearBtn.hidden = !input.value.trim();
+        suggestionsWrap.hidden = Boolean(input.value.trim());
+        clearTimeout(trainSearchState.debounceTimer);
+        trainSearchState.debounceTimer = setTimeout(() => executeTrainSearch(input.value), 250);
+      });
+      clearBtn.addEventListener("click", () => {
+        clearTimeout(trainSearchState.debounceTimer);
+        input.value = "";
+        executeTrainSearch("");
+        input.focus?.();
+      });
+
+      trainLayout = { header, searchBox, input, clearBtn, suggestionsWrap, resultsSlot, modesWrap, materiasWrap: null };
+      trainHub.replaceChildren(header, searchBox, suggestionsWrap, resultsSlot, modesWrap);
+    }
+
+    if (trainLayout.input.value !== trainSearchState.query) {
+      trainLayout.input.value = trainSearchState.query;
+    }
+
+    renderTrainModes(trainLayout.modesWrap);
+    renderTrainSearchResults(trainLayout);
+
+    if (!catalogCache && br?.ensureCatalog) {
+      br.ensureCatalog().then(cat => {
+        if (!cat) return;
+        catalogCache = cat;
+        if (trainLayout?.materiasWrap) renderTrainMaterias(trainLayout.materiasWrap);
+        if (trainSearchState.query.trim() && trainLayout) renderTrainSearchResults(trainLayout);
       }).catch(() => {});
     }
 
-    const renderResults = async raw => {
-      const clean = raw.trim();
-      clearBtn.hidden = !clean;
-      resultsSlot.replaceChildren();
-      modesWrap.hidden = Boolean(clean);
-      if (!clean) return;
-      if (profile?.access?.freemium && !profile.is_pro) {
-        resultsSlot.append(buildNativeRow({
-          icon: ICONS.search(),
-          title: "Buscar por assunto no Pro",
-          onClick: () => br?.openPaywall?.("filter")
-        }));
-        return;
-      }
-
-      if (!catalogCache && br?.ensureCatalog) {
-        catalogCache = await br.ensureCatalog().catch(() => null);
-      }
-      const q = normSearch(clean);
-      const topics = (catalogCache?.leafTopics || []).filter(t => {
-        const dName = catalogCache.nodeMap?.get(t.discipline_id)?.name || "";
-        return normSearch(t.displayTitle || t.name).includes(q) || normSearch(dName).includes(q);
-      }).slice(0, 12);
-
-      if (topics.length) {
-        const secHeadRes = element("div", null, "pg-section-head");
-        secHeadRes.append(element("h2", "Assuntos"), element("span", number(topics.length), "pg-section-sub"));
-        const list = element("div", null, "pg-native-results-list");
-        for (const t of topics) {
-          const dName = catalogCache.nodeMap?.get(t.discipline_id)?.name || "";
-          list.append(buildNativeRow({
-            icon: ICONS.search(),
-            title: t.displayTitle || t.name || "Assunto",
-            desc: dName || pg.brand.BRAND_NAME,
-            onClick: () => {
-              navigate("feed");
-              br?.openFocusNode?.(t.id, t.displayTitle || t.name);
-            }
-          }));
-        }
-        resultsSlot.append(secHeadRes, list);
-      }
-
-      if (clean.length >= 2 && api?.searchFocusCards) {
-        const loadingEl = element("p", "Buscando cards e leis…", "pg-subpage-status");
-        resultsSlot.append(loadingEl);
-        try {
-          const res = await api.searchFocusCards({ query: clean, limit: 15 });
-          loadingEl.remove();
-          const cards = res?.success && Array.isArray(res.cards) ? res.cards : [];
-          if (cards.length) {
-            const cHead = element("div", null, "pg-section-head");
-            cHead.append(element("h2", "Leis e enunciados"), element("span", number(cards.length), "pg-section-sub"));
-            const cList = element("div", null, "pg-native-results-list");
-            for (const card of cards.slice(0, 10)) {
-              const p = card.content_payload || {};
-              const txt = String(p.enunciado || p.titulo || p.texto || p.pergunta || "").replace(/\*\*/g, "").trim();
-              const dName = catalogCache?.nodeMap?.get(card.discipline_id)?.name || pg.brand.BRAND_NAME;
-              cList.append(buildNativeRow({
-                icon: ICONS.clipboard(),
-                title: txt.slice(0, 96) + (txt.length > 96 ? "…" : ""),
-                desc: dName,
-                onClick: () => {
-                  navigate("feed");
-                  br?.openFocusQuery?.(clean, { priorityCardId: card.id, prefetchedCards: cards });
-                }
-              }));
-            }
-            resultsSlot.append(cHead, cList);
-          } else if (!topics.length) {
-            resultsSlot.append(element("p", "Nada encontrado para \"" + clean + "\".", "pg-subpage-status"));
-          }
-        } catch (_) {
-          loadingEl.remove();
-        }
-      } else if (!topics.length) {
-        resultsSlot.append(element("p", "Nenhum assunto encontrado para \"" + clean + "\".", "pg-subpage-status"));
-      }
-    };
-
-    input.addEventListener("input", () => {
-      clearTimeout(searchTimer);
-      searchTimer = setTimeout(() => renderResults(input.value), 250);
-    });
-    clearBtn.addEventListener("click", () => {
-      input.value = "";
-      renderResults("");
-      input.focus();
-    });
-
-    exploreView.replaceChildren(header, searchBox, resultsSlot, modesWrap);
+    ensureTrainFocusCounts(profile, api, br).then(() => {
+      if (trainLayout?.materiasWrap) renderTrainMaterias(trainLayout.materiasWrap);
+      if (trainSearchState.query.trim() && trainLayout) renderTrainSearchResults(trainLayout);
+    }).catch(() => {});
   }
 
   function renderProfile() {
@@ -990,15 +1207,40 @@
 
     viewsHost = element("div", null, "pg-shell-views");
     viewsHost.hidden = true;
-    exploreView = element("section", null, "pg-shell-view pg-explore-view pg-native-page");
-    exploreView.setAttribute("aria-label", "Explorar assuntos e modos de treino");
+    exploreView = element("section", null, "pg-shell-view pg-explore-view pg-train-view pg-native-page");
+    exploreView.id = "pg-train-view";
+    exploreView.setAttribute("aria-label", "Treinar");
     exploreView.hidden = true;
+    trainHub = element("div", null, "pg-train-hub");
+    trainHub.id = "pg-train-hub";
+    exploreView.append(trainHub);
+    const unbeatenHost = doc.getElementById("pg-unbeaten");
+    if (unbeatenHost) exploreView.append(unbeatenHost);
+
     profileView = element("section", null, "pg-shell-view pg-profile-view pg-native-page");
     profileView.setAttribute("aria-label", "Perfil e configurações");
     profileView.hidden = true;
 
     viewsHost.append(exploreView, profileView);
     officialFrame.insertBefore(viewsHost, stage.nextSibling);
+  }
+
+  function setTrainUnbeatenScreen(screen, unbeatenHostEl) {
+    if (isProgressoPage) return;
+    ensureShellViews();
+    if (unbeatenHostEl && unbeatenHostEl.parentNode !== exploreView) {
+      exploreView.append(unbeatenHostEl);
+    }
+    const active = screen === "run" || screen === "end";
+    if (trainHub) trainHub.hidden = active;
+    if (unbeatenHostEl) unbeatenHostEl.hidden = !active;
+    if (!active && activeTab === "treinar") updateInvictaBadge();
+  }
+
+  function refreshTrainView() {
+    if (isProgressoPage || !trainHub) return;
+    if (trainHub.querySelector(".pg-train-invicta-badge")) updateInvictaBadge();
+    else if (activeTab === "treinar" && !trainHub.hidden) renderExplore();
   }
 
   function ensureDock() {
@@ -1009,7 +1251,7 @@
     dockEl.append(inner);
 
     const routes = [
-      { id: "explorar", label: "Explorar", icon: () => ICONS.search() },
+      { id: "treinar", label: "Treinar", icon: filled => (ICONS.target ? ICONS.target(filled) : ICONS.search()) },
       { id: "simulado", label: "Simulado", icon: filled => (ICONS.timer ? ICONS.timer(filled) : ICONS.clipboard()) },
       { id: "feed", label: "Feed", isCenter: true, icon: filled => ICONS.home(filled) },
       { id: "progresso", label: "Progresso", icon: filled => ICONS.chart(filled) },
@@ -1058,49 +1300,13 @@
   function isExamViewActive() {
     const stage = doc.getElementById("pg-official-stage");
     return Boolean(
-      doc.body.dataset.examActive === "1" ||
-      doc.body.dataset.unbeatenActive === "1" ||
       doc.body.classList.contains("is-exam-executing") ||
-      stage?.classList.contains("is-exam") ||
-      stage?.classList.contains("is-notebook")
+      doc.body.classList.contains("is-unbeaten-executing") ||
+      (stage?.classList.contains("is-notebook") && !stage?.classList.contains("is-exam"))
     );
   }
 
   let refreshSimuladoHub;
-
-  function resolveAvailableDisciplines() {
-    const fromAnalytics = root.Papiragram?.analytics?.getSnapshot?.()?.disciplines;
-    if (Array.isArray(fromAnalytics) && fromAnalytics.length) {
-      return fromAnalytics.map(d => ({
-        id: d.id || d.discipline_id,
-        name: d.name || d.discipline_name || "Disciplina"
-      })).filter(d => d.id);
-    }
-    const br = bridge();
-    const st = br?.getStudy?.();
-    if (st && typeof st.topics === "function") {
-      const seen = new Map();
-      for (const topic of st.topics()) {
-        if (topic?.discipline_id && !seen.has(topic.discipline_id)) {
-          seen.set(topic.discipline_id, {
-            id: topic.discipline_id,
-            name: st.node?.(topic.discipline_id)?.name || "Disciplina"
-          });
-        }
-      }
-      return [...seen.values()];
-    }
-    return [];
-  }
-
-  function openInvictaFlow({ disciplineId = "", banca = "" } = {}) {
-    bridge()?.openUnbeaten?.({
-      disciplineId: disciplineId || null,
-      banca: banca || null,
-      autoStart: true,
-      inShell: true
-    });
-  }
 
   function renderSimuladoHub() {
     if (!simuladoHub || simuladoHub.hidden) return;
@@ -1108,175 +1314,21 @@
       refreshSimuladoHub();
       return;
     }
-    let currentTab = "simulado";
-    let selectedDisciplineId = "";
-    let selectedBanca = "";
-    let records = null;
-
-    const tabsEl = element("div", null, "pg-gam-tabs");
-    tabsEl.setAttribute("role", "tablist");
-    tabsEl.setAttribute("aria-label", "Modos de treino");
-    const simTabBtn = element("button", "Montar prova", "pg-gam-tab");
-    simTabBtn.type = "button";
-    const invTabBtn = element("button", "Sequência Invicta", "pg-gam-tab");
-    invTabBtn.type = "button";
-    tabsEl.append(simTabBtn, invTabBtn);
     const setupPanel = element("div", null, "pg-sim-tab-panel");
     setupPanel.id = "pg-sim-setup-panel";
-    setupPanel.setAttribute("role", "tabpanel");
-    const panel = element("div", null, "pg-sim-tab-panel pg-sim-invicta-panel");
-    panel.id = "pg-sim-invicta-panel";
-    panel.setAttribute("role", "tabpanel");
-    const body = element("div", null, "pg-sim-panel");
-    const footer = element("footer", null, "pg-sim-footer");
-    panel.append(body, footer);
-    simuladoHub.append(makeNativeHeader("Simulado"), tabsEl, setupPanel, panel);
-    const tabButtons = [simTabBtn, invTabBtn];
-    tabButtons.forEach((tabButton, index) => {
-      const tab = SIMULADO_TABS[index];
-      tabButton.id = "pg-sim-tab-" + tab;
-      tabButton.setAttribute("role", "tab");
-      const tabPanel = index === 0 ? setupPanel : panel;
-      tabButton.setAttribute("aria-controls", tabPanel.id);
-      tabPanel.setAttribute("aria-labelledby", tabButton.id);
-      tabButton.addEventListener("click", () => {
-        currentTab = tab;
-        renderHubBody();
-      });
-      tabButton.addEventListener("keydown", event => {
-        const target = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1 }[event.key];
-        if (!Number.isInteger(target)) return;
-        event.preventDefault();
-        tabButtons[target].click();
-        tabButtons[target].focus();
-      });
+    const header = nativeHeader({
+      title: "Simulado",
+      rightAction: {
+        ariaLabel: "Simulado por link",
+        icon: ICONS.link?.(),
+        onClick: () => bridge()?.openExamLinks?.()
+      }
     });
-
-    function renderHubBody() {
-      const showSetup = currentTab === "simulado";
-      setupPanel.hidden = !showSetup;
-      panel.hidden = showSetup;
-      tabButtons.forEach((tabButton, index) => {
-        const active = currentTab === SIMULADO_TABS[index];
-        tabButton.setAttribute("aria-selected", String(active));
-        tabButton.tabIndex = active ? 0 : -1;
-        tabButton.classList.toggle("is-active", active);
-      });
-
-      if (showSetup) {
-        if (bridge()?.getProfile?.()?.user_id) bridge()?.openExam?.({ inShell: true, fromHub: true });
-        return;
-      }
-
-      const data = buildSimuladoSheetData({
-        records,
-        disciplines: resolveAvailableDisciplines(),
-        selectedDisciplineId,
-        selectedBanca
-      });
-      const children = [];
-      const footerChildren = [];
-      const recGeneral = element("div", null, "pg-insight-row");
-      recGeneral.append(
-        element("span", "Recorde geral", "pg-insight-label"),
-        element("strong", number(data.generalBest) + " seguidas", "pg-insight-val")
-      );
-      children.push(recGeneral);
-
-      if (data.selectedDisciplineId) {
-        const recScope = element("div", null, "pg-insight-row");
-        recScope.append(
-          element("span", data.scopeLabel, "pg-insight-label"),
-          element("strong", number(data.disciplineBest) + " seguidas", "pg-insight-val")
-        );
-        children.push(recScope);
-      } else {
-        children.push(element("p", "Acertou, segue. Errou uma, encerra na hora.", "pg-sim-note"));
-      }
-
-      const discField = element("label", null, "pg-sim-invicta-field");
-      discField.append(element("span", "Matéria", "pg-sim-label"));
-      const discSelect = doc.createElement("select");
-      discSelect.className = "pg-sim-select";
-      const allOpt = doc.createElement("option");
-      allOpt.value = "";
-      allOpt.textContent = "Todas as matérias";
-      discSelect.append(allOpt);
-      for (const d of data.disciplines) {
-        const opt = doc.createElement("option");
-        opt.value = d.id;
-        opt.textContent = d.name;
-        discSelect.append(opt);
-      }
-      discSelect.value = data.selectedDisciplineId;
-      discSelect.addEventListener("change", () => {
-        selectedDisciplineId = discSelect.value;
-        renderHubBody();
-      });
-      discField.append(discSelect);
-      children.push(discField);
-
-      const bancaField = element("div", null, "pg-sim-invicta-field");
-      bancaField.append(element("span", "Banca (opcional)", "pg-sim-label"));
-      const chips = chipBar({
-        items: SIMULADO_BANCAS.map(bancaVal => ({
-          id: bancaVal,
-          label: bancaVal === "PAPIRAGRAM" ? "Papiragram" : (bancaVal || "Todas")
-        })),
-        value: data.selectedBanca,
-        flush: true,
-        ariaLabel: "Filtrar por banca",
-        onSelect: bancaVal => {
-          selectedBanca = bancaVal;
-          renderHubBody();
-        }
-      });
-      bancaField.append(chips);
-      children.push(bancaField);
-
-      const shareCapable = typeof root.Papiragram?.storyTemplates?.openUnbeatenPreview === "function";
-      if (shareCapable && data.activeBest > 0) {
-        footerChildren.push(actionButton({
-          label: "Compartilhar recorde",
-          variant: "text",
-          onClick: () => {
-            const prof = bridge()?.getProfile?.() || null;
-            root.Papiragram.storyTemplates.openUnbeatenPreview({
-              scopeLabel: data.scopeLabel,
-              bestStreak: data.activeBest,
-              banca: data.selectedBanca || null,
-              userName: prof?.display_name || "",
-              isRecord: true
-            }, msg => bridge()?.showStatus?.(msg));
-          }
-        }));
-      }
-
-      footerChildren.push(actionButton({
-        label: "Iniciar Sequência Invicta",
-        variant: "primary",
-        onClick: () => openInvictaFlow({
-          disciplineId: data.selectedDisciplineId,
-          banca: data.selectedBanca
-        })
-      }));
-
-      body.replaceChildren(...children);
-      footer.replaceChildren(...footerChildren);
-    }
-
-    function loadHubRecords() {
-      const apiRef = bridge()?.getApi?.() || root.mhPapiragramApi;
-      if (typeof apiRef?.getUnbeatenRecords !== "function") return;
-      apiRef.getUnbeatenRecords().then(res => {
-        if (!res?.success) return;
-        records = res;
-        if (currentTab === "invicta" && !simuladoHub.hidden && !simuladoView.hidden) renderHubBody();
-      }).catch(() => {});
-    }
-    invTabBtn.addEventListener("click", loadHubRecords);
-    refreshSimuladoHub = renderHubBody;
-    renderHubBody();
+    simuladoHub.append(header, setupPanel);
+    refreshSimuladoHub = () => {
+      if (bridge()?.getProfile?.()?.user_id) bridge()?.openExam?.({ inShell: true, fromHub: true });
+    };
+    refreshSimuladoHub();
   }
 
   function syncDockActive() {
@@ -1316,7 +1368,7 @@
         btn.classList.toggle("has-active-exam", Boolean(saved));
         btn.setAttribute("aria-label", saved ? "Simulado, prova em andamento" : "Simulado");
       } else if (id === "progresso") ico.replaceChildren(ICONS.chart(isActive));
-      else if (id === "explorar") ico.replaceChildren(ICONS.search());
+      else if (id === "treinar") ico.replaceChildren(ICONS.target ? ICONS.target(isActive) : ICONS.search());
       else if (id === "perfil") {
         const photo = readPhoto(photoAccount());
         if (profile || email || photo) {
@@ -1333,7 +1385,7 @@
     ensureDock();
     const hidden = shouldHideDock({
       isHidden: isShellHidden(),
-      isExamActive: activeTab !== "simulado" && isExamViewActive(),
+      isExamActive: isExamViewActive(),
       hasAnswerModal: hasOpenAnswerModal()
     });
     dockEl.hidden = hidden;
@@ -1355,7 +1407,7 @@
     const controls = doc.getElementById("pg-official-controls");
     const onbProg = doc.getElementById("pg-onboarding-progress");
 
-    const showExplore = !hidden && activeTab === "explorar";
+    const showExplore = !hidden && activeTab === "treinar";
     const showProfile = !hidden && activeTab === "perfil";
     const showSimulado = !hidden && activeTab === "simulado";
     const showOverlay = showExplore || showProfile || showSimulado;
@@ -1377,14 +1429,15 @@
     }
     if (onbProg && showOverlay) onbProg.hidden = true;
 
-    if (showExplore) renderExplore();
+    if (showExplore && !trainHub?.hidden) renderExplore();
     if (showProfile) renderProfile();
     if (showSimulado) renderSimuladoHub();
     syncDock();
   }
 
-  function navigate(tab) {
-    const nextTab = VALID_TABS.includes(tab) ? tab : "feed";
+  function navigate(tab, { keepUrl = false } = {}) {
+    const normalized = normalizeTab(tab);
+    const nextTab = VALID_TABS.includes(normalized) ? normalized : "feed";
     if (nextTab === "progresso") {
       if (!isProgressoPage) {
         root.location.assign(buildTabUrl("progresso", root.location?.href));
@@ -1396,16 +1449,20 @@
       return;
     }
     const previousTab = activeTab;
+    if (previousTab === "treinar" && nextTab !== "treinar") {
+      bridge()?.closeUnbeaten?.();
+    }
     activeTab = nextTab;
     try {
       const nextUrl = buildTabUrl(nextTab, root.location?.href);
-      root.history.replaceState(null, "", nextUrl);
+      if (!keepUrl) root.history.replaceState(null, "", nextUrl);
     } catch (_) {}
     syncViews();
     if (nextTab === "simulado" && previousTab !== nextTab && !simuladoView?.hidden) {
       simuladoView?.focus({ preventScroll: true });
     }
     if (nextTab === "feed") {
+      bridge()?.ensureFeedLoaded?.();
       const st = bridge()?.getState?.();
       const stories = doc.getElementById("pg-official-stories");
       if (stories && st && !st.onboarding && !st.focus && st.feedSource === "for_you" && bridge()?.getProfile?.()) {
@@ -1479,9 +1536,17 @@
   root.addEventListener("online", () => refreshAccountPhoto(true));
   root.addEventListener("pageshow", event => { if (event.persisted) refreshAccountPhoto(true); });
   root.addEventListener("papiragram:analytics-updated", () => {
-    if (activeTab === "explorar") renderExplore();
+    if (activeTab === "treinar" && !trainHub?.hidden) renderExplore();
     if (activeTab === "perfil") renderProfile();
     if (activeTab === "simulado" && !simuladoView?.hidden) renderSimuladoHub();
+  });
+  root.addEventListener("papiragram:saved-count-updated", event => {
+    const uid = event?.detail?.userId;
+    const count = event?.detail?.savedCount;
+    if (uid && count != null) savedCountByUser.set(uid, Math.max(0, Number(count) || 0));
+    if (activeTab === "treinar" && !trainHub?.hidden && trainLayout?.modesWrap) {
+      renderTrainModes(trainLayout.modesWrap);
+    }
   });
 
   pg.shell = Object.freeze({
@@ -1501,9 +1566,10 @@
       return profileAvatar("span", userInitials(profile?.display_name), className, photo);
     },
     navigate,
+    setTrainUnbeatenScreen,
+    refreshTrainView,
     sync,
     syncDock,
-    runSprint60s,
     getActiveTab: () => activeTab
   });
 

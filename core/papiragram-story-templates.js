@@ -33,19 +33,22 @@
 
   function extractExam(report, summary = {}) {
     const criterion = report?.scoring_rule || report?.criterion;
+    const score = report?.score_net ?? report?.score_raw ?? report?.correct;
+    const pct = report?.utilization_pct ?? (score != null && report?.total > 0 ? 100 * score / report.total : null);
+    const average = report?.avg_ms ?? (report?.elapsed_ms != null && report?.total > 0 ? report.elapsed_ms / report.total : null);
     return model({
       badgeLabel: "Resultado de simulado",
       title: report?.template_title || summary.template_title || "Simulado Personalizado",
-      hero: percent(report?.utilization_pct),
-      heroLabel: (criterion === "cebraspe" ? "Nota líquida" : "Nota final") + " · " +
-        number(report?.score_net) + "/" + number(report?.total),
+      hero: pct == null ? "" : percent(pct),
+      heroLabel: score == null || report?.total == null ? ""
+        : (criterion === "cebraspe" ? "Nota líquida" : "Nota final") + " · " + number(score) + "/" + number(report.total),
       metrics: [
-        stat("Acertos", number(report?.correct)),
-        stat("Erros", number(report?.incorrect)),
-        stat("Em branco", number(report?.blank)),
-        stat("Média por questão", time(report?.avg_ms)),
-        stat("Ofensiva atual", days(summary.current_streak ?? summary.streak_count))
-      ]
+        ["Acertos", report?.correct, number],
+        ["Erros", report?.incorrect, number],
+        ["Em branco", report?.blank, number],
+        ["Média por questão", average, time],
+        ["Ofensiva atual", summary.current_streak ?? summary.streak_count, days]
+      ].filter(([, value]) => value != null).map(([label, value, format]) => stat(label, format(value)))
     });
   }
 
@@ -128,7 +131,9 @@
     const left = 140;
     const right = 940;
     const criterion = report?.scoring_rule || report?.criterion || "standard";
-    const pctVal = Math.min(100, numeric(report?.utilization_pct));
+    const score = report?.score_net ?? report?.score_raw ?? report?.correct;
+    const average = report?.avg_ms ?? (report?.elapsed_ms != null && report?.total > 0 ? report.elapsed_ms / report.total : null);
+    const pctVal = Math.min(100, numeric(report?.utilization_pct ?? (report?.total > 0 ? 100 * score / report.total : null)));
     const accent = pctVal >= 70 ? green : blue;
 
     card.ctx.fillStyle = card.token("pg-trail-obsidian");
@@ -163,14 +168,14 @@
     textStyle(card, 50, 800, white);
     card.ctx.fillText(title, left, 275, right - left);
     textStyle(card, 30, 500, muted);
-    card.ctx.fillText(subtitle, left, 336, right - left);
+    card.ctx.fillText(report?.title || subtitle, left, 336, right - left);
 
     textStyle(card, 168, 850, white);
     card.ctx.fillText(percent(pctVal), left, 525, right - left);
     textStyle(card, 42, 650, muted);
     card.ctx.fillText(
       (criterion === "cebraspe" ? "Nota líquida: " : "Nota final: ") +
-      number(report?.score_net ?? report?.score_raw) + " de " + number(report?.total),
+      number(score) + " de " + number(report?.total),
       left, 646, right - left
     );
 
@@ -182,15 +187,15 @@
     box(card.ctx, left, 804, right - left, 2, 0, card.token(lineColor));
 
     const cols = [
-      ["Acertos", number(report?.correct)],
-      ["Erros", number(report?.incorrect)],
-      ["Em branco", number(report?.blank)]
-    ];
-    const colW = (right - left) / cols.length;
+      ["Acertos", report?.correct],
+      ["Erros", report?.incorrect],
+      ["Em branco", report?.blank]
+    ].filter(([, value]) => value != null);
+    const colW = (right - left) / Math.max(1, cols.length);
     cols.forEach(([lbl, val], i) => {
       const x = left + i * colW;
       textStyle(card, 50, 800, white);
-      card.ctx.fillText(val, x, 886, colW - 20);
+      card.ctx.fillText(number(val), x, 886, colW - 20);
       textStyle(card, 28, 550, muted);
       card.ctx.fillText(lbl, x, 938, colW - 20);
     });
@@ -198,9 +203,9 @@
     box(card.ctx, left, 1008, right - left, 2, 0, card.token(lineColor));
 
     const rows = [
-      ["Tempo total", time(report?.elapsed_ms)],
-      ["Média por questão", time(report?.avg_ms)],
-      report?.comparison?.has_creator_benchmark
+      ...(report?.elapsed_ms != null ? [["Tempo total", time(report.elapsed_ms)]] : []),
+      ...(average != null ? [["Média por questão", time(average)]] : []),
+      report?.comparison?.creator_score_net != null
         ? ["Comparação", (report.comparison.creator_name || "Criador") + ": " + number(report.comparison.creator_score_net) + "/" + number(report?.total)]
         : ["Critério", criterion === "cebraspe" ? "CEBRASPE (1 errada anula 1 certa)" : "Padrão (1 ponto por acerto)"]
     ];
@@ -281,7 +286,7 @@
     const left = 140;
     const right = 940;
     const streak = numeric(data.streak);
-    const best = Math.max(streak, numeric(data.bestStreak));
+    const best = data.shareRun ? streak : Math.max(streak, numeric(data.bestStreak));
     const accent = best >= 10 ? green : blue;
 
     card.ctx.fillStyle = card.token("pg-trail-obsidian");
@@ -325,7 +330,7 @@
 
     const rows = [
       ["Escopo", data.scopeLabel || "Todas as matérias"],
-      ["Banca", data.banca || "Todas as bancas"],
+      ...(data.banca ? [["Banca", data.banca]] : []),
       ["Recorde geral", number(Math.max(best, numeric(data.generalBest))) + " acertos"]
     ];
     rows.forEach(([lbl, val], i) => {
@@ -347,7 +352,7 @@
   async function openUnbeatenPreview(data = {}, summary = {}, trigger = null, showStatus = null) {
     const pg = root.Papiragram;
     if (pg?.shareCard?.openStoryPreview) {
-      pg.shareCard.openStoryPreview("Compartilhar recorde", trigger, async () => {
+      pg.shareCard.openStoryPreview(data.shareRun ? "Compartilhar corrida" : "Compartilhar recorde", trigger, async () => {
         let identity = null;
         try {
           if (pg.shell?.getShareIdentity && summary?.user_id) {
@@ -358,9 +363,9 @@
             }
           }
         } catch (_) {}
-        const best = Math.max(numeric(data.streak), numeric(data.bestStreak));
+        const best = data.shareRun ? numeric(data.streak) : Math.max(numeric(data.streak), numeric(data.bestStreak));
         return [{
-          label: "Recorde",
+          label: data.shareRun ? "Corrida" : "Recorde",
           render: scope => renderUnbeatenStoryCard(data, summary, scope, identity),
           filename: "papiragram-sequencia-invicta.png",
           text: "Minha Sequência Invicta no Papiragram: " + number(best) + " acertos seguidos sem errar.",

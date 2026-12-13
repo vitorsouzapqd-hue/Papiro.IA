@@ -88,6 +88,7 @@
     const durations = new Array(questions.length).fill(0);
     let index = 0;
     let since = null;
+    let delivery = initial?.delivery?.submission ? { ...initial.delivery, failed: true } : null;
 
     if (initial && typeof initial === "object") {
       if (Number.isInteger(initial.index) && initial.index >= 0 && initial.index < questions.length) {
@@ -143,7 +144,6 @@
       const question = questions[index];
       if (!question) return false;
       if (optionId === null) {
-        if (criterion !== "cebraspe") return false;
         answers.set(question.card_id, { option_id: null, after_carousel: false });
         return true;
       }
@@ -250,6 +250,17 @@
       };
     }
 
+    function beginDelivery({ automatic = false } = {}) {
+      if (delivery && (automatic || !delivery.failed)) return null;
+      if (!delivery) delivery = { expired: isTimeExpired(), submission: submission() };
+      delivery.failed = false;
+      return delivery.submission;
+    }
+
+    function failDelivery() {
+      if (delivery) delivery.failed = true;
+    }
+
     function exportState() {
       const snapshotDurations = durations.map((d, slot) =>
         Math.round(d + (slot === index && since !== null ? Math.max(0, now() - since) : 0))
@@ -262,6 +273,7 @@
         durations: snapshotDurations,
         crossedOut: [...crossedOut.entries()].map(([cardId, set]) => [cardId, [...set]]),
         doubts: [...doubts],
+        delivery,
         savedAt: Date.now()
       };
     }
@@ -285,7 +297,10 @@
       remainingMs,
       isTimeExpired,
       submission,
+      beginDelivery,
+      failDelivery,
       exportState,
+      get delivery() { return delivery; },
       get index() { return index; },
       get answered() { return [...answers.values()].filter(answer => answer.option_id !== null).length; },
       get touched() { return answers.size; }
@@ -327,7 +342,10 @@
 
   function computeLostTimeRadar(report, limit = 3) {
     if (Array.isArray(report?.lost_time_radar) && report.lost_time_radar.length) {
-      return report.lost_time_radar.slice(0, limit);
+      return report.lost_time_radar.slice(0, limit).map(item => ({
+        ...item,
+        card_id: item.card_id ?? report.questions?.[Number(item.question_number) - 1]?.card_id
+      }));
     }
     const questions = Array.isArray(report?.questions) ? report.questions : [];
     return questions
@@ -350,9 +368,30 @@
   function filterReportQuestions(questions, filter = "all") {
     const list = Array.isArray(questions) ? questions : [];
     if (filter === "wrong") return list.filter(q => q.is_correct === false);
-    if (filter === "blank") return list.filter(q => q.selected_option === null || q.selected_option === undefined);
+    if (filter === "blank") return list.filter(q => reportQuestionOutcome(q) === "blank");
     if (filter === "doubt") return list.filter(q => Boolean(q.doubt));
     return list;
+  }
+
+  function reportQuestionOutcome(question) {
+    if (question.is_correct === true) return "correct";
+    if (question.is_correct === false) return "wrong";
+    if (question.selected_option === null || question.is_correct === null) return "blank";
+    return null;
+  }
+
+  function reportDisciplineScores(questions) {
+    const groups = new Map();
+    for (const question of questions) {
+      if (!question.discipline) continue;
+      const key = question.discipline_id || question.discipline;
+      if (!groups.has(key)) groups.set(key, { name: question.discipline, correct: 0, total: 0, complete: true });
+      const group = groups.get(key);
+      if (!reportQuestionOutcome(question)) group.complete = false;
+      group.total++;
+      if (question.is_correct === true) group.correct++;
+    }
+    return [...groups.values()].filter(group => group.complete).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   }
 
   function formatTime(ms) {
@@ -379,6 +418,8 @@
     clearExamState,
     computeLostTimeRadar,
     filterReportQuestions,
+    reportQuestionOutcome,
+    reportDisciplineScores,
     formatTime
   });
   if (typeof module === "object" && module.exports) module.exports = engine;

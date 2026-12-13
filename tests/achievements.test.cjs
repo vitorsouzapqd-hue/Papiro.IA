@@ -401,3 +401,33 @@ test("modal celebra desbloqueios em fila sem depender do banner do Feed", () => 
   app.announce(rows, "a");
   assert.equal(getDialog(), second);
 });
+
+test("gamification preserva sprinter apenas como histórica para quem já concluiu e adiciona conquista da Sequência Invicta", () => {
+  const { buildGamificationData } = require("../core/papiragram-gamification.js");
+
+  const novo = buildGamificationData({
+    sprintBest: 0,
+    unbeatenBest: 9,
+    savedCount: 3
+  });
+  assert.equal(novo.achievements.some(item => item.id === "sprinter"), false);
+  const unbeatenLocked = novo.achievements.find(item => item.id === "unbeaten_10");
+  assert.ok(unbeatenLocked);
+  assert.equal(unbeatenLocked.target, 10);
+  assert.equal(unbeatenLocked.current, 9);
+  assert.equal(unbeatenLocked.unlocked, false);
+
+  const veterano = buildGamificationData({
+    sprintBest: 15,
+    unbeatenBest: 10,
+    savedCount: 10
+  });
+  const sprinter = veterano.achievements.find(item => item.id === "sprinter");
+  assert.ok(sprinter);
+  assert.equal(sprinter.title, "Velocista");
+  assert.equal(sprinter.unlocked, true);
+  assert.equal(sprinter.historical, true);
+  assert.equal(sprinter.target, 15);
+  assert.equal(veterano.achievements.find(item => item.id === "unbeaten_10")?.unlocked, true);
+  assert.equal(veterano.achievements.find(item => item.id === "golden_book")?.title, "Salvos");
+});

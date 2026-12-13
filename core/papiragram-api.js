@@ -610,12 +610,12 @@
     });
   }
 
-  function submitSharedMockExam(token, { elapsedMs, responses }) {
+  function submitSharedMockExam(token, { elapsedMs, responses, attemptId }) {
     return publicRequest("rpc/submit_shared_mock_exam", {
       body: {
         p_token: String(token || "").trim().toLowerCase(),
         p_elapsed_ms: Number(elapsedMs || 0),
-        p_responses: responses || {}
+        p_responses: attemptId ? { ...responses, attempt_id: attemptId } : responses || {}
       }
     });
   }
@@ -637,6 +637,10 @@
       p_card_id: requiredId(cardId, "card"),
       p_selected_option: String(selectedOption || "")
     });
+  }
+
+  function abortUnbeatenRun(sessionId) {
+    return rpc("abort_unbeaten_run", { p_session_id: requiredId(sessionId, "sessão") });
   }
 
   function purchaseStoreItem(itemCode, { signal } = {}) {
@@ -1113,6 +1117,7 @@
     getUnbeatenRecords,
     startUnbeatenRun,
     submitUnbeatenAnswer,
+    abortUnbeatenRun,
     purchaseStoreItem,
     openPapiroVault,
     equipCosmetic,

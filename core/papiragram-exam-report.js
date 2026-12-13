@@ -8,8 +8,8 @@
     { id: "doubt", label: "Dúvidas" }
   ];
 
-  function buildReportModule({ ui, uiKit, charts, engine, richText, getProfile, getAnalytics, onBackToSetup, onOpenErrors, onShareExamLink }) {
-    const { element: el, button } = ui;
+  function buildReportModule({ ui, uiKit, charts, engine, richText, api, getProfile, getAnalytics, onBackToSetup, onOpenErrors, onShareExamLink, onPaywall }) {
+    const { element: el } = ui;
     const ICONS = uiKit?.ICONS || {};
     const number = uiKit?.number || (v => String(v ?? 0));
 
@@ -29,9 +29,9 @@
       return cell;
     }
 
-    function renderLockedSharedPreview({ host, preview, isLoggedIn = false, onUnlock, onLogin, onBack }) {
+    function renderLockedSharedPreview({ host, preview, isLoggedIn = false, onUnlock, onLogin, onBack, expired, onRetry }) {
       const page = el("div", null, "pg-native-page pg-exam-report-page");
-      page.append(makeHeader("Resultado pronto", "Voltar", () => (onBack || onBackToSetup)()));
+      page.append(makeHeader(onRetry ? "Entrega pendente" : "Resultado pronto", "Voltar", () => (onBack || onBackToSetup)()));
 
       const hero = el("section", null, "pg-exam-report-hero");
       hero.append(
@@ -42,8 +42,10 @@
       );
       page.append(hero);
 
+      if (expired) page.append(el("p", "Tempo esgotado.", "pg-exam-inline-note"));
       const lockSec = el("div", null, "pg-exam-section-copy");
-      lockSec.append(
+      if (onRetry) lockSec.append(el("p", "Suas respostas estão salvas neste aparelho.", "pg-notebook-copy"));
+      else lockSec.append(
         el("strong", "Nota, comparação e gabarito bloqueados"),
         el("p", "Desbloqueie o Papiragram Pro para ver sua nota real, comparar seu desempenho com quem enviou e revisar questão por questão.", "pg-notebook-copy")
       );
@@ -52,7 +54,7 @@
       const previewRows = el("div", null, "pg-native-results-list");
       const items = [
         ["Sua nota e aproveitamento", "Pro"],
-        [preview.has_creator_benchmark ? "Comparação direta com " + (preview.creator_name || "quem enviou") : "Comparação de tempo", "Pro"],
+        ...(preview.has_creator_benchmark ? [["Comparação com " + (preview.creator_name || "quem enviou"), "Pro"]] : []),
         ["Gabarito comentado completo", "Pro"]
       ];
       for (const [label, badge] of items) {
@@ -62,15 +64,26 @@
         row.append(copy, el("span", badge, "pg-native-row-badge"));
         previewRows.append(row);
       }
-      page.append(previewRows);
+      if (!onRetry) page.append(previewRows);
 
       const actions = el("div", null, "pg-exam-start-box");
+      const status = el("p", null, "pg-exam-status");
+      status.setAttribute("role", "status");
       const unlockBtn = uiKit.actionButton({
-        label: "Desbloquear minha nota e gabarito",
+        label: onRetry ? "Tentar enviar novamente" : "Desbloquear minha nota e gabarito",
         variant: "primary",
-        onClick: () => onUnlock?.()
+        onClick: async () => {
+          if (!onRetry) {
+            onUnlock?.();
+            return;
+          }
+          unlockBtn.disabled = true;
+          status.textContent = "Entregando simulado…";
+          if (!await onRetry()) status.textContent = "Não deu para enviar. Confira a conexão e tente de novo.";
+          unlockBtn.disabled = false;
+        }
       });
-      actions.append(unlockBtn);
+      actions.append(unlockBtn, status);
       if (!isLoggedIn && typeof onLogin === "function") {
         const loginBtn = uiKit.actionButton({
           label: "Já sou Pro? Entrar na minha conta",
@@ -86,51 +99,92 @@
       host.scrollTop = 0;
     }
 
-    function render({ host, report, activeFilter = "all", expandedCardId = null }) {
-      const criterion = report.scoring_rule || report.criterion || "standard";
+    function render({ host, report, section = "summary", activeFilter = "all", expandedCardId = null }) {
       const questions = Array.isArray(report.questions) ? report.questions : [];
       const page = el("div", null, "pg-native-page pg-exam-report-page");
+      page.append(makeHeader("Resultado", "Voltar para montagem", onBackToSetup));
 
-      page.append(makeHeader("Resultado", "Voltar para montagem", () => onBackToSetup()));
+      const tabs = el("div", null, "pg-gam-tabs");
+      tabs.setAttribute("role", "tablist");
+      tabs.setAttribute("aria-label", "Resultado do simulado");
+      const panel = el("section", null, "pg-exam-report-panel");
+      panel.id = "pg-exam-report-panel";
+      panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", "pg-exam-tab-" + section);
+      for (const [id, label] of [["summary", "Resumo"], ["answerKey", "Gabarito"]]) {
+        const tab = el("button", label, "pg-gam-tab" + (id === section ? " is-active" : ""));
+        tab.type = "button";
+        tab.id = "pg-exam-tab-" + id;
+        tab.tabIndex = id === section ? 0 : -1;
+        tab.setAttribute("role", "tab");
+        tab.setAttribute("aria-selected", String(id === section));
+        tab.setAttribute("aria-controls", panel.id);
+        const select = next => {
+          render({ host, report, section: next });
+          host.querySelector("#pg-exam-tab-" + next)?.focus();
+        };
+        tab.addEventListener("click", () => select(id));
+        tab.addEventListener("keydown", event => {
+          const other = id === "summary" ? "answerKey" : "summary";
+          const next = { ArrowLeft: other, ArrowRight: other, Home: "summary", End: "answerKey" }[event.key];
+          if (!next) return;
+          event.preventDefault();
+          select(next);
+        });
+        tabs.append(tab);
+      }
+      page.append(tabs, panel);
+      if (section === "answerKey") renderAnswerKey({ host, report, page: panel, questions, activeFilter, expandedCardId });
+      else renderSummary({ host, report, page: panel, questions });
+      host.replaceChildren(page);
+      host.scrollTop = 0;
+      if (expandedCardId) {
+        const target = [...host.querySelectorAll("[data-review-card-id]")].find(item => item.dataset.reviewCardId === expandedCardId);
+        const summary = target?.querySelector("summary");
+        summary?.focus({ preventScroll: true });
+        target?.scrollIntoView?.({ block: "start" });
+      }
+    }
 
+    function renderSummary({ host, report, page, questions }) {
+      const criterion = report.scoring_rule || report.criterion || "standard";
       const hero = el("section", null, "pg-exam-report-hero");
-      if (charts?.renderDonutGauge) {
+      if (report.time_expired) hero.append(el("p", "Tempo esgotado.", "pg-notebook-copy"));
+      if (report.utilization_pct != null && charts?.renderDonutGauge) {
         const gaugeWrap = el("div", null, "pg-exam-report-gauge");
         gaugeWrap.append(charts.renderDonutGauge(report.utilization_pct, { label: "Aproveitamento" }));
         hero.append(gaugeWrap);
       }
 
-      const scoreText = criterion === "cebraspe"
-        ? "Nota líquida · " + number(report.score_net) + "/" + number(report.total)
-        : "Nota final · " + number(report.score_raw) + "/" + number(report.total);
-      hero.append(el("strong", scoreText, "pg-exam-report-score"));
-
-      if (criterion === "cebraspe") {
+      const score = criterion === "cebraspe" ? report.score_net : report.score_raw ?? report.correct;
+      if (score != null && report.total != null) {
+        const label = criterion === "cebraspe" ? "Nota líquida" : "Nota final";
+        hero.append(el("strong", label + " · " + number(score) + "/" + number(report.total), "pg-exam-report-score"));
+      }
+      if (criterion === "cebraspe" && report.score_raw != null && report.total != null) {
         hero.append(el("p", "Nota bruta " + number(report.score_raw) + "/" + number(report.total) + " · 1 errada anula 1 certa", "pg-exam-hero-sub"));
       }
 
       const metrics = el("div", null, "pg-exam-metrics");
-      metrics.append(
-        makeMetric(number(report.correct), "Certas", "is-ok"),
-        makeMetric(number(report.incorrect), "Erradas", "is-err"),
-        makeMetric(number(report.blank), "Em branco", "is-muted")
-      );
-      hero.append(metrics);
+      for (const [value, label, tone] of [
+        [report.correct, "Certas", "is-ok"], [report.incorrect, "Erradas", "is-err"], [report.blank, "Em branco", "is-muted"]
+      ]) {
+        if (value != null) metrics.append(makeMetric(number(value), label, tone));
+      }
+      if (metrics.childElementCount) hero.append(metrics);
 
-      const timeStrip = el("div", null, "pg-exam-time-strip");
-      timeStrip.append(
-        el("span", "Tempo " + engine.formatTime(report.elapsed_ms)),
-        el("span", "·", "pg-exam-time-sep"),
-        el("span", "Média " + engine.formatTime(report.avg_ms) + "/questão")
-      );
-      hero.append(timeStrip);
+      const average = report.avg_ms ?? (report.elapsed_ms != null && report.total > 0 ? report.elapsed_ms / report.total : null);
+      const times = [];
+      if (report.elapsed_ms != null) times.push("Tempo " + engine.formatTime(report.elapsed_ms));
+      if (average != null) times.push("Média " + engine.formatTime(average) + "/questão");
+      if (times.length) hero.append(el("p", times.join(" · "), "pg-exam-time-strip"));
 
       const heroActions = el("div", null, "pg-exam-hero-actions");
       const shareFeedback = el("p", "", "pg-exam-status");
       shareFeedback.setAttribute("role", "status");
       const shareBtn = uiKit.actionButton({
         label: "Compartilhar resultado",
-        variant: "primary",
+        variant: "secondary",
         onClick: () => {
           const stories = root.Papiragram?.storyTemplates;
           const summary = getAnalytics?.()?.getSnapshot?.()?.summary || getProfile?.() || {};
@@ -141,55 +195,62 @@
           }
         }
       });
-      heroActions.append(shareBtn);
+      if (score != null && report.total > 0) heroActions.append(shareBtn);
 
       if ([5, 10].includes(Number(report.total)) && report.mode !== "shared" && report.id && typeof onShareExamLink === "function") {
+        const url = el("a", null, "pg-btn pg-btn--text");
+        url.hidden = true;
         const linkBtn = uiKit.actionButton({
           label: "Compartilhar simulado por link (Pro)",
           variant: "secondary",
           fullWidth: true,
-          onClick: () => onShareExamLink(report.id, linkBtn, msg => {
-            shareFeedback.textContent = msg;
-          })
+          onClick: async () => {
+            const result = await onShareExamLink(report.id, linkBtn, msg => { shareFeedback.textContent = msg; });
+            if (result?.shareUrl) {
+              url.href = result.shareUrl;
+              url.textContent = result.shareUrl;
+              url.hidden = false;
+            }
+          }
         });
-        heroActions.append(linkBtn);
+        heroActions.append(linkBtn, url);
       }
       heroActions.append(shareFeedback);
       hero.append(heroActions);
       page.append(hero);
 
-      if (report.comparison) {
-        const cmp = report.comparison;
+      function metricRow(label, value) {
+        const row = el("div", null, "pg-insight-row");
+        row.append(el("span", label, "pg-insight-label"), el("strong", value, "pg-insight-val"));
+        return row;
+      }
+      const cmp = report.comparison;
+      if (cmp && (cmp.creator_score_net != null || cmp.creator_elapsed_ms != null)) {
         const cmpHead = el("div", null, "pg-section-head pg-exam-sec-head");
-        cmpHead.append(el("h2", "Comparação direta · " + (cmp.creator_name || "Quem enviou")));
+        cmpHead.append(el("h2", "Comparação com " + (cmp.creator_name || "quem enviou")));
         page.append(cmpHead);
-
-        if (cmp.has_creator_benchmark) {
-          const diff = Number(cmp.score_diff || 0);
-          const diffTxt = diff > 0
-            ? "Você fez " + number(diff) + (diff === 1 ? " ponto" : " pontos") + " a mais."
-            : diff < 0
-              ? "Ficou " + number(Math.abs(diff)) + (Math.abs(diff) === 1 ? " ponto" : " pontos") + " atrás."
-              : "Empate exato na pontuação!";
-
-          const rowYou = el("div", null, "pg-insight-row");
-          rowYou.append(
-            el("span", "Você", "pg-insight-label"),
-            el("strong", number(report.score_net) + "/" + number(report.total) + " (" + charts.percent(report.utilization_pct) + ") · " + engine.formatTime(report.elapsed_ms), "pg-insight-val")
-          );
-          const rowCreator = el("div", null, "pg-insight-row");
-          rowCreator.append(
-            el("span", cmp.creator_name || "Criador", "pg-insight-label"),
-            el("strong", number(cmp.creator_score_net) + "/" + number(report.total) + " (" + charts.percent(cmp.creator_utilization_pct) + ") · " + engine.formatTime(cmp.creator_elapsed_ms), "pg-insight-val")
-          );
-          const cmpNote = el("p", diffTxt, "pg-exam-inline-note");
-          page.append(rowYou, rowCreator, cmpNote);
-        } else {
-          page.append(el("p", "Você concluiu este simulado antes de " + (cmp.creator_name || "quem enviou") + ". Seu resultado ficou salvo para comparação.", "pg-exam-inline-note"));
+        const yourStats = [];
+        const creatorStats = [];
+        if (report.score_net != null && cmp.creator_score_net != null && report.total != null) {
+          yourStats.push(number(report.score_net) + "/" + number(report.total));
+          creatorStats.push(number(cmp.creator_score_net) + "/" + number(report.total));
         }
+        if (report.elapsed_ms != null && cmp.creator_elapsed_ms != null) {
+          yourStats.push(engine.formatTime(report.elapsed_ms));
+          creatorStats.push(engine.formatTime(cmp.creator_elapsed_ms));
+        }
+        if (yourStats.length) page.append(metricRow("Você", yourStats.join(" · ")), metricRow(cmp.creator_name || "Quem enviou", creatorStats.join(" · ")));
       }
 
-      const errorsCount = questions.filter(q => q.logged_error).length;
+      const disciplines = engine.reportDisciplineScores(questions);
+      if (disciplines.length) {
+        const head = el("div", null, "pg-section-head pg-exam-sec-head");
+        head.append(el("h2", "Acertos por matéria"));
+        page.append(head);
+        for (const entry of disciplines) page.append(metricRow(entry.name, number(entry.correct) + " de " + number(entry.total)));
+      }
+
+      const errorsCount = report.errors_logged ?? questions.filter(q => q.logged_error).length;
       const archivedCount = questions.filter(q => q.archived_during_exam).length;
 
       if (errorsCount > 0 && typeof onOpenErrors === "function") {
@@ -197,7 +258,7 @@
         errRow.type = "button";
         const errCopy = el("span", null, "pg-native-row-copy");
         errCopy.append(
-          el("strong", "Virada de Chave ativada"),
+          el("strong", "Caderno de Erros"),
           el("small", number(errorsCount) + (errorsCount === 1
             ? " questão errada foi enviada ao Caderno de Erros."
             : " questões erradas foram enviadas ao Caderno de Erros."))
@@ -212,19 +273,6 @@
         errRow.append(errCopy, errRight);
         errRow.addEventListener("click", () => onOpenErrors());
         page.append(errRow);
-      } else {
-        const virRow = el("div", null, "pg-native-row pg-exam-virada-row");
-        const virCopy = el("span", null, "pg-native-row-copy");
-        virCopy.append(
-          el("strong", errorsCount > 0 ? "Virada de Chave ativada" : "Virada de Chave"),
-          el("small", errorsCount > 0
-            ? number(errorsCount) + (errorsCount === 1
-              ? " questão errada foi enviada ao Caderno de Erros."
-              : " questões erradas foram enviadas ao Caderno de Erros.")
-            : "Nenhuma questão errada pendente adicionada ao Caderno de Erros.")
-        );
-        virRow.append(virCopy);
-        page.append(virRow);
       }
       if (archivedCount > 0) {
         page.append(el("p", number(archivedCount) + (archivedCount === 1
@@ -232,7 +280,7 @@
           : " questões foram arquivadas durante a prova e ficaram fora do Caderno de Erros."), "pg-exam-inline-note"));
       }
 
-      const radar = engine.computeLostTimeRadar(report, 3);
+      const radar = engine.computeLostTimeRadar(report, 3).filter(item => item.card_id && questions.some(q => q.card_id === item.card_id));
       if (radar.length) {
         const rHead = el("div", null, "pg-section-head pg-exam-sec-head");
         rHead.append(el("h2", "Radar de tempo perdido"), el("span", "Toque para abrir", "pg-section-sub"));
@@ -256,33 +304,61 @@
             right.append(chev);
           }
           row.append(copy, right);
-          row.addEventListener("click", () => {
-            render({ host, report, activeFilter: "all", expandedCardId: item.card_id });
-            const target = host.querySelector('[data-review-card-id="' + item.card_id + '"]');
-            target?.scrollIntoView?.({ behavior: "smooth", block: "start" });
-          });
+          row.addEventListener("click", () => render({ host, report, section: "answerKey", expandedCardId: item.card_id }));
           rList.append(row);
         }
         page.append(rList);
       }
 
-      const gHead = el("div", null, "pg-section-head pg-exam-sec-head");
-      gHead.append(el("h2", "Gabarito comentado"));
-      page.append(gHead);
+      const footerActions = el("div", null, "pg-exam-start-box");
+      const newBtn = uiKit.actionButton({
+        label: "Montar novo simulado",
+        variant: "primary",
+        onClick: () => onBackToSetup()
+      });
+      footerActions.append(newBtn);
+      page.append(footerActions);
 
-      const counts = {
-        all: questions.length,
-        wrong: questions.filter(q => q.is_correct === false).length,
-        blank: questions.filter(q => q.selected_option === null || q.selected_option === undefined).length,
-        doubt: questions.filter(q => Boolean(q.doubt)).length
+    }
+
+    function appendSaveControl(details, body, question) {
+      const bind = root.Papiragram?.cards?.bindCardSave;
+      const userId = getProfile?.()?.user_id || root.mhSync?.getSessionUserId?.();
+      if (!bind || !userId || !question.card_id || question.archived_during_exam || !api?.setCardSaved) return;
+      const control = uiKit.actionButton({ label: "Salvar questão", variant: "secondary" });
+      const status = el("p", null, "pg-exam-status");
+      status.setAttribute("role", "status");
+      body.append(control, status);
+      const init = () => {
+        if (!details.open) return;
+        details.removeEventListener("toggle", init);
+        bind({
+          button: control, api, userId, cardId: question.card_id,
+          render: saved => { control.textContent = saved ? "Remover dos salvos" : "Salvar questão"; },
+          onSaved: saved => { status.textContent = saved ? "Questão salva." : "Questão removida dos salvos."; },
+          onSavedLimit: () => onPaywall?.("caderno_cirurgico"),
+          onError: () => { status.textContent = "Não deu para atualizar os salvos. Tente de novo."; }
+        });
       };
+      if (details.open) init();
+      else details.addEventListener("toggle", init);
+    }
+
+    function renderAnswerKey({ host, report, page, questions, activeFilter, expandedCardId }) {
+      const counts = Object.fromEntries(REVIEW_FILTERS.map(({ id }) => [id, engine.filterReportQuestions(questions, id).length]));
+      const hasDoubts = questions.some(question => Object.hasOwn(question, "doubt"));
+      const completeOutcomes = questions.every(question => engine.reportQuestionOutcome(question));
       const chipsWrap = el("div", null, "pg-exam-review-chips-wrap");
       const chips = uiKit.chipBar({
-        items: REVIEW_FILTERS.map(f => ({ id: f.id, label: f.label + " (" + number(counts[f.id]) + ")" })),
+        items: REVIEW_FILTERS.map(f => ({ id: f.id, label: (f.id === "doubt" && !hasDoubts) || (["wrong", "blank"].includes(f.id) && !completeOutcomes)
+          ? f.label : f.label + " (" + number(counts[f.id]) + ")" })),
         value: activeFilter,
         ariaLabel: "Filtrar questões do gabarito",
         flush: true,
-        onSelect: id => render({ host, report, activeFilter: id, expandedCardId: null })
+        onSelect: id => {
+          render({ host, report, section: "answerKey", activeFilter: id });
+          host.querySelector('.pg-exam-review-chips-wrap [aria-pressed="true"]')?.focus();
+        }
       });
       chipsWrap.append(chips);
       page.append(chipsWrap);
@@ -296,20 +372,21 @@
           const qNum = q.question_number || (questions.indexOf(q) + 1);
           const item = el("details", null, "pg-exam-review-item");
           item.dataset.reviewCardId = q.card_id;
-          if (expandedCardId === q.card_id || filtered.length <= 3) item.open = true;
+          if ((expandedCardId && expandedCardId === q.card_id) || (!expandedCardId && filtered.length <= 3)) item.open = true;
 
           const summary = el("summary", null, "pg-exam-review-summary");
           const sLeft = el("div", null, "pg-exam-review-head");
           const sTitle = el("strong", "#" + number(qNum) + " · " + (q.topic || q.discipline || "Questão"), "pg-exam-review-title");
           const sPills = el("div", null, "pg-exam-review-pills");
-          const statusLabel = q.is_correct === true ? "Acertou" : q.is_correct === false ? "Errou" : "Em branco";
+          const statusLabel = { correct: "Acertou", wrong: "Errou", blank: "Em branco" }[engine.reportQuestionOutcome(q)] || "Resposta sem registro";
           const statusCls = q.is_correct === true ? "is-ok" : q.is_correct === false ? "is-err" : "is-blank";
           sPills.append(el("span", statusLabel, "pg-exam-status-pill " + statusCls));
           if (q.doubt) sPills.append(el("span", "Dúvida", "pg-exam-status-pill is-doubt"));
           sLeft.append(sTitle, sPills);
 
           const sRight = el("span", null, "pg-exam-review-right");
-          sRight.append(el("span", engine.formatTime(q.tempo_ms ?? q.elapsed_ms ?? 0), "pg-native-row-val"));
+          const duration = q.tempo_ms ?? q.elapsed_ms;
+          if (duration != null) sRight.append(el("span", engine.formatTime(duration), "pg-native-row-val"));
           if (ICONS.chevronDown) {
             const chev = el("span", null, "pg-exam-review-chev");
             chev.append(ICONS.chevronDown());
@@ -370,23 +447,13 @@
             richText(tip, q.ponto_chave);
             comment.append(tip);
           }
-          body.append(comment);
+          if (q.comentario || q.normative_basis?.excerpt || q.ponto_chave) body.append(comment);
+          appendSaveControl(item, body, q);
           item.append(body);
           listWrap.append(item);
         }
       }
       page.append(listWrap);
-
-      const footerActions = el("div", null, "pg-exam-start-box");
-      const newBtn = uiKit.actionButton({
-        label: "Montar novo simulado",
-        variant: "primary",
-        onClick: () => onBackToSetup()
-      });
-      footerActions.append(newBtn);
-      page.append(footerActions);
-
-      host.replaceChildren(page);
     }
 
     return { render, renderLockedSharedPreview };

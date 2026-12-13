@@ -63,7 +63,7 @@
   const requestedInvictaDisc = feedParams.get("disc") || null;
   const requestedInvictaBanca = feedParams.get("banca") || null;
   const requestedInvictaAuto = feedParams.get("auto") === "1";
-  let requestedSharedExam = (feedParams.get("simulado") || "").match(/^[a-z0-9]{6,16}$/i)?.[0]?.toLowerCase() || "";
+  let requestedSharedExam = pg.examShared.parseSharedToken(feedParams.get("simulado"));
   let requestedExamResume = feedParams.get("retomar") === "1";
   let requestedExamSetup = feedParams.get("modo") === "simulado";
   const requestedCard = feedParams.get("card")?.toLowerCase();
@@ -902,7 +902,6 @@
     openExam,
     closeExam: () => {
       if (!examInShell()) closeExam();
-      if (unbeatenHost.parentNode !== simuladoView) closeUnbeaten();
     },
     onVisitorSetup: () => openVisitorSetup(),
     onGuestAnswer: (item, isCorrect) => guest.recordGuestAnswer(item, isCorrect),
@@ -1001,6 +1000,11 @@
       if (examHost.parentNode !== parent) parent.append(examHost);
       simuladoHub.hidden = screen !== "setup";
     },
+    onReturnHub: () => {
+      if (!requestedSharedExam) return;
+      requestedSharedExam = "";
+      pg.shell?.navigate?.("simulado");
+    },
     onClose: () => {
       if (examInShell()) {
         closeExam();
@@ -1030,10 +1034,22 @@
       if (examInShell()) pg.shell?.navigate?.("feed");
       return feedCtrl.switchFeed("errors");
     },
-    onOpenUnbeaten: () => openUnbeaten(),
     onOpenAuth: () => pg.auth?.openAuthModal?.({ initialTab: "login", closable: true }),
     onPaywall: trigger => openPaywall(trigger)
   });
+
+  function cleanInvictaUrl() {
+    try {
+      const url = new URL(location.href);
+      if (url.searchParams.get("modo") !== "invicta" && !url.searchParams.has("disc") && !url.searchParams.has("banca") && !url.searchParams.has("auto")) return;
+      url.searchParams.delete("modo");
+      url.searchParams.delete("disc");
+      url.searchParams.delete("banca");
+      url.searchParams.delete("auto");
+      if (pg.shell?.getActiveTab?.() === "treinar") url.searchParams.set("tab", "treinar");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    } catch (_) {}
+  }
 
   const unbeaten = pg.unbeaten?.create ? pg.unbeaten.create({
     host: unbeatenHost,
@@ -1043,26 +1059,15 @@
     getProfile: () => profile,
     getDisciplines: () => pg.analytics.getSnapshot()?.disciplines || [...new Set(study.topics().map(topic => topic.discipline_id))]
       .filter(Boolean).map(id => ({ id, name: study.node(id)?.name || "Disciplina" })),
-    onClose: () => {
-      if (unbeatenHost.parentNode === simuladoView) {
-        closeUnbeaten();
-        updateHUD();
-        simuladoView.focus({ preventScroll: true });
-        return;
-      }
-      try {
-        const url = new URL(location.href);
-        if (url.searchParams.has("modo") || url.searchParams.has("disc") || url.searchParams.has("banca") || url.searchParams.has("auto")) {
-          url.searchParams.delete("modo");
-          url.searchParams.delete("disc");
-          url.searchParams.delete("banca");
-          url.searchParams.delete("auto");
-          window.history.replaceState(null, "", url.pathname + url.search + url.hash);
-        }
-      } catch (_) {}
-      closeUnbeaten();
-      if (profile?.user_id) feedCtrl.switchFeed("for_you");
-      else renderAuthGate();
+    onScreenChange: screen => {
+      const active = screen === "run" || screen === "end";
+      document.body.classList.toggle("is-unbeaten-executing", screen === "run");
+      pg.shell?.setTrainUnbeatenScreen?.(screen, unbeatenHost);
+      if (!active) cleanInvictaUrl();
+      pg.shell?.syncDock?.();
+    },
+    onRecordsChange: () => {
+      pg.shell?.refreshTrainView?.();
     },
     onPaywall: trigger => openPaywall(trigger)
   }) : null;
@@ -1104,7 +1109,12 @@
 
   function openSharedExam(token) {
     closeUnbeaten();
-    mountTrainingHost(examHost, false, "examActive");
+    const inShell = Boolean(profile?.user_id && pg.shell);
+    app.classList.remove("is-auth", "is-setting-up");
+    mountTrainingHost(examHost, inShell, "examActive");
+    if (inShell) {
+      pg.shell.navigate("simulado", { keepUrl: true });
+    }
     exam.setViewActive(true);
     const result = exam.openShared(token);
     updateHUD();
@@ -1113,17 +1123,23 @@
   }
 
   function openUnbeaten(options = {}) {
-    if (!unbeaten || !unbeatenHost) return;
-    if (options.inShell && !profile?.user_id) return;
-    if (!options.inShell || examInShell()) closeExam();
-    mountTrainingHost(unbeatenHost, options.inShell, "unbeatenActive");
+    if (!unbeaten || !unbeatenHost || !profile?.user_id) return;
+    app.classList.remove("is-auth", "is-setting-up");
+    if (pg.shell?.getActiveTab?.() !== "treinar") {
+      pg.shell?.navigate?.("treinar", { keepUrl: Boolean(options?.keepUrl) });
+    }
     unbeaten.open({
-      disciplineId: options?.disciplineId || null,
-      banca: options?.banca || null,
-      autoStart: Boolean(options?.autoStart)
+      disciplineId: options?.disciplineId ?? null,
+      banca: options?.banca ?? null,
+      autoStart: Boolean(options?.autoStart),
+      opener: options?.opener || null
     });
     updateHUD();
-    unbeatenHost.focus({ preventScroll: true });
+    if (options?.autoStart) unbeatenHost.focus({ preventScroll: true });
+  }
+
+  function openUnbeatenFilters(options = {}) {
+    return openUnbeaten({ ...options, autoStart: false });
   }
 
   function mountTrainingHost(host, inShell, activeKey) {
@@ -1131,6 +1147,10 @@
     if (host.parentNode !== parent) parent.append(host);
     if (inShell) {
       simuladoHub.hidden = true;
+      if (document.body.dataset[activeKey] === "1") {
+        stage.classList.remove("is-notebook", "is-exam");
+        deck.hidden = false;
+      }
       delete document.body.dataset[activeKey];
       return;
     }
@@ -1143,14 +1163,22 @@
 
   function closeUnbeaten() {
     unbeaten?.close?.();
-    if (unbeatenHost.parentNode === simuladoView) {
-      simuladoHub.hidden = false;
-      return;
-    }
+    document.body.classList.remove("is-unbeaten-executing");
+    pg.shell?.setTrainUnbeatenScreen?.("idle", unbeatenHost);
     delete document.body.dataset.unbeatenActive;
-    if (document.body.dataset.examActive !== "1") {
-      stage.classList.remove("is-notebook", "is-exam");
-      deck.hidden = false;
+  }
+
+  let notebookReturnTab = null;
+
+  function exitNotebook() {
+    const targetTab = notebookReturnTab;
+    notebookReturnTab = null;
+    closeNotebook();
+    state.feedSource = "for_you";
+    if (targetTab === "treinar") {
+      pg.shell?.navigate?.("treinar");
+    } else {
+      feedCtrl.switchFeed("for_you");
     }
   }
 
@@ -1158,7 +1186,10 @@
     app.classList.remove("is-auth", "is-setting-up");
     stage.classList.add("is-notebook");
     deck.hidden = true;
-    notebook.open(profile.user_id);
+    notebook.open(profile.user_id, null, notebookReturnTab ? {
+      backLabel: notebookReturnTab === "treinar" ? "Treinar" : "Voltar",
+      onBack: exitNotebook
+    } : {});
     updateHUD();
     notebookHost.focus({ preventScroll: true });
   }
@@ -1235,7 +1266,7 @@
         disciplineId: requestedInvictaDisc || null,
         banca: requestedInvictaBanca || null,
         autoStart: requestedInvictaAuto,
-        inShell: pg.shell?.getActiveTab?.() === "simulado"
+        keepUrl: true
       });
     }
     if (first) {
@@ -1253,7 +1284,7 @@
     const account = profile;
     if (!account) return;
     const opener = document.activeElement;
-    const { root: dlgRoot, close } = window.mhPapiragramUi.dialog("pg-sheet pg-paywall pg-paywall-sheet", "Seus salvos");
+    const { root: dlgRoot, close } = window.mhPapiragramUi.dialog("pg-sheet pg-paywall pg-paywall-sheet", "Salvos");
     const kit = pg.uiKit || {};
     const modal = typeof kit.bottomSheet === "function"
       ? kit.bottomSheet({
@@ -1262,7 +1293,7 @@
           closeButton: close,
           className: "pg-paywall pg-paywall-sheet",
           bodyClassName: "pg-paywall-body",
-          title: "Seus salvos",
+          title: "Salvos",
           closeLabel: "Fechar"
         })
       : null;
@@ -1274,18 +1305,31 @@
     const savedList = element("div");
     const pageSize = 20;
     let offset = 0;
+    const loadedQuestions = new Map();
+    const isSavedQuestionCard = card => Boolean(card && (card.card_type === "question" ||
+      (Array.isArray(card.content_payload?.alternativas) && card.content_payload.alternativas.length > 0)));
     const more = typeof kit.actionButton === "function"
       ? kit.actionButton({ label: "Carregar mais", variant: "secondary", fullWidth: true, onClick: loadPage })
       : button("Carregar mais", loadPage);
     const reviewAction = () => {
       root.close();
-      pg.shell?.navigate?.("feed");
+      if (account.is_pro) pg.shell?.navigate?.("feed");
       feedCtrl.openSavedMode();
     };
+    const isFreeGate = Boolean(account.access?.freemium && !account.is_pro);
     const review = typeof kit.actionButton === "function"
-      ? kit.actionButton({ label: "Revisar no Caderno Cirúrgico", variant: "primary", onClick: reviewAction })
-      : button("Revisar no Caderno Cirúrgico", reviewAction, true);
-    if (!modal) body.append(element("h2", "Seus salvos"));
+      ? kit.actionButton({ label: "Revisar nos Salvos", variant: "primary", onClick: reviewAction })
+      : button("Revisar nos Salvos", reviewAction, true);
+    if (isFreeGate) review.append(element("span", "Pro", "pg-profile-pro-tag"));
+    review.disabled = true;
+    const syncReviewAvailability = () => {
+      let hasQuestion = false;
+      for (const ok of loadedQuestions.values()) {
+        if (ok) { hasQuestion = true; break; }
+      }
+      review.disabled = !hasQuestion;
+    };
+    if (!modal) body.append(element("h2", "Salvos"));
     body.append(status, savedList, more);
     footer.append(review);
     if (modal) {
@@ -1307,6 +1351,7 @@
         status.textContent = !offset && !list.length ? "Você ainda não salvou cards." : "";
         list.forEach((entry, index) => {
           const card = cards[index];
+          loadedQuestions.set(entry.card_id, isSavedQuestionCard(card));
           const isArchived = card?.status === "arquivado";
           const payload = card?.content_payload || {};
           const row = element("details", null, "pg-native-row");
@@ -1334,8 +1379,20 @@
             remove.disabled = true;
             try {
               const result = await api.setCardSaved(entry.card_id, false, { expectedUserId: account.user_id });
-              if (result?.success) { row.remove(); offset--; refreshAccess(true); }
-              else remove.disabled = false;
+              if (result?.success) {
+                row.remove();
+                offset = Math.max(0, offset - 1);
+                loadedQuestions.delete(entry.card_id);
+                syncReviewAvailability();
+                if (account.access && account.access.saved_count != null) {
+                  account.access.saved_count = Math.max(0, Number(account.access.saved_count || 0) - 1);
+                  window.dispatchEvent?.(new CustomEvent("papiragram:saved-count-updated", {
+                    detail: { userId: account.user_id, savedCount: account.access.saved_count }
+                  }));
+                }
+                if (!savedList.children.length) status.textContent = "Você ainda não salvou cards.";
+                refreshAccess(true);
+              } else remove.disabled = false;
             } catch (_) {
               status.textContent = "Não deu para remover agora. Tente de novo.";
               remove.disabled = false;
@@ -1344,6 +1401,7 @@
           row.append(title, content, remove);
           savedList.append(row);
         });
+        syncReviewAvailability();
         offset += list.length;
         more.hidden = list.length < pageSize;
       } catch (_) { status.textContent = "Os salvos não carregaram. Confira a conexão e tente de novo."; }
@@ -1370,21 +1428,38 @@
       state.feedSource = "for_you";
       return openFeed();
     },
-    openErrors: () => {
+    openErrors: ({ returnTab = null } = {}) => {
       if (!profile?.is_pro) return block("PRO_REQUIRED", { trigger: "virada_de_chave" });
+      notebookReturnTab = returnTab || null;
       return feedCtrl.switchFeed("errors");
+    },
+    closeNotebook: () => {
+      notebookReturnTab = null;
+      closeNotebook();
     },
     openExam,
     setExamRouteVisible: active => {
       if (examInShell()) exam.setViewActive(active);
     },
     openSharedExam: token => openSharedExam(token),
+    openExamLinks: () => exam.openLinks(),
     openUnbeaten: (options = {}) => openUnbeaten(options),
+    openUnbeatenFilters: (options = {}) => openUnbeatenFilters(options),
+    closeUnbeaten: () => closeUnbeaten(),
+    getUnbeatenBest: () => unbeaten?.getGeneralBest?.() ?? 0,
+    isUnbeatenRecordsLoaded: () => Boolean(unbeaten?.getRecordsSummary?.().loaded),
+    loadUnbeatenRecords: () => unbeaten?.loadRecords?.(),
+    ensureFeedLoaded: () => {
+      if (!state.current && !state.onboarding && !busy && !["simulado", "errors"].includes(state.feedSource)) {
+        return feedCtrl.loadFeed(state.feedSource);
+      }
+    },
     openFocusNode: (nodeId, label, extra = {}) => feedCtrl.enterFocusMode({ nodeId, label, ...extra }),
     openFocusQuery: (query, extra = {}) => feedCtrl.enterFocusMode({ query, label: query, ...extra }),
     openCycle: () => feedCtrl.openCycle(),
     openGamification: (tab = "xp", triggerEl = null) => openOfficialSheet(triggerEl || document.body, tab),
     ensureCatalog: () => feedCtrl.ensureTaxonomyCatalog(),
+    getFocusCatalogState: () => feedCtrl.getFocusCatalogState?.(),
     openPaywall: (trigger = "settings") => openPaywall(trigger),
     openWipModal,
     showStatus,

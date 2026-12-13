@@ -219,7 +219,7 @@ test("Onda 3A · Cliente: riscador exclusivo ME, dúvida, Deixar em branco CEBRA
 });
 
 test("Onda 3A · Cliente: montagem personalizada com prévia de estoque em tempo real e bloqueio com estoque 0", async () => {
-  const { ctx } = loadContext(["core/papiragram-ui-kit.js", "core/papiragram-exam-engine.js", "core/papiragram-exam-setup.js"]);
+  const { ctx } = loadContext(["core/papiragram-ui-kit.js", "core/papiragram-exam-engine.js", "core/papiragram-exam-picker.js", "core/papiragram-exam-setup.js"]);
   const engine = ctx.Papiragram.examEngine;
   const setupMod = ctx.Papiragram.examSetup;
 
@@ -301,6 +301,10 @@ test("Onda 3A · Cliente: montagem personalizada com prévia de estoque em tempo
   assert.ok(applyPickerBtn);
   applyPickerBtn.click();
   assert.equal(cfg.disciplineIds.has("d-penal"), true);
+  cfg.nodeIds.add("t-outra-materia");
+  const mixed = mod.buildFilterPayload(cfg);
+  assert.deepEqual([...mixed.disciplineIds], ["d-penal"]);
+  assert.deepEqual([...mixed.nodeIds], ["t-outra-materia"]);
 
   await new Promise(r => setTimeout(r, 90));
   const findStartBtn = rootNode => {
@@ -350,7 +354,7 @@ test("Onda 3A · Cliente: Radar de Tempo Perdido, filtros do gabarito e FAB visi
 
   // Ocultação do dock e leitura do simulado salvo
   const shellMod = require("../core/papiragram-shell.js");
-  assert.deepEqual(shellMod.VALID_TABS, ["explorar", "simulado", "feed", "progresso", "perfil"]);
+  assert.deepEqual(shellMod.VALID_TABS, ["treinar", "simulado", "feed", "progresso", "perfil"]);
   assert.equal(shellMod.shouldHideDock({ isHidden: false, isExamActive: false, hasAnswerModal: false }), false);
   assert.equal(shellMod.shouldHideDock({ isExamActive: true }), true);
   assert.equal(shellMod.shouldHideDock({ hasAnswerModal: true }), true);

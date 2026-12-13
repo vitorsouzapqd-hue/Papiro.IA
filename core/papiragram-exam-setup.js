@@ -9,7 +9,7 @@
 
   const TIMER_OPTIONS = [
     { id: "free", label: "Livre" },
-    { id: "exam", label: "Tempo de prova" },
+    { id: "exam", label: "Estimado" },
     { id: "manual", label: "Manual" }
   ];
 
@@ -19,8 +19,45 @@
     { id: "N3", label: "N3 · Caso Concreto" }
   ];
 
-  function buildSetupModule({ ui, uiKit, dialog, api, charts, engine, onStart, onResumeSaved, onDiscardSaved, onOpenReport, onBackToFeed, onShareConfigLink, onOpenUnbeaten, onOpenSharedToken }) {
-    const { element: el, button } = ui;
+  function buildCatalogFallback(getDisciplines, study) {
+    const rawDiscs = typeof getDisciplines === "function" ? getDisciplines() : [];
+    const topics = study?.allTopics?.() || study?.topics?.() || [];
+    const byDisc = new Map();
+    const topicMap = new Map();
+
+    for (const d of rawDiscs) {
+      byDisc.set(d.id, {
+        id: d.id,
+        name: d.name || "Disciplina",
+        topics: Array.isArray(d.topics)
+          ? d.topics.map(t => {
+              const item = { id: t.node_id || t.id, name: t.title || t.name || "Assunto", discipline_id: d.id };
+              topicMap.set(item.id, item);
+              return item;
+            })
+          : []
+      });
+    }
+
+    for (const t of topics) {
+      const id = t.node_id || t.id;
+      const dId = t.discipline_id;
+      if (!id || !dId) continue;
+      if (!byDisc.has(dId)) {
+        byDisc.set(dId, { id: dId, name: study?.node?.(dId)?.name || "Disciplina", topics: [] });
+      }
+      if (!topicMap.has(id)) {
+        const item = { id, name: t.name || t.title || "Assunto", discipline_id: dId };
+        topicMap.set(id, item);
+        byDisc.get(dId).topics.push(item);
+      }
+    }
+
+    return { disciplines: [...byDisc.values()], topicMap };
+  }
+
+  function buildSetupModule({ ui, uiKit, dialog, api, charts, engine, onStart, onResumeSaved, onDiscardSaved, onOpenReport, onBackToFeed, onShareConfigLink, onOpenSharedToken, onDiscardShared }) {
+    const { element: el } = ui;
     const openDialog = dialog || ui?.dialog || root.mhPapiragramUi?.dialog;
     const ICONS = uiKit?.ICONS || {};
     const number = uiKit?.number || (v => String(v ?? 0));
@@ -28,6 +65,7 @@
     let stockTimer = null;
     let stockGeneration = 0;
     let historyPanel;
+    let openLinkOptions;
 
     function createDefaultConfig() {
       return {
@@ -40,217 +78,6 @@
         timerMode: "free",
         manualMinutes: 30
       };
-    }
-
-    function makeInitials(name) {
-      if (uiKit?.initials) return uiKit.initials(name);
-      const parts = String(name || "M").trim().split(/\s+/).filter(Boolean);
-      return ((parts[0]?.[0] || "M") + (parts[1]?.[0] || parts[0]?.[1] || "")).toUpperCase();
-    }
-
-    function openTopicPicker(config, catalog, onApply) {
-      if (typeof openDialog !== "function") return;
-      const modal = openDialog("pg-sheet pg-filter-sheet pg-exam-picker-sheet", "Matérias e assuntos");
-      const picker = uiKit.bottomSheet({
-        mode: "dialog",
-        dialogEl: modal.root,
-        closeButton: modal.close,
-        className: "pg-filter-sheet pg-exam-picker-sheet",
-        bodyClassName: "pg-filter-body",
-        title: "Matérias e assuntos",
-        subtitle: "Sem seleção marcada, todas as matérias entram na prova.",
-        closeLabel: "Fechar seleção"
-      });
-      const { root: sheet, body, footer } = picker;
-      const searchWrap = el("div", null, "pg-native-search pg-nf-search");
-      const searchIco = el("span", null, "pg-native-search-ico");
-      if (ICONS.search) searchIco.append(ICONS.search());
-      const searchInput = el("input", null, "pg-native-search-input");
-      searchInput.type = "search";
-      searchInput.placeholder = "Filtrar matéria ou assunto...";
-      searchInput.setAttribute("aria-label", "Filtrar matéria ou assunto");
-      const searchClear = el("button", null, "pg-native-search-clear");
-      searchClear.type = "button";
-      searchClear.hidden = true;
-      searchClear.setAttribute("aria-label", "Limpar busca");
-      if (ICONS.close) searchClear.append(ICONS.close());
-      else searchClear.textContent = "×";
-      searchClear.addEventListener("click", () => {
-        searchInput.value = "";
-        searchClear.hidden = true;
-        renderList();
-      });
-      searchWrap.append(searchIco, searchInput, searchClear);
-
-      const listHost = el("div", null, "pg-nf-disc-list");
-      body.append(searchWrap, listHost);
-
-      const draftDiscs = new Set(config.disciplineIds);
-      const draftNodes = new Set(config.nodeIds);
-      const expandedDiscs = new Set();
-
-      const norm = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-
-      function makeCheckMark(state, sizeCls) {
-        const box = el("span", null, "pg-nf-check " + sizeCls);
-        box.dataset.state = state;
-        const mark = el("span", null, "pg-nf-check-mark");
-        box.append(mark);
-        return box;
-      }
-
-      function renderList() {
-        const q = norm(searchInput.value);
-        searchClear.hidden = !q;
-        listHost.replaceChildren();
-        const disciplines = catalog?.disciplines || [];
-        if (!disciplines.length) {
-          listHost.append(el("p", "Nenhuma matéria encontrada no catálogo.", "pg-nf-empty"));
-          return;
-        }
-        let matches = 0;
-        for (const disc of disciplines) {
-          const topics = disc.topics || [];
-          const discMatch = !q || norm(disc.name).includes(q);
-          const filteredTopics = q && !discMatch
-            ? topics.filter(t => norm(t.name).includes(q))
-            : topics;
-          if (q && !discMatch && !filteredTopics.length) continue;
-          matches++;
-
-          const group = el("div", null, "pg-nf-disc");
-          const allSelected = draftDiscs.has(disc.id) || (topics.length > 0 && topics.every(t => draftNodes.has(t.id)));
-          const someTopicSelected = topics.some(t => draftNodes.has(t.id));
-          const checkState = allSelected ? "all" : someTopicSelected ? "some" : "none";
-          const isOpen = expandedDiscs.has(disc.id) || Boolean(q);
-
-          const row = el("div", null, "pg-nf-disc-row");
-          const mainBtn = el("button", null, "pg-nf-disc-main");
-          mainBtn.type = "button";
-          mainBtn.setAttribute("aria-expanded", String(isOpen));
-
-          const av = el("span", uiKit?.disciplineInitials ? uiKit.disciplineInitials(disc.name) : makeInitials(disc.name), "ig-avatar-inner pg-nf-disc-av");
-          av.setAttribute("aria-hidden", "true");
-          uiKit?.applyDisciplineAvatar?.(av, disc.slug || disc.name, disc.name, disc.avatar_url);
-          const meta = el("span", null, "pg-nf-disc-meta");
-          meta.append(el("span", disc.name, "pg-nf-disc-title"));
-          const selCount = allSelected ? topics.length : topics.filter(t => draftNodes.has(t.id)).length;
-          if (topics.length) {
-            meta.append(el("span", selCount ? number(selCount) + " de " + number(topics.length) + " assuntos" : number(topics.length) + " assuntos", "pg-nf-disc-count"));
-          } else {
-            meta.append(el("span", allSelected ? "Selecionada" : "Toque para selecionar", "pg-nf-disc-count"));
-          }
-          const checkSpacer = el("span");
-          checkSpacer.setAttribute("aria-hidden", "true");
-          const chev = el("span", null, "pg-nf-chev" + (isOpen ? " is-open" : ""));
-          if (topics.length && ICONS.chevronDown) chev.append(ICONS.chevronDown());
-          mainBtn.append(av, meta, checkSpacer, chev);
-          mainBtn.addEventListener("click", () => {
-            if (!topics.length) {
-              if (allSelected) draftDiscs.delete(disc.id);
-              else draftDiscs.add(disc.id);
-              renderList();
-              updateFooter();
-              return;
-            }
-            if (expandedDiscs.has(disc.id)) expandedDiscs.delete(disc.id);
-            else expandedDiscs.add(disc.id);
-            renderList();
-          });
-
-          const checkBtn = el("button", null, "pg-nf-disc-check");
-          checkBtn.type = "button";
-          checkBtn.setAttribute("aria-pressed", String(allSelected));
-          checkBtn.setAttribute("aria-label", "Selecionar " + disc.name);
-          checkBtn.append(makeCheckMark(checkState, "is-lg"));
-          checkBtn.addEventListener("click", e => {
-            e.stopPropagation();
-            if (allSelected) {
-              draftDiscs.delete(disc.id);
-              for (const t of topics) draftNodes.delete(t.id);
-            } else {
-              draftDiscs.add(disc.id);
-              for (const t of topics) draftNodes.delete(t.id);
-            }
-            renderList();
-            updateFooter();
-          });
-
-          row.append(mainBtn, checkBtn);
-          group.append(row);
-
-          if (isOpen && filteredTopics.length) {
-            const subList = el("div", null, "pg-nf-topic-list");
-            for (const topic of filteredTopics) {
-              const tChecked = draftDiscs.has(disc.id) || draftNodes.has(topic.id);
-              const tBtn = el("button", null, "pg-nf-topic");
-              tBtn.type = "button";
-              tBtn.setAttribute("aria-pressed", String(tChecked));
-              tBtn.append(
-                makeCheckMark(tChecked ? "all" : "none", "is-sm"),
-                el("span", topic.name, "pg-nf-topic-name")
-              );
-              tBtn.addEventListener("click", () => {
-                if (draftDiscs.has(disc.id)) {
-                  draftDiscs.delete(disc.id);
-                  for (const item of topics) {
-                    if (item.id !== topic.id) draftNodes.add(item.id);
-                  }
-                } else if (draftNodes.has(topic.id)) {
-                  draftNodes.delete(topic.id);
-                } else {
-                  draftNodes.add(topic.id);
-                  if (topics.every(item => draftNodes.has(item.id))) {
-                    draftDiscs.add(disc.id);
-                    for (const item of topics) draftNodes.delete(item.id);
-                  }
-                }
-                renderList();
-                updateFooter();
-              });
-              subList.append(tBtn);
-            }
-            group.append(subList);
-          }
-          listHost.append(group);
-        }
-        if (!matches) listHost.append(el("p", "Nenhum resultado para essa busca.", "pg-nf-empty"));
-      }
-
-      const clearBtn = uiKit.actionButton({
-        label: "Limpar",
-        variant: "text",
-        onClick: () => {
-          draftDiscs.clear();
-          draftNodes.clear();
-          renderList();
-          updateFooter();
-        }
-      });
-
-      const applyBtn = uiKit.actionButton({
-        label: "Aplicar seleção",
-        variant: "primary",
-        className: "pg-nf-apply",
-        onClick: () => {
-          config.disciplineIds = draftDiscs;
-          config.nodeIds = draftNodes;
-          picker.close();
-          onApply();
-        }
-      });
-
-      function updateFooter() {
-        const count = draftDiscs.size + draftNodes.size;
-        clearBtn.disabled = count === 0;
-        applyBtn.textContent = count === 0 ? "Usar todas as matérias" : "Aplicar filtros (" + number(count) + ")";
-      }
-
-      footer.append(clearBtn, applyBtn);
-      searchInput.addEventListener("input", renderList);
-      renderList();
-      updateFooter();
-      picker.open();
     }
 
     function summarizeSelection(config, catalog) {
@@ -280,94 +107,14 @@
       });
     }
 
-    function buildFilterPayload(config, catalog) {
-      const allSelectedDiscs = [...config.disciplineIds];
-      const allSelectedNodes = [...config.nodeIds];
-      const disciplineIds = [];
-      const nodeIds = [];
-
-      if (allSelectedDiscs.length && allSelectedNodes.length) {
-        const topicMap = catalog?.topicMap || new Map();
-        for (const dId of allSelectedDiscs) {
-          const disc = (catalog?.disciplines || []).find(d => d.id === dId);
-          if (disc?.topics?.length) {
-            for (const t of disc.topics) nodeIds.push(t.id);
-          } else {
-            disciplineIds.push(dId);
-          }
-        }
-        for (const nId of allSelectedNodes) {
-          if (!nodeIds.includes(nId)) nodeIds.push(nId);
-        }
-        if (disciplineIds.length) {
-          for (const nId of allSelectedNodes) {
-            const discId = topicMap.get(nId)?.discipline_id;
-            if (discId && !disciplineIds.includes(discId)) disciplineIds.push(discId);
-          }
-        }
-      } else {
-        disciplineIds.push(...allSelectedDiscs);
-        nodeIds.push(...allSelectedNodes);
-      }
-
+    function buildFilterPayload(config) {
       return {
-        disciplineIds,
-        nodeIds,
+        disciplineIds: [...config.disciplineIds],
+        nodeIds: [...config.nodeIds],
         bancas: [...config.bancas],
         cognitiveTiers: [...config.cognitiveTiers],
         sourceMode: config.sourceMode
       };
-    }
-
-    function buildSharedSection(config, embedded) {
-      const section = el("details", null, "pg-exam-filter-block pg-exam-shared-options");
-      section.append(el("summary", "Simulado por link", "pg-exam-block-title"));
-      const shareStatus = el("p", "", "pg-notebook-copy");
-      shareStatus.setAttribute("role", "status");
-      let shareQty = [5, 10].includes(config.quantity) ? config.quantity : 5;
-      const shareQtyChips = buildChipsRow(
-        [{ id: 5, label: "5 questões" }, { id: 10, label: "10 questões" }],
-        id => shareQty === id,
-        id => {
-          shareQty = id;
-          shareQtyChips.sync(shareQty);
-        },
-        "Quantidade de questões do simulado por link"
-      );
-      const genLinkBtn = uiKit.actionButton({
-        label: "Gerar link (Pro)",
-        variant: "secondary",
-        onClick: () => onShareConfigLink?.({
-          quantity: shareQty,
-          btn: genLinkBtn,
-          setStatus: msg => { shareStatus.textContent = msg; }
-        })
-      });
-      const codeRow = el("div", null, "pg-exam-code-row");
-      const codeInput = el("input", null, "pg-sim-select");
-      codeInput.type = "text";
-      codeInput.placeholder = "Cole um código ou link";
-      codeInput.setAttribute("aria-label", "Código do simulado compartilhado");
-      const openCodeBtn = uiKit.actionButton({
-        label: "Abrir",
-        variant: "secondary",
-        onClick: () => {
-          const match = String(codeInput.value || "").trim().match(/(?:simulado=)?([a-z0-9]{6,16})$/i);
-          if (match) onOpenSharedToken?.(match[1].toLowerCase());
-          else shareStatus.textContent = "Informe um código válido (8 caracteres).";
-        }
-      });
-      codeRow.append(codeInput, openCodeBtn);
-      section.append(
-        el("p", "Gere um link com os filtros atuais ou abra um simulado compartilhado.", "pg-notebook-copy"),
-        shareQtyChips, genLinkBtn, codeRow, shareStatus
-      );
-      if (!embedded) section.append(uiKit.actionButton({
-        label: "Sequência Invicta",
-        variant: "secondary",
-        onClick: () => onOpenUnbeaten?.()
-      }));
-      return section;
     }
 
     function updateHistory(history) {
@@ -391,22 +138,24 @@
           facts.append(date);
         }
         if (item.elapsed_ms != null) facts.append(el("span", "Tempo " + engine.formatTime(item.elapsed_ms)));
-        const score = el("strong", charts.percent(item.utilization_pct), "pg-exam-history-score");
-        const title = el("h3", item.template_title || "Simulado personalizado", "pg-exam-block-title");
-        const review = uiKit.actionButton({
-          label: "Revisar gabarito",
-          variant: "text",
-          onClick: () => onOpenReport(item.id)
-        });
-        card.append(title, score, facts, review);
+        const score = el("strong", item.utilization_pct != null ? charts.percent(item.utilization_pct) : "", "pg-exam-history-score");
+        const title = el("h3", item.title || item.template_title || "Simulado personalizado", "pg-exam-block-title");
+        const actions = el("div", null, "pg-exam-row-actions");
+        for (const [label, section] of [["Resultado", "summary"], ["Gabarito", "answerKey"]]) {
+          actions.append(uiKit.actionButton({
+            label, variant: "text", onClick: () => onOpenReport(item.id, section)
+          }));
+        }
+        card.append(title, score, facts, actions);
         return card;
       }));
     }
 
-    function render({ host, config, catalog, savedState, history, starting, embedded = false }) {
+    function render({ host, config, catalog, savedState, sharedDrafts = [], history, starting, embedded = false }) {
       const page = el("div", null, "pg-native-page pg-exam-setup-page pg-exam-builder");
       if (!embedded) page.append(uiKit.nativeHeader({
         title: "Simulado",
+        rightAction: { ariaLabel: "Simulado por link", icon: ICONS.link(), onClick: () => openLinkOptions?.() },
         leftAction: {
           ariaLabel: "Voltar ao feed",
           icon: ICONS.chevronLeft?.(),
@@ -416,41 +165,31 @@
       const filters = el("div", null, "pg-exam-builder-scroll");
       const scrollTop = host.querySelector(".pg-exam-builder-scroll")?.scrollTop || 0;
 
-      if (savedState?.exam?.id) {
-        const totalQ = savedState.exam.questions.length;
-        const answeredQ = (savedState.answers || []).filter(([, ans]) => ans && ans.option_id !== null).length;
-        const savedCard = el("section", null, "pg-exam-filter-block pg-exam-saved-card");
-        const resumeRow = el("button", null, "pg-native-row pg-sim-resume-row");
-        resumeRow.type = "button";
-        if (ICONS.timer) {
-          const ico = el("span", null, "pg-native-row-ico");
-          ico.append(ICONS.timer(true));
-          resumeRow.append(ico);
-        }
-        const resumeCopy = el("span", null, "pg-native-row-copy");
-        resumeCopy.append(
-          el("strong", "Retomar simulado em andamento"),
-          el("small", number(answeredQ) + " de " + number(totalQ) + " respondidas · salvo neste aparelho")
-        );
-        const resumeRight = el("span", null, "pg-native-row-right");
-        if (ICONS.chevronRight) {
-          const chev = el("span", null, "pg-native-row-chev");
-          chev.append(ICONS.chevronRight());
-          resumeRight.append(chev);
-        }
-        resumeRow.append(resumeCopy, resumeRight);
-        resumeRow.addEventListener("click", () => onResumeSaved(savedState));
-        savedCard.append(resumeRow);
-
-        const discardBar = el("div", null, "pg-exam-discard-row");
-        const discardBtn = uiKit.actionButton({
-          label: "Descartar simulado salvo",
+      const drafts = [...sharedDrafts];
+      if (savedState?.exam?.id) drafts.unshift({
+        title: "Simulado em andamento",
+        answered: (savedState.answers || []).filter(([, answer]) => answer?.option_id != null).length,
+        total: savedState.exam.questions.length
+      });
+      for (const draft of drafts) {
+        const row = el("div", null, "pg-native-row pg-exam-draft-row");
+        const copy = el("span", null, "pg-native-row-copy");
+        const progress = draft.total == null ? "" : number(draft.answered) + " de " + number(draft.total) + " respondidas";
+        copy.append(el("strong", draft.title || "Simulado por link"));
+        copy.append(el("small", [draft.pending ? "Entrega aguardando assinatura" : "", progress].filter(Boolean).join(" · ")));
+        const actions = el("div", null, "pg-exam-row-actions");
+        actions.append(uiKit.actionButton({
+          label: draft.pending ? "Ver entrega" : "Retomar",
+          ariaLabel: (draft.pending ? "Ver entrega de " : "Retomar ") + (draft.title || "simulado por link"),
           variant: "text",
-          onClick: () => onDiscardSaved()
-        });
-        discardBar.append(discardBtn);
-        savedCard.append(discardBar);
-        filters.append(savedCard);
+          onClick: () => draft.token ? onOpenSharedToken(draft.token) : onResumeSaved(savedState)
+        }));
+        if (!draft.pending) actions.append(uiKit.actionButton({
+          label: "Descartar", variant: "text",
+          onClick: () => draft.token ? onDiscardShared(draft.token) : onDiscardSaved()
+        }));
+        row.append(copy, actions);
+        filters.append(row);
       }
 
       const subjectRow = el("button", null, "pg-native-row pg-exam-subject-row");
@@ -471,10 +210,13 @@
         subjectRight.append(chev);
       }
       subjectRow.append(subjectCopy, subjectRight);
-      subjectRow.addEventListener("click", () => openTopicPicker(config, catalog, () => {
-        subjectSummary.textContent = summarizeSelection(config, catalog);
-        queueStock();
-        subjectRow.focus?.();
+      subjectRow.addEventListener("click", () => root.Papiragram.examPicker.openTopicPicker({
+        ui, uiKit, openDialog, config, catalog,
+        onApply: () => {
+          subjectSummary.textContent = summarizeSelection(config, catalog);
+          queueStock();
+          subjectRow.focus?.();
+        }
       }));
       const subjectWrap = el("div", null, "pg-exam-filter-block pg-exam-subject-block");
       subjectWrap.append(subjectRow);
@@ -544,14 +286,17 @@
         const clamped = Math.max(1, Math.min(50, Math.round(Number(next) || 1)));
         config.quantity = clamped;
         qtyInput.value = String(clamped);
+        qtyChips.sync(clamped);
         updatePrimaryCta();
       };
-      minusBtn.addEventListener("click", () => applyQty(config.quantity - 5));
-      plusBtn.addEventListener("click", () => applyQty(config.quantity + 5));
+      minusBtn.addEventListener("click", () => applyQty(config.quantity - 1));
+      plusBtn.addEventListener("click", () => applyQty(config.quantity + 1));
       qtyInput.addEventListener("change", () => applyQty(qtyInput.value));
       qtyControls.append(minusBtn, qtyInput, plusBtn);
       qtyWrap.append(qtyMeta, qtyControls);
-      filters.append(qtyWrap);
+      const qtyChips = buildChipsRow([5, 10, 20, 30, 50].map(id => ({ id, label: String(id) })),
+        id => config.quantity === id, applyQty, "Atalhos de quantidade");
+      filters.append(qtyWrap, qtyChips);
 
       const timerWrap = el("div", null, "pg-exam-filter-block");
       timerWrap.append(el("h2", "Cronômetro", "pg-exam-block-title"));
@@ -581,7 +326,7 @@
       }
       syncTimerFields();
       timerWrap.append(timerChips, timerNote, manualRow);
-      filters.append(timerWrap, buildSharedSection(config, embedded));
+      filters.append(timerWrap);
 
       const histHead = el("div", null, "pg-section-head pg-exam-hist-head");
       histHead.append(el("h2", "Simulados anteriores"));
@@ -618,6 +363,10 @@
       page.append(filters, startBox);
 
       let lastStock = null;
+      openLinkOptions = () => root.Papiragram.examShared.openLinkSheet({
+        uiKit, quantity: config.quantity, available: lastStock?.success ? lastStock.total : null,
+        onOpen: onOpenSharedToken, onGenerate: onShareConfigLink
+      });
 
       function updatePrimaryCta() {
         const available = Math.max(0, Number(lastStock?.total || 0));
@@ -646,7 +395,7 @@
           let result;
           try {
             result = typeof api.countMockExamCandidates === "function"
-              ? await api.countMockExamCandidates(buildFilterPayload(config, catalog))
+              ? await api.countMockExamCandidates(buildFilterPayload(config))
               : { success: true, total: config.quantity, certo_errado_count: 0, multipla_escolha_count: config.quantity };
           } catch (_) {
             result = null;
@@ -662,10 +411,10 @@
       queueStock();
     }
 
-    return { createDefaultConfig, buildFilterPayload, render, updateHistory };
+    return { createDefaultConfig, buildFilterPayload, render, updateHistory, openLinks: () => openLinkOptions?.() };
   }
 
   root.Papiragram = Object.assign(root.Papiragram || {}, {
-    examSetup: Object.freeze({ buildSetupModule, SOURCE_OPTIONS, TIMER_OPTIONS, TIER_OPTIONS })
+    examSetup: Object.freeze({ buildSetupModule, buildCatalogFallback, SOURCE_OPTIONS, TIMER_OPTIONS, TIER_OPTIONS })
   });
 })(typeof window !== "undefined" ? window : globalThis);

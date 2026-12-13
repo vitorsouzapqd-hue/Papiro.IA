@@ -3,6 +3,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const { webcrypto } = require("node:crypto");
 
 const root = join(__dirname, "..");
 const read = rel => readFileSync(join(root, rel), "utf8");
@@ -35,7 +36,8 @@ function makeNode(tag, text = null, className = "") {
     hidden: false,
     disabled: false,
     value: "",
-    isConnected: true,
+    parentNode: null,
+    get isConnected() { return this.tagName === "BODY" || Boolean(this.parentNode?.isConnected); },
     open: false,
     setAttribute(k, v) { attrs.set(k, String(v)); },
     getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
@@ -45,23 +47,43 @@ function makeNode(tag, text = null, className = "") {
       listeners.get(type).push(fn);
     },
     dispatch(type, event = {}) {
-      for (const fn of (listeners.get(type) || [])) fn({ target: node, stopPropagation: () => {}, ...event });
+      for (const fn of (listeners.get(type) || [])) fn({ target: node, currentTarget: node, stopPropagation: () => {}, preventDefault: () => {}, ...event });
     },
     click() {
       if (!node.disabled) node.dispatch("click");
     },
-    append(...items) { this.children.push(...items.filter(x => x != null)); },
-    replaceChildren(...items) { this.children = items.filter(x => x != null); },
+    append(...items) {
+      for (const item of items) {
+        if (item == null) continue;
+        if (typeof item === "object") {
+          item.remove();
+          item.parentNode = node;
+        }
+        this.children.push(item);
+      }
+    },
+    remove() {
+      if (!this.parentNode) return;
+      const idx = this.parentNode.children.indexOf(this);
+      if (idx !== -1) this.parentNode.children.splice(idx, 1);
+      this.parentNode = null;
+    },
+    replaceChildren(...items) {
+      for (const c of [...this.children]) if (c && typeof c === "object") c.remove();
+      this.append(...items);
+    },
     focus() {},
     showModal() { node.open = true; },
     close() { node.open = false; node.dispatch("close"); },
+    querySelector(sel) { return this.querySelectorAll(sel)[0] || null; },
     querySelectorAll(sel) {
       const results = [];
       const clsMatch = sel.match(/^\.([a-z0-9_-]+)$/i);
+      const tagMatch = /^[a-z]+$/i.test(sel) ? sel.toUpperCase() : "";
       const walk = n => {
         for (const c of (n.children || [])) {
           if (typeof c !== "object") continue;
-          if (clsMatch && c.classList?.contains(clsMatch[1])) results.push(c);
+          if ((clsMatch && c.classList?.contains(clsMatch[1])) || c.tagName === tagMatch) results.push(c);
           walk(c);
         }
       };
@@ -89,7 +111,9 @@ function makeMemoryStorage() {
     getItem: k => (store.has(k) ? store.get(k) : null),
     setItem: (k, v) => { store.set(String(k), String(v)); },
     removeItem: k => { store.delete(String(k)); },
-    keys: () => [...store.keys()]
+    keys: () => [...store.keys()],
+    get length() { return store.size; },
+    key: index => [...store.keys()][index] ?? null
   };
 }
 
@@ -98,11 +122,16 @@ function makeWindow() {
   const win = {
     location: { href: "https://papiroia.vercel.app/reels.html", pathname: "/reels.html", origin: "https://papiroia.vercel.app" },
     localStorage: makeMemoryStorage(),
+    crypto: webcrypto,
     CustomEvent: function CustomEvent(type, init = {}) { this.type = type; this.detail = init.detail; },
     document: {
       hidden: false,
       body: makeNode("body"),
-      createElement: tag => makeNode(tag),
+      createElement: tag => {
+        const node = makeNode(tag);
+        if (tag === "dialog") node.isConnected = false;
+        return node;
+      },
       createElementNS: (_ns, tag) => makeNode(tag),
       createTextNode: txt => makeNode("#text", txt),
       addEventListener(type, fn) {
@@ -120,6 +149,7 @@ function makeWindow() {
     clearTimeout,
     setInterval() { return 1; },
     clearInterval() {},
+    AbortController,
     Papiragram: {},
     navigator: { clipboard: { writeText: async () => {} } }
   };
@@ -157,16 +187,25 @@ test("Onda 3B · Cliente: Shared Mock Exam (persistência, fluxo visitante bloqu
   vm.runInContext(read("core/papiragram-exam-setup.js"), win);
   vm.runInContext(read("core/papiragram-exam-report.js"), win);
   vm.runInContext(read("core/papiragram-exam-shared.js"), win);
+  vm.runInContext(read("core/papiragram-exam-run-view.js"), win);
   vm.runInContext(read("core/papiragram-exam.js"), win);
 
   const shared = win.Papiragram.examShared;
   assert.ok(shared);
   assert.equal(shared.SHARED_RUN_PREFIX.startsWith("mh-estudos-"), true);
   assert.equal(shared.SHARED_PENDING_PREFIX.startsWith("mh-estudos-"), true);
+  for (const value of [" Ab12Cd34 ", "/reels.html?simulado=Ab12Cd34", "https://papiroia.vercel.app/reels.html?tab=simulado&simulado=AB12CD34#nota"]) {
+    assert.equal(shared.parseSharedToken(value), "ab12cd34");
+  }
+  for (const value of ["abc", "nao e um codigo 123456", "https://papiroia.vercel.app/ab12cd34", "?simulado=ab12cd34&simulado=acb12345", "javascript:?simulado=ab12cd34"]) {
+    assert.equal(shared.parseSharedToken(value), "");
+  }
 
   const host = makeNode("section");
   const paywallTriggers = [];
   let isPro = false;
+  let publicReads = 0;
+  const submittedAttempts = [];
 
   const publicExam = {
     success: true,
@@ -227,10 +266,12 @@ test("Onda 3B · Cliente: Shared Mock Exam (persistência, fluxo visitante bloqu
       return { success: true, token: "xy98zt76", question_count: payload.quantity };
     },
     async getSharedMockExam(token) {
+      publicReads++;
       assert.equal(token, "ab12cd34");
       return publicExam;
     },
     async submitSharedMockExam(token, payload) {
+      submittedAttempts.push(payload.attemptId);
       assert.equal(token, "ab12cd34");
       if (!isPro) {
         return {
@@ -265,7 +306,14 @@ test("Onda 3B · Cliente: Shared Mock Exam (persistência, fluxo visitante bloqu
   assert.equal(pubResult.token, "xy98zt76");
   assert.equal(pubResult.shareUrl, "https://papiroia.vercel.app/reels.html?simulado=xy98zt76");
   assert.equal(copiedUrls[0], "https://papiroia.vercel.app/reels.html?simulado=xy98zt76");
-  assert.ok(lastStatus.includes("xy98zt76"));
+  assert.equal(lastStatus, "Link copiado.");
+  win.navigator.share = async () => {};
+  await shared.publishAndCopyLink(api, { quantity: 5 }, { setStatus: value => { lastStatus = value; } });
+  assert.equal(lastStatus, "Compartilhado.");
+  win.navigator.share = async () => { throw Object.assign(new Error(), { name: "AbortError" }); };
+  await shared.publishAndCopyLink(api, { quantity: 5 }, { setStatus: value => { lastStatus = value; } });
+  assert.match(lastStatus, /cancelado/);
+  assert.equal(copiedUrls.length, 1);
 
   const openedDialogs = [];
   // Abre fluxo compartilhado anônimo
@@ -284,7 +332,7 @@ test("Onda 3B · Cliente: Shared Mock Exam (persistência, fluxo visitante bloqu
     richText: (el, txt) => el.append(makeNode("span", txt)),
     getProfile: () => (isPro ? { user_id: "u-pro", is_pro: true } : null),
     getDisciplines: () => [{ id: "d1", name: "Direito" }],
-    onClose: () => {},
+    onClose: () => ctrl.close(),
     onOpenErrors: () => {},
     onPaywall: trigger => paywallTriggers.push(trigger),
     onOpenAuth: () => {}
@@ -297,6 +345,12 @@ test("Onda 3B · Cliente: Shared Mock Exam (persistência, fluxo visitante bloqu
   const optA = collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n).includes("Alpha"));
   assert.ok(optA, "Sem optA; host=" + textOf(host));
   optA.click();
+  const attemptId = shared.loadSharedRun(win.localStorage, "ab12cd34").exam.attemptId;
+  collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n) === "Sair").click();
+  await ctrl.openShared("ab12cd34");
+  assert.equal(publicReads, 1);
+  assert.equal(shared.listSharedDrafts(win.localStorage)[0].answered, 1);
+  assert.equal(shared.loadSharedRun(win.localStorage, "ab12cd34").exam.attemptId, attemptId);
 
   // Verifica que salvou localmente com prefixo mh-estudos-
   assert.ok(win.localStorage.keys().some(k => k.startsWith(shared.SHARED_RUN_PREFIX)));
@@ -314,6 +368,7 @@ test("Onda 3B · Cliente: Shared Mock Exam (persistência, fluxo visitante bloqu
 
   assert.equal(paywallTriggers.includes("shared_mock_exam_result"), true);
   assert.ok(shared.loadPendingSubmission(win.localStorage, "ab12cd34"));
+  assert.equal(shared.listSharedDrafts(win.localStorage)[0].pending, true);
   assert.ok(collectNodes(host).some(n => textOf(n).includes("Nota, comparação e gabarito bloqueados")));
   const unlockBtn = collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n).includes("Desbloquear minha nota e gabarito"));
   assert.ok(unlockBtn);
@@ -326,45 +381,24 @@ test("Onda 3B · Cliente: Shared Mock Exam (persistência, fluxo visitante bloqu
   await new Promise(resolve => setTimeout(resolve, 10));
 
   const allText = collectNodes(host).map(n => textOf(n)).join("\n");
-  assert.ok(allText.includes("Comparação direta · Ana Pro"), "Deveria exibir comparação direta após desbloqueio Pro: " + allText);
+  assert.ok(allText.includes("Comparação com Ana Pro"), "Deveria exibir comparação após desbloqueio Pro: " + allText);
+  assert.deepEqual(submittedAttempts, [attemptId, attemptId]);
   assert.equal(shared.loadPendingSubmission(win.localStorage, "ab12cd34"), null);
 });
 
-test("Onda 3B · Cliente: Gaveta 2 abas do Dock Simulado e Sequência Invicta (fluxo item-a-item, fim no 1º erro, cota diária e Story)", async () => {
-  const shell = require("../core/papiragram-shell.js");
-  assert.deepEqual(shell.SIMULADO_TABS, ["simulado", "invicta"]);
-  assert.equal(shell.normalizeSimuladoTab("invicta"), "invicta");
-  assert.equal(shell.normalizeSimuladoTab("outro"), "simulado");
-
-  const simData = shell.buildSimuladoSheetData({
-    savedExam: { answered: 3, total: 10 },
-    records: {
-      general_best: 7,
-      by_discipline: { "d-1": { best_streak: 4 } }
-    },
-    disciplines: [{ id: "d-1", name: "Direito Penal" }],
-    selectedDisciplineId: "d-1",
-    selectedBanca: "FGV"
-  });
-  assert.equal(simData.hasSavedExam, true);
-  assert.equal(simData.savedLabel, "3 de 10 respondidas");
-  assert.equal(simData.generalBest, 7);
-  assert.equal(simData.disciplineBest, 4);
-  assert.equal(simData.activeBest, 4);
-  assert.equal(simData.scopeLabel, "Direito Penal");
-  assert.equal(simData.selectedBanca, "FGV");
-
-  // Testa módulo Sequência Invicta (core/papiragram-unbeaten.js)
+test("Onda 3B · Cliente: Sequência Invicta (sheet Filtrar, fim no 1º erro, Story, filtros e nova corrida)", async () => {
   const win = makeWindow();
   vm.runInContext(read("core/papiragram-ui-kit.js"), win);
   const storyPreviews = [];
   win.Papiragram.storyTemplates = {
-    openUnbeatenPreview: (payload, onStatus) => storyPreviews.push({ payload, onStatus })
+    openUnbeatenPreview: (payload, summary, trigger, onStatus) => storyPreviews.push({ payload, summary, trigger, onStatus })
   };
 
   vm.runInContext(read("core/papiragram-unbeaten.js"), win);
   const host = makeNode("section");
   const paywallCalls = [];
+  const screenHistory = [];
+  const startedPayloads = [];
   let answerStep = 0;
 
   const api = {
@@ -372,10 +406,14 @@ test("Onda 3B · Cliente: Gaveta 2 abas do Dock Simulado e Sequência Invicta (f
       return {
         success: true,
         general_best_streak: 3,
-        records: [{ scope_key: "ALL", discipline_id: null, best_streak: 3 }]
+        records: [
+          { scope_key: "ALL", discipline_id: null, best_streak: 3, last_streak: 2, total_runs: 5 },
+          { scope_key: "d-1", discipline_id: "d-1", best_streak: 2, last_streak: 1, total_runs: 2 }
+        ]
       };
     },
     async startUnbeatenRun({ disciplineId, banca } = {}) {
+      startedPayloads.push({ disciplineId, banca });
       return {
         success: true,
         session_id: "sess-1",
@@ -435,6 +473,9 @@ test("Onda 3B · Cliente: Gaveta 2 abas do Dock Simulado e Sequência Invicta (f
         };
       }
       return { success: false, code: "DAILY_LIMIT_REACHED" };
+    },
+    async abortUnbeatenRun() {
+      return { success: true };
     }
   };
 
@@ -445,12 +486,36 @@ test("Onda 3B · Cliente: Gaveta 2 abas do Dock Simulado e Sequência Invicta (f
     richText: (el, txt) => el.append(makeNode("span", txt)),
     getProfile: () => ({ user_id: "u1", display_name: "Ana", is_pro: false }),
     getDisciplines: () => [{ id: "d-1", name: "Direito Penal" }],
-    onClose: () => {},
+    onScreenChange: screen => screenHistory.push(screen),
     onPaywall: t => paywallCalls.push(t)
   });
 
-  unbeaten.open({ disciplineId: "d-1", banca: "FGV", autoStart: true });
+  // Abre o sheet Filtrar sem iniciar a corrida.
+  unbeaten.open();
   await new Promise(resolve => setTimeout(resolve, 10));
+  const sheet = win.document.body.querySelector(".pg-unbeaten-filter-sheet");
+  assert.ok(sheet);
+  const sheetText = textOf(sheet);
+  assert.equal((sheetText.match(/Recorde geral/g) || []).length, 1);
+  assert.match(sheetText, /Última corrida/);
+  assert.match(sheetText, /Total de corridas/);
+  assert.ok(collectNodes(sheet).find(n => n.tagName === "BUTTON" && textOf(n) === "Compartilhar recorde"));
+
+  const select = collectNodes(sheet).find(n => n.tagName === "SELECT");
+  assert.ok(select);
+  select.value = "d-1";
+  select.dispatch("change");
+  assert.match(textOf(sheet), /Recorde na matéria/);
+  const fgvChip = collectNodes(sheet).find(n => n.tagName === "BUTTON" && textOf(n) === "FGV");
+  assert.ok(fgvChip);
+  fgvChip.click();
+
+  const startFromSheet = collectNodes(sheet).find(n => n.tagName === "BUTTON" && textOf(n) === "Iniciar Sequência Invicta");
+  assert.ok(startFromSheet);
+  startFromSheet.click();
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.deepEqual(startedPayloads.at(-1), { disciplineId: "d-1", banca: "FGV" });
+
   const unbeatenScreenText = textOf(host);
   assert.equal(unbeatenScreenText.includes("Tipicidade"), false, "Assunto não deve aparecer na tela da questão da Sequência Invicta");
   assert.equal(unbeatenScreenText.includes("Direito Penal"), false, "Disciplina não deve aparecer na tela da questão da Sequência Invicta");
@@ -474,17 +539,113 @@ test("Onda 3B · Cliente: Gaveta 2 abas do Dock Simulado e Sequência Invicta (f
   await new Promise(resolve => setTimeout(resolve, 10));
 
   textNow = collectNodes(host).map(n => textOf(n)).join("\n");
-  assert.ok(textNow.includes("Sequência encerrada"));
+  assert.ok(textNow.includes("A corrida terminou com um erro"));
+  assert.ok(textNow.includes("Você marcou") && textNow.includes("Incorreta") && textNow.includes("Correta"));
 
-  const shareStoryBtn = collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n) === "Compartilhar recorde");
+  const shareStoryBtn = collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n) === "Compartilhar");
   assert.ok(shareStoryBtn);
   shareStoryBtn.click();
   assert.equal(storyPreviews.length, 1);
   assert.equal(storyPreviews[0].payload.bestStreak, 3);
+  assert.equal(storyPreviews[0].summary.display_name, "Ana");
+  assert.equal(storyPreviews[0].trigger, shareStoryBtn);
+  assert.equal(typeof storyPreviews[0].onStatus, "function");
+
+  // Jogar de novo mantém o mesmo recorte da corrida recém-encerrada
+  const replayBtn = collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n) === "Jogar de novo");
+  assert.ok(replayBtn);
+  replayBtn.click();
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.deepEqual(startedPayloads.at(-1), { disciplineId: "d-1", banca: "FGV" });
+
+  // Sair (< 2 acertos) volta para idle sem modal extra
+  const exitBtn = collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n) === "Sair");
+  assert.ok(exitBtn);
+  exitBtn.click();
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(screenHistory.at(-1), "idle");
+
+  // Caso crítico: Jogar agora depois de corrida filtrada inicia sem filtro (disc: null, banca: null)
+  unbeaten.open({ disciplineId: null, banca: null, autoStart: true });
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.deepEqual(startedPayloads.at(-1), { disciplineId: null, banca: null });
 
   // Simula limite diário na abertura
-  api.startUnbeatenRun = async () => ({ success: false, code: "DAILY_LIMIT_REACHED" });
+  let resetFilters;
+  api.startUnbeatenRun = async filters => {
+    resetFilters = filters;
+    return { success: false, code: "DAILY_LIMIT_REACHED" };
+  };
   unbeaten.open({ autoStart: true });
   await new Promise(resolve => setTimeout(resolve, 10));
   assert.equal(paywallCalls.includes("daily_limit"), true);
+  assert.equal(resetFilters.disciplineId, null);
+  assert.equal(resetFilters.banca, null);
+});
+
+test("Sequência Invicta confirma a saída após dois acertos e limpa os dois filtros no sheet Filtrar", async () => {
+  const win = makeWindow();
+  vm.runInContext(read("core/papiragram-ui-kit.js"), win);
+  vm.runInContext(read("core/papiragram-unbeaten.js"), win);
+  const host = makeNode("section");
+  const starts = [];
+  const aborted = [];
+  const screens = [];
+  let streak = 0;
+  const card = () => ({
+    id: "c-" + streak, enunciado: "Enunciado " + streak,
+    alternativas: [{ id: "C", texto: "Certo" }, { id: "E", texto: "Errado" }]
+  });
+  const api = {
+    async startUnbeatenRun(filters) {
+      starts.push(filters);
+      streak = 0;
+      return { success: true, session_id: "uuid-" + starts.length, card: card() };
+    },
+    async submitUnbeatenAnswer() {
+      streak++;
+      return { success: true, is_correct: true, current_streak: streak, feedback: { gabarito: "C" }, next_card: card() };
+    },
+    async abortUnbeatenRun(id) {
+      aborted.push(id);
+      return { success: true };
+    }
+  };
+  const unbeaten = win.Papiragram.unbeaten.create({
+    host, api, ui: uiHelpers, richText: (node, value) => { node.textContent = value; },
+    getDisciplines: () => [{ id: "d1", name: "Português" }],
+    onScreenChange: screen => screens.push(screen)
+  });
+  const findButton = (container, label) => collectNodes(container).find(n => n.tagName === "BUTTON" && textOf(n) === label);
+  unbeaten.open({ disciplineId: "d1", banca: "FCC", autoStart: true });
+  await new Promise(setImmediate);
+  assert.equal(starts[0].banca, "FCC");
+  for (let i = 0; i < 2; i++) {
+    findButton(host, "Certo").click();
+    await new Promise(setImmediate);
+    findButton(host, "Próxima questão").click();
+  }
+  findButton(host, "Sair").click();
+  assert.equal(aborted.length, 0);
+  const exitDialog = win.document.body.querySelector(".pg-sheet");
+  assert.ok(exitDialog.open);
+  findButton(exitDialog, "Sair da corrida").click();
+  await new Promise(setImmediate);
+  assert.deepEqual(aborted, ["uuid-1"]);
+  assert.equal(screens.at(-1), "idle");
+
+  // Reabre sheet Filtrar, mantém última seleção e permite limpar filtros
+  unbeaten.openFilters({ disciplineId: "d1", banca: "FCC" });
+  const filterSheet = win.document.body.querySelector(".pg-unbeaten-filter-sheet");
+  assert.ok(filterSheet);
+  const select = filterSheet.querySelector("select");
+  assert.equal(select.value, "d1");
+  select.value = "";
+  select.dispatch("change");
+  findButton(filterSheet, "Todas").click();
+  findButton(filterSheet, "Iniciar Sequência Invicta").click();
+  await new Promise(setImmediate);
+  assert.equal(starts[1].disciplineId, null);
+  assert.equal(starts[1].banca, null);
+  assert.equal(screens.at(-1), "run");
 });

@@ -77,6 +77,11 @@
     flame: () => svgEl("0 0 24 24", [["path", { "fill-rule": "evenodd", d: "M14.2 2.1c.3 3.1 1.9 5 3.7 7.2 1.5 1.9 2.6 3.7 2.6 6.1a8.5 8.5 0 0 1-17 0c0-2.6 1.1-5 3.3-7.1-.2 2 .5 3.2 1.4 3.9.3-3.6 2.4-7 6-10.1Zm-2 10.4c-2.4 2-3.7 3.5-3.7 5.3a3.5 3.5 0 0 0 7 0c0-1.3-.6-2.5-1.5-3.5-.2 1.1-.7 1.9-1.4 2.3.2-1.7 0-2.8-.4-4.1Z" }]], { fill: "currentColor" }),
     clipboard: () => svgEl("0 0 24 24", [["rect", { x: 5, y: 4, width: 14, height: 17, rx: 2 }], ["path", { d: "M9 4V2h6v2M9 13l2 2 4-4" }]]),
     timer: (filled = false) => svgEl("0 0 24 24", [["path", { d: "M10 2h4" }], ["path", { d: "M12 14l3-3" }], ["circle", { cx: 12, cy: 14, r: 8 }]], { width: 20, height: 20, strokeWidth: filled ? "2.4" : "2" }),
+    target: (filled = false) => svgEl("0 0 24 24", [
+      ["circle", { cx: 12, cy: 12, r: 9.5 }],
+      ["circle", { cx: 12, cy: 12, r: 5.5, ...(filled ? { fill: "currentColor", "fill-opacity": "0.18" } : {}) }],
+      ["circle", { cx: 12, cy: 12, r: filled ? 2.2 : 1.8, ...(filled ? { fill: "currentColor" } : {}) }]
+    ], { width: 20, height: 20, strokeWidth: filled ? "2.4" : "2" }),
     zap: () => svgEl("0 0 24 24", [["path", { d: "M13 2 3 14h9l-1 8 10-12h-9l1-8z" }]]),
     dice: () => svgEl("0 0 24 24", [
       ["rect", { x: 3, y: 3, width: 18, height: 18, rx: 4 }],
@@ -415,7 +420,8 @@
     const profile = disciplineAvatar(key) || disciplineAvatar(secondaryKey);
     const src = avatarUrl || profile?.path;
     if (!src) return;
-    const img = node.ownerDocument.createElement("img");
+    const img = (node.ownerDocument || doc())?.createElement?.("img");
+    if (!img) return;
     img.alt = "";
     img.decoding = "async";
     img.addEventListener("load", () => node.replaceChildren(img), { once: true });

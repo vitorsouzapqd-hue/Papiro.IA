@@ -8,7 +8,7 @@
     ["infinity", "Feed sem trava no card 15", "Resolva quantas questões quiser ao longo do dia."],
     ["sliders-horizontal", "Filtro livre por banca e matéria", "Escolha a banca, a matéria, o assunto e o nível."],
     ["rotate-ccw", "Virada de Chave", "Pratique numa fila só com as questões que você errou."],
-    ["bookmark", "Caderno Cirúrgico ilimitado", "Salve quantos cards quiser e revise os favoritos."]
+    ["bookmark", "Salvos ilimitados", "Salve quantos cards quiser e revise os favoritos."]
   ];
   const context = {
     daily_limit: ["15 cards feitos. Vai voltar pro Reels agora?",
@@ -19,6 +19,8 @@
       "Use 5 minutos livres para refazer as questões que já fizeram você perder ponto."],
     caderno_cirurgico: ["Chega de queimar tempo morto no Instagram.",
       "Salve as questões e os resumos que quer rever. Com o Pro, você pode abrir uma fila só com seus salvos."],
+    simulado: ["Monte sua prova com o Papiragram Pro.",
+      "Escolha as matérias, a banca e o tempo de prova. Depois, confira sua nota e revise o gabarito."],
     shared_mock_exam_result: ["Sua nota e comparação estão prontas.",
       "Assine o Papiragram Pro para desbloquear sua nota, comparar seu desempenho com quem enviou e ver o gabarito comentado."],
     shared_mock_exam: ["Compartilhe simulados por link.",

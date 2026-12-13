@@ -137,6 +137,7 @@
     snapshot = null,
     meta = null,
     sprintBest = 0,
+    unbeatenBest = 0,
     curatorCount = 0,
     savedCount = 0,
     dailyGoal = 10,
@@ -202,6 +203,13 @@
       Number(stats.sprintBest) || 0,
       Number(snapshot?.summary?.sprint_best) || 0
     );
+    const bestUnbeaten = Math.max(
+      0,
+      Number(unbeatenBest) || 0,
+      Number(stats.unbeatenBest) || 0,
+      Number(snapshot?.summary?.unbeaten_best) || 0,
+      Number(snapshot?.summary?.general_best_streak) || 0
+    );
     const totalCurator = Math.max(
       0,
       Number(curatorCount) || 0,
@@ -218,11 +226,14 @@
       { id: "first_step", title: "Primeiro Passo", desc: "Responder 1 card", icon: "sprout", current: totalAnswered, target: 1 },
       { id: "steady_pace", title: "Ritmo Constante", desc: "7 dias de ofensiva", icon: "flame", current: bestStreak, target: 7 },
       { id: "unstoppable", title: "Imparável", desc: "30 dias de ofensiva", icon: "crown", current: bestStreak, target: 30 },
-      { id: "sprinter", title: "Velocista", desc: "15 acertos no Sprint 60s", icon: "zap", current: bestSprint, target: 15 },
+      { id: "unbeaten_10", title: "Sequência Invicta", desc: "10 acertos seguidos na Sequência Invicta", icon: "zap", current: bestUnbeaten, target: 10 },
+      ...(bestSprint >= 15
+        ? [{ id: "sprinter", title: "Velocista", desc: "15 acertos no Sprint 60s · Conquista histórica", icon: "zap", current: bestSprint, target: 15, historical: true }]
+        : []),
       { id: "first_mastery", title: "Primeiro Domínio", desc: "1 assunto em Dominado", icon: "award", current: dominadoCount, target: 1 },
       { id: "specialist", title: "Especialista", desc: "1 assunto em Perito", icon: "star", current: peritoCount, target: 1 },
       { id: "curator", title: "Curador", desc: "1 contestação validada", icon: "shield", current: totalCurator, target: 1 },
-      { id: "golden_book", title: "Caderno de Ouro", desc: "Salvar 10 cards", icon: "bookmark", current: totalSaved, target: 10 }
+      { id: "golden_book", title: "Salvos", desc: "Salvar 10 cards", icon: "bookmark", current: totalSaved, target: 10 }
     ];
     const achievements = rawAchievements.map(item => ({
       ...item,

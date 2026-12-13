@@ -2,6 +2,9 @@ const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
+const { pathToFileURL } = require("node:url");
+const { tmpdir } = require("node:os");
+const { setTimeout: delay } = require("node:timers/promises");
 const test = require("node:test");
 
 const pglitePath = process.env.PAPIRO_ACHIEVEMENTS_PGLITE || "@electric-sql/pglite";
@@ -16,9 +19,38 @@ function before(sql, statement) {
 }
 
 async function setupDatabase(t) {
-  const { PGlite } = require(pglitePath);
-  const db = new PGlite();
-  t.after(() => db.close());
+  let db;
+  const nativeWorkspace = process.env.PAPIRO_NATIVE_POSTGRES;
+  if (nativeWorkspace) {
+    const entry = join(nativeWorkspace, "node_modules", "embedded-postgres", "dist", "index.js");
+    const { default: EmbeddedPostgres } = await import(pathToFileURL(entry).href);
+    const native = new EmbeddedPostgres({
+      databaseDir: join(tmpdir(), "papiro-simulado-test-" + randomUUID()),
+      port: 55441, password: randomUUID(), persistent: false,
+      postgresFlags: ["-c", "listen_addresses=127.0.0.1"], onLog: () => {}
+    });
+    await native.initialise();
+    await native.start();
+    const client = native.getPgClient("postgres", "127.0.0.1");
+    await client.connect();
+    t.after(async () => {
+      await client.end();
+      await native.stop();
+    });
+    db = {
+      exec: sql => client.query(sql),
+      query: (sql, params) => client.query(sql, params),
+      connect: async () => {
+        const connection = native.getPgClient("postgres", "127.0.0.1");
+        await connection.connect();
+        return connection;
+      }
+    };
+  } else {
+    const { PGlite } = require(pglitePath);
+    db = new PGlite();
+    t.after(() => db.close());
+  }
 
   await db.exec(read("tests/fixtures/achievement-database.sql"));
   await db.exec(`
@@ -139,6 +171,7 @@ async function setupDatabase(t) {
   await db.exec(migration("20261213190000_onda2_feed_banca_metricas"));
   await db.exec(migration("20261213200000_onda3a_simulados"));
   await db.exec(migration("20261213210000_onda3b_shared_exams_invicta"));
+  await db.exec(migration("20261213230000_simulado_invicta_fluxos"));
 
   return db;
 }
@@ -198,6 +231,7 @@ test("Onda 3B · Banco: Simulado Compartilhado (zero vazamento de gabarito, payw
 
   // 1. Idempotência da migration 20261213210000
   await db.exec(migration("20261213210000_onda3b_shared_exams_invicta"));
+  await db.exec(migration("20261213230000_simulado_invicta_fluxos"));
 
   const proCreator = randomUUID();
   const proFriend = randomUUID();
@@ -221,13 +255,15 @@ test("Onda 3B · Banco: Simulado Compartilhado (zero vazamento de gabarito, payw
   const disc2 = randomUUID();
   const node1 = randomUUID();
   const node2 = randomUUID();
+  const otherNode = randomUUID();
   await db.query(
     `insert into public.taxonomy_nodes (id, parent_id, level, name, slug, sort_order) values
      ($1, null, 1, 'Direito Administrativo', 'direito-administrativo', 1),
      ($2, null, 1, 'Direito Constitucional', 'direito-constitucional', 2),
      ($3, $1, 2, 'Poderes', 'poderes', 1),
-     ($4, $2, 2, 'Controle', 'controle', 1)`,
-    [disc1, disc2, node1, node2]
+     ($4, $2, 2, 'Controle', 'controle', 1),
+     ($5, $2, 2, 'Outros', 'outros', 2)`,
+    [disc1, disc2, node1, node2, otherNode]
   );
 
   // Semeia 18 questões aprovadas (para testar 5/10 no compartilhado e cota 15/dia na Invicta)
@@ -239,13 +275,17 @@ test("Onda 3B · Banco: Simulado Compartilhado (zero vazamento de gabarito, payw
     const banca = i % 3 === 0 ? "CEBRASPE" : (i % 2 === 0 ? "FGV" : "FCC");
     const formato = banca === "CEBRASPE" ? "certo_errado" : "multipla_escolha";
     await db.query(
-      `insert into public.feed_cards (id, card_type, status, discipline_id, primary_node_id, difficulty_tier, content_payload)
-       values ($1, 'question', 'aprovado', $2, $3, 'fgv', $4::jsonb)`,
+      `insert into public.feed_cards (id, card_type, status, discipline_id, primary_node_id, difficulty_tier, content_payload, secondary_node_ids)
+       values ($1, 'question', 'aprovado', $2, $3, 'fgv', $4::jsonb, $5)`,
       [
         cid,
         isDisc1 ? disc1 : disc2,
-        isDisc1 ? node1 : node2,
-        makeRichQuestionPayload({ formato, banca, tag: "K" + i })
+        isDisc1 ? node1 : i === 13 || i === 15 ? node2 : otherNode,
+        makeRichQuestionPayload({
+          formato, banca, tag: "K" + i,
+          cognitive_tier: [1, 2, 13, 14, 15, 16, 17, 18].includes(i) ? "caso_concreto" : "atencao"
+        }),
+        i === 14 ? [node2] : []
       ]
     );
   }
@@ -266,6 +306,47 @@ test("Onda 3B · Banco: Simulado Compartilhado (zero vazamento de gabarito, payw
   assert.equal(createFree.code, "PRO_REQUIRED");
 
   await act(proCreator);
+  const mixedCards = [0, 1, 12, 13, 14].map(index => cardIds[index]);
+  const mixedFilters = { discipline_ids: [disc1], node_ids: [node2], cognitive_tiers: ["N3"] };
+  const count = await one("select public.count_mock_exam_candidates($1::jsonb) as value", [JSON.stringify(mixedFilters)]);
+  assert.equal(count.total, 5);
+  const countFgv = async filters => (await one("select public.count_mock_exam_candidates($1::jsonb) as value",
+    [JSON.stringify({ ...filters, bancas: ["FGV"] })])).total;
+  // q2 vem da matéria inteira, q14 do assunto secundário e q16, da mesma banca no assunto vizinho, fica fora.
+  assert.equal(await countFgv(mixedFilters), 2);
+  assert.equal(await countFgv({ ...mixedFilters, discipline_ids: [] }), 1);
+  assert.equal((await one("select public.count_mock_exam_candidates('{}') as value")).total, 18);
+  const mixed = await one(`select public.start_papiragram_mock_exam(
+    p_quantity => 5, p_discipline_ids => $1, p_node_ids => $2, p_cognitive_tiers => ARRAY['N3']) as value`, [[disc1], [node2]]);
+  assert.deepEqual(new Set(mixed.questions.map(q => q.card_id)), new Set(mixedCards));
+  const mixedLink = await one(`select public.create_shared_mock_exam(
+    p_quantity => 5, p_discipline_ids => $1, p_node_ids => $2, p_cognitive_tiers => ARRAY['N3']) as value`, [[disc1], [node2]]);
+  assert.equal(mixedLink.success, true, JSON.stringify(mixedLink));
+  const sharedMixed = await one("select public.get_shared_mock_exam($1) as value", [mixedLink.token]);
+  assert.deepEqual(new Set(sharedMixed.questions.map(q => q.card_id)), new Set(mixedCards));
+  const finishedMixed = await one("select public.finish_papiragram_mock_exam($1, 45000, '{}') as value", [mixed.id]);
+  assert.equal(finishedMixed.success, true);
+  const snapshotLink = await one("select public.create_shared_mock_exam(p_source_exam_id => $1) as value", [mixed.id]);
+  assert.equal(snapshotLink.success, true);
+  const snapshot = await one("select public.get_shared_mock_exam($1) as value", [snapshotLink.token]);
+  assert.deepEqual(snapshot.questions.map(q => q.card_id), mixed.questions.map(q => q.card_id));
+  // Cada questão do recorte tem erro pendente para o criador, mesmo com banca e dificuldade cumulativas.
+  for (const id of mixedCards) {
+    const wrongOption = id === cardIds[14] ? "E" : "B";
+    const answer = await one("select public.submit_card_answer($1::uuid, 'for_you', false, 1200, $3, 'America/Sao_Paulo', $2::uuid, false, now()) as value", [id, randomUUID(), wrongOption]);
+    assert.equal(answer.success, true, JSON.stringify(answer));
+  }
+  const freshMixed = await one(`select public.create_shared_mock_exam(
+    p_quantity => 5, p_discipline_ids => $1, p_node_ids => $2,
+    p_cognitive_tiers => ARRAY['N3'], p_source_mode => 'ineditas') as value`, [[disc1], [node2]]);
+  assert.equal(freshMixed.code, "NO_QUESTIONS");
+  const weakMixed = await one(`select public.create_shared_mock_exam(
+    p_quantity => 5, p_discipline_ids => $1, p_node_ids => $2,
+    p_cognitive_tiers => ARRAY['N3'], p_source_mode => 'pontos_fracos') as value`, [[disc1], [node2]]);
+  assert.equal(weakMixed.success, true, JSON.stringify(weakMixed));
+  const weakPublished = await one("select public.get_shared_mock_exam($1) as value", [weakMixed.token]);
+  assert.deepEqual(new Set(weakPublished.questions.map(q => q.card_id)), new Set(mixedCards));
+
   const badQty = await one("select public.create_shared_mock_exam(p_quantity => 7) as value");
   assert.equal(badQty.success, false);
   assert.equal(badQty.code, "INVALID_QUANTITY");
@@ -345,6 +426,54 @@ test("Onda 3B · Banco: Simulado Compartilhado (zero vazamento de gabarito, payw
   assert.equal(friendSubmit.report.comparison.score_diff, -5);
   assert.equal(friendSubmit.report.comparison.elapsed_diff_ms, -20000);
 
+  const attemptId = randomUUID();
+  const send = (key, answers = wrongAnswers) => one(
+    "select public.submit_shared_mock_exam($1, 40000, $2::jsonb) as value",
+    [created.token, JSON.stringify({ ...answers, attempt_id: key })]
+  );
+  let repeated;
+  if (db.connect) {
+    const contender = await db.connect();
+    await contender.query("select set_config('request.jwt.claim.sub', $1, false)", [proFriend]);
+    await contender.query("set role authenticated");
+    await db.exec("begin");
+    try {
+      const first = await send(attemptId);
+      await db.exec("reset role");
+      const second = contender.query("select public.submit_shared_mock_exam($1, 40000, $2::jsonb) as value", [
+        created.token, JSON.stringify({ ...wrongAnswers, attempt_id: attemptId })
+      ]);
+      let waiting = false;
+      for (let i = 0; i < 20 && !waiting; i++) {
+        await db.exec("select pg_stat_clear_snapshot()");
+        waiting = (await db.query("select wait_event_type = 'Lock' as waiting from pg_stat_activity where pid = $1", [contender.processID])).rows[0]?.waiting;
+        if (!waiting) await delay(15);
+      }
+      await db.exec("commit");
+      await db.exec("set role authenticated");
+      repeated = [first, (await second).rows[0].value];
+      assert.equal(waiting, true, "O reenvio precisa aguardar a primeira transação");
+    } finally {
+      await db.exec("rollback");
+      await contender.end();
+    }
+  } else {
+    repeated = await Promise.all([send(attemptId), send(attemptId)]);
+  }
+  assert.deepEqual(repeated[0], repeated[1]);
+  assert.deepEqual(await send(attemptId, fullAnswers), repeated[0]);
+  assert.equal((await send(randomUUID(), fullAnswers)).report.score_net, 5);
+  const friendHistory = await one("select public.get_papiragram_mock_exams() as value");
+  assert.equal(friendHistory.items.filter(entry => entry.mode === "shared").length, 3);
+  const friendReportId = friendHistory.items[0].id;
+  const friendReport = await one("select public.get_papiragram_mock_exams($1) as value", [friendReportId]);
+  assert.equal(friendReport.report.questions.length, 5);
+  await act(proCreator);
+  assert.equal((await one("select public.get_papiragram_mock_exams($1) as value", [friendReportId])).code, "EXAM_NOT_FOUND");
+  await reset();
+  assert.equal(await one(`select count(*)::int as value from public.shared_mock_exam_attempts
+    where shared_exam_id = $1 and user_id = $2`, [created.id, proFriend]), 3);
+
   // 7. Sequência Invicta: start_unbeaten_run sem vazamento + gravação de recorde + encerramento no 1º erro
   await act(proFriend);
   const invStart = await one("select public.start_unbeaten_run($1::uuid, null) as value", [disc1]);
@@ -407,6 +536,21 @@ test("Onda 3B · Banco: Simulado Compartilhado (zero vazamento de gabarito, payw
   ]);
   assert.equal(afterEnd.success, false);
   assert.equal(afterEnd.code, "INVALID_SESSION");
+
+  const abandoned = await one("select public.start_unbeaten_run($1::uuid, null) as value", [disc1]);
+  let abandonedCard = abandoned.card;
+  for (let i = 0; i < 2; i++) {
+    const answer = await one("select public.submit_unbeaten_answer($1, $2, $3) as value",
+      [abandoned.session_id, abandonedCard.id, abandonedCard.alternativas[0].id]);
+    abandonedCard = answer.next_card;
+  }
+  assert.equal((await one("select public.abort_unbeaten_run($1) as value", [abandoned.session_id])).success, true);
+  const abortedRecords = await one("select public.get_unbeaten_records() as value");
+  assert.deepEqual(abortedRecords.records.map(r => [r.scope_key, r.best_streak, r.last_streak, r.total_runs]),
+    recs.records.map(r => [r.scope_key, r.best_streak, r.last_streak, r.total_runs]));
+  await reset();
+  const closed = (await db.query("select is_active, ended_reason, current_card_id, current_streak from public.user_unbeaten_sessions where id = $1", [abandoned.session_id])).rows[0];
+  assert.deepEqual(closed, { is_active: false, ended_reason: "aborted", current_card_id: null, current_streak: 2 });
 
   // 8. Cota diária (15/dia) na Sequência Invicta para usuário Grátis quando enforce_freemium=true
   await act(freeUser);

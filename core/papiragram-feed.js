@@ -14,7 +14,7 @@
       push: () => {}, back: () => null, forward: () => null, canGoBack: () => false,
       canGoForward: () => false, isAtStart: () => true, clear: () => {}
     };
-    const modes = { browse: "Todos", saved: "Seus Salvos", light_review: "Revisão Leve" };
+    const modes = { browse: "Todos", saved: "Salvos", light_review: "Revisão Leve" };
     let inFlightSubmit = false;
     let nextExplorePage = null;
     let feedRevision = 0;
@@ -332,24 +332,33 @@
       return counts;
     }
 
-    async function loadFocusCounts() {
-      if (focusCountsCache && Date.now() - focusCountsCache.ts < 60_000) return focusCountsCache.byNode;
-      const byNode = seedCountsFromSnapshot();
+    async function loadFocusCountsDetailed() {
+      const uid = ctx.getProfile?.()?.user_id || "";
+      if (focusCountsCache && focusCountsCache.userId === uid && Date.now() - focusCountsCache.ts < 60_000) {
+        return focusCountsCache;
+      }
       if (typeof api.getFocusCatalogCounts === "function") {
         const res = await api.getFocusCatalogCounts().catch(() => null);
-        if (res?.success && Array.isArray(res.counts)) {
+        if (res?.success === true && Array.isArray(res.counts)) {
+          const byNode = new Map();
           for (const row of res.counts) {
             if (row?.node_id) {
               byNode.set(row.node_id, {
                 card_count: Number(row.card_count || 0),
-                question_count: Number(row.question_count || 0)
+                question_count: Number(row.question_count ?? row.card_count ?? 0)
               });
             }
           }
-          focusCountsCache = { ts: Date.now(), byNode };
+          focusCountsCache = { userId: uid, ts: Date.now(), byNode, valid: true };
+          return focusCountsCache;
         }
       }
-      return byNode;
+      return { userId: uid, ts: Date.now(), byNode: seedCountsFromSnapshot(), valid: false };
+    }
+
+    async function loadFocusCounts() {
+      const detailed = await loadFocusCountsDetailed();
+      return detailed.byNode;
     }
 
     async function ensureTaxonomyCatalog() {
@@ -2078,6 +2087,7 @@
       enterFocusMode,
       clearFocusMode,
       ensureTaxonomyCatalog,
+      getFocusCatalogState: loadFocusCountsDetailed,
       openCycle,
       openSavedMode,
       openQuickReview,

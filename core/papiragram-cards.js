@@ -18,6 +18,60 @@
     breather: "Pausa leve"
   });
 
+  function bindCardSave({ button, api, userId, cardId, initialSaved, getAnswerEvent, isBusy,
+    render, onSaved, onSavedLimit, onError }) {
+    const outbox = root.Papiragram?.offlineQueue;
+    const queuedSaved = outbox?.savedValue(userId, cardId);
+    let revision = 0;
+    let saved;
+
+    function sync(value) {
+      saved = Boolean(value);
+      button.disabled = false;
+      button.setAttribute("aria-pressed", String(saved));
+      render(saved);
+    }
+
+    sync(queuedSaved ?? initialSaved);
+    if (queuedSaved === undefined && initialSaved == null && userId) {
+      api.listSavedCards({ cardId, limit: 1 })
+        .then(rows => { if (revision === 0) sync(rows.length > 0); })
+        .catch(() => {});
+    }
+
+    button.addEventListener("click", () => {
+      if (isBusy?.()) return;
+      const answerEvent = getAnswerEvent?.();
+      const change = ++revision;
+      const next = !saved;
+      sync(next);
+      const settled = (result, error) => {
+        if (change !== revision) return;
+        if (error || result?.success === false) {
+          sync(!next);
+          if (result?.code === "SAVED_LIMIT_REACHED") onSavedLimit?.();
+          else onError?.();
+          return;
+        }
+        onSaved?.(next);
+      };
+      if (outbox && userId) {
+        try {
+          outbox.submit(userId, "saved", { cardId, saved: next, answerEvent }, settled);
+          return;
+        } catch (error) {
+          if (root.navigator?.onLine === false) {
+            settled(null, error);
+            return;
+          }
+        }
+      }
+      button.disabled = true;
+      api.setCardSaved(cardId, next, { answerEvent }).then(settled, error => settled(null, error))
+        .finally(() => { if (change === revision) button.disabled = false; });
+    });
+  }
+
   function createCardRenderer(ctx) {
     function updateMastery(slot) {
       const pg = root.Papiragram;
@@ -228,57 +282,34 @@
       const saveCountEl = element("span", number(baseCounts.saves + (item.saved ? 1 : 0)), "ig-act-count");
       saveBtn.append(ICONS.bookmark(), saveCountEl);
       item.toggleSave = () => saveBtn.click();
-      function syncSave(saved) {
-        item.saved = saved;
-        saveBtn.disabled = false;
-        saveBtn.classList.toggle("is-saved", saved);
-        saveBtn.setAttribute("aria-pressed", String(saved));
-        saveBtn.setAttribute("aria-label", saved ? "Remover dos Salvos" : "Salvar no " + brand.BRAND_NAME);
-        saveCountEl.textContent = number(baseCounts.saves + (saved ? 1 : 0));
-      }
-      const outbox = root.Papiragram?.offlineQueue;
-      const userId = ctx.getProfile?.()?.user_id;
-      const queuedSaved = outbox?.savedValue(userId, item.card.id);
-      let saveRevision = 0;
-      if (queuedSaved !== undefined) syncSave(queuedSaved);
-      else if (item.saved !== undefined) syncSave(item.saved);
-      else if (item.card.is_saved != null) syncSave(item.card.is_saved);
-      else {
-        // A failed lookup must not prevent an idempotent Save while offline.
-        syncSave(false);
-        if (!item.visitorChallenge && userId) {
-          ctx.api.listSavedCards({ cardId: item.card.id, limit: 1 })
-            .then(rows => { if (saveRevision === 0) syncSave(rows.length > 0); })
-            .catch(() => {});
-        }
-      }
-      saveBtn.addEventListener("click", () => {
-        if (ctx.isBusy()) return;
-        const answerEvent = item.achievementAnswer;
-        const revision = ++saveRevision;
-        const nextSaved = !item.saved;
-        syncSave(nextSaved);
-        const settled = (result, error) => {
-          if (revision !== saveRevision) return;
-          if (error || result?.success === false) {
-            syncSave(!nextSaved);
-            if (result?.code === "SAVED_LIMIT_REACHED") ctx.onSavedLimit?.();
-            else ctx.showStatus(ctx.network);
-            return;
-          }
-          if (nextSaved) {
+      bindCardSave({
+        button: saveBtn, api: ctx.api,
+        userId: item.visitorChallenge ? null : ctx.getProfile?.()?.user_id,
+        cardId: item.card.id, initialSaved: item.saved ?? item.card.is_saved,
+        getAnswerEvent: () => item.achievementAnswer,
+        isBusy: () => ctx.isBusy(),
+        render: saved => {
+          item.saved = saved;
+          saveBtn.classList.toggle("is-saved", saved);
+          saveBtn.setAttribute("aria-label", saved ? "Remover dos Salvos" : "Salvar no " + brand.BRAND_NAME);
+          saveCountEl.textContent = number(baseCounts.saves + (saved ? 1 : 0));
+        },
+        onSaved: saved => {
+          if (saved) {
             ctx.achEngine?.recordAction("saves", 1);
-            if (root.mhMotion?.pop) root.mhMotion.pop(saveBtn, "success");
+            root.mhMotion?.pop?.(saveBtn, "success");
           }
-          if (item.onSavedChange) item.onSavedChange(nextSaved);
-        };
-        if (outbox && userId) {
-          try { outbox.submit(userId, "saved", { cardId: item.card.id, saved: nextSaved, answerEvent }, settled); return; }
-          catch (error) { if (root.navigator?.onLine === false) { settled(null, error); return; } }
-        }
-        saveBtn.disabled = true;
-        ctx.api.setCardSaved(item.card.id, nextSaved, { answerEvent }).then(settled, error => settled(null, error))
-          .finally(() => { saveBtn.disabled = false; });
+          const acct = !item.visitorChallenge ? ctx.getProfile?.() : null;
+          if (acct?.access && acct.access.saved_count != null) {
+            acct.access.saved_count = Math.max(0, Number(acct.access.saved_count || 0) + (saved ? 1 : -1));
+            root.dispatchEvent?.(new CustomEvent("papiragram:saved-count-updated", {
+              detail: { userId: acct.user_id, savedCount: acct.access.saved_count }
+            }));
+          }
+          item.onSavedChange?.(saved);
+        },
+        onSavedLimit: ctx.onSavedLimit,
+        onError: () => ctx.showStatus(ctx.network)
       });
       leftActs.append(saveBtn);
 
@@ -849,7 +880,7 @@
     return { renderCard };
   }
 
-  const cardsApi = Object.freeze({ createCardRenderer });
+  const cardsApi = Object.freeze({ createCardRenderer, bindCardSave });
 
   if (typeof module === "object" && module.exports) {
     module.exports = cardsApi;

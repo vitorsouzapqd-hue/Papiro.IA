@@ -486,6 +486,13 @@
       const totalXp = view.totalXp != null ? Number(view.totalXp) : Number(profile?.total_xp ?? snapshot?.summary?.total_xp ?? 0);
       const streak = Math.max(computeStreak(), Number(view.remoteStreak ?? profile?.streak_count) || 0);
       const sprintBest = readSprintBest(profile?.user_id);
+      const unbeatenBest = Math.max(
+        0,
+        Number(window.Papiragram?.__shellBridge?.getUnbeatenBest?.() || 0),
+        Number(snapshot?.summary?.unbeaten_best || 0),
+        Number(snapshot?.summary?.general_best_streak || 0)
+      );
+      const savedCount = Number(profile?.access?.saved_count || 0);
       const curatorCount = Number(window.Papiragram?.reports?.getCuratorSummary?.()?.fixedCount || 0);
       const dailyGoal = Number(window.Papiragram?.celebrations?.getDailyGoalState?.()?.target || PG_DAILY_GOAL) || PG_DAILY_GOAL;
 
@@ -495,7 +502,9 @@
             snapshot,
             meta: pgMeta,
             sprintBest,
+            unbeatenBest,
             curatorCount,
+            savedCount,
             dailyGoal,
             streak
           })
@@ -880,7 +889,7 @@
 
           const right = domEl("div", null, "pg-native-row-right");
           if (ach.unlocked) {
-            const pill = domEl("span", "Concluída", "pg-soft-pill");
+            const pill = domEl("span", ach.historical ? "Histórica" : "Concluída", "pg-soft-pill");
             pill.dataset.level = "dominado";
             right.append(pill);
           } else {
