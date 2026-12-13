@@ -149,7 +149,17 @@
 
   async function getProfile({ signal } = {}) {
     const profiles = await ownRows("papiragram_profiles", { limit: 1 }, signal);
-    return profiles[0] ?? null;
+    const profile = profiles[0];
+    if (!profile) return null;
+    const access = await getAccess({ signal, userId: profile.user_id }).catch(error => {
+      if (error.code !== "PGRST202") throw error;
+      return null;
+    });
+    return access ? { ...profile, is_pro: access.plan === "pro", access } : profile;
+  }
+
+  function getAccess({ signal, userId } = {}) {
+    return rpc("get_papiragram_access", {}, signal, userId);
   }
 
   async function getProfilePhoto(userId) {
@@ -465,7 +475,7 @@
     const timedOut = feedSource === "weekend_challenge" && isCorrect === false && optionId === null &&
       Number.isInteger(elapsedMs) && elapsedMs >= 90000 && elapsedMs <= 2147483647;
     if (!timedOut && (isCorrect !== null || optionId !== null)) {
-      if (typeof isCorrect !== "boolean") throw new TypeError("Resultado da alternativa inválido.");
+      if (cardType !== "poll" && typeof isCorrect !== "boolean") throw new TypeError("Resultado da alternativa inválido.");
       optionId = contracts.normalizeCardAnswer({ cardId, feedSource, optionId, elapsedMs: elapsedMs ?? 0 }).optionId;
     }
     const eventId = clientEventId || window.Papiragram?.generateClientEventId?.() || null;
@@ -579,16 +589,7 @@
     const userId = expectedUserId || window.mhSync?.getSessionUserId?.();
     return rpc("set_papiragram_card_saved", {
       p_card_id: id, p_saved: Boolean(saved), p_answer_event: answerEvent || null
-    }, signal, userId).then(result => window.Papiragram?.achievementClient?.confirmed(userId, result) || result)
-      .catch(error => {
-        if (error.code !== "PGRST202") throw error;
-        if (saved) return upsertOwnRows("user_saved_cards", "user_id,card_id",
-          [{ card_id: id }], "ignore-duplicates", { signal, expectedUserId: userId });
-        return request("user_saved_cards", {
-          method: "DELETE", userScoped: true, query: { card_id: "eq." + id },
-          prefer: "return=minimal", signal, expectedUserId: userId
-        });
-      });
+    }, signal, userId).then(result => window.Papiragram?.achievementClient?.confirmed(userId, result) || result);
   }
 
   async function publicRequest(path, { query, body, method, prefer, extraHeaders = {} } = {}) {
@@ -760,6 +761,7 @@
     isAdmin,
     createStudioClient,
     getProfile,
+    getAccess,
     getProfilePhoto,
     saveProfilePhoto,
     ensureProfile,

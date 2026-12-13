@@ -258,11 +258,12 @@
         const revision = ++saveRevision;
         const nextSaved = !item.saved;
         syncSave(nextSaved);
-        const settled = (_result, error) => {
+        const settled = (result, error) => {
           if (revision !== saveRevision) return;
-          if (error) {
+          if (error || result?.success === false) {
             syncSave(!nextSaved);
-            ctx.showStatus(ctx.network);
+            if (result?.code === "SAVED_LIMIT_REACHED") ctx.onSavedLimit?.();
+            else ctx.showStatus(ctx.network);
             return;
           }
           if (nextSaved) {

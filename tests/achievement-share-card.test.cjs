@@ -81,9 +81,9 @@ async function pngBytes(blob) {
 
 test("PNG usa o nível dinâmico e carrega WebPs locais para as sete molduras e as oito secretas do seed", async () => {
   const { share, loaded, drawnText, drawnImages, document } = makeEnvironment();
-  const assertRender = (hasBadge = false) => {
+  const assertRender = (badgeSize) => {
     const labels = drawnText.splice(0);
-    assert.equal(labels.at(-1).text, "PAPIRAGRAM • Dopamina que aprova.");
+    assert.equal(labels.at(-1).text, badgeSize ? "Dopamina que aprova." : "PAPIRAGRAM • Dopamina que aprova.");
     assert.equal(labels.at(-2).text, "Papiragram");
     assert.match(labels.at(-2).font, /Grand Hotel/);
     assert.ok(labels.every(({ text }) => text !== "Demonstração"));
@@ -92,9 +92,9 @@ test("PNG usa o nível dinâmico e carrega WebPs locais para as sete molduras e 
     const images = drawnImages.splice(0);
     assert.deepEqual(images.pop(), { source: [2160, 3840], target: [1080, 1920],
       bounds: [0, 0, 1080, 1920], smoothing: [true, "high"] });
-    if (hasBadge) {
+    if (badgeSize) {
       assert.deepEqual(images[0].source, [216, 216]);
-      assert.deepEqual(images[0].bounds.slice(2), [162, 162]);
+      assert.deepEqual(images[0].bounds.slice(2), [badgeSize, badgeSize]);
       assert.deepEqual(images[0].smoothing, [true, "high"]);
     }
   };
@@ -125,7 +125,7 @@ test("PNG usa o nível dinâmico e carrega WebPs locais para as sete molduras e 
       xp: id === "secret_cebraspe_run" ? 0 : entry.xp, imageSrc: entry.badge_image,
       isSecret, trailLevel: isSecret ? 0 : entry.tier, author: levelData.author
     }));
-    assertRender(true);
+    assertRender(isSecret ? 320 : 200);
     assert.equal(loaded.at(-1), entry.badge_image);
     if (!isSecret) {
       const sample = createCanvas(1, 1).getContext("2d");

@@ -20,8 +20,8 @@ Use o vocabulário de quem estuda para concurso, como FGV, CEBRASPE, FCC, gabari
 ## Uso do slogan
 
 - Abaixo do logotipo nas telas de entrada, no primeiro passo da configuração, na abertura do app e no rodapé de Perfil e configurações. Use a mesma composição em uma tela Sobre, quando houver.
-- No rodapé dos cards 9:16 de conquistas, subida de nível e progresso, use `PAPIRAGRAM • Dopamina que aprova.` No feed, o slogan acompanha o logotipo no rodapé da imagem exportada.
-- Encerre as legendas dos Stories de conquistas, nível e progresso com a assinatura do card. Nas demais legendas de imagem, use a assinatura padrão. Preserve a grafia e o ponto final do slogan em SEO, PWA e divulgação.
+- No rodapé dos cards 9:16 de conquistas, use o logotipo estilizado com `Dopamina que aprova.` na linha de baixo. Nos cards de subida de nível e progresso, use `PAPIRAGRAM • Dopamina que aprova.` na linha de baixo. No feed, o slogan acompanha o logotipo no rodapé da imagem exportada.
+- Encerre as legendas dos Stories de conquistas, nível e progresso com `PAPIRAGRAM • Dopamina que aprova.` Nas demais legendas de imagem, use a assinatura padrão. Preserve a grafia e o ponto final do slogan em SEO, PWA e divulgação.
 - Evite o slogan em barras compactas de navegação e onde ele comprometer o respiro do logotipo ou a leitura do conteúdo.
 
 O código consome os tokens de [core/brand.js](../core/brand.js). Os metadados e o texto da abertura também estão no HTML e nos manifests para leitura direta, com verificação de consistência nos testes de publicação.

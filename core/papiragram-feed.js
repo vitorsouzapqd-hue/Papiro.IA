@@ -431,6 +431,7 @@
     }
 
     async function enterFocusMode(options) {
+      if (ctx.getProfile()?.access?.freemium && !ctx.getProfile().is_pro) return ctx.block("PRO_REQUIRED");
       await configureFocus(options);
       closeSearchDrawer();
       await switchFeed("for_you");
@@ -459,6 +460,7 @@
     async function openSearchDrawer() {
       const { searchBackdrop, searchInput, searchClear, searchSuggestions, searchBody, searchCloseBtn } = ctx.dom;
       if (!searchBackdrop || !searchInput || !searchBody || !state.planLoaded) return;
+      if (ctx.getProfile()?.access?.freemium && !ctx.getProfile().is_pro) return ctx.block("PRO_REQUIRED");
 
       const cardTypeLabel = { question: "Questão", carousel: "Carrossel", short_post: "Resumo", poll: "Enquete", photo_post: "Foto" };
       let catalog = { nodeMap: new Map(), disciplines: [], topicsByDiscipline: new Map(), leafTopics: [] };
@@ -1102,7 +1104,7 @@
       if (source === "errors") {
         state.onboarding = false;
         state.current = null;
-        if (!ctx.getProfile()?.is_pro) return ctx.block("PRO_REQUIRED", {});
+        if (!ctx.getProfile()?.is_pro) return ctx.block("PRO_REQUIRED", { trigger: "virada_de_chave" });
         ctx.openNotebook();
         return;
       }
@@ -1134,9 +1136,12 @@
       } else {
         state.onboarding = false;
         const profile = ctx.getProfile();
-        if (!profile?.is_pro) return ctx.block("PRO_REQUIRED", {});
+        if (!profile?.is_pro && (!profile?.access?.freemium ||
+          !["browse", "light_review"].includes(state.page.mode) || hasCustomFilters())) {
+          return ctx.block("PRO_REQUIRED", { trigger: state.page.mode === "saved" ? "caderno_cirurgico" : "filter" });
+        }
         renderExploreControls();
-        if (!hasCustomFilters()) {
+        if (!hasCustomFilters() && !profile?.access?.freemium) {
           const backBtn = uiKit.button("Voltar para o Para Você", () => switchFeed("for_you"));
           backBtn.className = "pg-empty-link";
           ctx.panel(
@@ -1418,6 +1423,7 @@
         !state.onboarding &&
         !state.current?.visitorChallenge &&
         !state.current?.challenge &&
+        !(ctx.getProfile()?.access?.freemium && !ctx.getProfile().is_pro) &&
         typeof ctx.renderContinuousBatch === "function"
       );
 
@@ -1450,6 +1456,10 @@
 
       const res = await pullSingleItem({ reshuffle });
       if (res?.blocked) return ctx.block(res.blocked, res.result);
+      if (engine.quotaBlocks(ctx.getProfile()?.access, res?.item)) {
+        state.pending.unshift(res.item);
+        return ctx.block("DAILY_LIMIT_REACHED");
+      }
 
       if (res?.empty || !res?.item) {
         state.current = null;
@@ -1592,7 +1602,7 @@
       item.resolved = true;
       item.chosen = optionId;
       item.correct = isCorrect;
-      item.result = { xp_awarded: optimisticXp };
+      item.result = { xp_awarded: profile && !item.visitorChallenge ? 0 : optimisticXp };
       item.syncUI?.();
       if (item.visitorChallenge || !profile) {
         if (question) {
@@ -1623,7 +1633,6 @@
         haptic(isCorrect ? [18] : [28, 38, 28]);
         playFeedbackSound(isCorrect);
       }
-      if (optimisticXp > 0) spawnXpPop(ctx.dom.stage, optimisticXp);
 
       root.requestAnimationFrame?.(() => ctx.updateHUD());
 
@@ -1673,7 +1682,7 @@
           item.correct = result.is_correct;
           item.syncUI?.();
         }
-        if (flashcard && (error || (!result?.success && result?.code !== "DUPLICATE_SUBMISSION"))) {
+        if (error || (!result?.success && result?.code !== "DUPLICATE_SUBMISSION")) {
           item.resolved = false;
           item.chosen = item.correct = item.result = null;
           item.syncUI?.();
@@ -1683,8 +1692,9 @@
           return;
         }
         if (!question && result.success) analytics?.refresh();
+        ctx.applyQuota?.(result);
         if (!result.success) {
-          if (["TRIAL_LIMIT_REACHED", "OUT_OF_LIVES", "PRO_REQUIRED"].includes(result.code)) {
+          if (["DAILY_LIMIT_REACHED", "TRIAL_LIMIT_REACHED", "OUT_OF_LIVES", "PRO_REQUIRED"].includes(result.code)) {
             if (state.current === item && !item.challenge) ctx.block(result.code, result);
             else ctx.showStatus(result.error || "Uma resposta ficou fora do limite do seu plano.");
             return;
@@ -1695,7 +1705,7 @@
           return;
         }
 
-        if (profile) {
+        if (profile && !result.idempotent_replay) {
           for (const key of ["coins", "total_xp", "weekly_xp", "streak_count", "lives_count", "lifetime_questions_count", "trial_questions_limit"]) {
             if (result[key] !== undefined) profile[key] = result[key];
           }
@@ -1709,7 +1719,9 @@
           if (submittedRevision === feedRevision) {
             item.sandwichPromise = afterQuestion(item, isCorrect, elapsedMs).catch(() => {});
           }
-          if (result.xp_awarded > 0 && submittedRevision === feedRevision) spawnXpPop(ctx.dom.stage, result.xp_awarded);
+        }
+        if (!result.idempotent_replay && result.xp_awarded > 0 && submittedRevision === feedRevision) {
+          spawnXpPop(ctx.dom.stage, result.xp_awarded);
         }
         root.Papiragram?.state?.invalidate?.();
 
@@ -1724,7 +1736,7 @@
         }
         if (result.error_recovered) ctx.showStatus("Erro superado. Foi para o seu histórico!");
 
-        item.result = result;
+        item.result = result.idempotent_replay ? { ...result, xp_awarded: 0 } : result;
         item.trialCompleted = Boolean(result.trial_completed);
         if (!result.idempotent_replay && profile.user_id === ctx.getProfile()?.user_id) {
           if (streakAccount !== profile.user_id) {
@@ -1740,7 +1752,7 @@
         }
 
         state.batch.cards += 1;
-        state.batch.xp += result.xp_awarded || 0;
+        state.batch.xp += item.result.xp_awarded || 0;
         if (question) state.batch.questions += 1;
         if (isCorrect) state.batch.correct += 1;
         state.batch.maxCombo = Math.max(state.batch.maxCombo, result.combo || 0);
@@ -1790,6 +1802,10 @@
       if (!state.onboarding && sessionHistory.canGoForward()) {
         const nextItem = sessionHistory.forward();
         if (nextItem) {
+          if (engine.quotaBlocks(ctx.getProfile()?.access, nextItem)) {
+            sessionHistory.back();
+            return ctx.block("DAILY_LIMIT_REACHED");
+          }
           state.current = nextItem;
           ctx.showCurrentCard({ animate: true, direction: "up" });
           return;
@@ -1797,7 +1813,8 @@
       }
       ctx.setBusy(true);
       try {
-        if (state.recovery) await item.persisted;
+        if (state.recovery || ctx.getProfile()?.access?.freemium) await item.persisted;
+        await ctx.refreshAccess?.();
         if (state.onboarding && item.sandwichPromise) await item.sandwichPromise;
         if (!item.resolved && item.card?.id) state.skippedIds.add(item.card.id);
         if (item.trialCompleted && !state.pending.some(entry => entry.sandwich)) {
@@ -1843,7 +1860,7 @@
 
     function openSavedMode() {
       const profile = ctx.getProfile();
-      if (!profile?.is_pro) return ctx.block("PRO_REQUIRED");
+      if (!profile?.is_pro) return ctx.block("PRO_REQUIRED", { trigger: "caderno_cirurgico" });
       state.page = { ...state.page, mode: "saved", disciplineId: null, nodeId: null, disciplineIds: [], nodeIds: [], offset: 0 };
       return switchFeed("explore");
     }

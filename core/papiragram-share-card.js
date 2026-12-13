@@ -2,7 +2,7 @@
   "use strict";
 
   const pg = root.Papiragram;
-  const { BRAND_NAME, BRAND_SHARE_SIGNATURE } = pg.brand;
+  const { BRAND_NAME, BRAND_SLOGAN, BRAND_SHARE_SIGNATURE } = pg.brand;
   const WIDTH = 1080;
   const HEIGHT = 1920;
   const SCALE = 2;
@@ -147,12 +147,12 @@
     card.ctx.restore();
   }
 
-  function drawStorySignature(card, size = 30) {
+  function drawStorySignature(card, size = 30, signature = BRAND_SHARE_SIGNATURE) {
     drawWordmark(card);
     card.ctx.save();
     textStyle(card, size, 700, "pg-share-text");
     card.ctx.letterSpacing = "0.6px";
-    card.ctx.fillText(BRAND_SHARE_SIGNATURE, center, 1742, 840);
+    card.ctx.fillText(signature, center, 1742, 840);
     card.ctx.restore();
   }
 
@@ -248,8 +248,7 @@
   function drawAchievementArt(card, image, y, maxSize, accent) {
     const { ctx, token } = card;
     if (image?.naturalWidth && image.naturalHeight) {
-      // Limita a ampliação no canvas de trabalho a 1,5× e preserva a proporção original.
-      const ratio = Math.min(maxSize / Math.max(image.naturalWidth, image.naturalHeight), 1.5 / SCALE);
+      const ratio = maxSize / Math.max(image.naturalWidth, image.naturalHeight);
       const w = ratio * image.naturalWidth;
       const h = ratio * image.naturalHeight;
       ctx.save();
@@ -297,7 +296,7 @@
       enamel(card, y, 115, 28, 42);
       rimHighlight(card, y, 115, 1.5);
     }
-    drawAchievementArt(card, image, y, isSecret ? 280 : 162, accent);
+    drawAchievementArt(card, image, y, isSecret ? 320 : 200, accent);
 
     textStyle(card, 24, 750, "pg-share-text-muted");
     ctx.letterSpacing = "1px";
@@ -316,7 +315,7 @@
     textBlock(card, "“" + description + "”", badgeY + 95, {
       size: 34, weight: 500, color: "pg-share-text-muted", maxWidth: 670, maxLines: 5
     });
-    drawStorySignature(card, 24);
+    drawStorySignature(card, 24, BRAND_SLOGAN);
     return exportCelebration(card);
   }
 

@@ -35,7 +35,7 @@ Quando alguém vê um vídeo no Reels/TikTok e pesquisa `Papiragram` na busca, o
 Todo usuário — inclusive no plano **Grátis** — tem acesso total ao compartilhamento de conquistas e subidas de nível.
 
 * **Formato técnico:** PNG Full HD cravado em **1080×1920** (renderizado em supersampling 2x no Canvas), garantindo nitidez máxima mesmo após a compressão do Instagram Stories.
-* **Assinatura obrigatória no rodapé do card:** `PAPIRAGRAM • Dopamina que aprova.`
+* **Rodapé de conquistas:** Logotipo estilizado do Papiragram com `Dopamina que aprova.` na linha de baixo. Os demais cards de progresso e subida de nível usam `PAPIRAGRAM • Dopamina que aprova.` na linha de baixo.
 * **Efeito psicológico (Strava do concurseiro):** O card precisa ser visualmente bonito o suficiente (estética iOS/Apple Fitness, medalha 3D, moldura do nível) para o usuário sentir orgulho de postar nos Stories sem parecer propaganda ou foto brega de escrivaninha.
 
 ---

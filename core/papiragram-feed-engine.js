@@ -786,7 +786,14 @@
     return { setActive, finish, getRemainingMs: () => read(now()) };
   }
 
+  function quotaBlocks(access, item) {
+    return Boolean(item?.card && !item.resolved && !item.challenge && !item.visitorChallenge &&
+      access?.remaining === 0 && access.quota_types?.includes(item.card.card_type) &&
+      !access.counted_ids?.includes(item.card.id));
+  }
+
   const engine = Object.freeze({
+    quotaBlocks,
     getQuestionComplexity, isLightCard, complexityBonus, selectNextWithCadence,
     normalizeSearchText, compactSearchToken, extractCardSearchText, cardMatchesNode, matchesSearchTerm, filterCardsByFocus,
     createSessionHistory, canActivatePullToRefresh, shouldIgnoreDoubleTap, DOUBLE_TAP_IGNORE_SELECTOR,

@@ -426,7 +426,15 @@
       if (!before || lvlInfo.level >= before.level) lastLevelSnapshot = { userId: profile.user_id, info: lvlInfo };
     }
 
-    if (!profile.is_pro) {
+    if (!profile.is_pro && profile.access?.freemium) {
+      const remaining = profile.access.remaining;
+      if (Number.isInteger(remaining) && remaining >= 1 && remaining <= 3) {
+        const label = remaining === 1 ? "1 card hoje" : remaining + " cards hoje";
+        const quota = element("span", label, "pg-hud-stat pg-access-quota");
+        quota.setAttribute("role", "status");
+        items.push(quota);
+      }
+    } else if (!profile.is_pro) {
       const rawLives = Number(profile.lives_count ?? 5);
       const lives = number(rawLives);
       items.push(makeHudPill("ig-icon-btn ig-streak-pill pg-hud-stat is-lives" + (rawLives <= 0 ? " is-empty" : ""), ICONS.heartSolid(), lives, lives + " vidas restantes", openOfficialSheet));
@@ -482,7 +490,41 @@
     return renderEmptyState({ title, copy: message, actions: [action, ...extraActions].filter(Boolean) });
   }
 
+  function openPaywall(trigger) {
+    document.dispatchEvent(new CustomEvent("papiragram:access-blocked", {
+      detail: { trigger }
+    }));
+  }
+
+  function applyQuota(result) {
+    const access = profile?.access;
+    if (!access?.freemium || !result?.usage_day || result.idempotent_replay ||
+      result.usage_day < access.usage_day) return;
+    if (result.usage_day !== access.usage_day) access.counted_ids = [];
+    access.usage_day = result.usage_day;
+    access.remaining = result.daily_remaining;
+    if (result.counted_card && !access.counted_ids.includes(result.counted_card)) {
+      access.counted_ids.push(result.counted_card);
+    }
+    updateHUD();
+  }
+
+  const saoPauloDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo",
+    year: "numeric", month: "2-digit", day: "2-digit" });
+
+  async function refreshAccess(force = false) {
+    const account = profile;
+    if (!account?.access || (!force && account.access.usage_day === saoPauloDate.format(new Date()))) return;
+    const access = await api.getAccess({ userId: account.user_id }).catch(() => null);
+    if (!access || account !== profile) return;
+    profile.access = access;
+    profile.is_pro = access.plan === "pro";
+    updateHUD();
+  }
+
   function block(code, result = {}) {
+    if (code === "DAILY_LIMIT_REACHED") return openPaywall("daily_limit");
+    if (code === "PRO_REQUIRED" && profile?.access?.freemium) return openPaywall(result.trigger || "filter");
     app.classList.remove("is-setting-up", "is-auth");
     setContinuousMode(false);
     const message = result.error || locks[code];
@@ -717,6 +759,7 @@
     setBusy: v => { busy = v; },
     showStatus,
     onComplete: (optId, btn, targetItem) => feedCtrl.complete(optId, btn, targetItem),
+    onSavedLimit: () => openPaywall("caderno_cirurgico"),
     onAdvance: () => (continuousModeActive ? scrollContinuousCard(1) : feedCtrl.next()),
     onReinforcementRead: item => feedCtrl.reinforcementRead(item),
     onAchievementEvent: (type, item, extra) => feedCtrl.recordAchievementEvent(type, item, extra),
@@ -742,6 +785,8 @@
     updateHUD,
     panel,
     block,
+    applyQuota,
+    refreshAccess,
     triggerRouletteShuffle,
     openNotebook,
     closeNotebook,
@@ -896,7 +941,7 @@
     refreshFromTop,
     openSaved: () => feedCtrl.openSavedMode(),
     openErrors: () => {
-      if (!profile?.is_pro) return block("PRO_REQUIRED", {});
+      if (!profile?.is_pro) return block("PRO_REQUIRED", { trigger: "virada_de_chave" });
       return feedCtrl.switchFeed("errors");
     },
     openFocusNode: (nodeId, label, extra = {}) => feedCtrl.enterFocusMode({ nodeId, label, ...extra }),
@@ -904,9 +949,7 @@
     openCycle: () => feedCtrl.openCycle(),
     openGamification: (tab = "xp", triggerEl = null) => openOfficialSheet(triggerEl || document.body, tab),
     ensureCatalog: () => feedCtrl.ensureTaxonomyCatalog(),
-    openPaywall: () => document.dispatchEvent(new CustomEvent("papiragram:access-blocked", {
-      detail: { code: "PRO_REQUIRED", feedSource: state.feedSource }
-    })),
+    openPaywall: (trigger = "settings") => openPaywall(trigger),
     openWipModal,
     showStatus,
     onProfileChange: () => updateHUD()
@@ -1437,17 +1480,15 @@
       if (answeredAsGuest) cleanChallengeUrl();
       await openFeed(challengeEntry);
     } catch (error) {
-      console.error("[Papiragram] Erro ao iniciar:", error);
       if (!challengeMode && (error.code === "AUTH_REQUIRED" || error.code === "SUPABASE_UNCONFIGURED" || error.status === 401)) {
         if (error.status === 401) {
-          try { localStorage.removeItem("mh-sync-session"); } catch (_) {}
+          await window.mhSync?.getAccessSession?.().catch(() => null);
         }
         profile = null;
         setGuestChallengeBodyClass(false);
         renderAuthGate();
       } else {
-        const detail = error?.message && error.message !== network ? " (" + error.message + ")" : "";
-        panel("O Papiragram não abriu", network + detail, button("Tentar de novo", start, true));
+        panel("O Papiragram não abriu", network, button("Tentar de novo", start, true));
       }
     } finally { busy = false; }
   }
@@ -1474,17 +1515,25 @@
     promotionNotice.hidden = false;
   });
 
-  window.addEventListener("online", () => { if (!profile) start(); });
+  window.addEventListener("online", () => { if (!profile) start(); else refreshAccess(true); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshAccess(true); });
   window.addEventListener("papiragram:offline-settled", event => {
     const { entry, result, error, handled } = event.detail;
     if (entry.userId !== profile?.user_id) return;
     if (!handled) pg.achievementClient?.confirmed(entry.userId, result);
     if (handled) return;
     if (error || result?.success === false) {
+      if (result?.code === "DAILY_LIMIT_REACHED") {
+        applyQuota(result);
+        openPaywall("daily_limit");
+        return;
+      }
+      if (result?.code === "SAVED_LIMIT_REACHED") return openPaywall("caderno_cirurgico");
       showStatus("Uma ação pendente não pôde ser sincronizada.");
       return;
     }
-    if (entry.type === "answer" && result?.success) {
+    if (entry.type === "answer" && result?.success && !result.idempotent_replay) {
+      applyQuota(result);
       for (const key of ["coins", "total_xp", "weekly_xp", "streak_count", "lives_count", "lifetime_questions_count", "trial_questions_limit"]) {
         if (result[key] !== undefined) profile[key] = result[key];
       }
