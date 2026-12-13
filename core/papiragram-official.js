@@ -14,6 +14,7 @@
   const deck = app.querySelector("#pg-official-deck");
   const notebookHost = app.querySelector("#pg-error-notebook");
   const examHost = app.querySelector("#pg-mock-exam");
+  const unbeatenHost = app.querySelector("#pg-unbeaten");
   const comboBanner = app.querySelector("#pg-official-combo");
   const controls = app.querySelector("#pg-official-controls");
   const hud = app.querySelector("#pg-official-hud");
@@ -55,6 +56,13 @@
   let requestedFocusNode = feedParams.get("node");
   const hasRequestedFocusNode = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(requestedFocusNode || "");
   const requestedErrors = feedParams.get("modo") === "erros";
+  let requestedInvicta = feedParams.get("modo") === "invicta";
+  const requestedInvictaDisc = feedParams.get("disc") || null;
+  const requestedInvictaBanca = feedParams.get("banca") || null;
+  const requestedInvictaAuto = feedParams.get("auto") === "1";
+  let requestedSharedExam = (feedParams.get("simulado") || "").match(/^[a-z0-9]{6,16}$/i)?.[0]?.toLowerCase() || "";
+  let requestedExamResume = feedParams.get("retomar") === "1";
+  let requestedSimuladoTab = feedParams.get("tab") === "simulado" && feedParams.get("modo") !== "simulado";
   const requestedCard = feedParams.get("card")?.toLowerCase();
   const hasRequestedCard = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(requestedCard || "");
   let requestedChallenge = hasRequestedCard || feedParams.get("desafio") === "1";
@@ -99,7 +107,8 @@
     summaries: [],
     batch: { cards: 0, correct: 0, questions: 0, xp: 0, maxCombo: 0 }
   };
-  if (feedParams.get("modo") === "simulado") state.feedSource = "simulado";
+  if (requestedSharedExam) state.feedSource = "for_you";
+  else if (feedParams.get("modo") === "simulado") state.feedSource = "simulado";
   else if (requestedErrors) state.feedSource = "errors";
   else if (hasRequestedNode) {
     state.feedSource = "explore";
@@ -860,7 +869,7 @@
     openNotebook,
     closeNotebook,
     openExam,
-    closeExam,
+    closeExam: () => { closeExam(); closeUnbeaten(); },
     onVisitorSetup: () => openVisitorSetup(),
     onGuestAnswer: (item, isCorrect) => guest.recordGuestAnswer(item, isCorrect),
     onGuestAdvance: item => guest.advanceGuestFlow(item),
@@ -923,22 +932,139 @@
     getProfile: () => profile,
     dialog: window.mhPapiragramUi.dialog, richText: pg.appendRichText,
     getDisciplines: () => pg.analytics.getSnapshot()?.disciplines || [...new Set(study.topics().map(topic => topic.discipline_id))]
-      .filter(Boolean).map(id => ({ id, name: study.node(id)?.name || "Disciplina" }))
+      .filter(Boolean).map(id => ({ id, name: study.node(id)?.name || "Disciplina" })),
+    getCatalog: async () => {
+      const cat = await feedCtrl.ensureTaxonomyCatalog?.().catch(() => null);
+      if (cat?.leafTopics?.length) {
+        const byDisc = new Map();
+        const topicMap = new Map();
+        for (const t of cat.leafTopics) {
+          const dId = t.discipline_id;
+          if (!dId) continue;
+          if (!byDisc.has(dId)) {
+            byDisc.set(dId, { id: dId, name: cat.nodeMap?.get(dId)?.name || "Disciplina", topics: [] });
+          }
+          const item = { id: t.id, name: t.displayTitle || t.name || "Assunto", discipline_id: dId };
+          topicMap.set(item.id, item);
+          byDisc.get(dId).topics.push(item);
+        }
+        return { disciplines: [...byDisc.values()], topicMap };
+      }
+      return null;
+    },
+    onClose: () => {
+      try {
+        const url = new URL(location.href);
+        if (url.searchParams.has("modo") || url.searchParams.has("retomar") || url.searchParams.has("simulado")) {
+          url.searchParams.delete("modo");
+          url.searchParams.delete("retomar");
+          url.searchParams.delete("simulado");
+          window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+        }
+      } catch (_) {}
+      requestedSharedExam = "";
+      if (profile?.user_id) {
+        feedCtrl.switchFeed("for_you");
+      } else {
+        closeExam();
+        renderAuthGate();
+      }
+    },
+    onOpenErrors: () => {
+      if (!profile?.is_pro) return openPaywall("virada_de_chave");
+      return feedCtrl.switchFeed("errors");
+    },
+    onOpenUnbeaten: opts => openUnbeaten(opts),
+    onOpenAuth: () => pg.auth?.openAuthModal?.({ initialTab: "login", closable: true }),
+    onPaywall: trigger => openPaywall(trigger)
   });
 
-  function openExam() {
+  const unbeaten = pg.unbeaten?.create ? pg.unbeaten.create({
+    host: unbeatenHost,
+    api,
+    ui: pg.uiKit,
+    richText: pg.appendRichText,
+    getProfile: () => profile,
+    getDisciplines: () => pg.analytics.getSnapshot()?.disciplines || [...new Set(study.topics().map(topic => topic.discipline_id))]
+      .filter(Boolean).map(id => ({ id, name: study.node(id)?.name || "Disciplina" })),
+    onClose: () => {
+      try {
+        const url = new URL(location.href);
+        if (url.searchParams.has("modo") || url.searchParams.has("disc") || url.searchParams.has("banca") || url.searchParams.has("auto")) {
+          url.searchParams.delete("modo");
+          url.searchParams.delete("disc");
+          url.searchParams.delete("banca");
+          url.searchParams.delete("auto");
+          window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+        }
+      } catch (_) {}
+      closeUnbeaten();
+      if (profile?.user_id) feedCtrl.switchFeed("for_you");
+      else renderAuthGate();
+    },
+    onPaywall: trigger => openPaywall(trigger)
+  }) : null;
+
+  function openExam(options = {}) {
+    const resume = Boolean(options?.resume || requestedExamResume);
+    requestedExamResume = false;
+    closeNotebook();
+    closeUnbeaten();
     app.classList.remove("is-auth", "is-setting-up");
-    stage.classList.add("is-notebook");
+    stage.classList.add("is-notebook", "is-exam");
+    document.body.dataset.examActive = "1";
     deck.hidden = true;
-    exam.open(profile.user_id);
+    exam.open(profile.user_id, { resume });
     updateHUD();
     examHost.focus({ preventScroll: true });
   }
 
   function closeExam() {
     exam.close();
-    stage.classList.remove("is-notebook");
-    deck.hidden = false;
+    delete document.body.dataset.examActive;
+    if (document.body.dataset.unbeatenActive !== "1") {
+      stage.classList.remove("is-notebook", "is-exam");
+      deck.hidden = false;
+    }
+  }
+
+  function openSharedExam(token) {
+    closeNotebook();
+    closeUnbeaten();
+    app.classList.remove("is-auth", "is-setting-up");
+    stage.classList.add("is-notebook", "is-exam");
+    document.body.dataset.examActive = "1";
+    deck.hidden = true;
+    const result = exam.openShared(token);
+    updateHUD();
+    examHost.focus({ preventScroll: true });
+    return result;
+  }
+
+  function openUnbeaten(options = {}) {
+    if (!unbeaten || !unbeatenHost) return;
+    closeNotebook();
+    closeExam();
+    app.classList.remove("is-auth", "is-setting-up");
+    stage.classList.add("is-notebook", "is-exam");
+    document.body.dataset.unbeatenActive = "1";
+    deck.hidden = true;
+    unbeaten.open({
+      disciplineId: options?.disciplineId || null,
+      banca: options?.banca || null,
+      autoStart: Boolean(options?.autoStart)
+    });
+    updateHUD();
+    unbeatenHost.focus({ preventScroll: true });
+  }
+
+  function closeUnbeaten() {
+    unbeaten?.close?.();
+    delete document.body.dataset.unbeatenActive;
+    if (document.body.dataset.examActive !== "1") {
+      stage.classList.remove("is-notebook", "is-exam");
+      deck.hidden = false;
+    }
   }
 
   function openNotebook() {
@@ -964,7 +1090,10 @@
   searchBackdrop?.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); feedCtrl.closeSearchDrawer(); } });
   tabs.forEach(tab => tab.addEventListener("click", () => {
     if (tab.dataset.feed === "errors") return openWipModal("Caderno de Erros");
-    if (tab.dataset.feed === "simulado") return openWipModal("Simulado");
+    if (tab.dataset.feed === "simulado") {
+      feedCtrl.switchFeed("simulado");
+      return;
+    }
     if (tab.dataset.feed !== state.feedSource) {
       feedCtrl.switchFeed(tab.dataset.feed);
     }
@@ -1013,11 +1142,23 @@
       const label = study.node(targetNodeId)?.name || "Assunto";
       return feedCtrl.enterFocusMode({ nodeId: targetNodeId, label });
     }
+    if (requestedInvicta) {
+      requestedInvicta = false;
+      return openUnbeaten({
+        disciplineId: requestedInvictaDisc || null,
+        banca: requestedInvictaBanca || null,
+        autoStart: requestedInvictaAuto
+      });
+    }
     if (first) {
       state.firstFocusCardId = first.id;
       state.preloadedQueue = [first, ...(state.preloadedQueue || []).filter(card => card.id !== first.id)];
     }
     await feedCtrl.loadFeed(focusNodeId ? "for_you" : state.feedSource, { focusNodeId });
+    if (requestedSimuladoTab) {
+      requestedSimuladoTab = false;
+      pg.shell?.openSimuladoSheet?.("simulado");
+    }
   }
 
   function openSavedLibrary() {
@@ -1119,6 +1260,9 @@
       if (!profile?.is_pro) return block("PRO_REQUIRED", { trigger: "virada_de_chave" });
       return feedCtrl.switchFeed("errors");
     },
+    openExam: (options = {}) => feedCtrl.switchFeed("simulado", options),
+    openSharedExam: token => openSharedExam(token),
+    openUnbeaten: (options = {}) => openUnbeaten(options),
     openFocusNode: (nodeId, label, extra = {}) => feedCtrl.enterFocusMode({ nodeId, label, ...extra }),
     openFocusQuery: (query, extra = {}) => feedCtrl.enterFocusMode({ query, label: query, ...extra }),
     openCycle: () => feedCtrl.openCycle(),
@@ -1557,6 +1701,7 @@
   function renderAuthGate() {
     closeNotebook();
     closeExam();
+    closeUnbeaten();
     app.classList.add("is-auth");
     app.classList.remove("is-setting-up");
     const test = window.mhPapiragramOnboardingTest;
@@ -1594,6 +1739,7 @@
       profile = null;
       closeNotebook();
       closeExam();
+      closeUnbeaten();
     }
   });
 
@@ -1636,6 +1782,22 @@
     const restoredGuest = hasDifferentCard ? null : savedGuest;
     const challengeMode = requestedChallenge || Boolean(restoredGuest);
     try {
+      if (requestedSharedExam) {
+        setGuestChallengeBodyClass(false);
+        const session = await window.mhSync?.getAccessSession?.().catch(() => null);
+        if (session) {
+          profile = await api.ensureProfile().catch(() => null);
+          if (profile) {
+            pg.achievementClient?.load(profile?.user_id).catch(() => {});
+            document.dispatchEvent(new CustomEvent("papiragram:profile-ready", { detail: profile }));
+          }
+        } else {
+          profile = null;
+        }
+        updateHUD();
+        await openSharedExam(requestedSharedExam);
+        return;
+      }
       const session = await window.mhSync?.getAccessSession?.().catch(() => null);
       const useGuestFlow = (challengeMode && (!session || requestedGuestPreview)) ||
         (!requestedChallenge && restoredGuest && (!session || restoredGuest.isPreview));

@@ -1,0 +1,304 @@
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const root = join(__dirname, "..");
+const read = rel => readFileSync(join(root, rel), "utf8");
+
+function makeNode(tag, text = null, className = "") {
+  const attrs = new Map();
+  const classes = new Set(String(className || "").split(/\s+/).filter(Boolean));
+  const listeners = new Map();
+  const node = {
+    tagName: String(tag || "div").toUpperCase(),
+    id: "",
+    textContent: text == null ? "" : String(text),
+    get className() { return [...classes].join(" "); },
+    set className(val) {
+      classes.clear();
+      String(val || "").split(/\s+/).filter(Boolean).forEach(c => classes.add(c));
+    },
+    classList: {
+      add: (...c) => c.forEach(x => classes.add(x)),
+      remove: (...c) => c.forEach(x => classes.delete(x)),
+      toggle: (x, force) => {
+        const on = force === undefined ? !classes.has(x) : Boolean(force);
+        if (on) classes.add(x); else classes.delete(x);
+        return on;
+      },
+      contains: x => classes.has(x)
+    },
+    children: [],
+    dataset: {},
+    style: {},
+    hidden: false,
+    disabled: false,
+    parentNode: null,
+    nextSibling: null,
+    value: "",
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    removeAttribute(k) { attrs.delete(k); },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    dispatch(type, event = {}) {
+      for (const fn of (listeners.get(type) || [])) fn({ target: node, stopPropagation: () => {}, preventDefault: () => {}, ...event });
+    },
+    click() {
+      if (!node.disabled) node.dispatch("click");
+    },
+    append(...items) {
+      for (const item of items) {
+        if (item == null) continue;
+        if (typeof item === "object") item.parentNode = node;
+        this.children.push(item);
+      }
+    },
+    insertBefore(newNode, refNode) {
+      if (newNode && typeof newNode === "object") newNode.parentNode = node;
+      const idx = refNode ? this.children.indexOf(refNode) : -1;
+      if (idx === -1) this.children.push(newNode);
+      else this.children.splice(idx, 0, newNode);
+      return newNode;
+    },
+    remove() {
+      if (!this.parentNode) return;
+      const idx = this.parentNode.children.indexOf(this);
+      if (idx !== -1) this.parentNode.children.splice(idx, 1);
+      this.parentNode = null;
+    },
+    replaceChildren(...items) {
+      this.children = [];
+      this.append(...items);
+    },
+    querySelectorAll(sel) {
+      const results = [];
+      const clsMatch = sel.match(/^\.([a-z0-9_-]+)$/i);
+      const notHiddenCls = sel.match(/^\.([a-z0-9_-]+):not\(\[hidden\]\)$/i);
+      const idMatch = sel.match(/^#([a-z0-9_-]+)$/i);
+      const walk = n => {
+        for (const c of (n.children || [])) {
+          if (!c || typeof c !== "object") continue;
+          if (clsMatch && c.classList?.contains(clsMatch[1])) results.push(c);
+          else if (notHiddenCls && c.classList?.contains(notHiddenCls[1]) && !c.hidden) results.push(c);
+          else if (idMatch && c.id === idMatch[1]) results.push(c);
+          walk(c);
+        }
+      };
+      walk(node);
+      return results;
+    },
+    querySelector(sel) {
+      return this.querySelectorAll(sel)[0] || null;
+    }
+  };
+  return node;
+}
+
+function collectNodes(node, out = []) {
+  if (!node || typeof node !== "object") return out;
+  out.push(node);
+  for (const c of (node.children || [])) collectNodes(c, out);
+  return out;
+}
+
+function textOf(node) {
+  return collectNodes(node).map(n => n.textContent || "").join("");
+}
+
+test("Dock 5 rotas: ordem exata, destaque central, buildTabUrl/resolveTabFromUrl com simulado, dot ativo, abertura Simulado/Invicta e ocultação sem FAB duplicado", () => {
+  const shell = require("../core/papiragram-shell.js");
+
+  // 1. Rotas e URL helpers
+  assert.deepEqual(shell.VALID_TABS, ["explorar", "simulado", "feed", "progresso", "perfil"]);
+  assert.deepEqual(shell.DOCK_ROUTES, ["explorar", "simulado", "feed", "progresso", "perfil"]);
+  assert.equal(shell.resolveTabFromUrl("?tab=simulado", "/reels.html"), "simulado");
+  assert.equal(shell.resolveTabFromUrl("?modo=simulado", "/reels.html"), "simulado");
+  assert.equal(shell.resolveTabFromUrl("?tab=explorar", "/reels.html"), "explorar");
+  assert.equal(shell.resolveTabFromUrl("?tab=simulado", "/progresso.html"), "progresso");
+
+  assert.equal(
+    shell.buildTabUrl("simulado", "https://papiroia.vercel.app/progresso.html?teste-onboarding=1"),
+    "/reels.html?teste-onboarding=1&tab=simulado"
+  );
+  assert.equal(
+    shell.buildTabUrl("progresso", "https://papiroia.vercel.app/reels.html?teste-onboarding=1&tab=simulado"),
+    "/progresso.html?teste-onboarding=1"
+  );
+  assert.equal(
+    shell.buildTabUrl("explorar", "https://papiroia.vercel.app/reels.html"),
+    "/reels.html?tab=explorar"
+  );
+  assert.equal(
+    shell.buildTabUrl("feed", "https://papiroia.vercel.app/reels.html?tab=perfil"),
+    "/reels.html"
+  );
+
+  // 2. Renderiza shell em VM DOM para inspecionar .pg-dock completa
+  const body = makeNode("body");
+  const app = makeNode("div");
+  app.id = "papiragram-official";
+  const frame = makeNode("div", null, "pg-official-frame");
+  const stage = makeNode("main", null, "pg-official-stage");
+  stage.id = "pg-official-stage";
+  frame.append(stage);
+  app.append(frame);
+  body.append(app);
+
+  const localStore = new Map();
+  localStore.set("mh-estudos-papiragram-mock-exam-v1:u1", JSON.stringify({
+    exam: { id: "sim-1", questions: [{ card_id: "q1" }, { card_id: "q2" }, { card_id: "q3" }] },
+    answers: [["q1", { option_id: "A" }]]
+  }));
+
+  let refreshCount = 0;
+  let examOpenedOpts = null;
+  let unbeatenOpenedOpts = null;
+  let assignedUrls = [];
+
+  const doc = {
+    hidden: false,
+    body,
+    documentElement: makeNode("html"),
+    createElement: t => makeNode(t),
+    createElementNS: (_ns, t) => makeNode(t),
+    createTextNode: txt => makeNode("#text", txt),
+    getElementById: id => body.querySelector("#" + id),
+    querySelector: sel => body.querySelector(sel),
+    querySelectorAll: sel => body.querySelectorAll(sel),
+    addEventListener: () => {},
+    dispatchEvent: () => {}
+  };
+
+  const ctx = vm.createContext({
+    document: doc,
+    location: {
+      href: "https://papiroia.vercel.app/reels.html",
+      pathname: "/reels.html",
+      origin: "https://papiroia.vercel.app",
+      search: "",
+      assign: u => assignedUrls.push(u)
+    },
+    history: { state: null, replaceState: () => {} },
+    localStorage: {
+      getItem: k => (localStore.has(k) ? localStore.get(k) : null),
+      setItem: (k, v) => localStore.set(String(k), String(v)),
+      removeItem: k => localStore.delete(String(k))
+    },
+    CustomEvent: function CustomEvent(t, i) { this.type = t; this.detail = i?.detail; },
+    addEventListener: () => {},
+    dispatchEvent: () => {},
+    setTimeout,
+    clearTimeout,
+    Papiragram: {
+      __shellBridge: {
+        getProfile: () => ({ user_id: "u1", display_name: "Ana", is_pro: true }),
+        getState: () => ({ feedSource: "for_you" }),
+        getApi: () => ({
+          getUnbeatenRecords: async () => ({ success: true, general_best_streak: 4, records: [] })
+        }),
+        refreshFromTop: () => { refreshCount++; },
+        openExam: opts => { examOpenedOpts = opts; },
+        openUnbeaten: opts => { unbeatenOpenedOpts = opts; },
+        switchFeed: () => {}
+      }
+    },
+    Map, Set, Array, Object, Number, String, Boolean, Math, Date, JSON, Promise, Error, URL, URLSearchParams
+  });
+  ctx.window = ctx;
+  ctx.self = ctx;
+
+  vm.runInContext(read("core/papiragram-ui-kit.js"), ctx);
+  vm.runInContext(read("core/papiragram-shell.js"), ctx);
+
+  // Nenhum FAB separado deve existir no DOM
+  assert.equal(body.querySelector(".pg-fab-wrap"), null);
+  assert.equal(body.querySelector(".pg-fab-btn"), null);
+
+  // Dock com exatamente 5 botões na ordem: Explorar -> Simulado -> Feed (centro) -> Progresso -> Perfil
+  const dock = body.querySelector(".pg-dock");
+  assert.ok(dock);
+  assert.equal(dock.hidden, false);
+
+  const items = dock.children;
+  assert.equal(items.length, 5);
+  assert.deepEqual(items.map(b => b.dataset.dockTab), ["explorar", "simulado", "feed", "progresso", "perfil"]);
+  assert.equal(items[2].classList.contains("pg-dock-item--center"), true);
+  assert.equal(items[2].classList.contains("is-active"), true);
+
+  // Indicador discreto de simulado em andamento no botão Simulado do dock
+  const simBtn = items[1];
+  assert.ok(simBtn.querySelector(".pg-dock-dot"));
+  assert.equal(simBtn.classList.contains("has-active-exam"), true);
+  assert.equal(simBtn.getAttribute("aria-label"), "Retomar simulado em andamento");
+
+  // Toque no Simulado abre gaveta com 2 abas (Simulado e Sequência Invicta) e Retomar
+  simBtn.click();
+  const sheet = body.querySelector(".pg-sim-sheet");
+  assert.ok(sheet);
+  const sheetText = textOf(sheet);
+  assert.ok(sheetText.includes("Retomar simulado em andamento"));
+  assert.ok(sheetText.includes("1 de 3 respondidas"));
+  assert.ok(sheetText.includes("Montar simulado"));
+
+  // Alterna para aba Sequência Invicta
+  const invictaTab = collectNodes(sheet).find(n => n.tagName === "BUTTON" && textOf(n) === "Sequência Invicta");
+  assert.ok(invictaTab);
+  invictaTab.click();
+  assert.ok(textOf(sheet).includes("Iniciar Sequência Invicta"));
+
+  // Volta à aba Simulado e retoma simulado em andamento
+  const simTab = collectNodes(sheet).find(n => n.tagName === "BUTTON" && textOf(n) === "Simulado");
+  simTab.click();
+  const resumeBtn = collectNodes(sheet).find(n => n.tagName === "BUTTON" && textOf(n).includes("Retomar simulado em andamento"));
+  resumeBtn.click();
+  assert.equal(examOpenedOpts?.resume, true);
+  assert.equal(body.querySelector(".pg-sim-sheet"), null);
+
+  // Toque no Feed ativo rola ao topo
+  items[2].click();
+  assert.equal(refreshCount, 1);
+
+  // Toque em Progresso navega para progresso.html
+  items[3].click();
+  assert.equal(assignedUrls.length, 1);
+  assert.equal(assignedUrls[0], "/progresso.html");
+
+  // Ocultação automática em prova ativa, modal de resposta aberta e guest/auth/setup
+  body.dataset.examActive = "1";
+  ctx.Papiragram.shell.syncDock();
+  assert.equal(dock.hidden, true);
+  delete body.dataset.examActive;
+
+  body.classList.add("is-answer-modal-open");
+  ctx.Papiragram.shell.syncDock();
+  assert.equal(dock.hidden, true);
+  body.classList.remove("is-answer-modal-open");
+
+  body.classList.add("is-guest-challenge");
+  ctx.Papiragram.shell.syncDock();
+  assert.equal(dock.hidden, true);
+  body.classList.remove("is-guest-challenge");
+
+  app.classList.add("is-auth");
+  ctx.Papiragram.shell.syncDock();
+  assert.equal(dock.hidden, true);
+  app.classList.remove("is-auth");
+
+  app.classList.add("is-setting-up");
+  ctx.Papiragram.shell.syncDock();
+  assert.equal(dock.hidden, true);
+  app.classList.remove("is-setting-up");
+
+  ctx.Papiragram.shell.syncDock();
+  assert.equal(dock.hidden, false);
+
+  // Confirma CSS sem FAB e dock em grid de 5 colunas
+  const shellCss = read("styles/papiragram-shell.css");
+  assert.match(shellCss, /grid-template-columns:\s*repeat\(5,\s*1fr\)/);
+  assert.equal(/\.pg-fab-/.test(shellCss), false, "Não deve restar nenhuma regra .pg-fab-* no CSS");
+});

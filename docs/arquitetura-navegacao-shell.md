@@ -48,12 +48,15 @@ Renderizado e gerenciado por `core/papiragram-shell.js` em `reels.html` e `progr
   - Tokens dedicados em `design-system/tokens.css`:
     - `light`: fundo `--pg-dock-bg` (`rgba(255, 255, 255, 0.54)`), borda luminosa `--pg-dock-border` (`rgba(255, 255, 255, 0.72)`), sombra reduzida com brilho interno superior `--pg-dock-shadow` e pílula ativa translúcida `--pg-dock-active-bg` (`rgba(15, 23, 42, 0.08)`).
     - `dark`: fundo `--pg-dock-bg` (`rgba(20, 24, 33, 0.54)`), borda sutil `--pg-dock-border` (`rgba(255, 255, 255, 0.14)`), sombra suave com brilho interno `--pg-dock-shadow` e pílula ativa translúcida `--pg-dock-active-bg` (`rgba(255, 255, 255, 0.12)`).
-- **4 Rotas Principais (`grid-template-columns: repeat(4, 1fr)`, área de toque `>= 44×44px`):**
-  1. **`Feed`** (ícone Casa) → ativa a visão de feed em `reels.html` (limpando `?tab=...`).
-  2. **`Progresso`** (ícone Gráfico) → navega para `progresso.html` (ou mantém ativa quando já estiver nela).
-  3. **`Explorar`** (ícone Lupa) → ativa a visão de tela cheia **`Explorar`** (`?tab=explorar`) sem perder a posição/estado do feed em memória.
-  4. **`Perfil`** (ícone Avatar / iniciais do usuário) → ativa a visão de tela cheia **`Perfil`** (`?tab=perfil`).
+- **5 Rotas Principais (`grid-template-columns: repeat(5, 1fr)`, área de toque `>= 44×44px`):**
+  1. **`Explorar`** (ícone Lupa) → ativa a visão de tela cheia **`Explorar`** (`?tab=explorar`) sem perder a posição/estado do feed em memória.
+  2. **`Simulado`** (ícone Cronômetro, `ICONS.timer`) → abre a gaveta de Treino e Simulados da Onda 3 (abas **`Simulado`** e **`Sequência Invicta`**, com oferta de **"Retomar simulado em andamento"** e indicador discreto `.pg-dock-dot` no botão quando houver rascunho salvo em `localStorage`; rota direta `?tab=simulado` ou `?modo=simulado`).
+  3. **`Feed`** (ícone Casa, destaque central `.pg-dock-item--center`) → botão central destacado com pílula `.pg-dock-pill` em tokens da marca (`--surface-info` / `--text-info` em repouso e `--ig-verified` / `--ig-on-grad` quando ativo), ativando o feed em `reels.html` ou rolando ao topo / atualizando quando já ativo.
+  4. **`Progresso`** (ícone Gráfico) → navega para `progresso.html` preservando `?teste-onboarding=1` quando presente (ou mantém ativa quando já estiver nela).
+  5. **`Perfil`** (Avatar/iniciais do usuário ou ícone Usuário) → ativa a visão de tela cheia **`Perfil`** (`?tab=perfil`).
+- **Ocultação automática:** oculto durante prova ativa (`is-exam-executing`, `data-exam-active="1"`, `data-unbeaten-active="1"`), modal de resposta aberta (`is-answer-modal-open` ou `.pg-answer-modal` visível), `body.is-guest-challenge`, `.is-auth` e `.is-setting-up`.
 - **Safe Area e Folga de Rolagem:**
+  - `width: min(420px, calc(100% - 20px - var(--pwa-inset-left) - var(--pwa-inset-right)));` garante legibilidade dos 5 rótulos em telas de `360px` a `420px` sem cortes.
   - O container do feed contínuo (`#pg-official-deck`) e as subpáginas (`.pg-subpage-scroll`) aplicam `padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px))` para que o último card nunca fique encoberto pela pílula flutuante.
 
 ---

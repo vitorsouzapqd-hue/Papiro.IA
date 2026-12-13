@@ -1132,7 +1132,7 @@
       }
     }
 
-    async function loadFeed(source, { pendingChallenge = null, focusNodeId = null } = {}) {
+    async function loadFeed(source, { pendingChallenge = null, focusNodeId = null, resume = false } = {}) {
       feedRevision++;
       achievementFilter = root.Papiragram?.generateClientEventId?.();
       if (focusNodeId) await configureFocus({ nodeId: focusNodeId });
@@ -1169,7 +1169,7 @@
       if (source === "simulado") {
         state.onboarding = false;
         state.current = null;
-        ctx.openExam();
+        ctx.openExam({ resume });
         return;
       }
       if (source === "errors") {
@@ -1269,12 +1269,12 @@
       } finally { ctx.setBusy(false); }
     }
 
-    async function switchFeed(source) {
+    async function switchFeed(source, options = {}) {
       if (ctx.isBusy()) return;
       ctx.setBusy(true);
       ctx.showStatus("");
       try {
-        await loadFeed(source);
+        await loadFeed(source, options);
       } catch (_) {
         if (source === "explore") {
           const backBtn = uiKit.button("Voltar para o Para Você", () => switchFeed("for_you"));

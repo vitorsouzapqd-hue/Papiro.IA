@@ -506,10 +506,59 @@
     return { ...result, items: result.items.map(item => ({ ...item, card: contracts.normalizeApprovedCard(item.card) })) };
   }
 
-  function startMockExam({ mode, quantity, criterion, disciplines }) {
+  function countMockExamCandidates(filters = {}, { signal } = {}) {
+    const clean = filters && typeof filters === "object" ? filters : {};
+    const discRaw = clean.disciplineIds || clean.discipline_ids;
+    const nodeRaw = clean.nodeIds || clean.node_ids;
+    const tierRaw = clean.cognitiveTiers || clean.cognitive_tiers;
+    return rpc("count_mock_exam_candidates", {
+      p_filters: {
+        discipline_ids: Array.isArray(discRaw) ? discRaw.map(id => requiredId(id, "disciplina")) : [],
+        node_ids: Array.isArray(nodeRaw) ? nodeRaw.map(id => requiredId(id, "assunto")) : [],
+        bancas: Array.isArray(clean.bancas) ? clean.bancas.map(String).filter(Boolean) : [],
+        cognitive_tiers: Array.isArray(tierRaw) ? tierRaw.map(String).filter(Boolean) : [],
+        source_mode: String(clean.sourceMode || clean.source_mode || "misto")
+      }
+    }, signal);
+  }
+
+  function startMockExam({
+    mode = "custom",
+    quantity = 20,
+    criterion = null,
+    scoringRule = null,
+    scoring_rule = null,
+    disciplines = null,
+    disciplineIds = null,
+    discipline_ids = null,
+    nodes = null,
+    nodeIds = null,
+    node_ids = null,
+    bancas = null,
+    cognitiveTiers = null,
+    cognitive_tiers = null,
+    sourceMode = "misto",
+    source_mode = null,
+    timerMode = "free",
+    timer_mode = null,
+    timerSeconds = 0,
+    timer_seconds = null
+  } = {}) {
+    const discList = disciplines || disciplineIds || discipline_ids;
+    const nodeList = nodes || nodeIds || node_ids;
+    const tierList = cognitiveTiers || cognitive_tiers;
     return rpc("start_papiragram_mock_exam", {
-      p_mode: mode, p_quantity: quantity, p_criterion: criterion,
-      p_discipline_ids: disciplines?.map(id => requiredId(id, "disciplina")) || null
+      p_mode: mode,
+      p_quantity: quantity,
+      p_criterion: criterion || null,
+      p_discipline_ids: Array.isArray(discList) && discList.length ? discList.map(id => requiredId(id, "disciplina")) : null,
+      p_node_ids: Array.isArray(nodeList) && nodeList.length ? nodeList.map(id => requiredId(id, "assunto")) : null,
+      p_bancas: Array.isArray(bancas) && bancas.length ? bancas.map(String) : null,
+      p_cognitive_tiers: Array.isArray(tierList) && tierList.length ? tierList.map(String) : null,
+      p_source_mode: source_mode || sourceMode || "misto",
+      p_timer_mode: timer_mode || timerMode || "free",
+      p_timer_seconds: Number(timer_seconds ?? timerSeconds ?? 0) || 0,
+      p_scoring_rule: scoring_rule || scoringRule || null
     });
   }
 
@@ -521,6 +570,73 @@
 
   function getMockExamHistory(id) {
     return rpc("get_papiragram_mock_exams", { p_exam_id: optionalId(id, "simulado") });
+  }
+
+  function createSharedMockExam({
+    sourceExamId = null,
+    title = null,
+    disciplines = null,
+    disciplineIds = null,
+    nodes = null,
+    nodeIds = null,
+    bancas = null,
+    cognitiveTiers = null,
+    sourceMode = "misto",
+    quantity = 5,
+    timerMode = "free",
+    timerSeconds = 0,
+    scoringRule = null
+  } = {}) {
+    const discList = disciplines || disciplineIds;
+    const nodeList = nodes || nodeIds;
+    return rpc("create_shared_mock_exam", {
+      p_source_exam_id: optionalId(sourceExamId, "simulado"),
+      p_title: title || null,
+      p_discipline_ids: Array.isArray(discList) && discList.length ? discList.map(id => requiredId(id, "disciplina")) : null,
+      p_node_ids: Array.isArray(nodeList) && nodeList.length ? nodeList.map(id => requiredId(id, "assunto")) : null,
+      p_bancas: Array.isArray(bancas) && bancas.length ? bancas.map(String) : null,
+      p_cognitive_tiers: Array.isArray(cognitiveTiers) && cognitiveTiers.length ? cognitiveTiers.map(String) : null,
+      p_source_mode: sourceMode || "misto",
+      p_quantity: quantity,
+      p_timer_mode: timerMode || "free",
+      p_timer_seconds: Number(timerSeconds || 0),
+      p_scoring_rule: scoringRule || null
+    });
+  }
+
+  function getSharedMockExam(token) {
+    return publicRequest("rpc/get_shared_mock_exam", {
+      body: { p_token: String(token || "").trim().toLowerCase() }
+    });
+  }
+
+  function submitSharedMockExam(token, { elapsedMs, responses }) {
+    return publicRequest("rpc/submit_shared_mock_exam", {
+      body: {
+        p_token: String(token || "").trim().toLowerCase(),
+        p_elapsed_ms: Number(elapsedMs || 0),
+        p_responses: responses || {}
+      }
+    });
+  }
+
+  function getUnbeatenRecords() {
+    return rpc("get_unbeaten_records", {});
+  }
+
+  function startUnbeatenRun({ disciplineId = null, banca = null } = {}) {
+    return rpc("start_unbeaten_run", {
+      p_discipline_id: optionalId(disciplineId, "disciplina"),
+      p_banca: banca ? String(banca) : null
+    });
+  }
+
+  function submitUnbeatenAnswer({ sessionId, cardId, selectedOption }) {
+    return rpc("submit_unbeaten_answer", {
+      p_session_id: requiredId(sessionId, "sessão"),
+      p_card_id: requiredId(cardId, "card"),
+      p_selected_option: String(selectedOption || "")
+    });
   }
 
   function purchaseStoreItem(itemCode, { signal } = {}) {
@@ -987,9 +1103,16 @@
     getUserAnalyticsSnapshot,
     getDailyDisciplines: day => rpc("get_papiragram_daily_disciplines", { p_day: day }),
     getErrorNotebook,
+    countMockExamCandidates,
     startMockExam,
     finishMockExam,
     getMockExamHistory,
+    createSharedMockExam,
+    getSharedMockExam,
+    submitSharedMockExam,
+    getUnbeatenRecords,
+    startUnbeatenRun,
+    submitUnbeatenAnswer,
     purchaseStoreItem,
     openPapiroVault,
     equipCosmetic,

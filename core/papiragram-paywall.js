@@ -19,6 +19,10 @@
       "Use 5 minutos livres para refazer as questões que já fizeram você perder ponto."],
     caderno_cirurgico: ["Chega de queimar tempo morto no Instagram.",
       "Salve as questões e os resumos que quer rever. Com o Pro, você pode abrir uma fila só com seus salvos."],
+    shared_mock_exam_result: ["Sua nota e comparação estão prontas.",
+      "Assine o Papiragram Pro para desbloquear sua nota, comparar seu desempenho com quem enviou e ver o gabarito comentado."],
+    shared_mock_exam: ["Compartilhe simulados por link.",
+      "Com o Papiragram Pro, você cria links de 5 ou 10 questões para desafiar amigos e comparar notas."],
     settings: ["Assine o Papiragram Pro", "Estude sem limite diário e escolha exatamente o que quer revisar."]
   };
   let active;

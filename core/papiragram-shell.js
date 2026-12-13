@@ -4,13 +4,17 @@
   const THEME_KEY = "mh-estudos-theme";
   const SOUND_KEY = "mh-estudos-papiragram-sound-v1";
   const SPRINT_PREFIX = "mh-estudos-papiragram-sprint-best-v1";
-  const VALID_TABS = Object.freeze(["feed", "progresso", "explorar", "perfil"]);
+  const EXAM_STORAGE_PREFIX = "mh-estudos-papiragram-mock-exam-v1";
+  const VALID_TABS = Object.freeze(["explorar", "simulado", "feed", "progresso", "perfil"]);
+  const DOCK_ROUTES = VALID_TABS;
 
   function resolveTabFromUrl(search = "", pathname = "") {
     if (/progresso\.html$/i.test(String(pathname || ""))) return "progresso";
     try {
-      const tab = new URLSearchParams(String(search || "")).get("tab");
+      const params = new URLSearchParams(String(search || ""));
+      const tab = params.get("tab");
       if (tab && VALID_TABS.includes(tab)) return tab;
+      if (params.get("modo") === "simulado") return "simulado";
     } catch (_) {}
     return "feed";
   }
@@ -32,7 +36,7 @@
     }
     const target = new URL(baseDir + "reels.html", url.origin);
     if (testOnb) target.searchParams.set("teste-onboarding", "1");
-    if (cleanTab === "explorar" || cleanTab === "perfil") {
+    if (cleanTab === "explorar" || cleanTab === "simulado" || cleanTab === "perfil") {
       target.searchParams.set("tab", cleanTab);
     }
     return target.pathname + target.search;
@@ -40,6 +44,33 @@
 
   function shouldHideShell({ isGuestChallenge = false, isAuth = false, isSettingUp = false } = {}) {
     return Boolean(isGuestChallenge || isAuth || isSettingUp);
+  }
+
+  function readActiveMockExamSummary(storage = root.localStorage, userId = "") {
+    if (!storage?.getItem) return null;
+    try {
+      const key = userId ? EXAM_STORAGE_PREFIX + ":" + userId : EXAM_STORAGE_PREFIX;
+      const raw = storage.getItem(key) ?? (userId ? storage.getItem(EXAM_STORAGE_PREFIX) : null);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      const questions = parsed?.exam?.questions;
+      if (!parsed?.exam?.id || !Array.isArray(questions) || !questions.length) return null;
+      const answered = Array.isArray(parsed.answers)
+        ? parsed.answers.filter(entry => Array.isArray(entry) && entry[1] && entry[1].option_id !== null).length
+        : 0;
+      return {
+        id: parsed.exam.id,
+        total: questions.length,
+        answered,
+        savedAt: parsed.savedAt || null
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function shouldHideDock({ isHidden = false, isExamActive = false, hasAnswerModal = false } = {}) {
+    return Boolean(isHidden || isExamActive || hasAnswerModal);
   }
 
   function readThemePreference(storage = root.localStorage) {
@@ -84,11 +115,57 @@
     return (prefix.slice(0, 2) || "PG").toUpperCase();
   }
 
+  const SIMULADO_TABS = Object.freeze(["simulado", "invicta"]);
+  const SIMULADO_BANCAS = Object.freeze(["", "Papiragram", "CEBRASPE", "FGV", "FCC"]);
+
+  function normalizeSimuladoTab(tab) {
+    return tab === "invicta" ? "invicta" : "simulado";
+  }
+
+  function buildSimuladoSheetData({
+    savedExam = null,
+    records = null,
+    disciplines = [],
+    selectedDisciplineId = "",
+    selectedBanca = ""
+  } = {}) {
+    const cleanDiscs = (Array.isArray(disciplines) ? disciplines : [])
+      .map(d => ({
+        id: String(d?.id || d?.discipline_id || "").trim(),
+        name: String(d?.name || d?.discipline_name || "Matéria").trim()
+      }))
+      .filter(d => d.id);
+    const discId = cleanDiscs.some(d => d.id === selectedDisciplineId) ? String(selectedDisciplineId) : "";
+    const recMap = records && typeof records === "object" ? records : {};
+    const generalBest = Math.max(0, Number(recMap.general_best || 0));
+    const byDisc = recMap.by_discipline && typeof recMap.by_discipline === "object" ? recMap.by_discipline : {};
+    const disciplineBest = discId ? Math.max(0, Number(byDisc[discId]?.best_streak || 0)) : 0;
+    const selectedDiscObj = discId ? cleanDiscs.find(d => d.id === discId) : null;
+    return {
+      hasSavedExam: Boolean(savedExam),
+      savedLabel: savedExam ? `${Number(savedExam.answered || 0)} de ${Number(savedExam.total || 0)} respondidas` : "",
+      generalBest,
+      disciplineBest,
+      activeBest: discId ? disciplineBest : generalBest,
+      scopeLabel: selectedDiscObj ? selectedDiscObj.name : "Todas as matérias",
+      disciplines: cleanDiscs,
+      selectedDisciplineId: discId,
+      selectedBanca: SIMULADO_BANCAS.includes(selectedBanca) ? selectedBanca : ""
+    };
+  }
+
   const shellExports = {
     VALID_TABS,
+    DOCK_ROUTES,
+    SIMULADO_TABS,
+    EXAM_STORAGE_PREFIX,
     resolveTabFromUrl,
     buildTabUrl,
     shouldHideShell,
+    shouldHideDock,
+    readActiveMockExamSummary,
+    normalizeSimuladoTab,
+    buildSimuladoSheetData,
     readThemePreference,
     writeThemePreference,
     readSoundPreference,
@@ -936,14 +1013,15 @@
     dockEl.setAttribute("aria-label", "Navegação principal");
 
     const routes = [
-      { id: "feed", label: "Feed", icon: filled => ICONS.home(filled) },
-      { id: "progresso", label: "Progresso", icon: filled => ICONS.chart(filled) },
       { id: "explorar", label: "Explorar", icon: () => ICONS.search() },
+      { id: "simulado", label: "Simulado", icon: filled => (ICONS.timer ? ICONS.timer(filled) : ICONS.clipboard()) },
+      { id: "feed", label: "Feed", isCenter: true, icon: filled => ICONS.home(filled) },
+      { id: "progresso", label: "Progresso", icon: filled => ICONS.chart(filled) },
       { id: "perfil", label: "Perfil", icon: filled => ICONS.user(filled) }
     ];
 
     for (const r of routes) {
-      const btn = element("button", null, "pg-dock-item");
+      const btn = element("button", null, "pg-dock-item" + (r.isCenter ? " pg-dock-item--center" : ""));
       btn.type = "button";
       btn.dataset.dockTab = r.id;
       btn.setAttribute("aria-label", r.label);
@@ -953,9 +1031,22 @@
       pill.append(ico);
       btn.append(pill, element("span", r.label, "pg-dock-lbl"));
       btn.addEventListener("click", () => {
-        if (r.id === "feed" && activeTab === "feed" && !isProgressoPage) {
-          bridge()?.refreshFromTop?.();
+        if (r.id === "simulado") {
+          openSimuladoSheet("simulado");
           return;
+        }
+        closeSimuladoSheet();
+        if (r.id === "feed" && !isProgressoPage) {
+          const feedSource = bridge()?.getState?.()?.feedSource;
+          if (feedSource === "simulado" || feedSource === "errors") {
+            navigate("feed");
+            bridge()?.switchFeed?.("for_you");
+            return;
+          }
+          if (activeTab === "feed") {
+            bridge()?.refreshFromTop?.();
+            return;
+          }
         }
         navigate(r.id);
       });
@@ -966,10 +1057,299 @@
     return dockEl;
   }
 
+  function hasOpenAnswerModal() {
+    return Boolean(
+      doc.body.classList.contains("is-answer-modal-open") ||
+      doc.querySelector(".pg-answer-modal:not([hidden])")
+    );
+  }
+
+  function isExamViewActive() {
+    const stage = doc.getElementById("pg-official-stage");
+    return Boolean(
+      doc.body.dataset.examActive === "1" ||
+      doc.body.dataset.unbeatenActive === "1" ||
+      doc.body.classList.contains("is-exam-executing") ||
+      stage?.classList.contains("is-exam") ||
+      stage?.classList.contains("is-notebook")
+    );
+  }
+
+  let simuladoSheetBackdrop = null;
+
+  function closeSimuladoSheet() {
+    if (simuladoSheetBackdrop) {
+      simuladoSheetBackdrop.remove();
+      simuladoSheetBackdrop = null;
+    }
+    if (!isProgressoPage && activeTab === "simulado") {
+      activeTab = "feed";
+      try {
+        root.history.replaceState(null, "", buildTabUrl("feed", root.location?.href));
+      } catch (_) {}
+    }
+    syncDock();
+  }
+
+  function resolveAvailableDisciplines() {
+    const fromAnalytics = root.Papiragram?.analytics?.getSnapshot?.()?.disciplines;
+    if (Array.isArray(fromAnalytics) && fromAnalytics.length) {
+      return fromAnalytics.map(d => ({
+        id: d.id || d.discipline_id,
+        name: d.name || d.discipline_name || "Disciplina"
+      })).filter(d => d.id);
+    }
+    const br = bridge();
+    const st = br?.getStudy?.();
+    if (st && typeof st.topics === "function") {
+      const seen = new Map();
+      for (const topic of st.topics()) {
+        if (topic?.discipline_id && !seen.has(topic.discipline_id)) {
+          seen.set(topic.discipline_id, {
+            id: topic.discipline_id,
+            name: st.node?.(topic.discipline_id)?.name || "Disciplina"
+          });
+        }
+      }
+      return [...seen.values()];
+    }
+    return [];
+  }
+
+  function openExamFlow(resume = false) {
+    closeSimuladoSheet();
+    if (isProgressoPage) {
+      const target = new URL(buildTabUrl("feed", root.location?.href), root.location?.origin || "https://papiroia.vercel.app/");
+      target.searchParams.set("modo", "simulado");
+      if (resume) target.searchParams.set("retomar", "1");
+      root.location.assign(target.pathname + target.search);
+      return;
+    }
+    navigate("feed");
+    bridge()?.openExam?.({ resume });
+  }
+
+  function openInvictaFlow({ disciplineId = "", banca = "" } = {}) {
+    closeSimuladoSheet();
+    if (isProgressoPage) {
+      const target = new URL(buildTabUrl("feed", root.location?.href), root.location?.origin || "https://papiroia.vercel.app/");
+      target.searchParams.set("modo", "invicta");
+      target.searchParams.set("auto", "1");
+      if (disciplineId) target.searchParams.set("disc", disciplineId);
+      if (banca) target.searchParams.set("banca", banca);
+      root.location.assign(target.pathname + target.search);
+      return;
+    }
+    navigate("feed");
+    bridge()?.openUnbeaten?.({
+      disciplineId: disciplineId || null,
+      banca: banca || null,
+      autoStart: true
+    });
+  }
+
+  function openSimuladoSheet(initialTab = "simulado") {
+    if (simuladoSheetBackdrop) {
+      closeSimuladoSheet();
+      return;
+    }
+    let currentTab = normalizeSimuladoTab(initialTab);
+    let selectedDisciplineId = "";
+    let selectedBanca = "";
+    let records = null;
+
+    const backdrop = element("div", null, "pg-sheet-backdrop");
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-label", "Treino e Simulados");
+    simuladoSheetBackdrop = backdrop;
+
+    const sheet = element("div", null, "pg-sheet pg-sim-sheet");
+    const handle = element("div", null, "pg-sheet-handle");
+    const head = element("div", null, "pg-sheet-head");
+    const closeBtn = element("button", null, "ig-icon-btn");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Fechar painel de simulado");
+    closeBtn.append(ICONS.close ? ICONS.close() : doc.createTextNode("×"));
+    head.append(element("h2", "Treino e Simulados", "pg-sheet-title"), closeBtn);
+
+    const tabsEl = element("div", null, "pg-gam-tabs");
+    tabsEl.setAttribute("role", "tablist");
+    const simTabBtn = element("button", "Simulado", "pg-gam-tab");
+    simTabBtn.type = "button";
+    simTabBtn.setAttribute("role", "tab");
+    const invTabBtn = element("button", "Sequência Invicta", "pg-gam-tab");
+    invTabBtn.type = "button";
+    invTabBtn.setAttribute("role", "tab");
+    tabsEl.append(simTabBtn, invTabBtn);
+
+    const body = element("div", null, "pg-sheet-body pg-sim-panel");
+
+    function renderSheetBody() {
+      const userId = bridge()?.getProfile?.()?.user_id || root.mhSync?.getSessionUserId?.() || "";
+      const saved = readActiveMockExamSummary(root.localStorage, userId);
+      const data = buildSimuladoSheetData({
+        savedExam: saved,
+        records,
+        disciplines: resolveAvailableDisciplines(),
+        selectedDisciplineId,
+        selectedBanca
+      });
+
+      simTabBtn.setAttribute("aria-selected", String(currentTab === "simulado"));
+      simTabBtn.classList.toggle("is-active", currentTab === "simulado");
+      invTabBtn.setAttribute("aria-selected", String(currentTab === "invicta"));
+      invTabBtn.classList.toggle("is-active", currentTab === "invicta");
+
+      const children = [];
+      if (currentTab === "simulado") {
+        if (data.hasSavedExam) {
+          const resumeBtn = element("button", null, "pg-sim-resume-item");
+          resumeBtn.type = "button";
+          const copy = element("span", null, "pg-sim-resume-copy");
+          copy.append(
+            element("strong", "Retomar simulado em andamento"),
+            element("small", data.savedLabel)
+          );
+          resumeBtn.append(copy);
+          resumeBtn.addEventListener("click", () => openExamFlow(true));
+          children.push(resumeBtn);
+
+          const discardBtn = element("button", "Descartar andamento", "pg-pill-btn");
+          discardBtn.type = "button";
+          discardBtn.addEventListener("click", () => {
+            root.Papiragram?.examEngine?.clearExamState?.(root.localStorage, userId);
+            syncDock();
+            renderSheetBody();
+          });
+          children.push(discardBtn);
+        }
+
+        const note = element("p", "Monte sua prova com filtros de matéria, banca, dificuldade e cronômetro.", "pg-notebook-copy");
+        const startBtn = element("button", "Montar simulado", "pg-nf-apply");
+        startBtn.type = "button";
+        startBtn.addEventListener("click", () => openExamFlow(false));
+        children.push(note, startBtn);
+      } else {
+        const recBox = element("div", null, "pg-sim-invicta-records");
+        recBox.append(
+          element("strong", "Recorde geral: " + number(data.generalBest) + " seguidas"),
+          element("small", data.selectedDisciplineId
+            ? data.scopeLabel + ": " + number(data.disciplineBest) + " seguidas"
+            : "Acertou, segue. Errou uma, encerra na hora.")
+        );
+        children.push(recBox);
+
+        const discField = element("label", null, "pg-sim-invicta-field");
+        discField.append(element("span", "Matéria", "pg-sim-label"));
+        const discSelect = doc.createElement("select");
+        discSelect.className = "pg-sim-select";
+        const allOpt = doc.createElement("option");
+        allOpt.value = "";
+        allOpt.textContent = "Todas as matérias";
+        discSelect.append(allOpt);
+        for (const d of data.disciplines) {
+          const opt = doc.createElement("option");
+          opt.value = d.id;
+          opt.textContent = d.name;
+          discSelect.append(opt);
+        }
+        discSelect.value = data.selectedDisciplineId;
+        discSelect.addEventListener("change", () => {
+          selectedDisciplineId = discSelect.value;
+          renderSheetBody();
+        });
+        discField.append(discSelect);
+        children.push(discField);
+
+        const bancaField = element("div", null, "pg-sim-invicta-field");
+        bancaField.append(element("span", "Banca (opcional)", "pg-sim-label"));
+        const chips = element("div", null, "pg-sim-chips");
+        for (const bancaVal of SIMULADO_BANCAS) {
+          const chip = element("button", bancaVal || "Todas", "pg-nf-chip");
+          chip.type = "button";
+          const active = bancaVal === data.selectedBanca;
+          chip.classList.toggle("is-active", active);
+          chip.setAttribute("aria-pressed", String(active));
+          chip.addEventListener("click", () => {
+            selectedBanca = bancaVal;
+            renderSheetBody();
+          });
+          chips.append(chip);
+        }
+        bancaField.append(chips);
+        children.push(bancaField);
+
+        const goBtn = element("button", "Iniciar Sequência Invicta", "pg-nf-apply");
+        goBtn.type = "button";
+        goBtn.addEventListener("click", () => openInvictaFlow({
+          disciplineId: data.selectedDisciplineId,
+          banca: data.selectedBanca
+        }));
+        children.push(goBtn);
+
+        const shareCapable = typeof root.Papiragram?.storyTemplates?.openUnbeatenPreview === "function";
+        if (shareCapable && data.activeBest > 0) {
+          const shareBtn = element("button", "Compartilhar recorde", "pg-pill-btn");
+          shareBtn.type = "button";
+          shareBtn.addEventListener("click", () => {
+            const prof = bridge()?.getProfile?.() || null;
+            root.Papiragram.storyTemplates.openUnbeatenPreview({
+              scopeLabel: data.scopeLabel,
+              bestStreak: data.activeBest,
+              banca: data.selectedBanca || null,
+              userName: prof?.display_name || "",
+              isRecord: true
+            }, msg => bridge()?.showStatus?.(msg));
+          });
+          children.push(shareBtn);
+        }
+      }
+
+      body.replaceChildren(...children);
+    }
+
+    simTabBtn.addEventListener("click", () => {
+      currentTab = "simulado";
+      renderSheetBody();
+    });
+    invTabBtn.addEventListener("click", () => {
+      currentTab = "invicta";
+      renderSheetBody();
+    });
+    closeBtn.addEventListener("click", closeSimuladoSheet);
+    backdrop.addEventListener("click", e => {
+      if (e.target === backdrop) closeSimuladoSheet();
+    });
+    backdrop.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeSimuladoSheet();
+      }
+    });
+
+    sheet.append(handle, head, tabsEl, body);
+    backdrop.append(sheet);
+    doc.body.append(backdrop);
+    syncDock();
+    renderSheetBody();
+
+    const apiRef = bridge()?.getApi?.() || root.mhPapiragramApi;
+    if (typeof apiRef?.getUnbeatenRecords === "function") {
+      apiRef.getUnbeatenRecords().then(res => {
+        if (simuladoSheetBackdrop !== backdrop || !res?.success) return;
+        records = res;
+        renderSheetBody();
+      }).catch(() => {});
+    }
+  }
+
   function syncDockActive() {
     if (!dockEl) return;
     const br = bridge();
     const profile = br?.getProfile?.();
+    const userId = profile?.user_id || root.mhSync?.getSessionUserId?.() || "";
+    const saved = readActiveMockExamSummary(root.localStorage, userId);
     let email = "";
     try {
       const raw = root.localStorage?.getItem("mh-sync-session");
@@ -978,13 +1358,32 @@
 
     dockEl.querySelectorAll(".pg-dock-item").forEach(btn => {
       const id = btn.dataset.dockTab;
-      const isActive = id === activeTab;
+      const isSimOpen = id === "simulado" && Boolean(simuladoSheetBackdrop);
+      const isActive = isSimOpen || (!simuladoSheetBackdrop && id === activeTab);
       btn.classList.toggle("is-active", isActive);
       btn.setAttribute("aria-current", isActive ? "page" : "false");
+      const pill = btn.querySelector(".pg-dock-pill");
       const ico = btn.querySelector(".pg-dock-ico");
       if (!ico) return;
       if (id === "feed") ico.replaceChildren(ICONS.home(isActive));
-      else if (id === "progresso") ico.replaceChildren(ICONS.chart(isActive));
+      else if (id === "simulado") {
+        const simIcon = ICONS.timer ? ICONS.timer(isActive) : ICONS.clipboard();
+        ico.replaceChildren(simIcon);
+        if (pill) {
+          const existingDot = pill.querySelector(".pg-dock-dot");
+          if (saved && !existingDot) {
+            const dot = element("span", null, "pg-dock-dot");
+            dot.setAttribute("aria-hidden", "true");
+            pill.append(dot);
+          } else if (!saved && existingDot) {
+            existingDot.remove();
+          }
+        }
+        btn.classList.toggle("has-active-exam", Boolean(saved));
+        btn.setAttribute("aria-expanded", String(Boolean(simuladoSheetBackdrop)));
+        btn.setAttribute("aria-haspopup", "dialog");
+        btn.setAttribute("aria-label", saved ? "Retomar simulado em andamento" : "Simulado");
+      } else if (id === "progresso") ico.replaceChildren(ICONS.chart(isActive));
       else if (id === "explorar") ico.replaceChildren(ICONS.search());
       else if (id === "perfil") {
         const photo = readPhoto(photoAccount());
@@ -996,6 +1395,18 @@
         }
       }
     });
+  }
+
+  function syncDock() {
+    ensureDock();
+    const hidden = shouldHideDock({
+      isHidden: isShellHidden(),
+      isExamActive: isExamViewActive(),
+      hasAnswerModal: hasOpenAnswerModal()
+    });
+    dockEl.hidden = hidden;
+    dockEl.setAttribute("aria-hidden", String(hidden));
+    syncDockActive();
   }
 
   function syncViews() {
@@ -1033,7 +1444,7 @@
 
     if (showExplore) renderExplore();
     if (showProfile) renderProfile();
-    syncDockActive();
+    syncDock();
   }
 
   function navigate(tab) {
@@ -1067,12 +1478,36 @@
     ensureDock();
     if (!isProgressoPage) ensureShellViews();
     syncViews();
+    syncDock();
     refreshAccountPhoto();
   }
 
   ensureDock();
   if (!isProgressoPage) ensureShellViews();
   sync();
+
+  let dockRaf = null;
+  const scheduleDockSync = () => {
+    if (dockRaf) return;
+    dockRaf = root.requestAnimationFrame?.(() => {
+      dockRaf = null;
+      syncDock();
+    }) || setTimeout(() => { dockRaf = null; syncDock(); }, 16);
+  };
+  if (typeof MutationObserver === "function") {
+    const observer = new MutationObserver(scheduleDockSync);
+    observer.observe(doc.body, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ["open", "hidden", "class", "data-exam-active", "data-unbeaten-active"]
+    });
+  }
+  root.addEventListener("papiragram:exam-state", scheduleDockSync);
+  root.addEventListener("papiragram:overlay-change", scheduleDockSync);
+  doc.addEventListener("close", scheduleDockSync, true);
+  root.addEventListener("storage", e => {
+    if (String(e?.key || "").startsWith(EXAM_STORAGE_PREFIX)) scheduleDockSync();
+  });
 
   doc.addEventListener("papiragram:profile-ready", sync);
   pg.state?.on("cycle:changed", ids => {
@@ -1122,6 +1557,8 @@
     },
     navigate,
     sync,
+    syncDock,
+    openSimuladoSheet,
     runSprint60s,
     getActiveTab: () => activeTab
   });

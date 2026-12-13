@@ -310,7 +310,7 @@
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   left: calc((100% + var(--pwa-inset-left) - var(--pwa-inset-right)) / 2);
   transform: translateX(-50%);
-  width: min(420px, calc(90% - var(--pwa-inset-left) - var(--pwa-inset-right)));
+  width: min(420px, calc(100% - 20px - var(--pwa-inset-left) - var(--pwa-inset-right)));
   height: 60px;
   padding: 4px 6px;
   border-radius: var(--radius-pill);
@@ -320,7 +320,7 @@
   backdrop-filter: blur(22px) saturate(180%);
   box-shadow: var(--pg-dock-shadow);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   align-items: center;
   z-index: 65;
   box-sizing: border-box;
@@ -340,7 +340,7 @@
   min-width: 44px;
   min-height: 44px;
   height: 50px;
-  padding: 2px 4px;
+  padding: 2px 2px;
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -365,9 +365,49 @@
   background: var(--pg-dock-active-bg);
 }
 
+.pg-dock-item.has-active-exam {
+  color: var(--ig-text);
+}
+
 .pg-dock-pill {
+  position: relative;
   display: grid;
   place-items: center;
+}
+
+.pg-dock-dot {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--pg-stage-consolidacao-bar);
+  border: 1.5px solid var(--ig-card);
+  pointer-events: none;
+}
+
+.pg-dock-item--center {
+  color: var(--ig-text);
+}
+
+.pg-dock-item--center .pg-dock-pill {
+  width: 46px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-info);
+  color: var(--text-info);
+  box-shadow: var(--pg-dock-shadow);
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.pg-dock-item--center.is-active {
+  background: transparent;
+}
+
+.pg-dock-item--center.is-active .pg-dock-pill {
+  background: var(--ig-verified);
+  color: var(--ig-on-grad);
 }
 
 .pg-dock-ico {
@@ -378,15 +418,16 @@
 }
 
 .pg-dock-ico svg {
-  width: 22px;
-  height: 22px;
-  stroke-width: 2.4;
+  width: 21px;
+  height: 21px;
+  stroke-width: 2.3;
 }
 
 .pg-dock-lbl {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .pg-dock-av {
@@ -2748,4 +2789,104 @@ button.pg-profile-avatar-lg {
   height: 100%;
   border-radius: var(--radius-pill);
   background: var(--pg-profile-xp-fill);
+}
+
+/* Oculta dock durante execução de simulado, Sequência Invicta ou modal de resposta aberto */
+body.is-exam-executing .pg-dock,
+body[data-exam-active="1"] .pg-dock,
+body[data-unbeaten-active="1"] .pg-dock,
+body.is-answer-modal-open .pg-dock {
+  display: none;
+}
+
+/* Gaveta de Treino e Simulados aberta pelo dock */
+.pg-sim-sheet {
+  max-height: min(86vh, 620px);
+}
+
+.pg-sim-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.pg-sim-resume-item {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-info);
+  color: var(--text-info);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.pg-sim-resume-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.pg-sim-resume-copy strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.pg-sim-resume-copy small {
+  font-size: 12px;
+  color: var(--ig-text-muted);
+  line-height: 1.25;
+}
+
+.pg-sim-invicta-records {
+  display: grid;
+  gap: 4px;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--ig-surface);
+  border: 1px solid var(--ig-border);
+}
+
+.pg-sim-invicta-records strong {
+  font-size: 14px;
+  color: var(--ig-text);
+}
+
+.pg-sim-invicta-records small {
+  font-size: 12.5px;
+  color: var(--ig-text-muted);
+  line-height: 1.35;
+}
+
+.pg-sim-invicta-field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.pg-sim-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ig-text-muted);
+}
+
+.pg-sim-select {
+  width: 100%;
+  min-height: var(--control-md);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--ig-border);
+  background: var(--ig-surface);
+  color: var(--ig-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.pg-sim-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }

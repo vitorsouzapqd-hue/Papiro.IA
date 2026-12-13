@@ -13,20 +13,37 @@
   }
 
   function model({ badgeLabel, title, hero, heroLabel, metrics, note = "", level = null }) {
-    return { type: "achievement", badgeLabel, title, hero, heroLabel, metrics, level,
-      body: note, options: [], bullets: [], callout: "", kicker: "", imageUrl: "", ctaText: "Abrir o feed" };
+    return {
+      type: "achievement",
+      badgeLabel,
+      title,
+      hero,
+      heroLabel,
+      metrics,
+      level,
+      body: note,
+      options: [],
+      bullets: [],
+      callout: "",
+      kicker: "",
+      imageUrl: "",
+      ctaText: "Abrir o feed"
+    };
   }
 
   function extractExam(report, summary = {}) {
+    const criterion = report?.scoring_rule || report?.criterion;
     return model({
       badgeLabel: "Resultado de simulado",
-      title: report?.template_title || summary.template_title || "Meu edital",
+      title: report?.template_title || summary.template_title || "Simulado Personalizado",
       hero: percent(report?.utilization_pct),
-      heroLabel: (report?.criterion === "cebraspe" ? "Nota líquida" : "Nota final") + " · " +
+      heroLabel: (criterion === "cebraspe" ? "Nota líquida" : "Nota final") + " · " +
         number(report?.score_net) + "/" + number(report?.total),
       metrics: [
-        stat("Acertos", number(report?.correct)), stat("Erros", number(report?.incorrect)),
-        stat("Em branco", number(report?.blank)), stat("Média por questão", time(report?.avg_ms)),
+        stat("Acertos", number(report?.correct)),
+        stat("Erros", number(report?.incorrect)),
+        stat("Em branco", number(report?.blank)),
+        stat("Média por questão", time(report?.avg_ms)),
         stat("Ofensiva atual", days(summary.current_streak ?? summary.streak_count))
       ]
     });
@@ -35,18 +52,21 @@
   function extractTopic(topic, discipline, summary = {}) {
     const level = topic?.proficiency_level;
     if (level !== "dominado" && level !== "perito") return null;
-    return { ...model({
-      badgeLabel: "Conquista de proficiência",
-      title: topic?.title || "Meu tópico",
-      note: discipline || "",
-      level,
-      hero: level === "perito" ? "Perito" : "Dominado",
-      heroLabel: percent(topic?.recent_accuracy_pct) + " de precisão recente",
-      metrics: [
-        stat("Ofensiva atual", days(summary.current_streak ?? summary.streak_count)),
-        stat("Nível geral", number(summary.level || 1))
-      ]
-    }), discipline };
+    return {
+      ...model({
+        badgeLabel: "Conquista de proficiência",
+        title: topic?.title || "Meu tópico",
+        note: discipline || "",
+        level,
+        hero: level === "perito" ? "Perito" : "Dominado",
+        heroLabel: percent(topic?.recent_accuracy_pct) + " de precisão recente",
+        metrics: [
+          stat("Ofensiva atual", days(summary.current_streak ?? summary.streak_count)),
+          stat("Nível geral", number(summary.level || 1))
+        ]
+      }),
+      discipline
+    };
   }
 
   function extractWeekly(snapshot) {
@@ -78,6 +98,280 @@
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(icon));
   }
 
+  function renderExamStoryCard(report, summary = {}, scope = root.document.documentElement, identity = null) {
+    const pg = root.Papiragram;
+    const drawing = pg?.shareCard?.drawing;
+    if (!drawing) return null;
+    const { createCard, box, glow, textStyle, drawStorySignature } = drawing;
+    const card = createCard(scope);
+    const light = scope?.dataset?.theme === "light";
+    if (light) {
+      const palette = {
+        "pg-ach-white": "ig-text",
+        "pg-levelup-silver-muted": "ig-text-muted",
+        "pg-share-card-border": "ig-border",
+        "pg-levelup-enamel-light": "ig-surface",
+        "pg-trail-emerald-ring": "pg-hm-4",
+        "pg-trail-obsidian": "pg-native-divider",
+        "pg-levelup-enamel-mid": "pg-native-bg"
+      };
+      const orig = card.token;
+      card.token = name => orig(palette[name] || name);
+    }
+
+    const white = "pg-ach-white";
+    const muted = "pg-levelup-silver-muted";
+    const blue = "pg-levelup-accent";
+    const green = "pg-trail-emerald-ring";
+    const lineColor = "pg-share-card-border";
+    const trackColor = "pg-levelup-enamel-light";
+    const left = 140;
+    const right = 940;
+    const criterion = report?.scoring_rule || report?.criterion || "standard";
+    const pctVal = Math.min(100, numeric(report?.utilization_pct));
+    const accent = pctVal >= 70 ? green : blue;
+
+    card.ctx.fillStyle = card.token("pg-trail-obsidian");
+    card.ctx.fillRect(0, 0, 1080, 1920);
+    glow(card.ctx, 540, 482, 740, card.token(accent), light ? 0.08 : 0.17);
+
+    const top = identity ? 120 : 186;
+    box(card.ctx, 84, top, 912, 1600 - top, 52, card.token("pg-levelup-enamel-mid"), card.token(lineColor));
+
+    if (identity) {
+      const { ctx, token } = card;
+      box(ctx, left, 151, 72, 72, 36, token(trackColor));
+      const side = identity.image && Math.min(identity.image.naturalWidth, identity.image.naturalHeight);
+      if (side) {
+        ctx.save();
+        pg.share.drawRoundedRect(ctx, left, 151, 72, 72, 36);
+        ctx.clip();
+        ctx.drawImage(identity.image, (identity.image.naturalWidth - side) / 2, (identity.image.naturalHeight - side) / 2, side, side, left, 151, 72, 72);
+        ctx.restore();
+      } else {
+        textStyle(card, 27, 750, muted);
+        ctx.fillText(identity.initials || "PG", left + 36, 187, 62);
+      }
+      textStyle(card, 38, 730, white);
+      ctx.textAlign = "left";
+      ctx.fillText(identity.name || "Concurseiro", left + 94, 187, right - left - 94);
+    }
+
+    const title = "Resultado do simulado";
+    const subtitle = report?.template_title || summary?.template_title || "Simulado personalizado";
+    card.ctx.textAlign = "left";
+    textStyle(card, 50, 800, white);
+    card.ctx.fillText(title, left, 275, right - left);
+    textStyle(card, 30, 500, muted);
+    card.ctx.fillText(subtitle, left, 336, right - left);
+
+    textStyle(card, 168, 850, white);
+    card.ctx.fillText(percent(pctVal), left, 525, right - left);
+    textStyle(card, 42, 650, muted);
+    card.ctx.fillText(
+      (criterion === "cebraspe" ? "Nota líquida: " : "Nota final: ") +
+      number(report?.score_net ?? report?.score_raw) + " de " + number(report?.total),
+      left, 646, right - left
+    );
+
+    box(card.ctx, left, 720, 800, 22, 11, card.token(trackColor));
+    if (pctVal > 0) {
+      box(card.ctx, left, 720, Math.max(22, Math.round(800 * pctVal / 100)), 22, 11, card.token(accent));
+    }
+
+    box(card.ctx, left, 804, right - left, 2, 0, card.token(lineColor));
+
+    const cols = [
+      ["Acertos", number(report?.correct)],
+      ["Erros", number(report?.incorrect)],
+      ["Em branco", number(report?.blank)]
+    ];
+    const colW = (right - left) / cols.length;
+    cols.forEach(([lbl, val], i) => {
+      const x = left + i * colW;
+      textStyle(card, 50, 800, white);
+      card.ctx.fillText(val, x, 886, colW - 20);
+      textStyle(card, 28, 550, muted);
+      card.ctx.fillText(lbl, x, 938, colW - 20);
+    });
+
+    box(card.ctx, left, 1008, right - left, 2, 0, card.token(lineColor));
+
+    const rows = [
+      ["Tempo total", time(report?.elapsed_ms)],
+      ["Média por questão", time(report?.avg_ms)],
+      report?.comparison?.has_creator_benchmark
+        ? ["Comparação", (report.comparison.creator_name || "Criador") + ": " + number(report.comparison.creator_score_net) + "/" + number(report?.total)]
+        : ["Critério", criterion === "cebraspe" ? "CEBRASPE (1 errada anula 1 certa)" : "Padrão (1 ponto por acerto)"]
+    ];
+    rows.forEach(([lbl, val], i) => {
+      const y = 1094 + i * 112;
+      card.ctx.textAlign = "left";
+      textStyle(card, 30, 620, muted);
+      card.ctx.fillText(lbl, left, y, 310);
+      card.ctx.textAlign = "right";
+      textStyle(card, 34, 740, white);
+      card.ctx.fillText(val, right, y, 470);
+      if (i < rows.length - 1) box(card.ctx, left, y + 54, right - left, 2, 0, card.token(lineColor));
+    });
+
+    card.ctx.textAlign = "center";
+    drawStorySignature(card);
+    return card.canvas;
+  }
+
+  async function openExamPreview(report, summary = {}, trigger = null, showStatus = null) {
+    const pg = root.Papiragram;
+    if (pg?.shareCard?.openStoryPreview) {
+      const dateTag = new Date(report?.finished_at || Date.now()).toISOString().slice(0, 10);
+      pg.shareCard.openStoryPreview("Compartilhar resultado", trigger, async () => {
+        let identity = null;
+        try {
+          if (pg.shell?.getShareIdentity && summary?.user_id) {
+            const rawId = await pg.shell.getShareIdentity(summary);
+            if (rawId) {
+              const image = await pg.share.loadImageSafe(rawId.photo);
+              identity = { name: rawId.name, initials: rawId.initials, image };
+            }
+          }
+        } catch (_) {}
+        const criterion = report?.scoring_rule || report?.criterion;
+        const scoreTxt = (criterion === "cebraspe" ? "Nota líquida " : "Nota ") +
+          number(report?.score_net ?? report?.score_raw) + "/" + number(report?.total);
+        return [{
+          label: "Resultado",
+          render: scope => renderExamStoryCard(report, summary, scope, identity),
+          filename: "papiragram-simulado-" + dateTag + ".png",
+          text: "Resultado do meu simulado no Papiragram: " + percent(report?.utilization_pct) + " (" + scoreTxt + ").",
+          alt: "Resultado do simulado no Papiragram. " + percent(report?.utilization_pct) + ", " + scoreTxt + "."
+        }];
+      });
+      return;
+    }
+    return share(extractExam(report, summary), showStatus);
+  }
+
+  function renderUnbeatenStoryCard(data = {}, summary = {}, scope = root.document.documentElement, identity = null) {
+    const pg = root.Papiragram;
+    const drawing = pg?.shareCard?.drawing;
+    if (!drawing) return null;
+    const { createCard, box, glow, textStyle, drawStorySignature } = drawing;
+    const card = createCard(scope);
+    const light = scope?.dataset?.theme === "light";
+    if (light) {
+      const palette = {
+        "pg-ach-white": "ig-text",
+        "pg-levelup-silver-muted": "ig-text-muted",
+        "pg-share-card-border": "ig-border",
+        "pg-levelup-enamel-light": "ig-surface",
+        "pg-trail-emerald-ring": "pg-hm-4",
+        "pg-trail-obsidian": "pg-native-divider",
+        "pg-levelup-enamel-mid": "pg-native-bg"
+      };
+      const orig = card.token;
+      card.token = name => orig(palette[name] || name);
+    }
+
+    const white = "pg-ach-white";
+    const muted = "pg-levelup-silver-muted";
+    const blue = "pg-levelup-accent";
+    const green = "pg-trail-emerald-ring";
+    const lineColor = "pg-share-card-border";
+    const trackColor = "pg-levelup-enamel-light";
+    const left = 140;
+    const right = 940;
+    const streak = numeric(data.streak);
+    const best = Math.max(streak, numeric(data.bestStreak));
+    const accent = best >= 10 ? green : blue;
+
+    card.ctx.fillStyle = card.token("pg-trail-obsidian");
+    card.ctx.fillRect(0, 0, 1080, 1920);
+    glow(card.ctx, 540, 482, 740, card.token(accent), light ? 0.08 : 0.17);
+
+    const top = identity ? 120 : 186;
+    box(card.ctx, 84, top, 912, 1600 - top, 52, card.token("pg-levelup-enamel-mid"), card.token(lineColor));
+
+    if (identity) {
+      const { ctx, token } = card;
+      box(ctx, left, 151, 72, 72, 36, token(trackColor));
+      const side = identity.image && Math.min(identity.image.naturalWidth, identity.image.naturalHeight);
+      if (side) {
+        ctx.save();
+        pg.share.drawRoundedRect(ctx, left, 151, 72, 72, 36);
+        ctx.clip();
+        ctx.drawImage(identity.image, (identity.image.naturalWidth - side) / 2, (identity.image.naturalHeight - side) / 2, side, side, left, 151, 72, 72);
+        ctx.restore();
+      } else {
+        textStyle(card, 27, 750, muted);
+        ctx.fillText(identity.initials || "PG", left + 36, 187, 62);
+      }
+      textStyle(card, 38, 730, white);
+      ctx.textAlign = "left";
+      ctx.fillText(identity.name || "Concurseiro", left + 94, 187, right - left - 94);
+    }
+
+    card.ctx.textAlign = "left";
+    textStyle(card, 50, 800, white);
+    card.ctx.fillText("Sequência Invicta", left, 275, right - left);
+    textStyle(card, 30, 500, muted);
+    card.ctx.fillText(data.scopeLabel || "Todas as matérias", left, 336, right - left);
+
+    textStyle(card, 210, 850, white);
+    card.ctx.fillText(number(best), left, 560, right - left);
+    textStyle(card, 44, 650, muted);
+    card.ctx.fillText(best === 1 ? "questão seguida sem errar" : "questões seguidas sem errar", left, 690, right - left);
+
+    box(card.ctx, left, 780, right - left, 2, 0, card.token(lineColor));
+
+    const rows = [
+      ["Escopo", data.scopeLabel || "Todas as matérias"],
+      ["Banca", data.banca || "Todas as bancas"],
+      ["Recorde geral", number(Math.max(best, numeric(data.generalBest))) + " acertos"]
+    ];
+    rows.forEach(([lbl, val], i) => {
+      const y = 890 + i * 124;
+      card.ctx.textAlign = "left";
+      textStyle(card, 30, 620, muted);
+      card.ctx.fillText(lbl, left, y, 280);
+      card.ctx.textAlign = "right";
+      textStyle(card, 34, 740, white);
+      card.ctx.fillText(val, right, y, 500);
+      if (i < rows.length - 1) box(card.ctx, left, y + 60, right - left, 2, 0, card.token(lineColor));
+    });
+
+    card.ctx.textAlign = "center";
+    drawStorySignature(card);
+    return card.canvas;
+  }
+
+  async function openUnbeatenPreview(data = {}, summary = {}, trigger = null, showStatus = null) {
+    const pg = root.Papiragram;
+    if (pg?.shareCard?.openStoryPreview) {
+      pg.shareCard.openStoryPreview("Compartilhar recorde", trigger, async () => {
+        let identity = null;
+        try {
+          if (pg.shell?.getShareIdentity && summary?.user_id) {
+            const rawId = await pg.shell.getShareIdentity(summary);
+            if (rawId) {
+              const image = await pg.share.loadImageSafe(rawId.photo);
+              identity = { name: rawId.name, initials: rawId.initials, image };
+            }
+          }
+        } catch (_) {}
+        const best = Math.max(numeric(data.streak), numeric(data.bestStreak));
+        return [{
+          label: "Recorde",
+          render: scope => renderUnbeatenStoryCard(data, summary, scope, identity),
+          filename: "papiragram-sequencia-invicta.png",
+          text: "Minha Sequência Invicta no Papiragram: " + number(best) + " acertos seguidos sem errar.",
+          alt: "Sequência Invicta no Papiragram: " + number(best) + " questões seguidas sem errar."
+        }];
+      });
+      return;
+    }
+    showStatus?.("Compartilhamento indisponível neste dispositivo.");
+  }
+
   async function share(model, showStatus) {
     if (!model) return;
     try {
@@ -90,7 +384,7 @@
     }
   }
 
-  const api = Object.freeze({ extractExam, extractTopic, extractWeekly, share });
+  const api = Object.freeze({ extractExam, extractTopic, extractWeekly, renderExamStoryCard, openExamPreview, renderUnbeatenStoryCard, openUnbeatenPreview, share });
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Papiragram = Object.assign(root.Papiragram || {}, { storyTemplates: api });
 })(typeof window !== "undefined" ? window : globalThis);
