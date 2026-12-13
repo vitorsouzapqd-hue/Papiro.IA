@@ -1239,8 +1239,8 @@
 
   function refreshTrainView() {
     if (isProgressoPage || !trainHub) return;
-    if (trainHub.querySelector(".pg-train-invicta-badge")) updateInvictaBadge();
-    else if (activeTab === "treinar" && !trainHub.hidden) renderExplore();
+    if (activeTab === "treinar" && !trainHub.hidden) renderExplore();
+    else if (trainHub.querySelector(".pg-train-invicta-badge")) updateInvictaBadge();
   }
 
   function ensureDock() {
