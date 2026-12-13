@@ -251,11 +251,15 @@ test("segredos só aparecem depois da confirmação, XP histórico é zero e fil
   assert.match(section.textContent, new RegExp(first.name));
   assert.ok(!section.textContent.includes(first.condition));
   const grid = section.children.find(node => node.dataset.layout === "grid");
-  grid.children.find(node => node.tagName === "button").click();
+  const unlockedSecret = grid.children.find(node => node.tagName === "button");
+  assert.equal(unlockedSecret.dataset.locked, undefined);
+  unlockedSecret.click();
   assert.ok(getDialog().textContent.includes(first.condition));
   assert.ok(!section.textContent.includes(hidden.name));
   assert.ok(!section.textContent.includes(hidden.condition));
-  assert.equal(grid.children.filter(node => node.textContent.trim() === "Secreta").length, 29);
+  const lockedSecrets = grid.children.filter(node => node.textContent.trim() === "Secreta");
+  assert.equal(lockedSecrets.length, 29);
+  assert.ok(lockedSecrets.every(node => node.dataset.locked === "true"));
   completed.click();
   assert.match(section.textContent, /Minhas Conquistas/);
   assert.doesNotMatch(section.textContent, /Marcos calculados|vão aparecer aqui/);

@@ -6820,6 +6820,7 @@ summary.pg-ach-trail-head {
 .pg-ach-toast :focus-visible { outline: 2px solid var(--pg-ach-gold); outline-offset: -3px; }
 .pg-ach-trail-head:focus-visible, .pg-ach-step-action:focus-visible, .pg-ach-filters button:focus-visible { outline: 2px solid var(--ig-verified); outline-offset: -2px; }
 
+.pg-ach-secret[data-locked="true"] .pg-ach-medal-face { filter: grayscale(1); }
 button.pg-ach-secret {
   appearance: none;
   margin: 0;

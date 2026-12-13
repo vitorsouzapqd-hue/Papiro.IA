@@ -27,6 +27,98 @@
   }
 
   function createOnboarding(ctx) {
+    async function setupFirstCard() {
+      const { api, all, app, deck, getProfile, setBusy, updateHUD, openFeed } = ctx;
+      const profile = getProfile();
+      const slide = element("div", null, "ig-slide");
+      const article = element("article", null, "ig-card pg-setup");
+      const form = element("form", null, "pg-setup-form");
+      const body = element("div", null, "pg-setup-scroll");
+      const title = element("h1", "O que você quer estudar?");
+      title.tabIndex = -1;
+      const fields = element("div", null, "pg-setup-options");
+      const status = element("p", null, "pg-setup-error");
+      status.setAttribute("role", "status");
+      const actions = element("footer", null, "ig-post-foot pg-setup-actions");
+      const skip = element("button", "Pular", "pg-setup-back");
+      skip.type = "button";
+      const next = element("button", "Continuar", "ig-demo-btn pg-setup-next");
+      next.type = "submit";
+      next.disabled = true;
+      const exam = element("select", null, "pg-notebook-select");
+      exam.append(element("option", "Escolha um edital"));
+      exam.options[0].value = "";
+      const label = element("label", "Edital");
+      label.append(exam);
+      fields.append(label);
+      body.append(title, fields, status);
+      actions.append(skip, next);
+      form.append(body, actions);
+      article.append(form);
+      slide.append(article);
+      ctx.setCurrent(null);
+      app.classList.remove("is-auth");
+      app.classList.add("is-setting-up");
+      deck.replaceChildren(slide);
+      updateHUD();
+      title.focus({ preventScroll: true });
+      let step = 0;
+      let template;
+      let sending = false;
+      async function finish(skipped) {
+        if (sending) return;
+        sending = true;
+        skip.disabled = next.disabled = true;
+        setBusy(true);
+        status.textContent = "";
+        try {
+          const access = await api.completeOnboarding({ template, skipped,
+            boards: skipped ? [] : new FormData(form).getAll("pg-first-board") });
+          if (getProfile() !== profile) return;
+          profile.access = access;
+          profile.is_pro = access.plan === "pro";
+          if (!skipped && template) profile.active_exam_template_id = template;
+          const first = await api.getFirstCard().catch(() => null);
+          await openFeed(first);
+        } catch (_) {
+          status.textContent = "A configuração não sincronizou. Confira a conexão e tente de novo.";
+        } finally {
+          sending = false;
+          skip.disabled = false;
+          next.disabled = step === 0 && !exam.value;
+          setBusy(false);
+        }
+      }
+      exam.addEventListener("change", () => { next.disabled = !exam.value; });
+      skip.addEventListener("click", () => finish(step === 0));
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        if (step === 1) { finish(false); return; }
+        if (!exam.value) return;
+        template = exam.value;
+        step = 1;
+        title.textContent = "Quais bancas você quer praticar?";
+        fields.replaceChildren(element("p", "Escolha se já tiver banca em mente."));
+        for (const board of ["CEBRASPE", "FGV", "FCC"]) {
+          const option = element("label", null, "pg-setup-filter");
+          const input = element("input");
+          Object.assign(input, { type: "checkbox", name: "pg-first-board", value: board });
+          option.append(input, element("span", board));
+          fields.append(option);
+        }
+        skip.textContent = "Sem preferência";
+        next.textContent = "Começar a estudar";
+        title.focus({ preventScroll: true });
+      });
+      all(api.listExamTemplates).then(templates => {
+        for (const item of templates) {
+          const option = element("option", item.title);
+          option.value = item.id;
+          exam.append(option);
+        }
+      }, () => { if (!sending) status.textContent = "Os editais não carregaram. Você pode começar pelo feed geral."; });
+    }
+
     async function setup() {
       const { api, all, app, deck, tabs, getProfile, setBusy, isBusy, updateHUD, openFeed, failure, network } = ctx;
       const profile = getProfile();
@@ -322,7 +414,7 @@
       }
     }
 
-    return { setup, restoreSequence };
+    return { setup, setupFirstCard, restoreSequence };
   }
 
   const onboardingApi = Object.freeze({ createOnboarding, setupChoice });

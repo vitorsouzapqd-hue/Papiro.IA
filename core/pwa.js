@@ -242,6 +242,17 @@
   var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var isHome = location.pathname === base.pathname || location.pathname === new URL("index.html", base).pathname;
+  const isPapiragram = document.querySelector('link[rel="manifest"][href*="papiragram.webmanifest"]') !== null;
+  const installMode = () => installed ? null : installEvent ? "native" : isIOS ? "ios" : null;
+  pwa.installMode = installMode;
+  pwa.requestInstall = async () => {
+    const request = installEvent;
+    if (installed || !request) return false;
+    installEvent = null;
+    try { await request.prompt(); return (await request.userChoice)?.outcome === "accepted"; }
+    catch (_) { return false; }
+  };
+  const notifyInstall = type => window.dispatchEvent(new CustomEvent("papiragram:pwa-" + type));
   const workers = navigator.serviceWorker;
   const hadController = Boolean(workers.controller);
   let registration;
@@ -352,16 +363,18 @@
   }
 
   window.addEventListener("beforeinstallprompt", function (event) {
-    if (!isHome || installed) return;
+    if ((!isHome && !isPapiragram) || installed) return;
     event.preventDefault();
     installEvent = event;
     if (installButton) installButton.hidden = false;
     renderInstall();
+    if (isPapiragram) notifyInstall("available");
   });
   window.addEventListener("appinstalled", function () {
     installed = true;
     installEvent = null;
     if (installButton) installButton.remove();
+    if (isPapiragram) notifyInstall("installed");
   });
   function boot() {
     renderInstall();

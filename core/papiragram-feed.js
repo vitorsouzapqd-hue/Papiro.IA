@@ -1118,16 +1118,19 @@
             state.focus.offset = state.focus.prefetchedCards.length;
           }
         } else {
-          const doneOnboarding = profile && Number(profile.lifetime_questions_count || 0) >= Number(profile.trial_questions_limit || 10);
+          const doneOnboarding = profile && !state.initialTest && (profile.access?.onboarding_completed ||
+            Number(profile.lifetime_questions_count || 0) >= Number(profile.trial_questions_limit || 10));
           if (doneOnboarding) {
             state.onboarding = false;
             if (Array.isArray(state.preloadedQueue) && state.preloadedQueue.length) {
-              state.pending.push(...state.preloadedQueue.splice(0).map(card => ({ card })));
+              const [first, ...rest] = state.preloadedQueue.splice(0);
+              state.pending.push({ card: first, firstCard: true }, ...rest.map(card => ({ card })));
             }
           } else {
             const result = await api.getOnboardingSequence();
             if (!result.success) throw ctx.failure(result);
             state.onboarding = result.is_onboarding_active;
+            if (!state.onboarding) state.initialTest = false;
             if (state.onboarding) {
               await onbMod.restoreSequence(result.steps, state);
             }
@@ -1247,8 +1250,8 @@
         state.exhausted = !state.pending.length;
       }
       const adaptiveMode = state.feedSource === "for_you" && !state.onboarding;
-      let selection = null;
-      if (adaptiveMode) {
+      let selection = state.pending.find(entry => entry.firstCard) || null;
+      if (adaptiveMode && !selection) {
         state.pending = state.pending.filter(entry => !adaptive.seen.has(entry.card.id));
       }
       if (!state.pending.length && adaptiveMode && state.focus) {
@@ -1323,7 +1326,7 @@
         } else if (result.code === "PRO_REQUIRED") return { blocked: "PRO_REQUIRED", result };
       }
 
-      if (adaptiveMode) {
+      if (adaptiveMode && !selection) {
         if (!state.focus && state.pending.length) await addOpenQuotaCandidates();
         await adaptive.prepare(state.pending);
         if (!selection && state.focus?.priorityCardId) {
@@ -1693,6 +1696,7 @@
         }
         if (!question && result.success) analytics?.refresh();
         ctx.applyQuota?.(result);
+        if (result?.success && !result.idempotent_replay) ctx.onConfirmedCard?.(result, item);
         if (!result.success) {
           if (["DAILY_LIMIT_REACHED", "TRIAL_LIMIT_REACHED", "OUT_OF_LIVES", "PRO_REQUIRED"].includes(result.code)) {
             if (state.current === item && !item.challenge) ctx.block(result.code, result);

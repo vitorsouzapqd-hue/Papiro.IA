@@ -862,6 +862,15 @@
       }), signOutStatus);
     }
 
+    if (profile?.access?.onboarding_completed) accList.append(buildNativeRow({
+      title: "Teste inicial",
+      onClick: () => { navigate("feed"); br?.openInitialTest?.(); }
+    }));
+    if (root.PapiroPwa?.installMode?.()) accList.append(buildNativeRow({
+      title: "Instalar Papiragram",
+      onClick: () => br?.installPapiragram?.()
+    }));
+
     const pwaStatus = element("p", null, "pg-native-row-feedback");
     pwaStatus.setAttribute("role", "status");
     pwaStatus.hidden = true;

@@ -51,7 +51,8 @@ create table papiragram_private.onboarding_completion (
   user_id uuid primary key references auth.users(id) on delete cascade,
   skipped boolean not null,
   boards text[] not null,
-  completed_at timestamptz not null default now()
+  completed_at timestamptz not null default now(),
+  confirmed_cards smallint not null default 0 check (confirmed_cards between 0 and 3)
 );
 
 alter table papiragram_private.access_policy enable row level security;
@@ -116,6 +117,7 @@ begin
       select 1 from auth.users where id = v_user and created_at >= v_policy.onboarding_since
     ),
     'onboarding_completed', v_setup.user_id is not null,
+    'confirmed_cards', coalesce(v_setup.confirmed_cards, 0),
     'boards', coalesce(v_setup.boards, '{}'::text[])
   );
 end;

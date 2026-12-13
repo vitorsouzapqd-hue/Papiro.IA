@@ -496,6 +496,48 @@
     }));
   }
 
+  const pwaDismissal = "mh-estudos-papiragram-install-dismissed";
+  let pendingPwaPrompt = false;
+
+  function pauseInstallInvite() {
+    try { localStorage.setItem(pwaDismissal, String(Date.now() + 7 * 86400000)); } catch (_) {}
+  }
+
+  function installPapiragram({ manual = true } = {}) {
+    const mode = window.PapiroPwa?.installMode?.();
+    if (!mode || hasOpenOverlay() || document.hidden) return;
+    if (!manual) {
+      try { if (Number(localStorage.getItem(pwaDismissal)) > Date.now()) return; } catch (_) {}
+    }
+    pendingPwaPrompt = false;
+    const { root, close } = window.mhPapiragramUi.dialog("pg-paywall pg-paywall-sheet", "Instalar Papiragram");
+    const body = element("div", null, "pg-paywall-body");
+    const ios = mode === "ios";
+    body.append(element("h2", "Leve o Papiragram para a tela inicial"),
+      element("p", ios ? "No Safari, toque em Compartilhar e em Adicionar à Tela de Início."
+        : "Abra direto pelo ícone quando tiver alguns minutos para estudar."));
+    if (!ios) body.append(button("Instalar Papiragram", async () => {
+      const accepted = await window.PapiroPwa.requestInstall();
+      if (!accepted) pauseInstallInvite();
+      root.close();
+    }, true));
+    close.textContent = "Agora não";
+    body.append(close);
+    root.append(body);
+    root.addEventListener("close", () => pauseInstallInvite(), { once: true });
+    root.showModal();
+    pg.funnel?.record("pwa_install_prompt_shown", { method: mode });
+  }
+
+  function maybeOfferInstall() {
+    if (!pendingPwaPrompt || document.hidden || busy || hasOpenOverlay() || stage.hidden ||
+      stage.classList.contains("is-noteBook") || !profile?.access?.onboarding_completed) return;
+    installPapiragram({ manual: false });
+  }
+
+  window.addEventListener("papiragram:pwa-available", maybeOfferInstall);
+  document.addEventListener("close", () => setTimeout(maybeOfferInstall, 400), true);
+
   function applyQuota(result) {
     const access = profile?.access;
     if (!access?.freemium || !result?.usage_day || result.idempotent_replay ||
@@ -744,7 +786,7 @@
     setBusy: v => { busy = v; },
     isBusy: () => busy,
     updateHUD,
-    openFeed: () => openFeed(),
+    openFeed: first => openFeed(null, first),
     failure,
     network
   });
@@ -787,6 +829,11 @@
     block,
     applyQuota,
     refreshAccess,
+    onConfirmedCard(result) {
+      if (result.confirmed_cards !== 3 || !profile?.access) return;
+      profile.access.confirmed_cards = 3;
+      pendingPwaPrompt = result.daily_remaining !== 0;
+    },
     triggerRouletteShuffle,
     openNotebook,
     closeNotebook,
@@ -811,6 +858,7 @@
       app.classList.remove("is-setting-up", "is-auth");
       setContinuousMode(false);
       if (!state.current) return;
+      setTimeout(maybeOfferInstall, 600);
       const slide = cardsMod.renderCard(state.current);
       if (animate) animateTransition(slide, direction);
       else deck.replaceChildren(slide);
@@ -887,21 +935,24 @@
     }
   }));
 
-  async function openFeed(pendingChallenge = null) {
+  async function openFeed(pendingChallenge = null, first = null) {
     if (!window.PAPIRAGRAM_LOCAL_ONBOARDING) {
       pg.analytics?.setContext(profile.user_id, profile.active_exam_template_id);
       pg.analytics?.load().catch(() => {});
     }
     if (pendingChallenge) return feedCtrl.loadFeed("for_you", { pendingChallenge });
+    if (profile.access?.onboarding_required && !state.initialTest) return onbMod.setupFirstCard();
     const params = new URLSearchParams(location.search);
     const node = params.get("node");
     const focusNodeId = params.get("foco") === "1" && /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(node || "")
       ? node.toLowerCase() : null;
-    if (!profile.active_exam_template_id && !focusNodeId) {
+    if (!profile.active_exam_template_id && !focusNodeId &&
+      (!profile.access?.onboarding_completed || state.initialTest)) {
       state.planLoaded = false;
       return onbMod.setup();
     }
-    const doneOnboarding = Number(profile.lifetime_questions_count || 0) >= Number(profile.trial_questions_limit || 10);
+    const doneOnboarding = !state.initialTest && (profile.access?.onboarding_completed ||
+      Number(profile.lifetime_questions_count || 0) >= Number(profile.trial_questions_limit || 10));
     const shouldPreloadQueue = !state.planLoaded && state.feedSource === "for_you" && doneOnboarding && typeof api.getForYouQueue === "function";
 
     if (!state.planLoaded && profile.active_exam_template_id) {
@@ -927,6 +978,7 @@
       const label = study.node(targetNodeId)?.name || "Assunto";
       return feedCtrl.enterFocusMode({ nodeId: targetNodeId, label });
     }
+    if (first) state.preloadedQueue = [first, ...(state.preloadedQueue || []).filter(card => card.id !== first.id)];
     await feedCtrl.loadFeed(focusNodeId ? "for_you" : state.feedSource, { focusNodeId });
   }
 
@@ -940,6 +992,12 @@
     switchFeed: src => feedCtrl.switchFeed(src),
     refreshFromTop,
     openSaved: () => feedCtrl.openSavedMode(),
+    installPapiragram,
+    openInitialTest: () => {
+      state.initialTest = true;
+      state.feedSource = "for_you";
+      return openFeed();
+    },
     openErrors: () => {
       if (!profile?.is_pro) return block("PRO_REQUIRED", { trigger: "virada_de_chave" });
       return feedCtrl.switchFeed("errors");

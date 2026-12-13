@@ -761,6 +761,10 @@
   }
 
   window.mhPapiragramOnboardingTest = Object.freeze({ renderLogin, exit, activatePro });
+  document.addEventListener("papiragram:checkout-requested", event => {
+    event.preventDefault();
+    document.dispatchEvent(new CustomEvent("papiragram:checkout-demo-paid", { detail: activatePro() }));
+  });
 
   if (!isOfficialHost && typeof document.querySelectorAll === "function") {
     document.querySelectorAll(".pg-community-nav a, a.pg-subpage-back").forEach(link => {

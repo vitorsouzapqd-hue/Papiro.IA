@@ -134,7 +134,10 @@
     const tile = el(unlock ? "button" : "div", null, "pg-native-row pg-ach-revealed pg-ach-secret");
     tile.append(renderAchievementBadge(entry, { locked: !unlock, lazy }),
       el("strong", unlock ? entry.name : "Secreta", "pg-ach-copy"));
-    if (!unlock) return tile;
+    if (!unlock) {
+      tile.dataset.locked = "true";
+      return tile;
+    }
 
     tile.type = "button";
     tile.addEventListener("click", () => openCelebration(entry, unlock, tile));

@@ -460,6 +460,20 @@
     }
   }
 
+  function completeOnboarding({ template, boards, skipped }) {
+    return rpc("complete_papiragram_onboarding", { p_template: template || null, p_boards: boards,
+      p_skipped: skipped, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+  }
+
+  async function getFirstCard() {
+    const card = await rpc("get_papiragram_first_card", {});
+    return card ? contracts.normalizeApprovedCard(card) : null;
+  }
+
+  function getCheckoutStatus(order) {
+    return rpc("get_papiragram_checkout_status", { p_order: requiredId(order, "order") });
+  }
+
   function updateOnboardingPreferences({ examTemplateId, dailyGoal, signal }) {
     if (![5, 15, 30].includes(dailyGoal)) throw new RangeError("Meta diária inválida.");
     return rpc("update_onboarding_preferences", {
@@ -800,6 +814,9 @@
     openPapiroVault,
     equipCosmetic,
     updateOnboardingPreferences,
+    completeOnboarding,
+    getFirstCard,
+    getCheckoutStatus,
     submitCardAnswer,
     setCareerGroup,
     addActiveNodes,

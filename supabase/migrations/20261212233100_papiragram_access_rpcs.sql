@@ -449,6 +449,12 @@ BEGIN
     'trial_questions_limit', v_trial_limit,
     'trial_completed', (NOT v_freemium AND NOT v_profile.is_pro AND v_new_lifetime >= v_trial_limit)
   ) || v_achievement_result || v_quota;
+  IF v_source <> 'weekend_challenge' THEN
+    UPDATE papiragram_private.onboarding_completion SET confirmed_cards = confirmed_cards + 1
+    WHERE user_id = v_user_id AND confirmed_cards < 3
+    RETURNING v_result || jsonb_build_object('confirmed_cards', confirmed_cards) INTO v_achievement_result;
+    IF FOUND THEN v_result := v_achievement_result; END IF;
+  END IF;
   IF p_client_event_id IS NOT NULL THEN
     INSERT INTO papiragram_private.answer_receipts (user_id, client_event_id, result)
     VALUES (v_user_id, p_client_event_id, v_result);
