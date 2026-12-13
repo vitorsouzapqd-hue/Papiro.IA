@@ -62,7 +62,7 @@
     const root = sheet(title);
     const view = pg.generateClientEventId?.();
     const record = (event, props) => pg.funnel?.record(event, props);
-    record("paywall_viewed", { trigger, view });
+    const recordedView = record("paywall_viewed", { trigger, view });
     const body = element("div", null, "pg-paywall-body");
     const intro = element("div", null, "pg-paywall-intro");
     intro.append(element("h2", title), element("p", copy));
@@ -95,7 +95,10 @@
     const submit = button("Assinar " + BRAND_NAME + " Pro", async () => {
       submit.disabled = true;
       status.textContent = "";
-      try { await window.mhPapiragramCheckout.start({ cycle, method: cycle === "monthly" ? "card" : method, trigger, view }); }
+      try {
+        await Promise.race([recordedView, new Promise(resolve => setTimeout(resolve, 800))]);
+        await window.mhPapiragramCheckout.start({ cycle, method: cycle === "monthly" ? "card" : method, trigger, view });
+      }
       catch (error) { status.textContent = error.message; }
       finally { submit.disabled = false; }
     }, true);
@@ -121,7 +124,9 @@
     const { code, trigger } = event.detail;
     open(trigger || (code === "DAILY_LIMIT_REACHED" ? "daily_limit" : code === "PRO_REQUIRED" ? "filter" : "settings"));
   });
+  /* dev-only:start */
   document.addEventListener("papiragram:checkout-demo-paid", event => showWelcomePro(event.detail));
+  /* dev-only:end */
 
   const current = new URL(window.location.href);
   const order = current.searchParams.get("order");

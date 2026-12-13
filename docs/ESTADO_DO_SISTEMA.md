@@ -188,7 +188,13 @@ Os PDFs ficam em `fontes/` e os checkpoints em `local-factory/workspaces/<UUID>/
 - Mantenha agregação no caminho de escrita das tentativas e use os agregados nas leituras analíticas. Micro-check de carrossel, enquete e card motivacional ficam fora da proficiência e do Caderno de Erros. Flashcards têm classificação própria.
 - Preserve o histórico de conteúdo por arquivamento suave (`arquivado`). Na Fábrica, configure densidade P/M por assunto, subdivida os assuntos G e siga a régua de dificuldade 60% N1, 30% N2 e 10% N3.
 
-- Os quatro [documentos de produto e marca](../README.md#documentação-obrigatória-de-produto-e-marca) definem posicionamento, tom, conversão, acesso e distribuição do Papiragram. A oferta visível usa R$ 19,90/mês e R$ 199,90/ano. O teto diário de 15 cards e o checkout comercial aguardam implementação.
+- Os quatro [documentos de produto e marca](../README.md#documentação-obrigatória-de-produto-e-marca) definem posicionamento, tom, conversão, acesso e distribuição do Papiragram. A oferta visível usa R$ 19,90/mês e R$ 199,90/ano. O teto diário de 15 cards e o checkout Asaas estão versionados na entrega local de 13/12/2026. A política inicia desativada e o gateway aguarda validação no sandbox.
+
+### Freemium, Asaas, primeiro card e funil
+
+- **13/12/2026 (Manaus)**. As migrations `20261212233000` a `20261212233400` acrescentam vigência, cota, recibos de respostas, pedidos e eventos de pagamento, conclusão do onboarding e funil privado. O catálogo remoto foi consultado somente para leitura. O banco ativo ainda usa o contrato anterior.
+- **13/12/2026 (Manaus)**. `api/create-checkout.js` e `api/payment-webhook.js` implementam checkout hospedado, conciliação e vigência. A interface integra paywall, primeiro card, salvos e convite de instalação. O build exclui a simulação local da publicação.
+- **13/12/2026 (Manaus)**. Validadores e suíte local com PGlite passaram. A configuração do sandbox, as duas sessões concorrentes de Postgres e a revisão em dispositivos estão pendentes. Consulte [Checkout, acesso e funil](papiragram-checkout.md) para variáveis, consultas e detalhes.
 
 ## 6. Pendências Conhecidas e Pontos de Atenção
 

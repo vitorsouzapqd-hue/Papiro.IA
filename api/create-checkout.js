@@ -1,7 +1,7 @@
 "use strict";
 
 const { UUID, triggers, BillingError, settings, account, rpc, providerRequest,
-  input, send, failure, checkoutPayload, checkoutLink } = require("./_lib/papiragram-billing.js");
+  input, send, failure, checkoutPayload, checkoutLink } = require("../server/papiragram-billing.js");
 
 module.exports = async function createCheckout(req, res) {
   if (req.method !== "POST") return send(res, 405, { code: "METHOD_NOT_ALLOWED" });

@@ -1124,7 +1124,9 @@
             state.onboarding = false;
             if (Array.isArray(state.preloadedQueue) && state.preloadedQueue.length) {
               const [first, ...rest] = state.preloadedQueue.splice(0);
-              state.pending.push({ card: first, firstCard: true }, ...rest.map(card => ({ card })));
+              state.pending.push({ card: first, firstCard: first.id === state.firstFocusCardId },
+                ...rest.map(card => ({ card })));
+              state.firstFocusCardId = null;
             }
           } else {
             const result = await api.getOnboardingSequence();
@@ -1140,7 +1142,8 @@
         state.onboarding = false;
         const profile = ctx.getProfile();
         if (!profile?.is_pro && (!profile?.access?.freemium ||
-          !["browse", "light_review"].includes(state.page.mode) || hasCustomFilters())) {
+          !["browse", "light_review"].includes(state.page.mode) || state.page.difficultyTier ||
+          state.page.disciplineId || state.page.nodeId || state.page.disciplineIds?.length || state.page.nodeIds?.length)) {
           return ctx.block("PRO_REQUIRED", { trigger: state.page.mode === "saved" ? "caderno_cirurgico" : "filter" });
         }
         renderExploreControls();
@@ -1666,7 +1669,8 @@
           filter: achievementFilter,
           mode: recoverySession ? "errors" : state.feedSource === "explore" ? state.page.mode
             : state.feedSource === "for_you" && !state.focus && !state.onboarding && !item.challenge ? "mix" : "other",
-          quick: item.achievementQuickReview === true
+          quick: item.achievementQuickReview === true || state.feedSource === "explore" && state.page.mode === "light_review",
+          ...(item.challenge ? { challenge: item.challenge.ticket || "legacy" } : {})
         },
         cardType: card.card_type,
         feedSource: recoverySession ? "explore" : state.feedSource,
@@ -1788,6 +1792,7 @@
     async function next() {
       const item = state.current;
       if (!item || ctx.isBusy() || ctx.isAnimating()) return;
+      await ctx.refreshAccess?.();
       if (item.visitorChallenge) {
         if (item.resolved) ctx.onGuestAdvance?.(item);
         return;
@@ -1862,6 +1867,12 @@
       });
     }
 
+    function openQuickReview() {
+      state.page = { ...state.page, mode: "light_review", difficultyTier: null,
+        disciplineId: null, nodeId: null, disciplineIds: [], nodeIds: [], offset: 0 };
+      return switchFeed("explore");
+    }
+
     function openSavedMode() {
       const profile = ctx.getProfile();
       if (!profile?.is_pro) return ctx.block("PRO_REQUIRED", { trigger: "caderno_cirurgico" });
@@ -1887,6 +1898,7 @@
       ensureTaxonomyCatalog,
       openCycle,
       openSavedMode,
+      openQuickReview,
       recordAchievementEvent,
       loadFeed,
       loadMoreContinuous,

@@ -70,7 +70,7 @@ returns boolean language sql stable set search_path = '' as $$
     select 1 from papiragram_private.user_subscriptions
     where user_id = p_user and current_period_start <= statement_timestamp()
       and case status
-        when 'active' then current_period_end > statement_timestamp()
+        when 'active' then coalesce(grace_until,current_period_end) > statement_timestamp()
         when 'canceled' then current_period_end > statement_timestamp()
         when 'past_due' then grace_until > statement_timestamp()
         else false
@@ -117,6 +117,7 @@ begin
       select 1 from auth.users where id = v_user and created_at >= v_policy.onboarding_since
     ),
     'onboarding_completed', v_setup.user_id is not null,
+    'active_exam_template_id', (select active_exam_template_id from public.papiragram_profiles where user_id = v_user),
     'confirmed_cards', coalesce(v_setup.confirmed_cards, 0),
     'boards', coalesce(v_setup.boards, '{}'::text[])
   );

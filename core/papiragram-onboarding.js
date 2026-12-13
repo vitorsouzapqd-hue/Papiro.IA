@@ -77,7 +77,7 @@
           if (getProfile() !== profile) return;
           profile.access = access;
           profile.is_pro = access.plan === "pro";
-          if (!skipped && template) profile.active_exam_template_id = template;
+          profile.active_exam_template_id = access.active_exam_template_id;
           const first = await api.getFirstCard().catch(() => null);
           await openFeed(first);
         } catch (_) {

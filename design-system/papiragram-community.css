@@ -1191,6 +1191,53 @@ body.pg-subpage-body {
   font-family: var(--font-ig-brand);
 }
 
+.pg-paywall-heading small,
+.pg-paywall-benefits small {
+  display: block;
+  color: var(--ig-text-muted);
+}
+
+.pg-paywall-intro h2,
+.pg-paywall-intro p {
+  margin: 0;
+}
+
+.pg-paywall-intro p {
+  margin-block-start: var(--space-2);
+}
+
+.pg-paywall-benefits {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.pg-paywall-benefits .pg-native-row {
+  align-items: center;
+  gap: var(--space-3);
+  padding-inline: 0;
+  border-bottom: 1px solid var(--ig-border);
+}
+
+.pg-paywall .pg-paywall-close {
+  inline-size: 44px;
+  block-size: 44px;
+}
+
+.pg-paywall-plan:focus-within {
+  outline: 2px solid var(--ig-verified);
+  outline-offset: 2px;
+}
+
+.pg-paywall-plans[hidden] {
+  display: none;
+}
+
+.pg-access-quota {
+  color: var(--ig-text-muted);
+  white-space: nowrap;
+}
+
 .pg-paywall-body {
   display: grid;
   gap: var(--space-4);

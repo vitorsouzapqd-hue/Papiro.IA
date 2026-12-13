@@ -124,13 +124,14 @@ begin
 
   select o.* into v_order from papiragram_private.checkout_orders o
   where o.environment = p_environment and (
-    o.id::text = v_reference or o.checkout_id = v_checkout or o.subscription_id = v_subscription
+    o.id = v_reference::uuid or o.checkout_id = v_checkout or o.subscription_id = v_subscription
     or o.installment_id = v_installment or o.id = (
       select c.order_id from papiragram_private.checkout_charges c
       where c.environment = p_environment and c.charge_id = v_charge
     )
   ) order by o.id limit 1 for update;
   if not found then return 'unmatched'; end if;
+  perform 1 from public.papiragram_profiles where user_id = v_order.user_id for update;
 
   if (v_reference is not null and v_reference <> v_order.id::text)
     or (v_checkout is not null and v_order.checkout_id is not null and v_checkout <> v_order.checkout_id)
@@ -192,6 +193,13 @@ begin
   v_start := case when v_order.cycle = 'annual' then
     papiragram_private.sao_paulo_day(v_at)::timestamp at time zone 'America/Sao_Paulo'
     else substring(v_period from 38)::date::timestamp at time zone 'America/Sao_Paulo' end;
+  if v_order.cycle = 'annual' then
+    v_start := greatest(v_start, (
+      select max(current_period_end) from papiragram_private.user_subscriptions
+      where user_id = v_order.user_id and provider = 'asaas' and billing_cycle = 'annual'
+        and status in ('active','canceled') and period_key <> v_period
+    ));
+  end if;
   v_end := ((v_start at time zone 'America/Sao_Paulo') + case v_order.cycle
     when 'monthly' then interval '1 month' else interval '12 months' end) at time zone 'America/Sao_Paulo';
 
@@ -217,13 +225,15 @@ begin
     v_grace := v_start + interval '3 days';
   else
     v_target := case when v_order.renewal_canceled_at is not null then 'canceled' else 'active' end;
+    if v_order.cycle = 'monthly' and v_target = 'active' then v_grace := v_end + interval '3 days'; end if;
   end if;
 
   insert into papiragram_private.user_subscriptions
     (user_id,provider,period_key,billing_cycle,status,current_period_start,current_period_end,grace_until,provider_customer_id)
     values (v_order.user_id,'asaas',v_period,v_order.cycle,v_target,v_start,v_end,v_grace,v_order.customer_id)
     on conflict (provider,period_key) do update set status = excluded.status, grace_until = excluded.grace_until
-    where excluded.status in ('active','canceled');
+    where excluded.status in ('active','canceled')
+      and (user_subscriptions.status = 'past_due' or user_subscriptions.status = 'reversed');
   if v_kind = 'paid' then
     update papiragram_private.checkout_orders set state = 'paid', first_paid_at = coalesce(first_paid_at,v_at)
     where id = v_order.id;

@@ -776,6 +776,8 @@
     createStudioClient,
     getProfile,
     getAccess,
+    recordFunnel: (name, key, properties, userId) =>
+      rpc("record_papiragram_funnel", { p_name: name, p_key: key, p_properties: properties }, undefined, userId),
     getProfilePhoto,
     saveProfilePhoto,
     ensureProfile,
@@ -791,6 +793,11 @@
     listDailyStats,
     listForYouQuestionsSince,
     listSavedCards,
+    getSavedCard: async (id, userId) => {
+      const cards = await request("feed_cards", { query: { select: CARD_COLUMNS,
+        id: "eq." + requiredId(id, "cardId"), limit: 1 }, expectedUserId: userId });
+      return cards[0] || null;
+    },
     listDailyQuests,
     listStoreItems,
     listInventory,

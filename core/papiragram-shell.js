@@ -487,13 +487,15 @@
       if (localBest > sprintBest) sprintBest = localBest;
     } catch (_) {}
 
-    const savedLabel = savedCountCache != null ? number(savedCountCache) + (savedCountCache === 1 ? " salvo" : " salvos") : "Seus favoritos";
+    const savedCount = profile?.access?.saved_count ?? savedCountCache;
+    const savedLabel = savedCount != null ? number(savedCount) + (savedCount === 1 ? " salvo" : " salvos") : "Seus favoritos";
     const savedRow = buildNativeRow({
       icon: ICONS.bookmark(),
       title: "Caderno de Ouro (Salvos)",
       desc: "Cards favoritados no feed",
       countText: savedLabel,
       onClick: () => {
+        if (br?.openSavedLibrary) return br.openSavedLibrary();
         navigate("feed");
         br?.openSaved?.();
       }
@@ -506,7 +508,7 @@
       countText: errorPending ? number(errorPending) + " pendentes" : "Em dia",
       onClick: () => {
         if (!profile?.is_pro) {
-          br?.openPaywall?.();
+          br?.openPaywall?.("virada_de_chave");
           return;
         }
         navigate("feed");
@@ -534,9 +536,15 @@
     });
 
     gridSlot.append(savedRow, errorsRow, sprintRow, reviewRow);
+    if (profile?.is_pro || profile?.access?.freemium) gridSlot.append(buildNativeRow({
+      icon: ICONS.sparkles(),
+      title: "Revisões Rápidas",
+      desc: "Resumos e carrosséis para revisar em poucos minutos",
+      onClick: () => { navigate("feed"); br?.openQuickReview?.(); }
+    }));
     modesWrap.append(divider, secHead, gridSlot);
 
-    if (savedCountCache == null && api?.listSavedCards && profile?.user_id) {
+    if (savedCount == null && api?.listSavedCards && profile?.user_id) {
       api.listSavedCards({ limit: 50 }).then(rows => {
         if (!Array.isArray(rows)) return;
         savedCountCache = rows.length;
@@ -551,6 +559,14 @@
       resultsSlot.replaceChildren();
       modesWrap.hidden = Boolean(clean);
       if (!clean) return;
+      if (profile?.access?.freemium && !profile.is_pro) {
+        resultsSlot.append(buildNativeRow({
+          icon: ICONS.search(),
+          title: "Buscar por assunto no Pro",
+          onClick: () => br?.openPaywall?.("filter")
+        }));
+        return;
+      }
 
       if (!catalogCache && br?.ensureCatalog) {
         catalogCache = await br.ensureCatalog().catch(() => null);

@@ -28,6 +28,7 @@ const dependencyAssets = {
 };
 const base = new URL("https://www.example.invalid/");
 const devBlock = /<!-- dev-only:start -->[\s\S]*?<!-- dev-only:end -->/g;
+const devClientBlock = /\/\* dev-only:start \*\/[\s\S]*?\/\* dev-only:end \*\//g;
 const fingerprint = bytes => createHash("sha256").update(bytes).digest("hex").slice(0, 16);
 
 function preparePublic() {
@@ -40,6 +41,16 @@ function preparePublic() {
   names.push(...Object.values(dependencyAssets));
   const assetSources = new Map(Object.entries(dependencyAssets).map(([source, target]) => [target, source]));
   const files = new Map(names.sort().map(name => [name, fs.readFileSync(path.join(root, assetSources.get(name) || name))]));
+  for (const [name, data] of files) {
+    if (!name.startsWith("core/") || !name.endsWith(".js")) continue;
+    const source = data.toString("utf8").replace(devClientBlock, "")
+      .replace(/\b(?:window|root)\.PAPIRAGRAM_LOCAL_ONBOARDING\b/g, "false")
+      .replace(/\b(?:window|root)\.mhPapiragram(?:OnboardingTest|TestBank)\b/g, "undefined");
+    if (/dev-only:|PAPIRAGRAM_LOCAL_ONBOARDING|checkout-demo-paid|checkout-requested/.test(source)) {
+      throw Error(name + " contém controles de desenvolvimento");
+    }
+    files.set(name, Buffer.from(source));
+  }
   const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
   const releaseHash = createHash("sha256").update(worker).update(fs.readFileSync(__filename));
   for (const [name, data] of files) releaseHash.update(name + "\0").update(data).update("\n");

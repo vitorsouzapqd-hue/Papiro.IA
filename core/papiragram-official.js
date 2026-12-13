@@ -59,6 +59,7 @@
   const hasRequestedCard = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(requestedCard || "");
   let requestedChallenge = hasRequestedCard || feedParams.get("desafio") === "1";
   let requestedGuestPreview = feedParams.get("guest_preview") === "1";
+  const requestedTicket = feedParams.get("ticket");
   const requestedSenderHit = feedParams.get("sender_hit") === "1" ? "1" : feedParams.get("sender_hit") === "0" ? "0" : null;
 
   function setGuestChallengeBodyClass(active) {
@@ -76,6 +77,7 @@
       url.searchParams.delete("desafio");
       url.searchParams.delete("sender_hit");
       url.searchParams.delete("guest_preview");
+      url.searchParams.delete("ticket");
       window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     } catch (_) {}
   }
@@ -160,7 +162,7 @@
         dropdown.hidden = true;
         brandBtn.setAttribute("aria-expanded", "false");
         pg.shell?.navigate?.("feed");
-        if (source === "explore" && !profile?.is_pro) {
+        if (source === "explore" && !profile?.is_pro && !profile?.access?.freemium) {
           block("PRO_REQUIRED", {});
           return;
         }
@@ -531,7 +533,7 @@
 
   function maybeOfferInstall() {
     if (!pendingPwaPrompt || document.hidden || busy || hasOpenOverlay() || stage.hidden ||
-      stage.classList.contains("is-noteBook") || !profile?.access?.onboarding_completed) return;
+      !profile?.access?.onboarding_completed) return;
     installPapiragram({ manual: false });
   }
 
@@ -978,8 +980,81 @@
       const label = study.node(targetNodeId)?.name || "Assunto";
       return feedCtrl.enterFocusMode({ nodeId: targetNodeId, label });
     }
-    if (first) state.preloadedQueue = [first, ...(state.preloadedQueue || []).filter(card => card.id !== first.id)];
+    if (first) {
+      state.firstFocusCardId = first.id;
+      state.preloadedQueue = [first, ...(state.preloadedQueue || []).filter(card => card.id !== first.id)];
+    }
     await feedCtrl.loadFeed(focusNodeId ? "for_you" : state.feedSource, { focusNodeId });
+  }
+
+  function openSavedLibrary() {
+    const account = profile;
+    if (!account) return;
+    const opener = document.activeElement;
+    const { root, close } = window.mhPapiragramUi.dialog("pg-paywall pg-paywall-sheet", "Seus salvos");
+    const body = element("div", null, "pg-paywall-body");
+    const status = element("p");
+    status.setAttribute("role", "status");
+    const savedList = element("div");
+    const pageSize = 20;
+    let offset = 0;
+    const more = button("Carregar mais", loadPage);
+    const review = button("Revisar no Caderno Cirúrgico", () => {
+      root.close();
+      pg.shell?.navigate?.("feed");
+      feedCtrl.openSavedMode();
+    }, true);
+    body.append(element("h2", "Seus salvos"), status, savedList, more, review, close);
+    root.append(body);
+    root.addEventListener("close", () => opener?.focus?.({ preventScroll: true }), { once: true });
+    root.showModal();
+
+    async function loadPage() {
+      more.disabled = true;
+      status.textContent = "Buscando seus salvos…";
+      try {
+        const list = await api.listSavedCards({ limit: pageSize, offset });
+        const cards = await Promise.all(list.map(row => api.getSavedCard(row.card_id, account.user_id)));
+        if (profile !== account || !root.open) return;
+        status.textContent = !offset && !list.length ? "Você ainda não salvou cards." : "";
+        list.forEach((entry, index) => {
+          const payload = cards[index]?.content_payload || {};
+          const row = element("details", null, "pg-native-row");
+          const text = payload.enunciado || payload.frente || payload.front || payload.texto || payload.pergunta ||
+            payload.titulo || payload.title || "Card arquivado";
+          const title = element("summary", text.length > 85 ? text.slice(0, 82) + "…" : text);
+          const content = element("div");
+          const addText = value => {
+            if (typeof value === "string" && value.trim()) pg.appendRichText(content, value);
+          };
+          addText(text);
+          for (const option of payload.alternativas || payload.opcoes || []) addText(option.texto);
+          [payload.comentario, payload.verso || payload.back, payload.legenda].forEach(addText);
+          for (const slide of payload.slides || []) {
+            [slide.heading || slide.titulo, slide.body || slide.corpo, slide.statement, slide.reason,
+              slide.callout?.text, ...(slide.bullets || [])].forEach(addText);
+          }
+          const remove = button("Remover dos salvos", async () => {
+            if (profile !== account) return;
+            remove.disabled = true;
+            try {
+              const result = await api.setCardSaved(entry.card_id, false, { expectedUserId: account.user_id });
+              if (result?.success) { row.remove(); offset--; refreshAccess(true); }
+              else remove.disabled = false;
+            } catch (_) {
+              status.textContent = "Não deu para remover agora. Tente de novo.";
+              remove.disabled = false;
+            }
+          });
+          row.append(title, content, remove);
+          savedList.append(row);
+        });
+        offset += list.length;
+        more.hidden = list.length < pageSize;
+      } catch (_) { status.textContent = "Os salvos não carregaram. Confira a conexão e tente de novo."; }
+      finally { more.disabled = false; }
+    }
+    loadPage();
   }
 
   pg.__shellBridge = {
@@ -992,6 +1067,8 @@
     switchFeed: src => feedCtrl.switchFeed(src),
     refreshFromTop,
     openSaved: () => feedCtrl.openSavedMode(),
+    openSavedLibrary,
+    openQuickReview: () => feedCtrl.openQuickReview(),
     installPapiragram,
     openInitialTest: () => {
       state.initialTest = true;
@@ -1491,7 +1568,7 @@
   async function resolveIncomingChallenge() {
     if (hasRequestedCard) {
       const card = await api.getApprovedCardById(requestedCard);
-      return card?.card_type === "question" ? { card, challenge: { senderHit: requestedSenderHit } } : null;
+      return card?.card_type === "question" ? { card, challenge: { senderHit: requestedSenderHit, ticket: requestedTicket } } : null;
     }
     if (requestedChallenge) {
       const fallback = await api.listGuestMiniSeriesQuestions?.({ limit: 1 }).catch(() => []);
@@ -1592,6 +1669,10 @@
     }
     if (entry.type === "answer" && result?.success && !result.idempotent_replay) {
       applyQuota(result);
+      if (result.confirmed_cards === 3 && profile.access) {
+        profile.access.confirmed_cards = 3;
+        pendingPwaPrompt = result.daily_remaining !== 0;
+      }
       for (const key of ["coins", "total_xp", "weekly_xp", "streak_count", "lives_count", "lifetime_questions_count", "trial_questions_limit"]) {
         if (result[key] !== undefined) profile[key] = result[key];
       }

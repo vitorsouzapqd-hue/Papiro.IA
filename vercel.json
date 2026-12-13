@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "codex/papiragram-freemium": false
+    }
+  },
   "buildCommand": "node tools/build-public.cjs",
   "outputDirectory": "dist",
   "redirects": [

@@ -50,7 +50,8 @@ function parseSlugOrQuery(req) {
   if (match?.[2]) {
     senderHit = match[2].toLowerCase() === "a" ? "1" : "0";
   }
-  return { rawSlug, fullUuid, shortId8, disciplineSlug, senderHit };
+  const ticket = String(query("ticket") || "");
+  return { rawSlug, fullUuid, shortId8, disciplineSlug, senderHit, ticket: UUID_RE.test(ticket) ? ticket : null };
 }
 
 async function resolveCard({ fullUuid, shortId8 }) {
@@ -104,7 +105,7 @@ function buildDescription(card) {
 }
 
 module.exports = async function handler(req, res) {
-  const { rawSlug, fullUuid, shortId8, disciplineSlug, senderHit } = parseSlugOrQuery(req);
+  const { rawSlug, fullUuid, shortId8, disciplineSlug, senderHit, ticket } = parseSlugOrQuery(req);
   const ua = String(req.headers?.["user-agent"] || "");
   const isCrawler = CRAWLER_RE.test(ua);
   res.setHeader("Vary", "User-Agent");
@@ -120,6 +121,7 @@ module.exports = async function handler(req, res) {
   if (resolvedUuid) targetParams.set("card", resolvedUuid);
   targetParams.set("desafio", "1");
   if (senderHit !== null) targetParams.set("sender_hit", senderHit);
+  if (ticket) targetParams.set("ticket", ticket);
   const redirectLocation = "/reels.html?" + targetParams.toString();
 
   if (!isCrawler) {

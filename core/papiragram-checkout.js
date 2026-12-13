@@ -9,8 +9,10 @@
   };
 
   async function start({ cycle, method, trigger, view }) {
+    /* dev-only:start */
     const local = new CustomEvent("papiragram:checkout-requested", { cancelable: true });
     if (!document.dispatchEvent(local)) return;
+    /* dev-only:end */
     const session = await window.mhSync?.getAccessSession?.();
     if (!session?.accessToken) throw new Error(messages.AUTH_REQUIRED);
     const response = await fetch("/api/create-checkout", {

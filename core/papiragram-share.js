@@ -902,6 +902,7 @@
       ]);
       const canvas = renderCardCanvas(item, meta, { mode, profile, loadedImage, content: data, loadedIcon, loadedAvatar });
       const blob = await canvasToBlob(canvas);
+      root.Papiragram?.funnel?.record("share_card_generated");
       if (prepareOnly) return { blob };
       const file = typeof File === "function"
         ? new File([blob], "papiragram-stories.png", { type: "image/png" })
@@ -914,6 +915,7 @@
             title: BRAND_NAME,
             text: content ? `${content.badgeLabel} no ${BRAND_NAME}\n\n${BRAND_SIGNATURE}` : BRAND_SIGNATURE
           });
+          root.Papiragram?.funnel?.record("share_card_shared");
           if (showStatus) showStatus("Imagem compartilhada!");
           return { shared: true, mode: "native" };
         } catch (err) {
@@ -948,7 +950,7 @@
     return String(cardId || "").trim().slice(0, 8).toLowerCase();
   }
 
-  function buildChallengeUrl({ cardId, disciplineName = "", disciplineSlug = "", senderHit = null, loc = root.location } = {}) {
+  function buildChallengeUrl({ cardId, disciplineName = "", disciplineSlug = "", senderHit = null, ticket, loc = root.location } = {}) {
     const cleanUuid = String(cardId || "").trim();
     const hit = normalizeSenderHit(senderHit);
     const protocol = String(loc?.protocol || "");
@@ -961,10 +963,12 @@
       const shareOrigin = hostname === "papiroia.vercel.app" ? "https://papiragram.vercel.app" : origin;
       const slug = slugifyDiscipline(disciplineSlug || disciplineName || "desafio");
       const hitSuffix = hit === "1" ? "-a" : (hit === "0" ? "-e" : "");
-      return `${shareOrigin}/desafio/${slug}-${encodeURIComponent(cleanUuid)}${hitSuffix}`;
+      const query = ticket ? "?ticket=" + encodeURIComponent(ticket) : "";
+      return `${shareOrigin}/desafio/${slug}-${encodeURIComponent(cleanUuid)}${hitSuffix}${query}`;
     }
     const params = new URLSearchParams({ card: cleanUuid, desafio: "1" });
     if (hit !== null) params.set("sender_hit", hit);
+    if (ticket) params.set("ticket", ticket);
     const prefix = /^https?:$/i.test(protocol) && origin && origin !== "null" ? origin + "/" : "";
     return `${prefix}reels.html?${params.toString()}`;
   }
@@ -1000,14 +1004,15 @@
     return openers[Math.floor(Math.random() * openers.length)];
   }
 
-  async function shareChallengeLink({ card, disciplineName = "", disciplineSlug = "", senderHit = null, scoreboardText = "", showStatus } = {}) {
+  async function shareChallengeLink({ card, disciplineName = "", disciplineSlug = "", senderHit = null, ticket, scoreboardText = "", showStatus } = {}) {
     if (root.document?.body?.classList?.contains("is-guest-challenge")) return { shared: false, mode: "blocked" };
     if (!card?.id) return { shared: false, mode: "invalid" };
     const url = buildChallengeUrl({
       cardId: card.id,
       disciplineName,
       disciplineSlug,
-      senderHit
+      senderHit,
+      ticket
     });
     const text = buildChallengeShareText({ disciplineName, senderHit, scoreboardText });
     if (root.navigator?.share) {
@@ -1106,7 +1111,8 @@
       cardId: card.id,
       disciplineName,
       disciplineSlug,
-      senderHit: currentSenderHit()
+      senderHit: currentSenderHit(),
+      ticket: item?.result?.interaction_id
     });
 
     if (item?.resolved) {
@@ -1149,6 +1155,7 @@
         disciplineName,
         disciplineSlug,
         senderHit: currentSenderHit(),
+        ticket: item?.result?.interaction_id,
         showStatus
       });
       if (res?.shared) { onShared?.(res.mode); close(); }
@@ -1173,6 +1180,7 @@
     async function tryNativeStoriesShare() {
       try {
         await root.navigator.share({ files: [storyFile], title: BRAND_NAME, text: BRAND_SIGNATURE });
+        root.Papiragram?.funnel?.record("share_card_shared");
         showStatus?.("Imagem compartilhada!");
         onShared?.("native");
         close();

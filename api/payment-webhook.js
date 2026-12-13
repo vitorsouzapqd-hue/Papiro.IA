@@ -1,7 +1,7 @@
 "use strict";
 
 const { timingSafeEqual, createHash } = require("node:crypto");
-const { UUID, safeId, BillingError, settings, rpc, providerRequest, input, send, failure } = require("./_lib/papiragram-billing.js");
+const { UUID, safeId, BillingError, settings, rpc, providerRequest, input, send, failure } = require("../server/papiragram-billing.js");
 
 const kinds = new Map([
   ["CHECKOUT_CREATED", "checkout_created"], ["CHECKOUT_PAID", "checkout_paid"],
@@ -60,10 +60,21 @@ async function normalize(config, body) {
     });
     order = reference(detail?.externalReference);
   }
-  if (installment && (order || checkout)) {
-    const detail = await providerRequest(config, "installments/" + installment);
-    if (safeId(detail?.customer) !== safeId(p.customer)) throw new BillingError("INVALID_EVENT", 400);
-    amount = cents(detail.value);
+  if (installment) {
+    const group = await providerRequest(config, "installments/" + installment + "/payments?limit=25");
+    const payments = group?.data;
+    if (!Array.isArray(payments) || group.hasMore || payments.length < 2 ||
+      !payments.some(payment => payment.id === charge) ||
+      payments.some(payment => payment.installment !== installment || payment.customer !== p.customer)) {
+      throw new BillingError("ASAAS_RECONCILIATION_REQUIRED");
+    }
+    const values = payments.map(payment => cents(payment.originalValue) || cents(payment.value));
+    amount = values.every(Boolean) ? values.reduce((sum, value) => sum + value, 0) : null;
+    const references = [...new Set(payments.map(payment => reference(payment.externalReference)).filter(Boolean))];
+    if (references.length > 1 || (order && references.length && references[0] !== order)) {
+      throw new BillingError("ASAAS_RECONCILIATION_REQUIRED");
+    }
+    order ||= references[0] || null;
   }
   const due = p.originalDueDate || p.dueDate;
   if (typeof due !== "string" || !/^\d{4}-\d\d-\d\d$/.test(due)) throw new BillingError("INVALID_EVENT", 400);
@@ -83,7 +94,9 @@ module.exports = async function paymentWebhook(req, res) {
     const event = await normalize(config, input(req, 96 * 1024));
     if (!event) return send(res, 200, { received: true });
     const state = await rpc(config, "apply_papiragram_asaas_event", { p_environment: config.mode, p_event: event });
-    if (state === "mismatch" || (state === "unmatched" && event.reference)) {
+    const appearsRelated = event.reference || event.checkout ||
+      ([1990,19990].includes(event.cents) && event.customer && ["PIX","CREDIT_CARD"].includes(event.billing));
+    if (state === "mismatch" || (state === "unmatched" && appearsRelated)) {
       throw new BillingError("ASAAS_RECONCILIATION_REQUIRED");
     }
     return send(res, 200, { received: true });

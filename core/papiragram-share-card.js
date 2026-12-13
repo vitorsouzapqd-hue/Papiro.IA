@@ -319,7 +319,12 @@
     return exportCelebration(card);
   }
 
+  const trackedPngs = new WeakSet();
   async function shareGeneratedCard({ blob, filename, title, text }) {
+    if (blob && !trackedPngs.has(blob)) {
+      trackedPngs.add(blob);
+      pg.funnel?.record("share_card_generated");
+    }
     const { navigator } = root;
     const caption = text ? `${text}\n\n${BRAND_SHARE_SIGNATURE}` : BRAND_SHARE_SIGNATURE;
     const file = typeof root.File === "function" ? new root.File([blob], filename, { type: "image/png" }) : null;
@@ -327,6 +332,7 @@
       if (navigator.userActivation?.isActive === false) return "ready";
       try {
         await navigator.share({ files: [file], title, text: caption });
+        pg.funnel?.record("share_card_shared");
         return "shared";
       } catch (error) {
         if (error?.name === "AbortError") return "aborted";

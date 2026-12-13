@@ -22,6 +22,8 @@ DECLARE
   v_quota jsonb := '{}';
   v_result jsonb;
   v_freemium boolean := papiragram_private.freemium_enabled();
+  v_exempt boolean := false;
+  v_local_time timestamp;
   v_kind text;
   v_event public.user_card_interactions%rowtype;
   v_notebook public.user_error_notebook%rowtype;
@@ -219,8 +221,36 @@ BEGIN
     ) INTO v_already_consumed;
   END IF;
 
-  v_quota := papiragram_private.consume_card(v_user_id, p_card_id, v_card.card_type::text,
-    v_source, papiragram_private.sao_paulo_day(clock_timestamp()));
+  IF v_freemium AND v_source = 'weekend_challenge' THEN
+    v_local_time := clock_timestamp() AT TIME ZONE public.resolve_safe_tz(null, v_profile.timezone);
+    v_exempt := (extract(isodow from v_local_time) = 6
+      OR (extract(isodow from v_local_time) = 5 AND v_local_time::time >= time '18:00')
+      OR (extract(isodow from v_local_time) = 7 AND v_local_time::time < time '22:00'))
+      AND v_kind = 'objective'
+      AND EXISTS (
+        SELECT 1 FROM (
+          SELECT c.id FROM public.feed_cards c WHERE c.status = 'aprovado' AND c.card_type = 'question'
+            AND c.difficulty_tier = v_card.difficulty_tier
+            AND (c.difficulty_tier::text, c.content_payload->>'formato') IN
+              (('cebraspe','certo_errado'), ('fgv','multipla_escolha'))
+          ORDER BY c.created_at DESC, c.id DESC LIMIT 10
+        ) weekend WHERE weekend.id = p_card_id
+      );
+    IF NOT v_exempt THEN RETURN '{"success":false,"code":"INVALID_CHALLENGE"}'; END IF;
+  ELSIF v_freemium AND v_source = 'for_you' AND v_kind = 'objective' THEN
+    IF v_context->>'challenge' ~ '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$' THEN
+      v_exempt := EXISTS (SELECT 1 FROM public.user_card_interactions
+        WHERE id = (v_context->>'challenge')::uuid AND card_id = p_card_id AND user_id <> v_user_id
+          AND invalidated_at IS NULL);
+    ELSIF v_context->>'challenge' = 'legacy' THEN
+      v_exempt := EXISTS (SELECT 1 FROM papiragram_private.achievement_unique
+        WHERE metric = 'shared' AND subject_id = p_card_id AND user_id <> v_user_id);
+    END IF;
+  END IF;
+  IF NOT v_exempt THEN
+    v_quota := papiragram_private.consume_card(v_user_id, p_card_id, v_card.card_type::text,
+      v_source, papiragram_private.sao_paulo_day(clock_timestamp()));
+  END IF;
   IF v_quota->>'code' = 'DAILY_LIMIT_REACHED' THEN RETURN v_quota; END IF;
 
   v_tz := public.resolve_safe_tz(null, v_profile.timezone);
@@ -549,7 +579,7 @@ BEGIN
       SELECT 1 FROM public.user_active_nodes WHERE user_id = v_user_id
     ) INTO v_has_active_nodes;
 
-    IF NOT v_has_active_nodes THEN
+    IF NOT v_has_active_nodes AND NOT papiragram_private.freemium_enabled() THEN
       RETURN jsonb_build_object(
         'success', true,
         'mode', v_mode,
@@ -602,6 +632,7 @@ BEGIN
         p_discipline_id IS NOT NULL
         OR p_node_id IS NOT NULL
         OR v_mode IN ('saved', 'errors')
+        OR (papiragram_private.freemium_enabled() AND NOT v_has_active_nodes)
         OR fc.primary_node_id IN (
           SELECT uan.node_id
           FROM public.user_active_nodes uan
@@ -872,6 +903,23 @@ BEGIN
   );
 END;
 $function$;
+
+-- Keep the active dashboard projection and its public result shape.
+do $$
+declare
+  v_source text := pg_get_functiondef('public.get_user_analytics_dashboard(integer,text)'::regprocedure);
+  v_updated text;
+begin
+  v_updated := replace(v_source, E'\n    is_pro,', E'\n    papiragram_private.is_pro(v_user_id) as is_pro,');
+  if v_updated = v_source then
+    raise exception 'A projeção de plano do painel mudou desde a revisão da migration';
+  end if;
+  execute v_updated;
+end;
+$$;
+alter function public.get_user_analytics_dashboard(integer,text) set search_path = '';
+revoke execute on function public.get_user_analytics_dashboard(integer,text) from public, anon, authenticated, service_role;
+grant execute on function public.get_user_analytics_dashboard(integer,text) to authenticated;
 
 -- General feed stays available, using the account's own preferences and FSRS queue.
 alter function public.get_for_you_queue(integer,uuid[]) set search_path = '';
