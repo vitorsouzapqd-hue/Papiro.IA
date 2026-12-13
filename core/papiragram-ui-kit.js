@@ -3,8 +3,12 @@
 
   let audioCtx = null;
 
+  function doc() {
+    return root.document || (typeof document !== "undefined" ? document : null);
+  }
+
   function element(tag, text, className) {
-    const node = document.createElement(tag);
+    const node = doc().createElement(tag);
     if (text != null) node.textContent = text;
     if (className) node.className = className;
     return node;
@@ -12,7 +16,7 @@
 
   function svgEl(viewBox, paths, attrs = {}) {
     const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
+    const svg = doc().createElementNS(ns, "svg");
     svg.setAttribute("viewBox", viewBox);
     svg.setAttribute("aria-hidden", "true");
     if (attrs.fill === "currentColor") {
@@ -28,7 +32,7 @@
     if (attrs.height) svg.setAttribute("height", String(attrs.height));
     if (attrs.className) svg.setAttribute("class", attrs.className);
     for (const [tag, map] of paths) {
-      const child = document.createElementNS(ns, tag);
+      const child = doc().createElementNS(ns, tag);
       for (const [k, v] of Object.entries(map)) child.setAttribute(k, String(v));
       svg.append(child);
     }
@@ -64,78 +68,33 @@
     comment: () => svgEl("0 0 24 24", [["path", { d: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z" }]], { width: 18, height: 18 }),
     bookmark: () => svgEl("0 0 24 24", [["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" }]], { width: 18, height: 18 }),
     send: () => svgEl("0 0 24 24", [["path", { d: "m22 2-7 20-4-9-9-4Z" }], ["path", { d: "M22 2 11 13" }]], { width: 18, height: 18 }),
-    grid: () => svgEl("0 0 24 24", [
-      ["rect", { x: 3, y: 3, width: 7, height: 7, rx: 1.5 }],
-      ["rect", { x: 14, y: 3, width: 7, height: 7, rx: 1.5 }],
-      ["rect", { x: 14, y: 14, width: 7, height: 7, rx: 1.5 }],
-      ["rect", { x: 3, y: 14, width: 7, height: 7, rx: 1.5 }]
-    ]),
+    grid: () => svgEl("0 0 24 24", [[3, 3], [14, 3], [14, 14], [3, 14]].map(([x, y]) => ["rect", { x, y, width: 7, height: 7, rx: 1.5 }])),
     flame: () => svgEl("0 0 24 24", [["path", { "fill-rule": "evenodd", d: "M14.2 2.1c.3 3.1 1.9 5 3.7 7.2 1.5 1.9 2.6 3.7 2.6 6.1a8.5 8.5 0 0 1-17 0c0-2.6 1.1-5 3.3-7.1-.2 2 .5 3.2 1.4 3.9.3-3.6 2.4-7 6-10.1Zm-2 10.4c-2.4 2-3.7 3.5-3.7 5.3a3.5 3.5 0 0 0 7 0c0-1.3-.6-2.5-1.5-3.5-.2 1.1-.7 1.9-1.4 2.3.2-1.7 0-2.8-.4-4.1Z" }]], { fill: "currentColor" }),
     clipboard: () => svgEl("0 0 24 24", [["rect", { x: 5, y: 4, width: 14, height: 17, rx: 2 }], ["path", { d: "M9 4V2h6v2M9 13l2 2 4-4" }]]),
-    timer: (filled = false) => svgEl("0 0 24 24", [
-      ["path", { d: "M10 2h4" }],
-      ["path", { d: "M12 14l3-3" }],
-      ["circle", { cx: 12, cy: 14, r: 8 }]
-    ], { width: 20, height: 20, strokeWidth: filled ? "2.4" : "2" }),
+    timer: (filled = false) => svgEl("0 0 24 24", [["path", { d: "M10 2h4" }], ["path", { d: "M12 14l3-3" }], ["circle", { cx: 12, cy: 14, r: 8 }]], { width: 20, height: 20, strokeWidth: filled ? "2.4" : "2" }),
     zap: () => svgEl("0 0 24 24", [["path", { d: "M13 2 3 14h9l-1 8 10-12h-9l1-8z" }]]),
     dice: () => svgEl("0 0 24 24", [
       ["rect", { x: 3, y: 3, width: 18, height: 18, rx: 4 }],
-      ["circle", { cx: 8.5, cy: 8.5, r: 1, fill: "currentColor" }],
-      ["circle", { cx: 15.5, cy: 8.5, r: 1, fill: "currentColor" }],
-      ["circle", { cx: 12, cy: 12, r: 1, fill: "currentColor" }],
-      ["circle", { cx: 8.5, cy: 15.5, r: 1, fill: "currentColor" }],
-      ["circle", { cx: 15.5, cy: 15.5, r: 1, fill: "currentColor" }]
+      ...[[8.5, 8.5], [15.5, 8.5], [12, 12], [8.5, 15.5], [15.5, 15.5]].map(([cx, cy]) => ["circle", { cx, cy, r: 1, fill: "currentColor" }])
     ]),
     lock: () => svgEl("0 0 24 24", [["rect", { x: 3, y: 11, width: 18, height: 11, rx: 2 }], ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4" }]], { width: 24, height: 24 }),
     trophy: () => svgEl("0 0 24 24", [
-      ["path", { d: "M6 9H4.5a2.5 2.5 0 0 1 0-5H6" }],
-      ["path", { d: "M18 9h1.5a2.5 2.5 0 0 0 0-5H18" }],
-      ["path", { d: "M4 22h16" }],
-      ["path", { d: "M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" }],
-      ["path", { d: "M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" }],
-      ["path", { d: "M18 2H6v7a6 6 0 0 0 12 0V2Z" }]
+      ["path", { d: "M6 9H4.5a2.5 2.5 0 0 1 0-5H6" }], ["path", { d: "M18 9h1.5a2.5 2.5 0 0 0 0-5H18" }],
+      ["path", { d: "M4 22h16" }], ["path", { d: "M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" }],
+      ["path", { d: "M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" }], ["path", { d: "M18 2H6v7a6 6 0 0 0 12 0V2Z" }]
     ], { width: 24, height: 24 }),
     sparkles: () => svgEl("0 0 24 24", [["path", { d: "m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z" }]], { width: 24, height: 24 }),
     xBrand: () => svgEl("0 0 24 24", [["path", { d: "M4 4l16 16" }], ["path", { d: "M20 4L4 20" }]], { width: 16, height: 16, className: "ig-tweet-x" }),
-    repost: () => svgEl("0 0 24 24", [
-      ["path", { d: "m17 2 4 4-4 4" }], ["path", { d: "M3 11v-1a4 4 0 0 1 4-4h14" }],
-      ["path", { d: "m7 22-4-4 4-4" }], ["path", { d: "M21 13v1a4 4 0 0 1-4 4H3" }]
-    ], { width: 14, height: 14 }),
+    repost: () => svgEl("0 0 24 24", [["path", { d: "m17 2 4 4-4 4" }], ["path", { d: "M3 11v-1a4 4 0 0 1 4-4h14" }], ["path", { d: "m7 22-4-4 4-4" }], ["path", { d: "M21 13v1a4 4 0 0 1-4 4H3" }]], { width: 14, height: 14 }),
     check: () => svgEl("0 0 24 24", [["path", { d: "M20 6 9 17l-5-5" }]]),
     close: () => svgEl("0 0 24 24", [["path", { d: "M18 6 6 18" }], ["path", { d: "m6 6 12 12" }]], { width: 18, height: 18 }),
-    link: () => svgEl("0 0 24 24", [
-      ["path", { d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" }],
-      ["path", { d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" }]
-    ], { width: 20, height: 20 }),
-    camera: () => svgEl("0 0 24 24", [
-      ["path", { d: "M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" }],
-      ["circle", { cx: 12, cy: 13, r: 3 }]
-    ], { width: 20, height: 20 }),
-    stories: () => svgEl("0 0 24 24", [
-      ["path", { d: "M12 2.5a9.5 9.5 0 1 1-6.7 16.2" }],
-      ["path", { d: "M2.7 13.8a9.5 9.5 0 0 1 0-3.6" }],
-      ["path", { d: "M4.1 6.9a9.5 9.5 0 0 1 2.2-2.4" }],
-      ["path", { d: "M9.3 2.9a9.5 9.5 0 0 1 2.7-.4" }],
-      ["path", { d: "M12 8.5v7" }],
-      ["path", { d: "M8.5 12h7" }]
-    ], { width: 20, height: 20 }),
-    home: (filled = false) => svgEl("0 0 24 24", [
-      ["path", { d: "M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6h-6v6H4.5A1.5 1.5 0 0 1 3 20v-9.5Z" }]
-    ], filled ? { fill: "currentColor", width: 20, height: 20 } : { width: 20, height: 20 }),
-    chart: (filled = false) => svgEl("0 0 24 24", [
-      ["path", { d: "M3 3v18h18" }],
-      ["path", { d: "M18 17V9" }],
-      ["path", { d: "M13 17V5" }],
-      ["path", { d: "M8 17v-3" }]
-    ], { width: 20, height: 20, strokeWidth: filled ? "2.4" : "2" }),
-    user: (filled = false) => svgEl("0 0 24 24", [
-      ["path", { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" }],
-      ["circle", { cx: 12, cy: 7, r: 4 }]
-    ], filled ? { fill: "currentColor", width: 20, height: 20 } : { width: 20, height: 20 }),
-    plus: () => svgEl("0 0 24 24", [
-      ["path", { d: "M12 5v14" }],
-      ["path", { d: "M5 12h14" }]
-    ], { width: 12, height: 12, strokeWidth: "2.6" })
+    link: () => svgEl("0 0 24 24", [["path", { d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" }], ["path", { d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" }]], { width: 20, height: 20 }),
+    camera: () => svgEl("0 0 24 24", [["path", { d: "M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" }], ["circle", { cx: 12, cy: 13, r: 3 }]], { width: 20, height: 20 }),
+    stories: () => svgEl("0 0 24 24", [["path", { d: "M12 2.5a9.5 9.5 0 1 1-6.7 16.2" }], ["path", { d: "M2.7 13.8a9.5 9.5 0 0 1 0-3.6" }], ["path", { d: "M4.1 6.9a9.5 9.5 0 0 1 2.2-2.4" }], ["path", { d: "M9.3 2.9a9.5 9.5 0 0 1 2.7-.4" }], ["path", { d: "M12 8.5v7" }], ["path", { d: "M8.5 12h7" }]], { width: 20, height: 20 }),
+    home: (filled = false) => svgEl("0 0 24 24", [["path", { d: "M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6h-6v6H4.5A1.5 1.5 0 0 1 3 20v-9.5Z" }]], filled ? { fill: "currentColor", width: 20, height: 20 } : { width: 20, height: 20 }),
+    chart: (filled = false) => svgEl("0 0 24 24", [["path", { d: "M3 3v18h18" }], ["path", { d: "M18 17V9" }], ["path", { d: "M13 17V5" }], ["path", { d: "M8 17v-3" }]], { width: 20, height: 20, strokeWidth: filled ? "2.4" : "2" }),
+    user: (filled = false) => svgEl("0 0 24 24", [["path", { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" }], ["circle", { cx: 12, cy: 7, r: 4 }]], filled ? { fill: "currentColor", width: 20, height: 20 } : { width: 20, height: 20 }),
+    plus: () => svgEl("0 0 24 24", [["path", { d: "M12 5v14" }], ["path", { d: "M5 12h14" }]], { width: 12, height: 12, strokeWidth: "2.6" })
   };
 
   function setupIcon(name, className) {
@@ -157,24 +116,215 @@
     return node;
   }
 
-  function appendHighlightedText(parent, text) {
-    if (root.Papiragram?.appendInlineBold) {
-      return root.Papiragram.appendInlineBold(parent, text);
+  function actionButton({ label = "", variant = "primary", onClick = null, fullWidth, brand = false, className = "", disabled = false, icon = null, ariaLabel = "", type = "button" } = {}) {
+    const roleCls = variant === "text" ? "pg-btn--text" : variant === "secondary" ? "pg-btn--secondary" : "pg-btn--primary";
+    const block = fullWidth ?? variant === "primary";
+    const cls = ["pg-btn", roleCls, block ? "pg-btn--block" : "", brand && variant === "primary" ? "pg-btn--brand" : "", className].filter(Boolean).join(" ");
+    const node = element("button", icon ? null : label, cls);
+    node.type = type;
+    if (icon) node.append(icon, element("span", label));
+    node.disabled = Boolean(disabled);
+    if (ariaLabel) node.setAttribute("aria-label", ariaLabel);
+    if (typeof onClick === "function") node.addEventListener("click", onClick);
+    return node;
+  }
+
+  function toggleClassSafe(node, name, active) {
+    if (typeof node.classList?.toggle === "function") {
+      node.classList.toggle(name, Boolean(active));
+      return;
     }
+    const parts = String(node.className || "").split(/\s+/).filter(Boolean).filter(c => c !== name);
+    if (active) parts.push(name);
+    node.className = parts.join(" ");
+  }
+
+  function chipBar({ items = [], value, isSelected, onSelect, ariaLabel = "", role = "group", className = "", flush = false } = {}) {
+    const bar = element("div", null, ["pg-chip-bar", flush ? "pg-chip-bar--flush" : "", className].filter(Boolean).join(" "));
+    if (ariaLabel) {
+      bar.setAttribute("role", role);
+      bar.setAttribute("aria-label", ariaLabel);
+    }
+    const entries = [];
+    const setChipState = (btn, active) => {
+      btn.setAttribute("aria-pressed", String(Boolean(active)));
+      toggleClassSafe(btn, "is-active", active);
+    };
+    items.forEach((raw, index) => {
+      const obj = raw && typeof raw === "object" ? raw : { id: raw, label: String(raw ?? "") };
+      const val = obj.value !== undefined ? obj.value : obj.id;
+      const label = obj.label != null ? String(obj.label) : String(val ?? "");
+      const btn = element("button", label, ["pg-chip", obj.className || ""].filter(Boolean).join(" "));
+      btn.type = "button";
+      if (obj.icon) btn.prepend(obj.icon);
+      if (obj.hidden) btn.hidden = true;
+      if (obj.disabled) btn.disabled = true;
+      if (obj.ariaLabel) btn.setAttribute("aria-label", obj.ariaLabel);
+      if (obj.dataset) Object.assign(btn.dataset, obj.dataset);
+      const active = typeof isSelected === "function" ? Boolean(isSelected(val, obj, index)) : val === value;
+      setChipState(btn, active);
+      btn.addEventListener("click", () => onSelect?.(val, obj, btn, index));
+      entries.push({ btn, val, obj });
+      bar.append(btn);
+    });
+    bar.sync = predicateOrValue => {
+      entries.forEach((entry, idx) => {
+        const active = typeof predicateOrValue === "function"
+          ? Boolean(predicateOrValue(entry.val, entry.obj, idx))
+          : entry.val === predicateOrValue;
+        setChipState(entry.btn, active);
+      });
+    };
+    bar.buttons = entries.map(e => e.btn);
+    return bar;
+  }
+
+  function nativeHeader({ title = "", headingTag = "h1", titleEl = null, leftAction = null, leftNode = null, rightAction = null, rightNode = null, className = "" } = {}) {
+    const header = element("header", null, ["pg-native-header", className].filter(Boolean).join(" "));
+    const buildSlotBtn = (action, fallbackIcon, fallbackText, defaultLabel) => {
+      const btnCls = ["pg-circle-btn", action.className || ""].filter(Boolean).join(" ");
+      const btn = action.button || element("button", null, btnCls);
+      btn.className = btnCls;
+      btn.type = "button";
+      btn.setAttribute("aria-label", action.ariaLabel || defaultLabel);
+      if (action.disabled) btn.disabled = true;
+      const iconEl = action.icon || fallbackIcon?.();
+      if (iconEl) {
+        if (typeof btn.replaceChildren === "function") btn.replaceChildren(iconEl);
+        else { btn.textContent = ""; btn.append(iconEl); }
+      } else {
+        btn.textContent = fallbackText;
+      }
+      if (typeof action.onClick === "function") btn.addEventListener("click", action.onClick);
+      return btn;
+    };
+
+    const leftSlot = element("div", null, "pg-native-header-slot");
+    let leftBtn = null;
+    if (leftNode) leftSlot.append(leftNode);
+    else if (leftAction) { leftBtn = buildSlotBtn(leftAction, ICONS.chevronLeft, "<", "Voltar"); leftSlot.append(leftBtn); }
+    else leftSlot.setAttribute("aria-hidden", "true");
+
+    let headingNode = titleEl;
+    if (headingNode) {
+      if (!String(headingNode.className || "").split(/\s+/).includes("pg-native-header-title")) {
+        headingNode.className = [headingNode.className, "pg-native-header-title"].filter(Boolean).join(" ");
+      }
+    } else {
+      headingNode = element(headingTag, title, "pg-native-header-title");
+    }
+
+    const rightSlot = element("div", null, "pg-native-header-slot");
+    let rightBtn = null;
+    if (rightNode) rightSlot.append(rightNode);
+    else if (rightAction) { rightBtn = buildSlotBtn(rightAction, ICONS.close, "×", "Fechar"); rightSlot.append(rightBtn); }
+    else rightSlot.setAttribute("aria-hidden", "true");
+
+    header.append(leftSlot, headingNode, rightSlot);
+    header.titleEl = headingNode;
+    header.leftBtn = leftBtn;
+    header.rightBtn = rightBtn;
+    return header;
+  }
+
+  function bottomSheet({ mode = "overlay", id = "", title = "", subtitle = "", titleId = "", subtitleId = "", ariaLabel = "", className = "", backdropClassName = "", bodyClassName = "", footerClassName = "", padded = false, closeLabel = "Fechar", closeButton = null, dialogEl = null, headerRight = null, onClose = null, removeOnClose = true } = {}) {
+    const d = doc();
+    let opener = d?.activeElement || null;
+    let controller = typeof AbortController === "function" ? new AbortController() : null;
+    let closed = false;
+
+    const handle = element("div", null, "pg-sheet-handle");
+    handle.setAttribute("aria-hidden", "true");
+    const header = nativeHeader({
+      title,
+      headingTag: "h2",
+      className: "pg-sheet-header",
+      rightNode: headerRight,
+      rightAction: headerRight ? null : { ariaLabel: closeLabel, icon: ICONS.close?.(), button: closeButton, onClick: () => close() }
+    });
+    if (titleId) header.titleEl.id = titleId;
+
+    const subtitleEl = subtitle ? element("p", subtitle, "pg-sheet-sub") : null;
+    if (subtitleEl && subtitleId) subtitleEl.id = subtitleId;
+    const body = element("div", null, ["pg-sheet-body", padded ? "pg-sheet-body--padded" : "", bodyClassName].filter(Boolean).join(" "));
+    const footer = element("footer", null, ["pg-sheet-footer", footerClassName].filter(Boolean).join(" "));
+
+    function finalizeClose() {
+      if (closed) return;
+      closed = true;
+      controller?.abort();
+      if (removeOnClose) targetRoot.remove?.();
+      else if (mode === "overlay") targetRoot.hidden = true;
+      if (opener?.isConnected) opener.focus?.({ preventScroll: true });
+      onClose?.();
+    }
+
+    const isDialog = mode === "dialog";
+    const sheet = isDialog ? (dialogEl || element("dialog")) : element("div");
+    sheet.className = ["pg-sheet", className].filter(Boolean).join(" ");
+    const backdrop = isDialog ? null : element("div", null, ["pg-sheet-backdrop", backdropClassName].filter(Boolean).join(" "));
+    const targetRoot = isDialog ? sheet : backdrop;
+    if (id) targetRoot.id = id;
+    if (!isDialog) {
+      backdrop.setAttribute("role", "dialog");
+      backdrop.setAttribute("aria-modal", "true");
+    }
+    if (titleId) targetRoot.setAttribute("aria-labelledby", titleId);
+    else if (ariaLabel || title) targetRoot.setAttribute("aria-label", ariaLabel || title);
+    if (subtitleId && subtitleEl) targetRoot.setAttribute("aria-describedby", subtitleId);
+
+    sheet.append(handle, header, ...(subtitleEl ? [subtitleEl] : []), body, footer);
+    if (!isDialog) backdrop.append(sheet);
+
+    function close() {
+      if (isDialog) {
+        if (typeof sheet.close === "function") sheet.close();
+        else sheet.open = false;
+        finalizeClose();
+      } else {
+        finalizeClose();
+      }
+    }
+
+    function open() {
+      closed = false;
+      opener = d?.activeElement || opener;
+      if (d?.body && !targetRoot.isConnected) d.body.append(targetRoot);
+      if (isDialog) {
+        sheet.showModal?.();
+      } else {
+        backdrop.hidden = false;
+      }
+      header.rightBtn?.focus?.({ preventScroll: true });
+    }
+
+    const listenerOpts = controller ? { signal: controller.signal } : undefined;
+    if (isDialog) {
+      sheet.addEventListener("close", finalizeClose, listenerOpts);
+    } else {
+      backdrop.addEventListener("click", event => { if (event.target === backdrop) close(); }, listenerOpts);
+      backdrop.addEventListener("keydown", event => {
+        if (event.key === "Escape") { event.preventDefault(); close(); }
+      }, listenerOpts);
+    }
+
+    return { root: targetRoot, sheet, backdrop, handle, header, body, footer, titleEl: header.titleEl, closeBtn: header.rightBtn, open, close };
+  }
+
+  function appendHighlightedText(parent, text) {
+    if (root.Papiragram?.appendInlineBold) return root.Papiragram.appendInlineBold(parent, text);
     const pattern = /\b(?:[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,}-[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,}|[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{4,})\b/g;
     let lastIndex = 0;
     for (const match of String(text || "").matchAll(pattern)) {
-      if (match.index > lastIndex) parent.append(document.createTextNode(text.slice(lastIndex, match.index)));
+      if (match.index > lastIndex) parent.append(doc().createTextNode(text.slice(lastIndex, match.index)));
       parent.append(element("strong", match[0]));
       lastIndex = match.index + match[0].length;
     }
-    if (lastIndex < text.length) parent.append(document.createTextNode(text.slice(lastIndex)));
+    if (lastIndex < text.length) parent.append(doc().createTextNode(text.slice(lastIndex)));
   }
 
   function richInto(parent, value, opts = {}) {
-    if (root.Papiragram?.appendRichText) {
-      return root.Papiragram.appendRichText(parent, value, opts);
-    }
+    if (root.Papiragram?.appendRichText) return root.Papiragram.appendRichText(parent, value, opts);
     const { listClass = "ig-rich-list", paraClass = "ig-rich-p" } = opts;
     let list;
     for (const raw of String(value || "").split(/\r?\n/)) {
@@ -220,19 +370,13 @@
   }
 
   const disciplineAvatars = new Map([
-    ["mistura", "ALL", []],
-    ["lingua-portuguesa", "LP", ["portugues"]],
-    ["direito-constitucional", "DC", ["constitucional"]],
-    ["direito-administrativo", "DA", ["administrativo"]],
-    ["direito-penal", "DP", ["penal"]],
-    ["processo-penal", "PP", ["direitoprocessualpenal", "direitoprocessopenal", "processualpenal"]],
+    ["mistura", "ALL", []], ["lingua-portuguesa", "LP", ["portugues"]],
+    ["direito-constitucional", "DC", ["constitucional"]], ["direito-administrativo", "DA", ["administrativo"]],
+    ["direito-penal", "DP", ["penal"]], ["processo-penal", "PP", ["direitoprocessualpenal", "direitoprocessopenal", "processualpenal"]],
     ["raciocinio-logico", "RL", ["raciociniologicomatematica", "raciociniologicomatematico", "matematica", "rlm"]],
     ["informatica", "IN", ["nocoesdeinformatica", "tecnologiadainformacao", "ti"]],
-    ["direito-tributario", "DT", ["tributario"]],
-    ["contabilidade-geral", "CG", ["contabilidade"]],
-    ["contabilidade-geral", "CG", ["contabilidade"]],
-    ["direito-civil", "DC", ["civil"]],
-    ["processo-civil", "PC", ["direitoprocessualcivil", "direitoprocessocivil", "processualcivil"]],
+    ["direito-tributario", "DT", ["tributario"]], ["contabilidade-geral", "CG", ["contabilidade"]],
+    ["direito-civil", "DC", ["civil"]], ["processo-civil", "PC", ["direitoprocessualcivil", "direitoprocessocivil", "processualcivil"]],
     ["direito-do-trabalho", "DT", ["direitotrabalho", "trabalho"]],
     ["processo-do-trabalho", "PT", ["processotrabalho", "processualtrabalhista", "direitoprocessualdotrabalho", "direitoprocessualtrabalho"]],
     ["direitos-humanos", "DH", ["direitohumano", "direitoshumanosecidadania", "nocoesdedireitoshumanos"]],
@@ -244,8 +388,7 @@
     ["direito-ambiental", "DA", ["ambiental", "direitoambientalesustentabilidade", "sustentabilidade"]],
     ["legislacao-trt8", "T8", ["trt8", "legislacaointernatrt8", "legislacaointernadotrt8", "legislacaointernatrt"]],
     ["legislacao-trt4", "T4", ["trt4", "legislacaointernatrt4", "legislacaointernadotrt4"]],
-    ["legislacao-de-transito", "LT", []],
-    ["redacao", "RE", ["redacaoimbativel", "provadiscursiva"]]
+    ["legislacao-de-transito", "LT", []], ["redacao", "RE", ["redacaoimbativel", "provadiscursiva"]]
   ].flatMap(([slug, initials, aliases]) => {
     const profile = { initials, path: "assets/avatars/" + slug + ".webp" };
     return [slug.replace(/-/g, ""), ...aliases].map(alias => [alias, profile]);
@@ -259,8 +402,7 @@
   function disciplineInitials(key) {
     const name = String(key || "").trim();
     const words = name.split(/\s+/).filter(word => word.length > 2);
-    return disciplineAvatar(key)?.initials ||
-      (words.length >= 2 ? words[0][0] + words[1][0] : name.slice(0, 2) || "PI").toUpperCase();
+    return disciplineAvatar(key)?.initials || (words.length >= 2 ? words[0][0] + words[1][0] : name.slice(0, 2) || "PI").toUpperCase();
   }
 
   function applyDisciplineAvatar(node, key, secondaryKey, avatarUrl) {
@@ -280,26 +422,18 @@
 
   function engagementFor(card) {
     const h = hashText(card?.id || card?.content_payload?.enunciado || card?.content_payload?.titulo);
-    return {
-      likes: 64 + (h % 318),
-      saves: 14 + ((h >>> 8) % 126),
-      sends: 7 + ((h >>> 16) % 78)
-    };
+    return { likes: 64 + (h % 318), saves: 14 + ((h >>> 8) % 126), sends: 7 + ((h >>> 16) % 78) };
   }
 
   function isSoundEnabled() {
-    try {
-      return root.localStorage?.getItem("mh-estudos-papiragram-sound-v1") !== "0";
-    } catch (_) {
-      return true;
-    }
+    try { return root.localStorage?.getItem("mh-estudos-papiragram-sound-v1") !== "0"; }
+    catch (_) { return true; }
   }
 
   function haptic(pattern) {
     if (!isSoundEnabled()) return;
-    try {
-      if (root.navigator && typeof root.navigator.vibrate === "function") root.navigator.vibrate(pattern);
-    } catch (_) {}
+    try { if (root.navigator && typeof root.navigator.vibrate === "function") root.navigator.vibrate(pattern); }
+    catch (_) {}
   }
 
   function playFeedbackSound(isCorrect) {
@@ -350,432 +484,12 @@
     return circle;
   }
 
-  function setSelectionCheck(button, circle, state) {
+  function setSelectionCheck(btn, circle, state) {
     circle.dataset.state = state;
-    button.setAttribute("aria-checked", state === "all" ? "true" : state === "some" ? "mixed" : "false");
+    btn.setAttribute("aria-checked", state === "all" ? "true" : state === "some" ? "mixed" : "false");
   }
 
-  async function openCycleModal({ api, study, analytics, profile, onSave } = {}) {
-    const doc = root.document;
-    const cycleApi = root.Papiragram?.cycle;
-    if (!doc || !cycleApi || !api) return;
-
-    const existing = doc.getElementById("pg-cycle-backdrop");
-    if (existing) {
-      existing.querySelector("button")?.focus();
-      return;
-    }
-
-    const opener = doc.activeElement;
-    const controller = new AbortController();
-    const { signal } = controller;
-    const allPages = root.mhPapiragramStudy.all;
-    const selected = new Set();
-    const rows = new Map();
-    let selectionRevision = 0;
-
-    const backdrop = element("div", null, "pg-sheet-backdrop pg-selection-backdrop");
-    backdrop.id = "pg-cycle-backdrop";
-    backdrop.setAttribute("role", "dialog");
-    backdrop.setAttribute("aria-modal", "true");
-    backdrop.setAttribute("aria-labelledby", "pg-cycle-title");
-    backdrop.setAttribute("aria-describedby", "pg-cycle-description");
-
-    const sheet = element("div", null, "pg-sheet pg-filter-sheet");
-    const handle = element("div", null, "pg-sheet-handle");
-    handle.setAttribute("aria-hidden", "true");
-    const head = element("header", null, "pg-native-header pg-nf-head");
-    const title = element("h2", "Feed Personalizado", "pg-native-header-title");
-    title.id = "pg-cycle-title";
-    const closeBtn = button(null, close);
-    closeBtn.className = "pg-circle-btn pg-nf-close";
-    closeBtn.setAttribute("aria-label", "Fechar Feed Personalizado");
-    closeBtn.append(ICONS.close());
-    head.append(title, closeBtn);
-
-    const subtitle = element("p", "Escolha uma prova pra marcar as matérias dela ou monte seu ciclo do seu jeito.", "pg-nf-sub");
-    subtitle.id = "pg-cycle-description";
-    const body = element("div", null, "pg-sheet-body pg-filter-body");
-    const presets = element("div", null, "pg-cycle-presets");
-    const careers = element("div", null, "pg-nf-chips pg-cycle-careers");
-    let careerGroup = "";
-    careers.setAttribute("role", "group");
-    careers.setAttribute("aria-label", "Tipo de carreira");
-    const examField = element("details", null, "pg-cycle-exam-field");
-    const exam = element("summary", null, "pg-cycle-select");
-    exam.setAttribute("aria-disabled", "true");
-    const examLabel = element("span", "Carregando provas…");
-    const examOptions = element("div", null, "pg-cycle-exam-options");
-    const examIcon = ICONS.clipboard();
-    const examChevron = ICONS.chevronDown();
-    examIcon.setAttribute("aria-hidden", "true");
-    examChevron.setAttribute("aria-hidden", "true");
-    exam.append(examIcon, examLabel, examChevron);
-    examField.append(exam, examOptions);
-    exam.addEventListener("click", event => {
-      if (!examOptions.childElementCount) event.preventDefault();
-    });
-    presets.append(careers, examField);
-
-    const tools = element("div", null, "pg-cycle-tools");
-    const countLabel = element("span", "Carregando matérias…", "pg-cycle-count");
-    countLabel.setAttribute("role", "status");
-    const toggleAll = button("Selecionar todas", () => select(rows.keys()));
-    toggleAll.className = "pg-nf-clear";
-    toggleAll.disabled = true;
-    tools.append(countLabel, toggleAll);
-
-    const list = element("div", null, "pg-nf-disc-list");
-    const footer = element("footer", null, "pg-filter-footer");
-    const clear = button("Limpar", () => select([]));
-    clear.className = "pg-nf-clear";
-    const save = button("Salvar ciclo", () => {
-      if (!selected.size) return;
-      const ids = [...rows.keys()].filter(id => selected.has(id));
-      cycleApi.setIds(ids, profile?.user_id);
-      close();
-      onSave?.(ids);
-    });
-    save.className = "pg-nf-apply";
-    clear.disabled = save.disabled = true;
-    footer.append(clear, save);
-
-    body.append(presets, tools, list);
-    sheet.append(handle, head, subtitle, body, footer);
-    backdrop.append(sheet);
-    doc.body.append(backdrop);
-
-    function close() {
-      controller.abort();
-      backdrop.remove();
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
-    }
-
-    function syncSelection() {
-      const count = selected.size;
-      const total = rows.size;
-      for (const [id, { row, circle }] of rows) {
-        setSelectionCheck(row, circle, selected.has(id) ? "all" : "none");
-      }
-      countLabel.textContent = total ? number(count) + " de " + number(total) +
-        (total === 1 ? " matéria selecionada" : " matérias selecionadas") : "Nenhuma matéria disponível.";
-      toggleAll.disabled = count === total;
-      clear.disabled = save.disabled = !count;
-    }
-
-    function select(ids) {
-      selectionRevision++;
-      selected.clear();
-      for (const id of ids) if (rows.has(id)) selected.add(id);
-      syncSelection();
-    }
-
-    backdrop.addEventListener("click", event => { if (event.target === backdrop) close(); });
-    backdrop.addEventListener("keydown", event => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        if (examField.open && examField.contains(doc.activeElement)) {
-          examField.open = false;
-          exam.focus();
-          return;
-        }
-        close();
-      } else if (event.key === "Tab") {
-        const controls = [...sheet.querySelectorAll("button:not(:disabled), summary")].filter(control => control.getClientRects().length);
-        const first = controls[0];
-        const last = controls.at(-1);
-        if ((event.shiftKey && doc.activeElement === first) || (!event.shiftKey && doc.activeElement === last)) {
-          event.preventDefault();
-          (event.shiftKey ? last : first)?.focus();
-        }
-      }
-    });
-    closeBtn.focus();
-
-    try {
-      const cachedNodes = study?.allNodes?.();
-      const allNodes = cachedNodes?.length ? cachedNodes
-        : await allPages(page => api.listTaxonomyNodes({ ...page, signal }));
-      if (signal.aborted) return;
-      const activeNodes = allNodes.filter(node => node.is_active !== false);
-      const nodeMap = new Map(activeNodes.map(node => [node.id, node]));
-      const parents = new Set(activeNodes.map(node => node.parent_id).filter(Boolean));
-      const disciplines = activeNodes.filter(node => node.level === 1)
-        .sort(root.Papiragram.compareTaxonomyNodes);
-
-      function disciplineId(nodeId) {
-        let node = nodeMap.get(nodeId);
-        while (node?.parent_id) node = nodeMap.get(node.parent_id);
-        return node?.level === 1 ? node.id : null;
-      }
-
-      const topicCounts = new Map();
-      for (const node of activeNodes) {
-        if (node.level === 1 || parents.has(node.id)) continue;
-        const id = disciplineId(node.id);
-        if (id) topicCounts.set(id, (topicCounts.get(id) || 0) + 1);
-      }
-
-      const publishedIds = (analytics?.getSnapshot?.()?.disciplines || [])
-        .filter(d => d.discipline_id && (Number(d.total_cards || d.approved_cards || 0) > 0 || d.topics?.length))
-        .map(d => d.discipline_id);
-      if (!publishedIds.length) {
-        publishedIds.push(...new Set((study?.topics?.() || []).map(topic => topic.discipline_id).filter(Boolean)));
-      }
-
-      for (const disc of disciplines) {
-        const row = button(null, () => {
-          selectionRevision++;
-          if (selected.has(disc.id)) selected.delete(disc.id);
-          else selected.add(disc.id);
-          syncSelection();
-        });
-        row.className = "pg-nf-disc pg-cycle-row";
-        row.setAttribute("role", "checkbox");
-        const avatar = element("span", disciplineInitials(disc.name), "ig-avatar-inner pg-nf-disc-av");
-        avatar.setAttribute("aria-hidden", "true");
-        applyDisciplineAvatar(avatar, disc.name, disc.slug, disc.avatar_url);
-        const info = element("span", null, "pg-nf-disc-meta");
-        const topics = topicCounts.get(disc.id) || 0;
-        info.append(element("span", disc.name, "pg-nf-disc-title"),
-          element("span", number(topics) + (topics === 1 ? " assunto" : " assuntos"), "pg-nf-disc-count"));
-        const circle = selectionCheck("lg");
-        row.append(avatar, info, circle);
-        rows.set(disc.id, { row, circle });
-        list.append(row);
-      }
-
-      select(cycleApi.resolveActiveIds(disciplines, publishedIds, profile?.user_id));
-      if (!rows.size) return;
-
-      const templates = (await allPages(page => api.listExamTemplates({ ...page, signal })).catch(() => []))
-        .filter(template => template.id && String(template.title || template.name || "").trim());
-      if (signal.aborted) return;
-      const labels = { policial: "Policial", tribunais: "Tribunais", fiscal: "Fiscal", geral: "Geral" };
-      const icons = {
-        fiscal: () => svgEl("0 0 24 24", [["rect", { x: 5, y: 3, width: 14, height: 18, rx: 2 }], ["path", { d: "M8 8h8m-8 4h2m4 0h2m-8 4h2m4 0h2" }]]),
-        policial: () => svgEl("0 0 24 24", [["path", { d: "M12 22s7-3 7-10V5l-7-3-7 3v7c0 7 7 10 7 10Z" }]]),
-        tribunais: () => svgEl("0 0 24 24", [["path", { d: "m3 9 9-5 9 5H3Zm1 11h16M7 10v6m5-6v6m5-6v6M3 17h18" }]]),
-        geral: ICONS.clipboard
-      };
-      const groups = [...new Set(templates.map(template => template.career_group).filter(Boolean))];
-      groups.sort((a, b) => (labels[a] || a).localeCompare(labels[b] || b, "pt-BR"));
-      for (const group of ["", ...groups]) {
-        const chip = button(group ? labels[group] || group : "Todas", () => {
-          if (careerGroup === group) return;
-          careerGroup = group;
-          selectionRevision++;
-          for (const option of careers.children) {
-            option.setAttribute("aria-pressed", String(option === chip));
-          }
-          syncSelection();
-          filterExams();
-        });
-        chip.className = "pg-nf-chip";
-        chip.dataset.career = group;
-        const icon = (Object.hasOwn(icons, group) ? icons[group] : ICONS.grid)();
-        icon.setAttribute("aria-hidden", "true");
-        chip.prepend(icon);
-        chip.setAttribute("aria-pressed", String(!group));
-        careers.append(chip);
-      }
-
-      function filterExams() {
-        const matches = templates.filter(template => !careerGroup || template.career_group === careerGroup);
-        examField.open = false;
-        examLabel.textContent = matches.length ? "Escolher prova" : "Nenhuma prova disponível";
-        exam.setAttribute("aria-disabled", String(!matches.length));
-        examOptions.replaceChildren(...matches.map(template => {
-          const title = template.title || template.name;
-          const option = button(title, () => chooseExam(template.id, title));
-          option.className = "pg-native-row";
-          return option;
-        }));
-      }
-
-      async function chooseExam(templateId, title) {
-        examField.open = false;
-        examLabel.textContent = title;
-        exam.focus();
-        const revision = ++selectionRevision;
-        syncSelection();
-        countLabel.textContent = "Carregando matérias da prova…";
-        try {
-          const links = await allPages(page => api.listExamTemplateNodes({ ...page, templateId, signal }));
-          if (signal.aborted || revision !== selectionRevision) return;
-          const ids = new Set(links.map(link => disciplineId(link.node_id)).filter(id => rows.has(id)));
-          if (ids.size) select(ids);
-          else {
-            examLabel.textContent = "Escolher prova";
-            countLabel.textContent = "Esta prova ainda não tem matérias no ciclo.";
-          }
-        } catch (_) {
-          if (!signal.aborted && revision === selectionRevision) {
-            examLabel.textContent = "Escolher prova";
-            countLabel.textContent = "Não deu pra carregar esta prova. Tenta de novo.";
-          }
-        }
-      }
-      filterExams();
-    } catch (_) {
-      if (!signal.aborted) countLabel.textContent = "Não deu pra carregar as matérias. Tenta abrir o ciclo de novo.";
-    }
-  }
-
-  function openReportSheet({ card, item, disciplineSlug = null, proficiencyLevel = null, profile = null, api = null, onReported = null } = {}) {
-    const doc = root.document;
-    const reports = root.Papiragram?.reports;
-    if (!doc || !reports || !card?.id) return;
-
-    const existing = doc.getElementById("pg-report-backdrop");
-    if (existing) existing.remove();
-
-    const backdrop = element("div", null, "pg-sheet-backdrop pg-report-backdrop");
-    backdrop.id = "pg-report-backdrop";
-    backdrop.setAttribute("role", "dialog");
-    backdrop.setAttribute("aria-modal", "true");
-    backdrop.setAttribute("aria-label", "Sinalizar problema no card");
-
-    const sheet = element("div", null, "pg-sheet pg-report-sheet");
-    const head = element("div", null, "pg-sheet-head");
-    const title = element("h2", "Sinalizar problema", "pg-sheet-title");
-    const closeBtn = element("button", "✕", "ig-icon-btn");
-    closeBtn.type = "button";
-    closeBtn.setAttribute("aria-label", "Fechar sinalização");
-    head.append(title, closeBtn);
-
-    const body = element("div", null, "pg-sheet-body pg-report-body");
-    const shortId = String(card.id).slice(0, 8);
-    const typeLabels = { question: "Questão", carousel: "Carrossel", short_post: "Post", poll: "Enquete", photo_post: "Foto" };
-    const cardRef = element("p", (typeLabels[card.card_type] || "Card") + " · #" + shortId + (disciplineSlug ? " · " + disciplineSlug : ""), "pg-report-ref");
-
-    let selectedReason = null;
-    const reasonsGrid = element("div", null, "pg-report-reasons");
-    const reasonBtns = [];
-
-    const disputeLabel = element("label", null, "pg-report-check");
-    const disputeCb = element("input");
-    disputeCb.type = "checkbox";
-    const isErrorAttempt = Boolean(item?.resolved && item?.correct === false);
-    disputeCb.checked = isErrorAttempt;
-    disputeLabel.append(disputeCb, element("span", "Desconsiderar esta tentativa nas minhas estatísticas até a revisão"));
-    disputeLabel.hidden = true;
-
-    const inputWrap = element("div", null, "pg-report-input-wrap");
-    const input = element("textarea", null, "pg-report-input");
-    input.rows = 2;
-    input.maxLength = 280;
-    input.placeholder = "Quer explicar o porquê em 1 frase? (opcional)";
-    inputWrap.append(input);
-
-    const statusMsg = element("p", "", "pg-report-status");
-    statusMsg.setAttribute("role", "status");
-
-    const footer = element("div", null, "pg-cycle-foot");
-    const sendBtn = button("Enviar sinalização", async () => {
-      if (!selectedReason) return;
-      sendBtn.disabled = true;
-      statusMsg.textContent = "Registrando sinalização…";
-      try {
-        const res = await reports.submitReport({
-          card,
-          reason: selectedReason,
-          details: input.value,
-          wasCorrect: item?.resolved ? Boolean(item.correct) : null,
-          selectedOption: item?.chosen || null,
-          proficiencyLevel,
-          disciplineSlug,
-          disputeAttempt: !disputeLabel.hidden && disputeCb.checked,
-          userId: profile?.user_id || null,
-          api
-        });
-        close();
-        if (typeof onReported === "function") onReported(res);
-      } catch (err) {
-        statusMsg.textContent = err?.message || "Não foi possível enviar agora.";
-        sendBtn.disabled = false;
-      }
-    }, true);
-    sendBtn.className = "pg-btn-3d pg-cycle-save";
-    sendBtn.disabled = true;
-    footer.append(sendBtn);
-
-    reports.REPORT_REASONS.forEach(r => {
-      const pill = button(r.label, () => {
-        selectedReason = r.id;
-        reasonBtns.forEach(b => {
-          const active = b.dataset.reason === r.id;
-          b.classList.toggle("is-selected", active);
-          b.setAttribute("aria-pressed", String(active));
-        });
-        const allowDispute = isErrorAttempt && (r.id === "gabarito_errado" || r.id === "desatualizada");
-        disputeLabel.hidden = !allowDispute;
-        sendBtn.disabled = false;
-      });
-      pill.className = "pg-report-pill";
-      pill.dataset.reason = r.id;
-      pill.setAttribute("aria-pressed", "false");
-      reasonBtns.push(pill);
-      reasonsGrid.append(pill);
-    });
-
-    body.append(cardRef, reasonsGrid, disputeLabel, inputWrap, statusMsg);
-    sheet.append(head, body, footer);
-    backdrop.append(sheet);
-    doc.body.append(backdrop);
-
-    function close() { backdrop.remove(); }
-    closeBtn.addEventListener("click", close);
-    backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });
-    backdrop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); close(); } });
-    closeBtn.focus();
-  }
-
-  function openShareChoiceMenu({ onSharePng, onShareChallenge } = {}) {
-    const doc = root.document;
-    if (!doc) return;
-    const existing = doc.getElementById("pg-share-choice-backdrop");
-    if (existing) existing.remove();
-
-    const backdrop = element("div", null, "pg-sheet-backdrop pg-share-choice-backdrop");
-    backdrop.id = "pg-share-choice-backdrop";
-    backdrop.setAttribute("role", "dialog");
-    backdrop.setAttribute("aria-modal", "true");
-    backdrop.setAttribute("aria-label", "Opções de compartilhamento");
-
-    const sheet = element("div", null, "pg-sheet pg-share-choice-sheet");
-    const head = element("div", null, "pg-sheet-head");
-    const title = element("h2", "Compartilhar card", "pg-sheet-title");
-    const closeBtn = element("button", "✕", "ig-icon-btn");
-    closeBtn.type = "button";
-    closeBtn.setAttribute("aria-label", "Fechar opções");
-    head.append(title, closeBtn);
-
-    const body = element("div", null, "pg-sheet-body pg-share-choice-body");
-    const optChallenge = button("Desafiar amigo (Link com prévia)", () => {
-      close();
-      if (typeof onShareChallenge === "function") onShareChallenge();
-    }, true);
-    optChallenge.className = "pg-btn-3d pg-share-choice-btn";
-
-    const optPng = button("Baixar imagem para Stories (1080×1920)", () => {
-      close();
-      if (typeof onSharePng === "function") onSharePng();
-    });
-    optPng.className = "pg-pill-btn pg-share-choice-btn";
-
-    body.append(optChallenge, optPng);
-    sheet.append(head, body);
-    backdrop.append(sheet);
-    doc.body.append(backdrop);
-
-    function close() { backdrop.remove(); }
-    closeBtn.addEventListener("click", close);
-    backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });
-    backdrop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); close(); } });
-    closeBtn.focus();
-  }
+  const sheets = () => root.Papiragram?.uiSheets || (typeof require === "function" ? require("./papiragram-ui-sheets.js") : {});
 
   const uiKit = Object.freeze({
     ICONS,
@@ -783,6 +497,10 @@
     svgEl,
     setupIcon,
     button,
+    actionButton,
+    chipBar,
+    nativeHeader,
+    bottomSheet,
     appendHighlightedText,
     richInto,
     number,
@@ -795,9 +513,11 @@
     haptic,
     playFeedbackSound,
     spawnXpPop,
-    openCycleModal, selectionCheck, setSelectionCheck,
-    openReportSheet,
-    openShareChoiceMenu
+    selectionCheck,
+    setSelectionCheck,
+    openCycleModal: (...args) => sheets().openCycleModal?.(...args),
+    openReportSheet: (...args) => sheets().openReportSheet?.(...args),
+    openShareChoiceMenu: (...args) => sheets().openShareChoiceMenu?.(...args)
   });
 
   if (typeof module === "object" && module.exports) {

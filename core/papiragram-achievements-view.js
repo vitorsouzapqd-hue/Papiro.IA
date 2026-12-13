@@ -213,13 +213,17 @@
     const count = el("h3", null, "pg-gam-sec-title");
     const track = el("div");
     overall.append(count, track);
-    const filters = el("div", null, "pg-native-chips pg-ach-filters");
-    filters.setAttribute("role", "group");
-    filters.setAttribute("aria-label", "Filtrar conquistas");
     const list = el("div", null, "pg-gam-flat-list");
-    const buttons = [];
     let data = initial;
     let active = 0;
+
+    const filters = pg.uiKit.chipBar({
+      items: ["Trilhas (15)", "Secretas (30)", "Concluídas"].map((label, id) => ({ id, label })),
+      value: active,
+      ariaLabel: "Filtrar conquistas",
+      className: "pg-ach-filters",
+      onSelect: index => { active = index; render(); }
+    });
 
     function render() {
       const metrics = data?.metrics || {};
@@ -227,7 +231,7 @@
         .map(row => [row.achievement_id, row]));
       count.textContent = number.format(unlocks.size) + " de " + number.format(catalog.entries.length) + " conquistas";
       track.replaceChildren(progress(unlocks.size, catalog.entries.length, "Progresso geral das conquistas"));
-      buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(active === index)));
+      filters.sync(active);
       const open = [...list.querySelectorAll("details[open]")].map(item => item.dataset.trail);
       const rows = [];
       list.dataset.layout = active === 0 ? "trails" : "grid";
@@ -259,13 +263,6 @@
       list.replaceChildren(...rows);
     }
 
-    for (const [index, label] of ["Trilhas (15)", "Secretas (30)", "Concluídas"].entries()) {
-      const button = el("button", label, "pg-native-chip");
-      button.type = "button";
-      button.addEventListener("click", () => { active = index; render(); });
-      filters.append(button);
-      buttons.push(button);
-    }
     section.append(overall);
     if (streak) section.append(streak);
     section.append(filters, list);

@@ -101,8 +101,9 @@ function makeWindow() {
     CustomEvent: function CustomEvent(type, init = {}) { this.type = type; this.detail = init.detail; },
     document: {
       hidden: false,
-      body: { dataset: {}, classList: makeNode("body").classList },
+      body: makeNode("body"),
       createElement: tag => makeNode(tag),
+      createElementNS: (_ns, tag) => makeNode(tag),
       createTextNode: txt => makeNode("#text", txt),
       addEventListener(type, fn) {
         if (!docListeners.has(type)) docListeners.set(type, []);
@@ -141,10 +142,9 @@ const uiHelpers = {
 
 test("Onda 3B · Cliente: Shared Mock Exam (persistência, fluxo visitante bloqueado -> desbloqueio Pro)", async () => {
   const win = makeWindow();
+  vm.runInContext(read("core/papiragram-ui-kit.js"), win);
   win.Papiragram.uiKit = {
-    element: uiHelpers.element,
-    button: uiHelpers.button,
-    number: uiHelpers.number,
+    ...win.Papiragram.uiKit,
     formatTime: ms => `${Math.floor((ms || 0) / 1000)}s`
   };
   const sharedStoryCalls = [];
@@ -356,6 +356,7 @@ test("Onda 3B · Cliente: Gaveta 2 abas do Dock Simulado e Sequência Invicta (f
 
   // Testa módulo Sequência Invicta (core/papiragram-unbeaten.js)
   const win = makeWindow();
+  vm.runInContext(read("core/papiragram-ui-kit.js"), win);
   const storyPreviews = [];
   win.Papiragram.storyTemplates = {
     openUnbeatenPreview: (payload, onStatus) => storyPreviews.push({ payload, onStatus })

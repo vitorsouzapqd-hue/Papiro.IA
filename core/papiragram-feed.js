@@ -819,34 +819,9 @@
         cancelPendingSearch();
         if (opener?.isConnected) opener.focus({ preventScroll: true });
       };
-      const modeBtns = new Map();
-      const bancaBtns = new Map();
-      const tierBtns = new Map();
-      filterBody.replaceChildren();
+      const { selectionCheck, setSelectionCheck, chipBar, actionButton } = uiKit;
 
-      const proficiencyByNode = new Map();
-      const addProficiency = disciplines => {
-        for (const disc of disciplines) {
-          for (const topic of disc.topics || []) {
-            if (topic.proficiency_level && !proficiencyByNode.has(topic.node_id)) {
-              proficiencyByNode.set(topic.node_id, topic.proficiency_level);
-            }
-          }
-        }
-      };
-      addProficiency(analytics.getSnapshot()?.disciplines || []);
-      const { stages } = analytics.PROFICIENCY_CONFIG;
-      const renderTopicBadge = (slot, nodeId) => {
-        const level = proficiencyByNode.get(nodeId);
-        const hasBadge = stages.some((stage, index) => index > 0 && stage.id === level);
-        slot.hidden = !hasBadge;
-        slot.replaceChildren(...(hasBadge
-          ? [root.Papiragram.charts.renderProficiencyBadge(level, { showLabel: true, size: 15 })]
-          : []));
-      };
-      const { selectionCheck, setSelectionCheck } = uiKit;
-
-      const buildPills = (titleText, entries, onPick, mapRef, helpMap, helpId) => {
+      const buildPills = (titleText, items, isSelectedFn, onPick, helpMap, helpId) => {
         const sec = element("section", null, "pg-nf-sec");
         const head = element("div", null, "pg-nf-sec-head");
         head.append(element("h3", titleText, "pg-nf-sec-title"));
@@ -865,7 +840,7 @@
           helpBox = element("div", null, "pg-nf-help-box");
           helpBox.id = helpId;
           helpBox.hidden = true;
-          for (const [val, label] of entries) {
+          for (const [val, label] of items) {
             const desc = helpMap[val];
             if (!desc) continue;
             const item = element("p", null, "pg-nf-help-item");
@@ -880,27 +855,25 @@
           });
           head.append(helpBtn);
         }
-        const row = element("div", null, "pg-nf-chips");
-        for (const [val, label] of entries) {
-          const pill = element("button", label, "pg-nf-chip");
-          pill.type = "button";
-          pill.addEventListener("click", () => onPick(val));
-          mapRef.set(val, pill);
-          row.append(pill);
-        }
+        const row = chipBar({
+          items: items.map(([id, label]) => ({ id, label })),
+          isSelected: isSelectedFn,
+          ariaLabel: titleText,
+          onSelect: onPick
+        });
         sec.append(head, row);
         if (helpBox) sec.append(helpBox);
-        return sec;
+        return { sec, bar: row };
       };
 
-      const modeSec = buildPills("Tipo de conteúdo", Object.entries(modes), val => { draftMode = val; syncOptionPills(); }, modeBtns, modeHelp, "pg-nf-mode-help");
-      const bancaSec = buildPills("Bancas", bancaEntries, val => {
+      const modeSec = buildPills("Tipo de conteúdo", Object.entries(modes), val => draftMode === val, val => { draftMode = val; syncOptionPills(); }, modeHelp, "pg-nf-mode-help");
+      const bancaSec = buildPills("Bancas", bancaEntries, val => val ? draftBancas.has(val) : draftBancas.size === 0, val => {
         if (!val) draftBancas.clear();
         else if (draftBancas.has(val)) draftBancas.delete(val);
         else draftBancas.add(val);
         syncOptionPills();
-      }, bancaBtns, bancaHelp, "pg-nf-banca-help");
-      const tierSec = buildPills("Estilo de cobrança", tiers, val => { draftTier = val; syncOptionPills(); }, tierBtns, tierHelp, "pg-nf-tier-help");
+      }, bancaHelp, "pg-nf-banca-help");
+      const tierSec = buildPills("Estilo de cobrança", tiers, val => draftTier === val, val => { draftTier = val; syncOptionPills(); }, tierHelp, "pg-nf-tier-help");
 
       const discSec = element("section", null, "pg-nf-sec pg-nf-sec-disc");
       const discHead = element("div", null, "pg-nf-sec-head");
@@ -928,18 +901,16 @@
         d.setAttribute("aria-hidden", "true");
         return d;
       };
-      filterBody.append(modeSec, mkDivider(), bancaSec, mkDivider(), tierSec, mkDivider(), discSec);
+      filterBody.append(modeSec.sec, mkDivider(), bancaSec.sec, mkDivider(), tierSec.sec, mkDivider(), discSec);
 
-      const clearBtn = element("button", "Limpar", "pg-nf-clear");
-      clearBtn.type = "button";
-      const applyBtn = element("button", "", "pg-nf-apply");
-      applyBtn.type = "button";
+      const clearBtn = actionButton({ label: "Limpar", variant: "text" });
+      const applyBtn = actionButton({ label: "", variant: "primary", className: "pg-nf-apply" });
       filterFooter.replaceChildren(clearBtn, applyBtn);
 
       const syncOptionPills = () => {
-        modeBtns.forEach((pill, val) => pill.setAttribute("aria-pressed", String(draftMode === val)));
-        bancaBtns.forEach((pill, val) => pill.setAttribute("aria-pressed", String(val ? draftBancas.has(val) : draftBancas.size === 0)));
-        tierBtns.forEach((pill, val) => pill.setAttribute("aria-pressed", String(draftTier === val)));
+        modeSec.bar.sync(draftMode);
+        bancaSec.bar.sync(val => val ? draftBancas.has(val) : draftBancas.size === 0);
+        tierSec.bar.sync(draftTier);
       };
       const syncActions = () => {
         const count = selectedNodes.size;

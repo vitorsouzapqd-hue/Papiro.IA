@@ -90,6 +90,8 @@ function loadContext(files, extra = {}) {
       body: makeNode("body"),
       documentElement: makeNode("html"),
       createElement: t => makeNode(t),
+      createElementNS: (_ns, t) => makeNode(t),
+      createTextNode: txt => makeNode("#text", txt),
       addEventListener: () => {},
       getElementById: () => null,
       querySelector: () => null
@@ -213,7 +215,7 @@ test("Onda 3A · Cliente: riscador exclusivo ME, dúvida, Deixar em branco CEBRA
 });
 
 test("Onda 3A · Cliente: montagem personalizada com prévia de estoque em tempo real e bloqueio com estoque 0", async () => {
-  const { ctx } = loadContext(["core/papiragram-exam-engine.js", "core/papiragram-exam-setup.js"]);
+  const { ctx } = loadContext(["core/papiragram-ui-kit.js", "core/papiragram-exam-engine.js", "core/papiragram-exam-setup.js"]);
   const engine = ctx.Papiragram.examEngine;
   const setupMod = ctx.Papiragram.examSetup;
 
@@ -237,7 +239,7 @@ test("Onda 3A · Cliente: montagem personalizada com prévia de estoque em tempo
   const mod = setupMod.buildSetupModule({
     ui,
     dialog: dialogFn,
-    uiKit: { ICONS: {}, number: v => String(v) },
+    uiKit: ctx.Papiragram.uiKit,
     api: {
       countMockExamCandidates: async () => ({
         success: true,

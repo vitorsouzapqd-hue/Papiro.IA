@@ -186,7 +186,7 @@
 
   const pg = root.Papiragram || (root.Papiragram = {});
   const uiKit = pg.uiKit || {};
-  const { element, ICONS, number } = uiKit;
+  const { element, ICONS, number, nativeHeader, bottomSheet, chipBar, actionButton } = uiKit;
 
   if (!element || !ICONS) return;
 
@@ -316,14 +316,7 @@
   }
 
   function makeNativeHeader(title, rightNode = null) {
-    const header = element("header", null, "pg-native-header");
-    const leftSlot = element("div", null, "pg-native-header-slot");
-    leftSlot.setAttribute("aria-hidden", "true");
-    const h1 = element("h1", title, "pg-native-header-title");
-    const rightSlot = element("div", null, "pg-native-header-slot");
-    if (rightNode) rightSlot.append(rightNode);
-    header.append(leftSlot, h1, rightSlot);
-    return header;
+    return nativeHeader({ title, rightNode });
   }
 
   function buildNativeRow({ icon = null, title, desc = "", countText = "", badgeText = "", danger = false, rightControl = null, onClick = null, href = "" }) {
@@ -388,34 +381,29 @@
       return;
     }
 
-    const backdrop = element("div", null, "pg-sheet-backdrop pg-sprint-backdrop");
-    backdrop.setAttribute("role", "dialog");
-    backdrop.setAttribute("aria-modal", "true");
-    backdrop.setAttribute("aria-label", "Sprint 60 segundos");
-
-    const sheet = element("div", null, "pg-sheet pg-sprint-sheet");
-    const head = element("div", null, "pg-sheet-head");
+    let tick = null;
     const timerPill = element("span", "60s", "pg-sprint-timer");
     const scorePill = element("span", "0 acertos", "pg-sprint-score");
-    const closeBtn = element("button", null, "ig-icon-btn");
-    closeBtn.type = "button";
-    closeBtn.setAttribute("aria-label", "Encerrar Sprint 60s");
-    closeBtn.append(ICONS.close ? ICONS.close() : doc.createTextNode("×"));
-    head.append(element("h2", "Sprint 60s", "pg-sheet-title"), timerPill, scorePill, closeBtn);
+    const statsBar = element("div", null, "pg-sprint-stats");
+    statsBar.append(timerPill, scorePill);
+    const stageBody = element("div");
+    stageBody.append(element("p", "Carregando questões rápidas…", "pg-subpage-status"));
 
-    const body = element("div", null, "pg-sheet-body pg-sprint-body");
-    body.append(element("p", "Carregando questões rápidas…", "pg-subpage-status"));
-    sheet.append(head, body);
-    backdrop.append(sheet);
-    doc.body.append(backdrop);
-
-    let tick = null;
-    const finishAndClose = () => {
-      clearInterval(tick);
-      backdrop.remove();
-    };
-    closeBtn.addEventListener("click", finishAndClose);
-    backdrop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); finishAndClose(); } });
+    const modal = bottomSheet({
+      mode: "overlay",
+      className: "pg-sprint-sheet",
+      backdropClassName: "pg-sprint-backdrop",
+      bodyClassName: "pg-sprint-body",
+      padded: true,
+      title: "Sprint 60s",
+      ariaLabel: "Sprint 60 segundos",
+      closeLabel: "Encerrar Sprint 60s",
+      onClose: () => clearInterval(tick)
+    });
+    modal.body.append(statsBar, stageBody);
+    modal.open();
+    const body = stageBody;
+    const finishAndClose = () => modal.close();
 
     let cards = [];
     try {
@@ -464,13 +452,17 @@
         element("strong", number(hits) + " acertos em 60s", "pg-sprint-big"),
         element("p", number(total) + " respondidas · " + (isRecord ? "Novo recorde pessoal!" : "Recorde: " + number(prevBest) + " acertos"), "pg-sprint-meta")
       );
-      const againBtn = element("button", "Jogar outro Sprint", "pg-share-primary-btn");
-      againBtn.type = "button";
-      againBtn.style.justifyContent = "center";
-      againBtn.addEventListener("click", () => { finishAndClose(); runSprint60s(); });
-      const doneBtn = element("button", "Voltar para Explorar", "pg-guest-link-btn");
-      doneBtn.type = "button";
-      doneBtn.addEventListener("click", () => { finishAndClose(); renderExplore(); });
+      const againBtn = actionButton({
+        label: "Jogar outro Sprint",
+        variant: "primary",
+        onClick: () => { finishAndClose(); runSprint60s(); }
+      });
+      const doneBtn = actionButton({
+        label: "Voltar para Explorar",
+        variant: "secondary",
+        fullWidth: true,
+        onClick: () => { finishAndClose(); renderExplore(); }
+      });
       summary.append(againBtn, doneBtn);
       body.replaceChildren(summary);
     };
@@ -1075,12 +1067,14 @@
     );
   }
 
-  let simuladoSheetBackdrop = null;
+  let simuladoSheet = null;
 
   function closeSimuladoSheet() {
-    if (simuladoSheetBackdrop) {
-      simuladoSheetBackdrop.remove();
-      simuladoSheetBackdrop = null;
+    if (simuladoSheet) {
+      const current = simuladoSheet;
+      simuladoSheet = null;
+      current.close();
+      return;
     }
     if (!isProgressoPage && activeTab === "simulado") {
       activeTab = "feed";
@@ -1149,7 +1143,7 @@
   }
 
   function openSimuladoSheet(initialTab = "simulado") {
-    if (simuladoSheetBackdrop) {
+    if (simuladoSheet) {
       closeSimuladoSheet();
       return;
     }
@@ -1158,23 +1152,24 @@
     let selectedBanca = "";
     let records = null;
 
-    const backdrop = element("div", null, "pg-sheet-backdrop pg-selection-backdrop");
-    backdrop.setAttribute("role", "dialog");
-    backdrop.setAttribute("aria-modal", "true");
-    backdrop.setAttribute("aria-label", "Treino e Simulados");
-    simuladoSheetBackdrop = backdrop;
-
-    const sheet = element("div", null, "pg-sheet pg-filter-sheet pg-sim-sheet");
-    const handle = element("div", null, "pg-sheet-handle");
-    handle.setAttribute("aria-hidden", "true");
-    const head = element("header", null, "pg-native-header pg-nf-head");
-    const spacer = element("div", null, "pg-native-header-slot");
-    spacer.setAttribute("aria-hidden", "true");
-    const closeBtn = element("button", null, "pg-circle-btn pg-nf-close");
-    closeBtn.type = "button";
-    closeBtn.setAttribute("aria-label", "Fechar painel de simulado");
-    closeBtn.append(ICONS.close ? ICONS.close() : doc.createTextNode("×"));
-    head.append(spacer, element("h2", "Treino e Simulados", "pg-native-header-title"), closeBtn);
+    const modal = bottomSheet({
+      mode: "overlay",
+      className: "pg-filter-sheet pg-sim-sheet",
+      bodyClassName: "pg-filter-body pg-sim-panel",
+      title: "Treino e Simulados",
+      closeLabel: "Fechar painel de simulado",
+      onClose: () => {
+        simuladoSheet = null;
+        if (!isProgressoPage && activeTab === "simulado") {
+          activeTab = "feed";
+          try {
+            root.history.replaceState(null, "", buildTabUrl("feed", root.location?.href));
+          } catch (_) {}
+        }
+        syncDock();
+      }
+    });
+    simuladoSheet = modal;
 
     const tabsEl = element("div", null, "pg-gam-tabs");
     tabsEl.setAttribute("role", "tablist");
@@ -1185,9 +1180,9 @@
     invTabBtn.type = "button";
     invTabBtn.setAttribute("role", "tab");
     tabsEl.append(simTabBtn, invTabBtn);
+    modal.sheet.insertBefore(tabsEl, modal.body);
 
-    const body = element("div", null, "pg-sheet-body pg-filter-body pg-sim-panel");
-    const footer = element("div", null, "pg-filter-footer");
+    const { body, footer } = modal;
 
     function renderSheetBody() {
       const userId = bridge()?.getProfile?.()?.user_id || root.mhSync?.getSessionUserId?.() || "";
@@ -1232,23 +1227,23 @@
           resumeBtn.addEventListener("click", () => openExamFlow(true));
           children.push(resumeBtn);
 
-          const discardBtn = element("button", "Descartar andamento", "pg-nf-clear");
-          discardBtn.type = "button";
-          discardBtn.addEventListener("click", () => {
-            root.Papiragram?.examEngine?.clearExamState?.(root.localStorage, userId);
-            syncDock();
-            renderSheetBody();
-          });
-          footerChildren.push(discardBtn);
+          footerChildren.push(actionButton({
+            label: "Descartar andamento",
+            variant: "text",
+            onClick: () => {
+              root.Papiragram?.examEngine?.clearExamState?.(root.localStorage, userId);
+              syncDock();
+              renderSheetBody();
+            }
+          }));
         }
 
-        const note = element("p", "Monte sua prova com filtros de matéria, banca, dificuldade e cronômetro.", "pg-sim-note");
-        children.push(note);
-
-        const startBtn = element("button", "Montar simulado", "pg-nf-apply");
-        startBtn.type = "button";
-        startBtn.addEventListener("click", () => openExamFlow(false));
-        footerChildren.push(startBtn);
+        children.push(element("p", "Monte sua prova com filtros de matéria, banca, dificuldade e cronômetro.", "pg-sim-note"));
+        footerChildren.push(actionButton({
+          label: "Montar simulado",
+          variant: "primary",
+          onClick: () => openExamFlow(false)
+        }));
       } else {
         const recGeneral = element("div", null, "pg-insight-row");
         recGeneral.append(
@@ -1292,47 +1287,48 @@
 
         const bancaField = element("div", null, "pg-sim-invicta-field");
         bancaField.append(element("span", "Banca (opcional)", "pg-sim-label"));
-        const chips = element("div", null, "pg-exam-chips-scroll pg-sim-chips");
-        for (const bancaVal of SIMULADO_BANCAS) {
-          const label = bancaVal === "PAPIRAGRAM" ? "Papiragram" : (bancaVal || "Todas");
-          const chip = element("button", label, "pg-nf-chip");
-          chip.type = "button";
-          const active = bancaVal === data.selectedBanca;
-          chip.classList.toggle("is-active", active);
-          chip.setAttribute("aria-pressed", String(active));
-          chip.addEventListener("click", () => {
+        const chips = chipBar({
+          items: SIMULADO_BANCAS.map(bancaVal => ({
+            id: bancaVal,
+            label: bancaVal === "PAPIRAGRAM" ? "Papiragram" : (bancaVal || "Todas")
+          })),
+          value: data.selectedBanca,
+          flush: true,
+          ariaLabel: "Filtrar por banca",
+          onSelect: bancaVal => {
             selectedBanca = bancaVal;
             renderSheetBody();
-          });
-          chips.append(chip);
-        }
+          }
+        });
         bancaField.append(chips);
         children.push(bancaField);
 
         const shareCapable = typeof root.Papiragram?.storyTemplates?.openUnbeatenPreview === "function";
         if (shareCapable && data.activeBest > 0) {
-          const shareBtn = element("button", "Compartilhar recorde", "pg-nf-clear");
-          shareBtn.type = "button";
-          shareBtn.addEventListener("click", () => {
-            const prof = bridge()?.getProfile?.() || null;
-            root.Papiragram.storyTemplates.openUnbeatenPreview({
-              scopeLabel: data.scopeLabel,
-              bestStreak: data.activeBest,
-              banca: data.selectedBanca || null,
-              userName: prof?.display_name || "",
-              isRecord: true
-            }, msg => bridge()?.showStatus?.(msg));
-          });
-          footerChildren.push(shareBtn);
+          footerChildren.push(actionButton({
+            label: "Compartilhar recorde",
+            variant: "text",
+            onClick: () => {
+              const prof = bridge()?.getProfile?.() || null;
+              root.Papiragram.storyTemplates.openUnbeatenPreview({
+                scopeLabel: data.scopeLabel,
+                bestStreak: data.activeBest,
+                banca: data.selectedBanca || null,
+                userName: prof?.display_name || "",
+                isRecord: true
+              }, msg => bridge()?.showStatus?.(msg));
+            }
+          }));
         }
 
-        const goBtn = element("button", "Iniciar Sequência Invicta", "pg-nf-apply");
-        goBtn.type = "button";
-        goBtn.addEventListener("click", () => openInvictaFlow({
-          disciplineId: data.selectedDisciplineId,
-          banca: data.selectedBanca
+        footerChildren.push(actionButton({
+          label: "Iniciar Sequência Invicta",
+          variant: "primary",
+          onClick: () => openInvictaFlow({
+            disciplineId: data.selectedDisciplineId,
+            banca: data.selectedBanca
+          })
         }));
-        footerChildren.push(goBtn);
       }
 
       body.replaceChildren(...children);
@@ -1347,27 +1343,15 @@
       currentTab = "invicta";
       renderSheetBody();
     });
-    closeBtn.addEventListener("click", closeSimuladoSheet);
-    backdrop.addEventListener("click", e => {
-      if (e.target === backdrop) closeSimuladoSheet();
-    });
-    backdrop.addEventListener("keydown", e => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        closeSimuladoSheet();
-      }
-    });
 
-    sheet.append(handle, head, tabsEl, body, footer);
-    backdrop.append(sheet);
-    doc.body.append(backdrop);
+    modal.open();
     syncDock();
     renderSheetBody();
 
     const apiRef = bridge()?.getApi?.() || root.mhPapiragramApi;
     if (typeof apiRef?.getUnbeatenRecords === "function") {
       apiRef.getUnbeatenRecords().then(res => {
-        if (simuladoSheetBackdrop !== backdrop || !res?.success) return;
+        if (simuladoSheet !== modal || !res?.success) return;
         records = res;
         renderSheetBody();
       }).catch(() => {});
@@ -1388,8 +1372,8 @@
 
     dockEl.querySelectorAll(".pg-dock-item").forEach(btn => {
       const id = btn.dataset.dockTab;
-      const isSimOpen = id === "simulado" && Boolean(simuladoSheetBackdrop);
-      const isActive = isSimOpen || (!simuladoSheetBackdrop && id === activeTab);
+      const isSimOpen = id === "simulado" && Boolean(simuladoSheet);
+      const isActive = isSimOpen || (!simuladoSheet && id === activeTab);
       btn.classList.toggle("is-active", isActive);
       btn.setAttribute("aria-current", isActive ? "page" : "false");
       const pill = btn.querySelector(".pg-dock-pill");
@@ -1410,7 +1394,7 @@
           }
         }
         btn.classList.toggle("has-active-exam", Boolean(saved));
-        btn.setAttribute("aria-expanded", String(Boolean(simuladoSheetBackdrop)));
+        btn.setAttribute("aria-expanded", String(Boolean(simuladoSheet)));
         btn.setAttribute("aria-haspopup", "dialog");
         btn.setAttribute("aria-label", saved ? "Retomar simulado em andamento" : "Simulado");
       } else if (id === "progresso") ico.replaceChildren(ICONS.chart(isActive));

@@ -319,28 +319,11 @@
 
       const page = el("div", null, "pg-native-page pg-exam-run-page");
 
-      const topBar = el("header", null, "pg-native-header pg-exam-run-topbar");
-      const leftSlot = el("div", null, "pg-native-header-slot");
-      const exitBtn = el("button", null, "pg-circle-btn");
-      exitBtn.type = "button";
-      exitBtn.setAttribute("aria-label", "Sair do simulado");
-      if (ICONS.chevronLeft) exitBtn.append(ICONS.chevronLeft());
-      else exitBtn.textContent = "<";
-      exitBtn.disabled = finalizing;
-      exitBtn.addEventListener("click", () => {
-        run.pause();
-        persistRun(true);
-        run = null;
-        renderSetup();
-      });
-      leftSlot.append(exitBtn);
-
       const rem = run.remainingMs();
       timerText = el("time", engine.formatTime(rem !== null ? rem : run.elapsed()), "pg-exam-timer");
       timerText.setAttribute("aria-label", rem !== null ? "Tempo restante" : "Tempo decorrido");
       if (rem !== null && rem <= 60000) timerText.classList.add("is-urgent");
 
-      const rightSlot = el("div", null, "pg-native-header-slot pg-exam-map-slot");
       const mapToggle = button(number(index + 1) + "/" + number(count), () => {
         mapOpen = !mapOpen;
         mapGrid.hidden = !mapOpen;
@@ -349,9 +332,24 @@
       mapToggle.className = "pg-exam-map-btn";
       mapToggle.setAttribute("aria-label", "Abrir mapa de questões (" + number(index + 1) + " de " + number(count) + ")");
       mapToggle.setAttribute("aria-expanded", String(mapOpen));
-      rightSlot.append(mapToggle);
 
-      topBar.append(leftSlot, timerText, rightSlot);
+      const topBar = uiKit.nativeHeader({
+        titleEl: timerText,
+        leftAction: {
+          ariaLabel: "Sair do simulado",
+          icon: ICONS.chevronLeft?.(),
+          disabled: finalizing,
+          onClick: () => {
+            run.pause();
+            persistRun(true);
+            run = null;
+            renderSetup();
+          }
+        },
+        rightNode: mapToggle,
+        className: "pg-exam-run-topbar"
+      });
+      topBar.lastChild?.classList?.add("pg-exam-map-slot");
       page.append(topBar);
 
       const progressTrack = el("div", null, "pg-exam-progress-track");
@@ -491,9 +489,13 @@
       previous.className = "pg-exam-nav-btn";
       previous.disabled = index === 0 || finalizing;
 
-      const finishBtn = button(finalizing ? "Corrigindo…" : "Entregar simulado", confirmFinish, true);
-      finishBtn.className = "pg-nf-apply pg-exam-finish-btn";
-      finishBtn.disabled = finalizing;
+      const finishBtn = uiKit.actionButton({
+        label: finalizing ? "Corrigindo…" : "Entregar simulado",
+        variant: "primary",
+        className: "pg-exam-finish-btn",
+        disabled: finalizing,
+        onClick: confirmFinish
+      });
 
       const next = button("Próxima", () => go(index + 1));
       next.className = "pg-exam-nav-btn";
@@ -514,22 +516,19 @@
       const total = run.exam.questions.length;
       const blanks = total - run.answered;
       const doubtsCount = run.doubts.size;
-      const modal = dialog("pg-sheet pg-filter-sheet pg-exam-confirm-sheet", "Entregar simulado");
-      finishDialog = modal.root;
+      const modal = dialog("pg-sheet pg-filter-sheet", "Entregar simulado");
+      const sheet = uiKit.bottomSheet({
+        mode: "dialog",
+        dialogEl: modal.root,
+        closeButton: modal.close,
+        className: "pg-filter-sheet",
+        bodyClassName: "pg-filter-body pg-exam-confirm-body",
+        title: "Entregar simulado",
+        closeLabel: "Voltar à prova",
+        onClose: () => { finishDialog = null; }
+      });
+      finishDialog = sheet.root;
 
-      const handle = el("div", null, "pg-sheet-handle");
-      handle.setAttribute("aria-hidden", "true");
-
-      const header = el("header", null, "pg-native-header pg-nf-head");
-      const spacer = el("div", null, "pg-native-header-slot");
-      spacer.setAttribute("aria-hidden", "true");
-      modal.close.className = "pg-circle-btn pg-nf-close";
-      modal.close.setAttribute("aria-label", "Voltar à prova");
-      if (ICONS.close) modal.close.replaceChildren(ICONS.close());
-      else modal.close.textContent = "×";
-      header.append(spacer, el("h2", "Entregar simulado", "pg-native-header-title"), modal.close);
-
-      const body = el("div", null, "pg-sheet-body pg-filter-body pg-exam-confirm-body");
       const rows = [
         ["Respondidas", number(run.answered) + " de " + number(total)],
         ["Em branco", blanks ? number(blanks) : "Nenhuma"],
@@ -538,19 +537,13 @@
       for (const [label, val] of rows) {
         const row = el("div", null, "pg-insight-row");
         row.append(el("span", label, "pg-insight-label"), el("strong", val, "pg-insight-val"));
-        body.append(row);
+        sheet.body.append(row);
       }
 
-      const footer = el("div", null, "pg-filter-footer");
-      const backBtn = button("Continuar prova", () => modal.root.close());
-      backBtn.className = "pg-nf-clear";
-      const submitBtn = button("Entregar simulado", () => { modal.root.close(); finish(); }, true);
-      submitBtn.className = "pg-nf-apply";
-      footer.append(backBtn, submitBtn);
-
-      modal.root.append(handle, header, body, footer);
-      modal.root.addEventListener("close", () => { finishDialog = null; }, { once: true });
-      modal.root.showModal();
+      const backBtn = uiKit.actionButton({ label: "Continuar prova", variant: "text", onClick: () => sheet.close() });
+      const submitBtn = uiKit.actionButton({ label: "Entregar simulado", variant: "primary", onClick: () => { sheet.close(); finish(); } });
+      sheet.footer.append(backBtn, submitBtn);
+      sheet.open();
     }
 
     async function finish() {

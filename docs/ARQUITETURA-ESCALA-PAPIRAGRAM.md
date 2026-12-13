@@ -73,8 +73,9 @@ Todos os scripts do Papiragram devem respeitar esta precedência em HTMLs que os
    * `dev/papiragram-test-bank.js` + `dev/papiragram-onboarding-test.js`: modo local `?teste-onboarding=1`, excluído da publicação.
    * `core/papiragram-checkout-config.js` + `core/papiragram-checkout.js` + `core/papiragram-paywall.js`: interface legada do paywall e polling de checkout. A regra oficial de acesso e preços está em [Monetização e paywall](MONETIZATION_AND_PAYWALL.md).
    * `core/papiragram-economy.js` + `core/papiragram-leagues.js` + `core/papiragram-progresso.js` + `core/papiragram-achievements.js`: Loja/Cofre, Ligas/Desafio FDS, Progresso por assunto e conquistas.
-5. UI do Feed e Orquestração (apenas em `reels.html` / `studio.html`):
-   * `core/papiragram-ui-kit.js` (`Papiragram.uiKit`): ícones, cores de avatar, som/háptica, wrapper para `Papiragram.appendRichText`.
+5. UI do Feed e Orquestração (apenas em `reels.html` / `progresso.html` / `studio.html`):
+   * `core/papiragram-ui-kit.js` (`Papiragram.uiKit`): ícones, cores de avatar, som/háptica, wrapper para `Papiragram.appendRichText` e kit canônico único (`chipBar`, `nativeHeader`, `bottomSheet`, `actionButton`).
+   * `core/papiragram-ui-sheets.js` (`Papiragram.uiSheets`): bottom sheets compartilhados de ciclo, denúncia e escolha de compartilhamento construídos sobre o `uiKit`.
    * `core/papiragram-carousel.js` (`Papiragram.carousel`): carrosséis 5 a 7 telas nos 5 layouts.
    * `core/papiragram-onboarding.js` (`Papiragram.onboarding`): wizard de 4 etapas + sequência inicial.
    * `core/papiragram-feed-engine.js` (`Papiragram.feedEngine`): motor de ranqueamento adaptativo por `proficiency_level` (escala de 5 níveis documentada em `docs/metodologia-pedagogica.md`), lendo as constantes canônicas de `core/papiragram-contracts.js` (níveis cognitivos 1/2/3, faixas `<= 200` / `201..400` / `> 400` e trava de cadência leve: sem 2 Nível 3 seguidas e mínimo de 3 cards de baixo atrito a cada janela de 5).

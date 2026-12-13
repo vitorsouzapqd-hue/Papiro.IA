@@ -92,7 +92,7 @@
   if (!list) return;
   const pg = root.Papiragram;
   const { analytics, charts } = pg;
-  const { element: el, button, number, ICONS, applyDisciplineAvatar, disciplineInitials, openCycleModal } = pg.uiKit;
+  const { element: el, actionButton, number, ICONS, applyDisciplineAvatar, disciplineInitials, openCycleModal } = pg.uiKit;
   const api = root.mhPapiragramApi;
   const summaryHost = doc.getElementById("pg-topic-summary");
   const metricMastered = doc.getElementById("pg-topic-metric-mastered");
@@ -295,7 +295,11 @@
       if (section.open) openIds.add(section.dataset.disciplineId);
       else openIds.delete(section.dataset.disciplineId);
     }
-    for (const btn of filters) btn.setAttribute("aria-pressed", String(btn.dataset.progressFilter === filter));
+    for (const btn of filters) {
+      const active = btn.dataset.progressFilter === filter;
+      btn.setAttribute("aria-pressed", String(active));
+      btn.classList.toggle("is-active", active);
+    }
     if (!groups.length) {
       list.replaceChildren(renderNotice("Ainda sem assuntos no ciclo", "Escolha suas matérias em Editar ciclo."));
       return;
@@ -309,7 +313,7 @@
     });
     list.replaceChildren(...(sections.length ? sections : [
       renderNotice("Nenhum assunto neste filtro", "Veja todos os assuntos do ciclo.",
-        button("Voltar para Todos", () => { selectFilter("all"); allFilter.focus(); }, true))
+        actionButton({ label: "Voltar para Todos", variant: "primary", onClick: () => { selectFilter("all"); allFilter.focus(); } }))
     ]));
     if (pendingTarget) {
       pendingTarget = false;
@@ -368,7 +372,7 @@
       if (current !== revision) return;
       if (error.code === "AUTH_REQUIRED" || error.status === 401) showLogin();
       else list.replaceChildren(renderNotice("Não deu para carregar o progresso", "Tenta de novo quando a conexão firmar.",
-        button("Tentar novamente", load, true)));
+        actionButton({ label: "Tentar novamente", variant: "primary", onClick: load })));
     } finally {
       if (current === revision) list.setAttribute("aria-busy", "false");
     }
@@ -376,7 +380,7 @@
 
   function showLogin() {
     list.replaceChildren(renderNotice("Veja como você está em cada assunto", "Entre para acompanhar seu progresso salvo.",
-      button("Entrar", () => pg.auth.openAuthModal(), true)));
+      actionButton({ label: "Entrar", variant: "primary", onClick: () => pg.auth.openAuthModal() })));
   }
 
   doc.addEventListener("mh-auth-changed", load);

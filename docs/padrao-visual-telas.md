@@ -18,38 +18,43 @@ Telas secundárias, painéis, listas e configurações **NÃO** devem empilhar c
 
 ---
 
-## 2. Primitivos CSS Obrigatórios (`.pg-native-*`)
+## 2. Kit Canônico e Primitivos CSS Obrigatórios (`.pg-native-*`, `.pg-chip*`, `.pg-btn*`, `.pg-sheet*`)
 
-Implementados em `styles/papiragram.css` com tokens de `design-system/tokens.css`:
+Fonte única de verdade em `styles/papiragram.css` (com tokens de `design-system/tokens.css`) e construtores puros em `core/papiragram-ui-kit.js` (`Papiragram.uiKit`, complementado por `core/papiragram-ui-sheets.js`):
 
-1. **`.pg-native-page`**
-   - Container de rolagem vertical da tela (`100%` largura, superfície `--pg-native-bg`, zero overflow horizontal).
-2. **`.pg-native-header` e `.pg-circle-btn`**
-   - Altura fixa `56px`, título centralizado (`17px`, `font-weight: 700`) em grid `1fr auto 1fr` (ou slots de `44px` nas laterais para centralização geométrica exata).
-   - `.pg-circle-btn`: círculo visual `38×38px` com área de toque `>= 44×44px`, borda fina `1px`, usado à esquerda (`<` apenas em subtelas empurradas, omitido nas 4 rotas raiz do dock) e à direita (ação contextual como `+`, engrenagem ou `?`).
-3. **`.pg-native-search`**
+1. **`.pg-native-page` e superfícies contínuas**
+   - Container de rolagem vertical da tela (`100%` largura, superfície `--pg-native-bg`, zero overflow horizontal), sem caixas nem sombras pesadas.
+2. **`.pg-native-header`, `.pg-circle-btn` e `uiKit.nativeHeader(...)`**
+   - Altura fixa `56px`, título centralizado (`17px`, `font-weight: 700`) em grid `1fr auto 1fr` com slots `.pg-native-header-slot` de `44px` nas laterais para centralização geométrica exata.
+   - Botões de voltar (`<`), fechar (`×`) ou ações laterais usam `.pg-circle-btn` (`36px` visual; `44px` de área clicável em touch), construídos obrigatoriamente via `uiKit.nativeHeader({ title, leftAction, rightAction, ... })`.
+3. **`.pg-native-search` e `.pg-native-search-input`**
    - Campo arredondado (`border-radius: 12px`), preenchimento neutro suave (`--ig-surface`) sem borda grossa, ícone de lupa à esquerda e botão `×` discreto ao digitar.
-4. **`.pg-native-chips`**
-   - Faixa horizontal rolável de filtros em pílulas (`border-radius: 999px`, *Sentence case*, nunca `ALL CAPS` nem sombras grossas).
-   - Pílula ativa com preenchimento neutro/contraste limpo; inativas com borda fina `1px`.
-5. **`.pg-section-divider`**
-   - Faixa divisória horizontal obrigatória entre blocos de seção (`display: block; width: 100%; height: 8px; flex-shrink: 0; background: var(--pg-native-divider); border-top: 1px solid var(--pg-native-divider-line); border-bottom: 1px solid var(--pg-native-divider-line);`).
-   - `light`: `#F1F3F5` + bordas `rgba(15, 23, 42, 0.05)`.
-   - `dark`: `#14171F` + bordas `rgba(255, 255, 255, 0.05)`.
-6. **`.pg-section-head`**
+4. **`.pg-chip-bar`, `.pg-chip` e `uiKit.chipBar(...)` (Padrão Único de Chips)**
+   - Faixa horizontal de linha única (`.pg-chip-bar`, `flex-wrap: nowrap`, `overflow-x: auto`, scrollbar oculta) sem quebra em duas linhas; use `.pg-chip-bar--flush` para sangrar até as bordas em folhas e subpáginas.
+   - Todos os chips do app usam `.pg-chip` via `uiKit.chipBar(...)`, com altura visual fixa de `30px` (`height: 30px`, `min-height: 30px`, `max-height: 30px`), `font-size: 12.5px`, `white-space: nowrap`, *Sentence case*, borda fina `1px` e estado ativo via `aria-pressed="true"` / `.is-active`.
+   - No mobile (`pointer: coarse` ou `<= 760px`), o alvo de toque de `44px` é garantido via `::after` invisível em `styles/pwa-viewport.css`, sem alterar os `30px` visuais.
+5. **`.pg-btn*` e `uiKit.actionButton(...)` (Papéis Únicos de Botão)**
+   - Primário/CTA (`variant: "primary"`): `.pg-btn.pg-btn--primary` (min `46px`, `.pg-btn--block` por padrão, opção `brand: true` -> `.pg-btn--brand`).
+   - Secundário discreto (`variant: "secondary"`): `.pg-btn.pg-btn--secondary` (`38px`, borda `var(--pg-hairline)`).
+   - Ação de texto/limpar (`variant: "text"`): `.pg-btn.pg-btn--text`.
+6. **`.pg-sheet*` e `uiKit.bottomSheet(...)` (Bottom Sheets Unificados)**
+   - Moldura única `.pg-sheet` para `<div class="pg-sheet-backdrop"><div class="pg-sheet">` (`mode: "overlay"`) e `<dialog class="pg-sheet">` (`mode: "dialog"`), com `.pg-sheet-handle` (`36×4px`), `.pg-sheet-header`, `.pg-sheet-sub`, `.pg-sheet-body` rolável e `.pg-sheet-footer` *sticky*.
+7. **`.pg-section-divider`**
+   - Em fluxos internos, folhas e relatórios, usa linha divisória fina (`1px solid var(--pg-hairline)`), evitando faixas grossas desconexas onde não pertencem.
+8. **`.pg-section-head`**
    - Título em negrito (`15px–16px`) à esquerda e ação opcional em azul primário (`var(--ig-verified)`, sem sublinhado) ou subtítulo discreto à direita (ex.: `Editar ciclo`, `Ver tudo`).
-7. **`.pg-native-row`**
-   - Linha de lista/configuração largura total (`min-height: 52px; padding: 12px 16px`), ícone SVG de linha fina (`22px–24px`, `stroke-width: 1.75`) à esquerda, título (`15px`, `font-weight: 500/600`) + subtítulo secundário opcional (`13px`) no centro, e à direita valor numérico (`tabular-nums`), pílula de status (`Novo`, `Revisar`), `.pg-native-switch` ou chevron fino (`>`).
-8. **`.pg-insight-row`**
-   - Linha de métrica sem caixa retangular ao redor do número: rótulo à esquerda (`14.5px`) e valor limpo à direita (`tabular-nums`, `font-weight: 600`, seta de tendência opcional e chevron opcional).
-9. **`.pg-native-switch`**
+9. **`.pg-native-row`**
+   - Linha de lista/configuração largura total (`min-height: 52px; padding: 12px 16px`), separada por `1px solid var(--pg-hairline)`, ícone SVG fino (`22px–24px`) à esquerda, título + subtítulo no centro e controle/valor à direita.
+10. **`.pg-insight-row`**
+   - Linha de métrica sem caixa retangular ao redor do número: rótulo à esquerda (`14.5px`) e valor limpo à direita (`tabular-nums`, `font-weight: 600`, seta de tendência e chevron opcionais).
+11. **`.pg-native-switch`**
    - Interruptor nativo estilo iOS (`48×28px`): trilha neutra desligada e alto contraste ligado (`light`: preto/texto primário; `dark`: branco/contraste invertido com bolinha contrastante).
 
 ---
 
 ## 3. Bottom Sheets Informativos e Cabeçalho de Perfil Nativo
 
-- **Bottom Sheets (`.pg-sheet-dialog` / `.pg-gam-sheet`):** no mobile ancorados na base (`border-radius: 20px 20px 0 0`, `max-height: 88dvh`–`90dvh`) com *grab handle* (`36×4px`) no topo e `.pg-native-header` com título centralizado + `.pg-circle-btn` `×`; no desktop centralizados (`max-width: 460px`–`480px`, `border-radius: 20px`). Listas internas usam linhas planas contínuas com *hairlines* `1px` (`--pg-hairline`) e Soft Pills canônicas, proibindo cards/caixas por item e emojis decorativos.
+- **Bottom Sheets (`.pg-sheet` via `uiKit.bottomSheet`):** no mobile ancorados na base (`border-radius: 20px 20px 0 0`, `max-height: 92dvh`) com `.pg-sheet-handle` (`36×4px`) no topo e `.pg-sheet-header` (`.pg-native-header` com título centralizado + `.pg-circle-btn` `×`); no desktop centralizados (`max-width: 500px`, `border-radius: 20px`). Listas internas usam linhas planas contínuas com *hairlines* `1px` (`var(--pg-hairline)`) e Soft Pills canônicas, proibindo cards/caixas por item e emojis decorativos.
 - **Abas com Indicador Inferior (`.pg-gam-tabs`):** botões lado a lado em fundo transparente, separados do conteúdo por *hairline* `1px` e com linha indicadora inferior de `2px` na cor primária sobre a aba ativa.
 - **Heatmap Diário Interativo (`.pg-gam-hm-*`):** grade de 12 semanas × 7 dias com 5 intensidades (`--pg-hm-0`..`4`) e inspetor interativo por toque exibindo a contagem real do dia selecionado.
 - **Listas Planas de Conquistas (`.pg-gam-ach-flat-row`):** lista vertical contínua separada por *hairlines* `1px`, com ícone circular `40px`, barra ultrafina `3px` quando em andamento e Soft Pill `Concluída` (ou fração `tabular-nums`).
@@ -61,11 +66,11 @@ Implementados em `styles/papiragram.css` com tokens de `design-system/tokens.css
 
 **Montar meu feed** e **Meu ciclo de matérias** compartilham a moldura, o cabeçalho, os chips, as linhas e o rodapé do mesmo kit de seleção.
 
-- **Moldura**. `.pg-filter-sheet` usa a superfície opaca do tema. No mobile fica colada à base, ocupa toda a largura e tem altura máxima de `92dvh`, com raio de `20px` nos cantos superiores. No desktop fica centralizada, com largura máxima de `500px`, altura máxima de `88dvh` e raio de `20px`.
-- **Cabeçalho e filtros**. Use *grab handle* de `36 × 4px`, título centralizado em `.pg-native-header`, `.pg-circle-btn` de `32 × 32px` para fechar e subtítulo curto. Separe os blocos com `.pg-section-divider` de `8px`. Use títulos em *sentence case*, ajuda inline de `18px` com alvo de toque de `36px` onde houver explicação e chips monocromáticos de `34px` com os tokens `--pg-nf-chip-*`.
+- **Moldura**. Construída por `uiKit.bottomSheet` (`.pg-sheet` + `.pg-filter-sheet`), usando superfície opaca do tema, `.pg-sheet-handle` (`36 × 4px`), `.pg-sheet-header` (`.pg-native-header` com `.pg-circle-btn`), `.pg-sheet-sub` curto, `.pg-sheet-body` rolável e `.pg-sheet-footer` *sticky* com recuo da área segura inferior.
+- **Filtros e chips**. Separe blocos internos com `.pg-section-divider` (`1px solid var(--pg-hairline)`). Use títulos em *sentence case*, ajuda inline de `18px` com alvo de toque de `36px` onde houver explicação e chips monocromáticos `.pg-chip` via `uiKit.chipBar` (altura visual de `30px` em faixa horizontal única rolável).
 - **Lista**. Separe as linhas planas por *hairlines* de `1px`. Cada matéria usa o avatar de Progresso (`38px`) e o checkbox circular de `22px`. No ciclo, a linha alterna a matéria inteira. No feed, o chevron expande os tópicos e o checkbox aceita seleção parcial, inclusive com a busca ativa.
 - **Proficiência:** use a Soft Pill `.pg-proficiency-badge` de Progresso, renderizada por `Papiragram.charts.renderProficiencyBadge` com os rótulos de `PROFICIENCY_CONFIG`. No modal de filtros, omita a pílula em tópicos no estágio `Novo`.
-- **Rodapé**. Deixe a rolagem no corpo e mantenha o rodapé visível com *hairline* superior e recuo da área segura inferior. Os seletores usam a ação de texto **Limpar** e o CTA monocromático `.pg-nf-apply`. Com zero seleções, o CTA fica desabilitado. No feed, o rótulo passa a ser **Selecione ao menos 1 tópico**.
+- **Rodapé**. Os seletores usam `uiKit.actionButton` nos papéis `variant: "text"` (**Limpar**) e `variant: "primary"` monocromático (`.pg-nf-apply`). Com zero seleções, o CTA fica desabilitado. No feed, o rótulo passa a ser **Selecione ao menos 1 tópico**.
 
 ---
 

@@ -380,24 +380,26 @@
 
   function openStoryPreview(title, trigger, getModels) {
     const { element: el, button, dialog } = root.mhPapiragramUi;
-    const { root: sheet, close } = dialog("pg-sheet pg-gam-sheet pg-progress-share-sheet", title);
-    const header = el("header", null, "pg-native-header pg-gam-native-head");
-    const handle = el("div", null, "pg-sheet-handle");
-    handle.setAttribute("aria-hidden", "true");
-    close.className = "pg-circle-btn pg-gam-close";
-    close.setAttribute("aria-label", "Fechar");
-    const closeIcon = pg.uiKit?.ICONS?.close?.();
-    if (closeIcon) close.replaceChildren(closeIcon);
-    else close.textContent = "×";
-    header.append(el("span"), el("h2", title, "pg-native-header-title"), close);
+    const { bottomSheet, chipBar, actionButton, ICONS } = pg.uiKit;
+    const dialogObj = dialog("pg-sheet pg-gam-sheet pg-progress-share-sheet", title);
+    const modal = bottomSheet({
+      mode: "dialog",
+      dialogEl: dialogObj.root,
+      closeButton: dialogObj.close,
+      className: "pg-gam-sheet pg-progress-share-sheet",
+      footerClassName: "pg-progress-share-footer",
+      title,
+      closeLabel: "Fechar",
+      onClose: () => {
+        if (trigger?.isConnected && !trigger.disabled) trigger.focus();
+      }
+    });
+    const { root: sheet, header, body, footer } = modal;
     const status = el("p", "Preparando prévia…", "pg-progress-share-message");
     status.setAttribute("role", "status");
-    sheet.append(handle, header, status);
-    sheet.addEventListener("close", () => {
-      if (trigger?.isConnected && !trigger.disabled) trigger.focus();
-    }, { once: true });
-    sheet.showModal();
-    close.focus();
+    body.append(status);
+    footer.hidden = true;
+    modal.open();
 
     Promise.all([Promise.resolve().then(getModels), pg.share.ensureBrandFontLoaded()]).then(([models]) => {
       if (!sheet.open) return;
@@ -411,7 +413,6 @@
       const stage = el("div", null, "pg-progress-share-stage");
       stage.id = "pg-progress-share-stage";
       stage.setAttribute("role", "tabpanel");
-      const footer = el("div", null, "pg-progress-share-footer");
       const notes = models.find(item => !item.render)?.reason || "";
       status.textContent = notes;
       status.hidden = !notes;
@@ -422,28 +423,30 @@
       let touch;
 
       const themePicker = el("div", null, "pg-progress-share-themes");
-      const themeButtons = el("div", null, "pg-progress-share-theme-options");
-      themeButtons.setAttribute("role", "group");
-      themeButtons.setAttribute("aria-label", "Tema do card");
-      themePicker.append(el("span", "Tema do card"), themeButtons);
       const scopes = {};
-      for (const [value, label] of [["light", "Claro"], ["dark", "Escuro"]]) {
+      for (const value of ["light", "dark"]) {
         const scope = el("span");
         scope.dataset.theme = value;
         scope.hidden = true;
         scopes[value] = scope;
         sheet.append(scope);
-        const option = button(label, () => {
+      }
+      const themeButtons = chipBar({
+        items: [
+          { id: "light", label: "Claro", dataset: { storyTheme: "light" } },
+          { id: "dark", label: "Escuro", dataset: { storyTheme: "dark" } }
+        ],
+        value: theme,
+        ariaLabel: "Tema do card",
+        className: "pg-progress-share-theme-options",
+        onSelect: value => {
           if (value === theme) return;
           theme = value;
-          for (const choice of themeButtons.children) choice.setAttribute("aria-pressed", String(choice.dataset.storyTheme === theme));
+          themeButtons.sync(theme);
           select(selected, false, true);
-        });
-        option.className = "pg-nf-chip";
-        option.dataset.storyTheme = value;
-        option.setAttribute("aria-pressed", String(value === theme));
-        themeButtons.append(option);
-      }
+        }
+      });
+      themePicker.append(el("span", "Tema do card"), themeButtons);
 
       const buttons = models.map((model, i) => {
         const tab = button(model.label, () => select(i));
@@ -493,16 +496,16 @@
         } catch (_) {
           if (!sheet.open || request !== revision) return;
           loading.textContent = "Não deu para carregar esta prévia.";
-          footer.append(button("Tentar de novo", () => select(index, true, true), true));
+          footer.replaceChildren(actionButton({ label: "Tentar de novo", variant: "primary", onClick: () => select(index, true, true) }));
           footer.hidden = false;
           return;
         }
         stage.replaceChildren(preview.canvas);
         const share = createShareButton(async () => (await preview.png) || pg.share.canvasToBlob(preview.canvas), {
           filename: model.filename, title, text: model.text, label: "Compartilhar este card",
-          icon: pg.uiKit?.ICONS?.stories?.()
+          icon: ICONS?.stories?.()
         });
-        share.classList.add("pg-nf-apply");
+        share.classList.add("pg-btn", "pg-btn--primary", "pg-btn--block");
         footer.replaceChildren(share);
         footer.hidden = false;
       }
@@ -534,7 +537,7 @@
         }
       }, { passive: true });
       header.after(tabs);
-      sheet.append(themePicker, stage, footer);
+      body.replaceChildren(...(notes ? [status] : []), themePicker, stage);
       select(0);
     }).catch(() => {
       if (!sheet.open) return;

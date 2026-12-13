@@ -14,20 +14,10 @@
     const number = uiKit?.number || (v => String(v ?? 0));
 
     function makeHeader(titleText, ariaLabel, onBack) {
-      const backBtn = el("button", null, "pg-circle-btn");
-      backBtn.type = "button";
-      backBtn.setAttribute("aria-label", ariaLabel);
-      if (ICONS.chevronLeft) backBtn.append(ICONS.chevronLeft());
-      else backBtn.textContent = "<";
-      backBtn.addEventListener("click", onBack);
-
-      const header = el("header", null, "pg-native-header");
-      const leftSlot = el("div", null, "pg-native-header-slot");
-      leftSlot.append(backBtn);
-      const rightSlot = el("div", null, "pg-native-header-slot");
-      rightSlot.setAttribute("aria-hidden", "true");
-      header.append(leftSlot, el("h1", titleText, "pg-native-header-title"), rightSlot);
-      return header;
+      return uiKit.nativeHeader({
+        title: titleText,
+        leftAction: { ariaLabel, icon: ICONS.chevronLeft?.(), onClick: onBack }
+      });
     }
 
     function makeMetric(value, label, toneCls = "") {
@@ -75,12 +65,19 @@
       page.append(previewRows);
 
       const actions = el("div", null, "pg-exam-start-box");
-      const unlockBtn = button("Desbloquear minha nota e gabarito", () => onUnlock?.(), true);
-      unlockBtn.className = "pg-nf-apply";
+      const unlockBtn = uiKit.actionButton({
+        label: "Desbloquear minha nota e gabarito",
+        variant: "primary",
+        onClick: () => onUnlock?.()
+      });
       actions.append(unlockBtn);
       if (!isLoggedIn && typeof onLogin === "function") {
-        const loginBtn = button("Já sou Pro? Entrar na minha conta", () => onLogin());
-        loginBtn.className = "pg-exam-sec-btn";
+        const loginBtn = uiKit.actionButton({
+          label: "Já sou Pro? Entrar na minha conta",
+          variant: "secondary",
+          fullWidth: true,
+          onClick: () => onLogin()
+        });
         actions.append(loginBtn);
       }
       page.append(actions);
@@ -131,23 +128,30 @@
       const heroActions = el("div", null, "pg-exam-hero-actions");
       const shareFeedback = el("p", "", "pg-exam-status");
       shareFeedback.setAttribute("role", "status");
-      const shareBtn = button("Compartilhar resultado", () => {
-        const stories = root.Papiragram?.storyTemplates;
-        const summary = getAnalytics?.()?.getSnapshot?.()?.summary || getProfile?.() || {};
-        if (stories?.openExamPreview) {
-          stories.openExamPreview(report, summary, shareBtn, msg => { shareFeedback.textContent = msg; });
-        } else if (stories?.share) {
-          stories.share(stories.extractExam(report, summary), msg => { shareFeedback.textContent = msg; });
+      const shareBtn = uiKit.actionButton({
+        label: "Compartilhar resultado",
+        variant: "primary",
+        onClick: () => {
+          const stories = root.Papiragram?.storyTemplates;
+          const summary = getAnalytics?.()?.getSnapshot?.()?.summary || getProfile?.() || {};
+          if (stories?.openExamPreview) {
+            stories.openExamPreview(report, summary, shareBtn, msg => { shareFeedback.textContent = msg; });
+          } else if (stories?.share) {
+            stories.share(stories.extractExam(report, summary), msg => { shareFeedback.textContent = msg; });
+          }
         }
-      }, true);
-      shareBtn.className = "pg-nf-apply";
+      });
       heroActions.append(shareBtn);
 
       if ([5, 10].includes(Number(report.total)) && report.mode !== "shared" && report.id && typeof onShareExamLink === "function") {
-        const linkBtn = button("Compartilhar simulado por link (Pro)", () => onShareExamLink(report.id, linkBtn, msg => {
-          shareFeedback.textContent = msg;
-        }));
-        linkBtn.className = "pg-exam-sec-btn";
+        const linkBtn = uiKit.actionButton({
+          label: "Compartilhar simulado por link (Pro)",
+          variant: "secondary",
+          fullWidth: true,
+          onClick: () => onShareExamLink(report.id, linkBtn, msg => {
+            shareFeedback.textContent = msg;
+          })
+        });
         heroActions.append(linkBtn);
       }
       heroActions.append(shareFeedback);
@@ -273,16 +277,13 @@
         doubt: questions.filter(q => Boolean(q.doubt)).length
       };
       const chipsWrap = el("div", null, "pg-exam-review-chips-wrap");
-      const chips = el("div", null, "pg-exam-chips-scroll");
-      for (const f of REVIEW_FILTERS) {
-        const chip = el("button", f.label + " (" + number(counts[f.id]) + ")", "pg-nf-chip");
-        chip.type = "button";
-        const active = activeFilter === f.id;
-        chip.setAttribute("aria-pressed", String(active));
-        if (active) chip.classList.add("is-active");
-        chip.addEventListener("click", () => render({ host, report, activeFilter: f.id, expandedCardId: null }));
-        chips.append(chip);
-      }
+      const chips = uiKit.chipBar({
+        items: REVIEW_FILTERS.map(f => ({ id: f.id, label: f.label + " (" + number(counts[f.id]) + ")" })),
+        value: activeFilter,
+        ariaLabel: "Filtrar questões do gabarito",
+        flush: true,
+        onSelect: id => render({ host, report, activeFilter: id, expandedCardId: null })
+      });
       chipsWrap.append(chips);
       page.append(chipsWrap);
 
@@ -377,8 +378,11 @@
       page.append(listWrap);
 
       const footerActions = el("div", null, "pg-exam-start-box");
-      const newBtn = button("Montar novo simulado", () => onBackToSetup(), true);
-      newBtn.className = "pg-nf-apply";
+      const newBtn = uiKit.actionButton({
+        label: "Montar novo simulado",
+        variant: "primary",
+        onClick: () => onBackToSetup()
+      });
       footerActions.append(newBtn);
       page.append(footerActions);
 

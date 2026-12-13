@@ -422,91 +422,9 @@ a.pg-topic-mastery-slot {
   padding-bottom: 0;
 }
 
-/* Dialogs nativos (Bottom Sheet no mobile, centralizado no desktop) */
-dialog.pg-exam-picker-sheet,
-dialog.pg-exam-confirm-sheet {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-width: 500px;
-  max-height: 92dvh;
-  margin: auto auto 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  background: var(--pg-native-bg);
-  color: var(--ig-text);
-  overflow: hidden;
-}
-dialog.pg-exam-picker-sheet:not([open]),
-dialog.pg-exam-confirm-sheet:not([open]) {
-  display: none;
-}
-dialog.pg-exam-picker-sheet::backdrop,
-dialog.pg-exam-confirm-sheet::backdrop {
-  background: var(--pg-backdrop);
-  backdrop-filter: blur(4px);
-}
-@media (min-width: 640px) {
-  dialog.pg-exam-picker-sheet,
-  dialog.pg-exam-confirm-sheet {
-    margin: auto;
-    max-height: 88dvh;
-    border-radius: var(--radius-xl);
-  }
-}
+/* Confirmação de entrega (usa .pg-sheet em styles/papiragram.css) */
 .pg-exam-confirm-body {
-  padding: 4px 0 8px;
-}
-
-/* Chips horizontais de 1 linha, compactos e com rolagem fluida */
-.pg-exam-chips-scroll {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  padding: 2px 16px;
-  margin: 0 -16px;
-}
-.pg-exam-chips-scroll::-webkit-scrollbar {
-  display: none;
-}
-.pg-exam-chips-scroll .pg-nf-chip {
-  flex: 0 0 auto;
-  height: 30px;
-  min-height: 30px;
-  padding: 0 12px;
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-/* Botão secundário limpo (largura total ou inline) */
-.pg-exam-sec-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--ig-border);
-  background: transparent;
-  color: var(--ig-text);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.pg-exam-sec-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
+  padding: 4px 16px 8px;
 }
 
 /* Montagem e filtros */
@@ -1137,10 +1055,10 @@ dialog.pg-exam-confirm-sheet::backdrop {
     min-inline-size: 0;
     padding-block-end: max(var(--space-8), env(safe-area-inset-bottom, 0px));
   }
-  .ig-frame > :not(.ig-topbar) :is(button, a[class], select),
-  .pg-subpage-frame :is(button, a[class], select),
-  .pg-sheet-backdrop :is(button, a[class]),
-  .pg-paywall :is(button, a[class]),
+  .ig-frame > :not(.ig-topbar) :is(button:not(.pg-chip):not(.pg-circle-btn):not(.pg-nf-help):not(.pg-exam-step-btn):not(.pg-exam-doubt-btn):not(.pg-native-search-clear), a[class], select),
+  .pg-subpage-frame :is(button:not(.pg-chip):not(.pg-circle-btn):not(.pg-nf-help):not(.pg-native-search-clear), a[class], select),
+  .pg-sheet-backdrop :is(button:not(.pg-chip):not(.pg-circle-btn):not(.pg-nf-help):not(.pg-native-search-clear), a[class]),
+  .pg-paywall :is(button:not(.pg-chip):not(.pg-circle-btn), a[class]),
   .pg-analytics-discipline > summary, .pg-notebook-history > summary {
     min-inline-size: var(--control-md);
     min-block-size: var(--control-md);

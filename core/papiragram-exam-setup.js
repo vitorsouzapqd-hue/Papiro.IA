@@ -51,20 +51,17 @@
     function openTopicPicker(config, catalog, onApply) {
       if (typeof openDialog !== "function") return;
       const modal = openDialog("pg-sheet pg-filter-sheet pg-exam-picker-sheet", "Matérias e assuntos");
-      const sheet = modal.root;
-      const handle = el("div", null, "pg-sheet-handle");
-      handle.setAttribute("aria-hidden", "true");
-
-      const header = el("header", null, "pg-native-header pg-nf-head");
-      const spacer = el("div", null, "pg-native-header-slot");
-      spacer.setAttribute("aria-hidden", "true");
-      modal.close.className = "pg-circle-btn pg-nf-close";
-      modal.close.setAttribute("aria-label", "Fechar seleção");
-      if (ICONS.close) modal.close.replaceChildren(ICONS.close());
-      else modal.close.textContent = "×";
-      header.append(spacer, el("h2", "Matérias e assuntos", "pg-native-header-title"), modal.close);
-
-      const sub = el("p", "Sem seleção marcada, todas as matérias entram na prova.", "pg-nf-sub");
+      const picker = uiKit.bottomSheet({
+        mode: "dialog",
+        dialogEl: modal.root,
+        closeButton: modal.close,
+        className: "pg-filter-sheet pg-exam-picker-sheet",
+        bodyClassName: "pg-filter-body",
+        title: "Matérias e assuntos",
+        subtitle: "Sem seleção marcada, todas as matérias entram na prova.",
+        closeLabel: "Fechar seleção"
+      });
+      const { root: sheet, body, footer } = picker;
       const searchWrap = el("div", null, "pg-native-search pg-nf-search");
       const searchIco = el("span", null, "pg-native-search-ico");
       if (ICONS.search) searchIco.append(ICONS.search());
@@ -85,10 +82,8 @@
       });
       searchWrap.append(searchIco, searchInput, searchClear);
 
-      const body = el("div", null, "pg-sheet-body pg-filter-body");
       const listHost = el("div", null, "pg-nf-disc-list");
-      body.append(listHost);
-      const footer = el("div", null, "pg-filter-footer");
+      body.append(searchWrap, listHost);
 
       const draftDiscs = new Set(config.disciplineIds);
       const draftNodes = new Set(config.nodeIds);
@@ -220,21 +215,28 @@
         if (!matches) listHost.append(el("p", "Nenhum resultado para essa busca.", "pg-nf-empty"));
       }
 
-      const clearBtn = button("Limpar", () => {
-        draftDiscs.clear();
-        draftNodes.clear();
-        renderList();
-        updateFooter();
+      const clearBtn = uiKit.actionButton({
+        label: "Limpar",
+        variant: "text",
+        onClick: () => {
+          draftDiscs.clear();
+          draftNodes.clear();
+          renderList();
+          updateFooter();
+        }
       });
-      clearBtn.className = "pg-nf-clear";
 
-      const applyBtn = button("Aplicar seleção", () => {
-        config.disciplineIds = draftDiscs;
-        config.nodeIds = draftNodes;
-        sheet.close();
-        onApply();
-      }, true);
-      applyBtn.className = "pg-nf-apply";
+      const applyBtn = uiKit.actionButton({
+        label: "Aplicar seleção",
+        variant: "primary",
+        className: "pg-nf-apply",
+        onClick: () => {
+          config.disciplineIds = draftDiscs;
+          config.nodeIds = draftNodes;
+          picker.close();
+          onApply();
+        }
+      });
 
       function updateFooter() {
         const count = draftDiscs.size + draftNodes.size;
@@ -244,10 +246,9 @@
 
       footer.append(clearBtn, applyBtn);
       searchInput.addEventListener("input", renderList);
-      sheet.append(handle, header, sub, searchWrap, body, footer);
       renderList();
       updateFooter();
-      sheet.showModal();
+      picker.open();
     }
 
     function summarizeSelection(config, catalog) {
@@ -267,18 +268,14 @@
       return parts.join(" + ");
     }
 
-    function buildChipsRow(options, isSelected, onToggle) {
-      const row = el("div", null, "pg-exam-chips-scroll");
-      for (const opt of options) {
-        const chip = el("button", opt.label, "pg-nf-chip");
-        chip.type = "button";
-        const active = isSelected(opt.id);
-        chip.setAttribute("aria-pressed", String(active));
-        if (active) chip.classList.add("is-active");
-        chip.addEventListener("click", () => onToggle(opt.id));
-        row.append(chip);
-      }
-      return row;
+    function buildChipsRow(options, isSelected, onToggle, ariaLabel) {
+      return uiKit.chipBar({
+        items: options,
+        isSelected,
+        onSelect: onToggle,
+        ariaLabel,
+        flush: true
+      });
     }
 
     function buildFilterPayload(config, catalog) {
@@ -323,19 +320,14 @@
     function render({ host, config, catalog, savedState, history, starting, onConfigChanged }) {
       const page = el("div", null, "pg-native-page pg-exam-setup-page");
 
-      const backBtn = el("button", null, "pg-circle-btn");
-      backBtn.type = "button";
-      backBtn.setAttribute("aria-label", "Voltar ao feed");
-      if (ICONS.chevronLeft) backBtn.append(ICONS.chevronLeft());
-      else backBtn.textContent = "<";
-      backBtn.addEventListener("click", () => onBackToFeed?.());
-
-      const header = el("header", null, "pg-native-header");
-      const leftSlot = el("div", null, "pg-native-header-slot");
-      leftSlot.append(backBtn);
-      const rightSlot = el("div", null, "pg-native-header-slot");
-      rightSlot.setAttribute("aria-hidden", "true");
-      header.append(leftSlot, el("h1", "Simulado", "pg-native-header-title"), rightSlot);
+      const header = uiKit.nativeHeader({
+        title: "Simulado",
+        leftAction: {
+          ariaLabel: "Voltar ao feed",
+          icon: ICONS.chevronLeft?.(),
+          onClick: () => onBackToFeed?.()
+        }
+      });
       page.append(header);
 
       const tabs = el("div", null, "pg-gam-tabs");
@@ -373,28 +365,29 @@
         let shareQty = 5;
 
         const shareBlock = el("div", null, "pg-exam-filter-block");
+        const shareQtyChips = buildChipsRow(
+          [{ id: 5, label: "5 questões" }, { id: 10, label: "10 questões" }],
+          id => shareQty === id,
+          id => {
+            shareQty = id;
+            shareQtyChips.sync(shareQty);
+          },
+          "Quantidade de questões"
+        );
         shareBlock.append(
           el("h2", "Simulado compartilhado por link", "pg-exam-block-title"),
           el("p", "Exclusivo Pro. Gere um link curto de 5 ou 10 questões usando seus filtros atuais para comparar nota e tempo.", "pg-notebook-copy"),
-          buildChipsRow(
-            [{ id: 5, label: "5 questões" }, { id: 10, label: "10 questões" }],
-            id => shareQty === id,
-            id => {
-              shareQty = id;
-              shareBlock.querySelectorAll(".pg-nf-chip").forEach((c, idx) => {
-                const active = (idx === 0 && shareQty === 5) || (idx === 1 && shareQty === 10);
-                c.classList.toggle("is-active", active);
-                c.setAttribute("aria-pressed", String(active));
-              });
-            }
-          )
+          shareQtyChips
         );
-        const genLinkBtn = button("Gerar link compartilhável", () => onShareConfigLink?.({
-          quantity: shareQty,
-          btn: genLinkBtn,
-          setStatus: msg => { shareStatus.textContent = msg; }
-        }), true);
-        genLinkBtn.classList.add("pg-nf-apply");
+        const genLinkBtn = uiKit.actionButton({
+          label: "Gerar link compartilhável",
+          variant: "primary",
+          onClick: () => onShareConfigLink?.({
+            quantity: shareQty,
+            btn: genLinkBtn,
+            setStatus: msg => { shareStatus.textContent = msg; }
+          })
+        });
         shareBlock.append(genLinkBtn, shareStatus);
 
         const rowStreak = el("button", null, "pg-native-row");
@@ -421,13 +414,17 @@
         codeInput.type = "text";
         codeInput.placeholder = "Cole o código ou link...";
         codeInput.setAttribute("aria-label", "Código do simulado compartilhado");
-        const openCodeBtn = button("Abrir", () => {
-          const raw = String(codeInput.value || "").trim();
-          const match = raw.match(/(?:simulado=)?([a-z0-9]{6,16})$/i);
-          if (match) onOpenSharedToken?.(match[1].toLowerCase());
-          else shareStatus.textContent = "Informe um código válido (8 caracteres).";
+        const openCodeBtn = uiKit.actionButton({
+          label: "Abrir",
+          variant: "secondary",
+          fullWidth: false,
+          onClick: () => {
+            const raw = String(codeInput.value || "").trim();
+            const match = raw.match(/(?:simulado=)?([a-z0-9]{6,16})$/i);
+            if (match) onOpenSharedToken?.(match[1].toLowerCase());
+            else shareStatus.textContent = "Informe um código válido (8 caracteres).";
+          }
         });
-        openCodeBtn.className = "pg-exam-sec-btn";
         codeRow.append(codeInput, openCodeBtn);
         codeBlock.append(codeRow);
 
@@ -462,8 +459,11 @@
         page.append(resumeRow);
 
         const discardBar = el("div", null, "pg-exam-discard-row");
-        const discardBtn = button("Descartar simulado salvo", () => onDiscardSaved());
-        discardBtn.className = "pg-nf-clear";
+        const discardBtn = uiKit.actionButton({
+          label: "Descartar simulado salvo",
+          variant: "text",
+          onClick: () => onDiscardSaved()
+        });
         discardBar.append(discardBtn);
         page.append(discardBar);
       }
@@ -605,15 +605,23 @@
       const startBox = el("div", null, "pg-exam-start-box");
       const stockStatus = el("p", "", "pg-notebook-copy pg-exam-stock-note");
       stockStatus.setAttribute("role", "status");
-      const startBtn = button("Calculando estoque…", () => onStart(startBtn, lastStock), true);
-      startBtn.className = "pg-nf-apply";
-      startBtn.disabled = true;
-      const shareConfigBtn = button("Compartilhar simulado por link (Pro)", () => onShareConfigLink?.({
-        quantity: config.quantity,
-        btn: shareConfigBtn,
-        setStatus: msg => { stockStatus.textContent = msg; }
-      }));
-      shareConfigBtn.className = "pg-exam-sec-btn";
+      const startBtn = uiKit.actionButton({
+        label: "Calculando estoque…",
+        variant: "primary",
+        className: "pg-nf-apply",
+        disabled: true,
+        onClick: () => onStart(startBtn, lastStock)
+      });
+      const shareConfigBtn = uiKit.actionButton({
+        label: "Compartilhar simulado por link (Pro)",
+        variant: "secondary",
+        fullWidth: true,
+        onClick: () => onShareConfigLink?.({
+          quantity: config.quantity,
+          btn: shareConfigBtn,
+          setStatus: msg => { stockStatus.textContent = msg; }
+        })
+      });
       shareConfigBtn.hidden = ![5, 10].includes(config.quantity);
       startBox.append(startBtn, shareConfigBtn, stockStatus);
       page.append(startBox);

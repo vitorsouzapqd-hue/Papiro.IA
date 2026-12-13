@@ -77,6 +77,7 @@
   <script src="core/papiragram-achievements-view.js" defer></script>
   <script src="core/papiragram-achievements.js?v=158" defer></script>
   <script src="core/papiragram-ui-kit.js?v=167" defer></script>
+  <script src="core/papiragram-ui-sheets.js" defer></script>
   <script src="core/papiragram-auth.js?v=125" defer></script>
   <script src="core/papiragram-carousel.js" defer></script>
   <script src="core/papiragram-onboarding.js" defer></script>
@@ -213,18 +214,21 @@
       <div id="pg-sheet-body" class="pg-sheet-body" tabindex="0"></div>
     </div>
   </div>
-  <div id="pg-filter-backdrop" class="pg-sheet-backdrop pg-selection-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pg-filter-title" aria-describedby="pg-filter-description">
+  <div id="pg-filter-backdrop" class="pg-sheet-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pg-filter-title" aria-describedby="pg-filter-description">
     <div class="pg-sheet pg-filter-sheet">
       <div class="pg-sheet-handle" aria-hidden="true"></div>
-      <header class="pg-native-header pg-nf-head">
+      <header class="pg-native-header pg-sheet-header">
+        <div class="pg-native-header-slot" aria-hidden="true"></div>
         <h2 id="pg-filter-title" class="pg-native-header-title">Montar meu feed</h2>
-        <button id="btn-pg-filter-close" type="button" class="pg-circle-btn pg-nf-close" aria-label="Fechar">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
+        <div class="pg-native-header-slot">
+          <button id="btn-pg-filter-close" type="button" class="pg-circle-btn" aria-label="Fechar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
       </header>
-      <p id="pg-filter-description" class="pg-nf-sub">Combine matérias, tópicos e estilos no mesmo fluxo.</p>
+      <p id="pg-filter-description" class="pg-sheet-sub">Combine matérias, tópicos e estilos no mesmo fluxo.</p>
       <div id="pg-filter-body" class="pg-sheet-body pg-filter-body" tabindex="0"></div>
-      <div id="pg-filter-footer" class="pg-filter-footer"></div>
+      <footer id="pg-filter-footer" class="pg-sheet-footer"></footer>
     </div>
   </div>
   <div id="pg-search-backdrop" class="pg-sheet-backdrop pg-search-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pg-search-title">

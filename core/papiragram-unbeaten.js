@@ -49,30 +49,24 @@
     }
 
     function makeHeader(titleText, rightNode = null) {
-      const backBtn = el("button", null, "pg-circle-btn");
-      backBtn.type = "button";
-      backBtn.setAttribute("aria-label", "Voltar");
-      if (ICONS.chevronLeft) backBtn.append(ICONS.chevronLeft());
-      else backBtn.textContent = "<";
-      backBtn.addEventListener("click", () => {
-        if (session && !endedSummary) {
-          session = null;
-          currentCard = null;
-          feedback = null;
-          renderLobby();
-        } else {
-          onClose?.();
-        }
+      return uiKit.nativeHeader({
+        title: titleText,
+        leftAction: {
+          ariaLabel: "Voltar",
+          icon: ICONS.chevronLeft?.(),
+          onClick: () => {
+            if (session && !endedSummary) {
+              session = null;
+              currentCard = null;
+              feedback = null;
+              renderLobby();
+            } else {
+              onClose?.();
+            }
+          }
+        },
+        rightNode
       });
-
-      const header = el("header", null, "pg-native-header");
-      const leftSlot = el("div", null, "pg-native-header-slot");
-      leftSlot.append(backBtn);
-      const rightSlot = el("div", null, "pg-native-header-slot");
-      if (rightNode) rightSlot.append(rightNode);
-      else rightSlot.setAttribute("aria-hidden", "true");
-      header.append(leftSlot, el("h1", titleText, "pg-native-header-title"), rightSlot);
-      return header;
     }
 
     function renderLobby() {
@@ -101,16 +95,19 @@
 
       if (scopeBest > 0 || generalBest > 0) {
         const shareWrap = el("div", null, "pg-exam-discard-row");
-        const shareRecBtn = button("Compartilhar recorde", () => {
-          root.Papiragram?.storyTemplates?.openUnbeatenPreview?.({
-            streak: scopeBest,
-            bestStreak: scopeBest,
-            generalBest,
-            scopeLabel: currentScopeLabel(),
-            banca: selectedBanca === "TODAS" ? "Todas as bancas" : selectedBanca
-          }, getProfile?.() || {}, shareRecBtn);
+        const shareRecBtn = uiKit.actionButton({
+          label: "Compartilhar recorde",
+          variant: "text",
+          onClick: () => {
+            root.Papiragram?.storyTemplates?.openUnbeatenPreview?.({
+              streak: scopeBest,
+              bestStreak: scopeBest,
+              generalBest,
+              scopeLabel: currentScopeLabel(),
+              banca: selectedBanca === "TODAS" ? "Todas as bancas" : selectedBanca
+            }, getProfile?.() || {}, shareRecBtn);
+          }
         });
-        shareRecBtn.className = "pg-nf-clear";
         shareWrap.append(shareRecBtn);
         page.append(shareWrap);
       }
@@ -137,27 +134,28 @@
 
       const bancaWrap = el("div", null, "pg-exam-filter-block");
       bancaWrap.append(el("h2", "Banca (opcional)", "pg-exam-block-title"));
-      const chips = el("div", null, "pg-exam-chips-scroll");
-      for (const b of BANCAS) {
-        const label = b === "TODAS" ? "Todas" : b === "PAPIRAGRAM" ? "Papiragram" : b;
-        const chip = el("button", label, "pg-nf-chip" + (selectedBanca === b ? " is-active" : ""));
-        chip.type = "button";
-        chip.setAttribute("aria-pressed", String(selectedBanca === b));
-        chip.addEventListener("click", () => {
+      const chips = uiKit.chipBar({
+        items: BANCAS.map(b => ({ id: b, label: b === "TODAS" ? "Todas" : b === "PAPIRAGRAM" ? "Papiragram" : b })),
+        value: selectedBanca,
+        ariaLabel: "Filtrar por banca",
+        flush: true,
+        onSelect: b => {
           selectedBanca = b;
           renderLobby();
-        });
-        chips.append(chip);
-      }
+        }
+      });
       bancaWrap.append(chips);
       page.append(bancaWrap);
 
       const startBox = el("div", null, "pg-exam-start-box");
       const statusEl = el("p", statusMsg, "pg-notebook-copy");
       statusEl.setAttribute("role", "status");
-      const startBtn = button(busy ? "Preparando…" : "Iniciar Sequência Invicta", startRun, true);
-      startBtn.classList.add("pg-nf-apply");
-      startBtn.disabled = busy;
+      const startBtn = uiKit.actionButton({
+        label: busy ? "Preparando…" : "Iniciar Sequência Invicta",
+        variant: "primary",
+        disabled: busy,
+        onClick: startRun
+      });
       startBox.append(startBtn, statusEl);
       page.append(startBox);
 
@@ -291,13 +289,16 @@
 
       if (feedback) {
         const footer = el("footer", null, "pg-exam-run-footer");
-        const nextBtn = button("Próxima questão", () => {
-          currentCard = feedback.next_card;
-          feedback = null;
-          selectedOption = null;
-          renderQuestion();
-        }, true);
-        nextBtn.className = "pg-nf-apply";
+        const nextBtn = uiKit.actionButton({
+          label: "Próxima questão",
+          variant: "primary",
+          onClick: () => {
+            currentCard = feedback.next_card;
+            feedback = null;
+            selectedOption = null;
+            renderQuestion();
+          }
+        });
         footer.append(nextBtn);
         page.append(footer);
       }
@@ -397,16 +398,19 @@
         el("p", "Recorde neste escopo: " + number(endedSummary.bestStreak) + " · Recorde geral: " + number(endedSummary.generalBest), "pg-notebook-copy")
       );
 
-      const shareBtn = button("Compartilhar recorde", () => {
-        root.Papiragram?.storyTemplates?.openUnbeatenPreview?.({
-          streak: endedSummary.streak,
-          bestStreak: endedSummary.bestStreak,
-          generalBest: endedSummary.generalBest,
-          scopeLabel: currentScopeLabel(),
-          banca: selectedBanca === "TODAS" ? "Todas as bancas" : selectedBanca
-        }, getProfile?.() || {}, shareBtn);
-      }, true);
-      shareBtn.classList.add("pg-nf-apply");
+      const shareBtn = uiKit.actionButton({
+        label: "Compartilhar recorde",
+        variant: "primary",
+        onClick: () => {
+          root.Papiragram?.storyTemplates?.openUnbeatenPreview?.({
+            streak: endedSummary.streak,
+            bestStreak: endedSummary.bestStreak,
+            generalBest: endedSummary.generalBest,
+            scopeLabel: currentScopeLabel(),
+            banca: selectedBanca === "TODAS" ? "Todas as bancas" : selectedBanca
+          }, getProfile?.() || {}, shareBtn);
+        }
+      });
       hero.append(shareBtn);
       page.append(hero);
 
@@ -433,20 +437,27 @@
       }
 
       const actions = el("div", null, "pg-exam-start-box");
-      const againBtn = button("Jogar de novo", () => {
-        session = null;
-        endedSummary = null;
-        feedback = null;
-        startRun();
-      }, true);
-      againBtn.classList.add("pg-nf-apply");
-      const backBtn = button("Alterar escopo", () => {
-        session = null;
-        endedSummary = null;
-        feedback = null;
-        renderLobby();
+      const againBtn = uiKit.actionButton({
+        label: "Jogar de novo",
+        variant: "primary",
+        onClick: () => {
+          session = null;
+          endedSummary = null;
+          feedback = null;
+          startRun();
+        }
       });
-      backBtn.className = "pg-pill-btn";
+      const backBtn = uiKit.actionButton({
+        label: "Alterar escopo",
+        variant: "secondary",
+        fullWidth: true,
+        onClick: () => {
+          session = null;
+          endedSummary = null;
+          feedback = null;
+          renderLobby();
+        }
+      });
       actions.append(againBtn, backBtn);
       page.append(actions);
 
