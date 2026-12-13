@@ -32,6 +32,33 @@ function sanitize(items) {
   return { text, removed, hasColumns };
 }
 
+function sanitizeText(source) {
+  const clean = source.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const lines = clean.split("\n").filter(line => !protectedLine.test(line) && !pagination.test(line) &&
+    !/^\s*\[VISUAL_PAGE:/i.test(line));
+  const text = lines.join("\n").trim();
+  if (!text) return [];
+
+  const sections = text.replace(/^([^\n#][^\n]*)\n(?:={3,}|-{3,})[ \t]*$/gm, "## $1")
+    .split(/\n(?=[ \t]{0,3}#{1,6}[ \t])/).map(section => section.trim());
+  const blocks = [];
+  let parts = [];
+  let size = 0;
+  for (const section of sections) {
+    for (const paragraph of section.split(/\n\s*\n/)) {
+      if (size && size + paragraph.length > 12000) {
+        blocks.push(parts);
+        parts = [];
+        size = 0;
+      }
+      parts.push(paragraph);
+      size += paragraph.length;
+    }
+  }
+  if (parts.length) blocks.push(parts);
+  return blocks.map((block, i) => ["## Trecho " + (i + 1), ...block]);
+}
+
 async function renderVisual(page, removed) {
   const viewport = page.getViewport({ scale: 1.5 });
   const { createCanvas } = require("@napi-rs/canvas");
@@ -56,4 +83,4 @@ async function hasVisual(pdfjs, page, hasColumns) {
   return fnArray.some(code => imageOps.has(code));
 }
 
-module.exports = { sanitize, renderVisual, hasVisual };
+module.exports = { sanitize, sanitizeText, renderVisual, hasVisual };

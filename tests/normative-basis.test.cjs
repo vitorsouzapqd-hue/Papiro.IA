@@ -25,6 +25,7 @@ function validateFactory(payload, { style = "cebraspe", difficulty = 1 } = {}) {
     card_type: "question", primary_node_id: "node", cluster_id: "excludentes", sub_angle: "excesso",
     concept_key: "excesso", style, difficulty, trap_type: "conceito_direto", legal_refs: [basis.ref],
     content_payload: {
+      cognitive_tier: contracts.COGNITIVE_TIERS[difficulty - 1],
       ...payload,
       commentary: {
         verdict: "A assertiva está correta.",
@@ -55,7 +56,7 @@ test("a Fábrica conserva a base e o comentário completo em questões C/E e de 
   assert.deepEqual(binary.content_payload.normative_basis, normative_basis);
   const multiple = validateFactory({
     ...question, normative_basis, formato: "multipla_escolha", gabarito: "A",
-    alternativas: ["A", "B", "C"].map(id => ({ id, texto: "Alternativa " + id }))
+    alternativas: Array.from("ABCDE", id => ({ id, texto: "Alternativa " + id }))
   }, { style: "fgv", difficulty: 3 });
   assert.deepEqual(multiple.content_payload.normative_basis, normative_basis);
   assert.ok(multiple.content_payload.comentario.length > 520);

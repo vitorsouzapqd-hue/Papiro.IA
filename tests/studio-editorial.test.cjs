@@ -8,6 +8,7 @@ const { runInNewContext } = require("node:vm");
 const { catalogGroups, hasCatalogGoal, draftApprovalCopy, matrixFallback, tabUrl, makeCsv, makeMarkdown } = require("../core/papiragram-studio.js");
 const { inspect } = require("../factory/scripts/lib/batch.cjs");
 const { stableId, writeJson } = require("../factory/scripts/lib/workspace.cjs");
+const { createPlan } = require("../factory/scripts/lib/editorial-matrix.cjs");
 
 function node(tag, text, className) {
   const children = [];
@@ -224,10 +225,14 @@ test("O validador do CLI reusa o ID pelos ângulos do próprio dossiê e bloquei
   const subject = "066042df-df49-4631-b04f-cc9289d371ef";
   const discipline = "eb781ece-cba4-4cf4-a2c8-6e4be7362667";
   const lot = "lote-de-revisao";
+  const batch = "lote-01";
   const angle = "regra-geral";
-  const dossierId = stableId("dossier", subject, lot);
+  const dossierId = stableId("dossier-batch", subject, batch);
   const order = { primary_node_id: subject, discipline_id: discipline, discipline_name: "Direito",
+    factory_matrix_version: 2, production_blocked: false, targets: { questions: 25, flashcards: 1 },
+    gaps: { questions: 0, flashcards: 1 }, question_stock: {}, batch_id: batch, dossier_id: dossierId,
     density_tier: "P", blocked_sub_angles: [angle], dossier_sub_angles: { [dossierId]: [angle] } };
+  order.batch_plan = createPlan(order, 20);
   const dossier = { primary_node_id: subject, block_slug: lot, source_title: "Fonte", page_range: "1", status: "aprovado",
     atomic_facts: [{ id: "regra", topic: "Regra", rule: "Redação da regra.", exceptions: [], deadlines: [],
       legal_ref: "Art. 1", is_divergent: false }], normative_conflicts: [], divergences: [], mnemonics: [],
@@ -238,12 +243,13 @@ test("O validador do CLI reusa o ID pelos ângulos do próprio dossiê e bloquei
     content_payload: { front: "Qual é a regra?", back: "A regra é esta.", explanation: "Confira o artigo.", timer_seconds: 10 } };
   await Promise.all(Object.entries({ "00-order.json": order, "02-dossier.json": dossier, "03-angles.json": [plan],
     "04-questions.json": [], "05-retention.json": [retention] }).map(([file, data]) => writeJson(dir, file, data)));
-  const initial = await inspect(dir, subject);
+  const initial = await inspect(dir, subject, batch);
   assert.deepEqual(initial.report.blocking_errors, []);
   assert.equal(initial.dossier.id, dossierId);
   assert.equal(initial.cards[0].id, stableId("card", subject, lot, angle));
-  await writeJson(dir, "02-dossier.json", { ...dossier, block_slug: "outro-lote" });
-  assert.match((await inspect(dir, subject)).report.blocking_errors[0], /Ângulo duplicado ou em uso/);
+  const otherBatch = "lote-02";
+  await writeJson(dir, "00-order.json", { ...order, batch_id: otherBatch, dossier_id: stableId("dossier-batch", subject, otherBatch) });
+  assert.match((await inspect(dir, subject, otherBatch)).report.blocking_errors[0], /Ângulo duplicado ou em uso/);
 });
 
 test("Radar bloqueia lote só da Fábrica e aplica dossier_id e reviewed_by nas ações individuais", async () => {

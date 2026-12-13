@@ -4,6 +4,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const test = require("node:test");
 const { stableId } = require("../factory/scripts/lib/workspace.cjs");
+const { createPlan } = require("../factory/scripts/lib/editorial-matrix.cjs");
 
 const pglite = process.env.PAPIRO_ACHIEVEMENTS_PGLITE;
 const migration = name => readFileSync(join(__dirname, "../supabase/migrations", name + ".sql"), "utf8");
@@ -401,5 +402,78 @@ test("Studio Editorial com as migrations versionadas no Postgres local", { skip:
     assert.equal(afterBatch.approved, beforeBatch.approved + 8);
     assert.equal(afterBatch.drafts, beforeBatch.drafts - 8);
     assert.equal(await approve(ready.flagged[0].review_token, flagged.id), 1);
+  });
+
+  await t.test("Entrega 1A separa estoque e lotes e protege agrupadores no Postgres", async () => {
+    await db.exec("reset role");
+    const install = migration("20261213140841_factory_batch_matrix");
+    await db.exec(install);
+    await db.exec(install);
+    const small = await node("Folha-P", discipline, 2, 21);
+    const medium = await node("Folha-M", discipline, 2, 22);
+    const large = await node("Folha-G", discipline, 2, 23);
+    await db.query(`insert into public.editorial_mrp_targets (primary_node_id,density_tier) values ($1,'P'),($2,'G')`, [small, large]);
+    const order = subject => one("select public.get_mrp_production_order($1) value", [subject]);
+    await act("", "service_role");
+    for (const [subject, questions, distribution] of [[small, 25, [10, 10, 5]], [medium, 50, [20, 20, 10]], [large, 100, [40, 40, 20]]]) {
+      const current = await order(subject);
+      assert.deepEqual(current.targets, { questions, carousels: 0, flashcards: 0, pills: 0, polls: 0 });
+      assert.deepEqual(Object.values(current.difficulty_gaps), distribution);
+      assert.equal(current.production_blocked, false);
+      assert.deepEqual(current.style_mix, { papiragram: 30, cebraspe: 25, fgv: 25, fcc: 20 });
+    }
+    for (const subject of [group, inactive]) {
+      const current = await order(subject);
+      assert.equal(current.production_blocked, true);
+      assert.equal(current.gap_total, 0);
+      assert.equal(createPlan(current, 20).quantity, 0);
+    }
+    await db.exec("reset role");
+    await db.query("update public.editorial_mrp_targets set target_questions=3, target_carousels=2 where primary_node_id=$1", [small]);
+    await act("", "service_role");
+    const current = await order(small);
+    assert.deepEqual(current.targets, { questions: 3, carousels: 2, flashcards: 0, pills: 0, polls: 0 });
+    assert.equal(createPlan(current, 20).quantity, 3);
+
+    const dossierFor = (batchId, subject = small) => ({
+      id: stableId("dossier-batch", subject, batchId), batch_id: batchId, primary_node_id: subject, block_slug: "mesmo-bloco",
+      source_title: "Fonte", page_range: "1", status: "aprovado", atomic_facts: [], normative_conflicts: [],
+      divergences: [], mnemonics: [], jurisprudence: [], exam_insights: [], missing_gaps: []
+    });
+    const question = (dossier, subAngle) => ({
+      id: stableId("card", dossier.primary_node_id, dossier.block_slug, subAngle), dossier_id: dossier.id,
+      primary_node_id: dossier.primary_node_id, discipline_id: discipline, card_type: "question", status: "gerado_ia",
+      style: "papiragram", difficulty_tier: "letra_lei", qa_flags: [], legal_refs: [], concept_key: subAngle,
+      content_payload: { sub_angle: subAngle, formato: "certo_errado", banca: "PAPIRAGRAM", cognitive_tier: "memorizacao" }
+    });
+    const stage = (lot, cards) => one("select public.factory_stage_batch($1,$2) value", [lot, JSON.stringify(cards)]);
+    const blocked = dossierFor("lote-grupo", group);
+    await assert.rejects(stage(blocked, [question(blocked, "sem-producao")]), /folhas ativas/);
+    const first = dossierFor("lote-01");
+    const second = dossierFor("lote-02");
+    const original = question(first, "primeiro");
+    assert.deepEqual(await stage(first, [original]), { inserted: 1, revised: 0, existing: 0 });
+    assert.deepEqual(await stage(second, [question(second, "segundo")]), { inserted: 1, revised: 0, existing: 0 });
+    const updated = await order(small);
+    assert.equal(updated.question_stock.papiragram.N1, 2);
+    assert.equal(updated.gaps.questions, 1);
+    assert.equal(createPlan(updated, 20).quantity, 1);
+    const third = dossierFor("lote-03");
+    await assert.rejects(stage(third, [question(third, "terceiro"), question(third, "quarto")]), /lacuna de questões mudou/);
+    await db.exec("reset role");
+    await db.query("update public.feed_cards set status='arquivado' where id=$1", [original.id]);
+    await db.query("insert into public.editorial_factory_returns (card_id,reviewer_id,reason) values ($1,$2,'Corrija a assertiva')", [original.id, admin]);
+    await act("", "service_role");
+    const returned = await order(small);
+    assert.equal(returned.returned_cards[0].batch_id, first.batch_id);
+    assert.ok(returned.blocked_sub_angles.includes("primeiro"));
+    assert.ok(returned.dossier_sub_angles[first.id].includes("primeiro"));
+    const otherBlock = { ...third, block_slug: "bloco-diferente" };
+    await assert.rejects(stage(otherBlock, [question(otherBlock, "primeiro")]), /ângulos já usados/);
+    const correction = { ...original, content_payload: { ...original.content_payload, enunciado: "Correção" } };
+    assert.deepEqual(await stage(first, [correction]), { inserted: 0, revised: 1, existing: 0 });
+    assert.deepEqual(await stage(first, [correction]), { inserted: 0, revised: 0, existing: 1 });
+    const { rows } = await db.query("select id,batch_id from public.editorial_dossiers where primary_node_id=$1 order by batch_id", [small]);
+    assert.deepEqual(rows, [first, second].map(({ id, batch_id }) => ({ id, batch_id })));
   });
 });

@@ -67,7 +67,7 @@ A coluna de acesso resume políticas e grants de `anon` e `authenticated`. **Don
 | `user_saved_cards` | `user_id`, `card_id`, `saved_at` | Dono lê e gerencia os salvos. |
 | `papiragram_mock_exams` | `id`, `user_id`, `template_id`, `mode`, `criterion`, `questions`, `report`, `finished_at` | Acesso por RPC. A tabela está sem política e sem grants diretos para os papéis clientes. |
 | `card_reports` | `id`, `card_id`, `reporter_key`, `user_id`, `reason`, `card_snapshot`, `credibility_weight`, `status`, `resolved_at` | Visitante e aluno podem registrar denúncias abertas e ler as próprias, por usuário ou chave do relator. Admin gerencia. |
-| `editorial_dossiers` | `id`, `primary_node_id`, `block_slug`, `source_title`, `page_range`, `atomic_facts`, `normative_conflicts`, `status` | Admin lê. Fábrica grava via `factory_stage_batch`. |
+| `editorial_dossiers` | `id`, `primary_node_id`, `block_slug`, `source_title`, `page_range`, `atomic_facts`, `normative_conflicts`, `status`; `batch_id` na Entrega 1A local | Admin lê. Fábrica grava via `factory_stage_batch`. |
 | `editorial_mrp_targets` | `primary_node_id`, `density_tier`, `priority`, `target_questions`, `target_carousels`, `target_flashcards`, `target_pills`, `target_polls` | Admin lê, insere e atualiza metas. |
 | `editorial_factory_returns` (Etapa 2 local) | `card_id`, `reviewer_id`, `reason`, `returned_at` | Admin e serviço da Fábrica leem. A RPC administrativa grava a decisão com `auth.uid()`. |
 | `leagues` | `id`, `name`, `is_private`, `tier_level`, `invite_code`, `owner_id` | Autenticado lê liga pública ou privada própria/da qual é membro. Pode criar privada em seu nome. |
@@ -159,9 +159,9 @@ Há índices parciais para cards aprovados por nó e disciplina. O histórico de
 - Tipos do banco e do contrato JS: `question`, `carousel`, `short_post`, `poll`, `photo_post`, `flashcard`. O leitor reconhece flashcard antigo em `question` com `content_payload.formato = flashcard`. A fábrica gera o tipo nativo.
 - Questões usam `enunciado`, `formato`, `alternativas`, `gabarito`, `comentario` e `ponto_chave`. A Fábrica compõe `comentario` a partir de `commentary` e valida `normative_basis` quando fornecida.
 - O carrossel v2 exige 8 a 10 telas na geração, com gancho, regras, exceção, exemplos, resumo ou mnemônico e micro-check final. O renderizador dá suporte aos cards existentes.
-- A Fábrica valida limites 80/140/160 de frente, verso e explicação do flashcard, timer de 10 segundos e enquetes com duas ou três opções. Pílulas acima de 240 caracteres recebem alerta de revisão.
+- **13/12/2026 (Manaus), Entrega 1A local.** A migration `20261213140841_factory_batch_matrix.sql` acrescenta identidade de lote ao dossiê e substitui a curva 60/30/10 e as antigas metas automáticas. Folhas ativas P/M/G têm 25/50/100 questões e nível 40/40/20. Agrupadores seguem bloqueados e metas manuais prevalecem. A definição das duas RPCs anteriores foi conferida via MCP somente leitura.
 
-O planner de ângulos usa as lacunas da ordem e os fatos do dossiê aprovado, com um card por ângulo no lote. O validador sinaliza distribuição de gabaritos Certo/Errado fora da faixa de 40% a 60%.
+O plano usa receitas de 10, 20 ou 25 questões, limitadas à lacuna em estoque. A validação confere o nível canônico, a banca, a receita e as cinco opções A–E de FGV/FCC. A distribuição de gabaritos C/E fora de 40–60% gera alerta. Com pelo menos dez questões A–E, uma letra acima de 40% bloqueia o lote.
 
 - **12/12/2026 (Manaus)**. A rubrica jurídica FGV em `factory/skills/03-fabrica-questoes.md` exige caso com fato decisivo, cinco alternativas com gabarito único e refutação dos quatro distratores. A revisão confere as fontes aplicáveis e encaminha lacunas e conflitos à etapa de dossiê.
 
@@ -169,15 +169,15 @@ O campo `content_payload.normative_basis` é opcional. Quando presente, o contra
 
 | Etapa | Entrada e saída verificadas |
 | --- | --- |
-| Ordem (`npm run factory:mrp`) | O Studio fornece o UUID. `get_mrp_production_order` produz `00-order.json` com metas, lacunas, ângulos em uso e devoluções pendentes após a Etapa 2. |
-| Ingestão (`npm run factory:ingest`) | Extrai um intervalo do PDF local para `01-sanitized`, com recortes visuais quando indicados. |
-| Geração (`factory/skills/01` a `04`) | Gera `02-dossier.json`, que exige aprovação local, depois `03-angles.json`, `04-questions.json` e `05-retention.json`. |
-| Validação (`npm run factory:validate`) | Confere tipo, payload, vínculo a fato e ângulo, duplicatas, conflitos normativos e regras editoriais. Emite `06-validation-report.json` com erros, alertas e fingerprints. |
-| Envio (`npm run factory:push`) | Revalida os checkpoints contra o relatório, usa IDs estáveis e chama `factory_stage_batch` com `service_role`. A operação grava dossiê e rascunhos juntos. |
+| Ordem (`npm run factory:mrp`) | A RPC entrega metas, lacunas, ângulos em uso e devoluções. O CLI grava `00-order.json` com a receita e o `batch_id` e imprime os comandos seguintes. |
+| Ingestão (`npm run factory:ingest`) | Extrai um intervalo do PDF ou sanitiza Markdown/texto em `01-sanitized`. Preserva recortes visuais do PDF, títulos e referências normativas. |
+| Geração (`factory/skills/01` a `04`) | Gera o dossiê para aprovação local, o plano de ângulos e as questões. O checkpoint `05-retention.json` fica `[]` nos lotes de questões. |
+| Validação (`npm run factory:validate`) | Confere o lote, os checkpoints e a receita. Emite `06-validation-report.json` com erros, alertas e fingerprints dos arquivos e payloads. |
+| Envio (`npm run factory:push`) | Exibe o host Supabase, revalida o relatório e chama `factory_stage_batch` com IDs estáveis. A RPC grava dossiê e rascunhos juntos e confere a lacuna atual para novas questões. |
 | Revisão (`studio.html`) | `factory_review_queue` separa cards com alerta e mostra a amostra do lote limpo. `factory_approve_batch` valida o token de todos os cards limpos para publicação em lote e aceita a aprovação individual dos sinalizados. |
 | Legado | `archive_legacy_node_cards` arquiva cards antigos após verificar a cobertura aprovada dos novos formatos no assunto. |
 
-Os PDFs ficam em `fontes/` e os checkpoints em `local-factory/workspaces/<UUID>/`. Ambos são locais e ignorados pelo Git. O envio usa dossiê estruturado e cards, sem copiar os PDFs ao Storage.
+Os PDFs ficam em `fontes/` e os checkpoints em `local-factory/workspaces/<UUID>/<BATCH_ID>/`. Ambos são locais e ignorados pelo Git. A correção usa o `--batch` original e mantém o UUID do card por assunto, `block_slug` e `sub_angle`.
 
 ## 5. Decisões Fechadas de Produto e Arquitetura
 
@@ -186,7 +186,7 @@ Os PDFs ficam em `fontes/` e os checkpoints em `local-factory/workspaces/<UUID>/
 - `taxonomy_nodes` é a referência de ordem das disciplinas e assuntos. Preserve os vínculos com cards, editais e progresso ao reorganizar assuntos.
 - Preserve o app mobile e o acervo offline, o parser compartilhado de texto rico e o texto em PT-BR claro, escaneável, sem travessões ou jargão militar.
 - Mantenha agregação no caminho de escrita das tentativas e use os agregados nas leituras analíticas. Micro-check de carrossel, enquete e card motivacional ficam fora da proficiência e do Caderno de Erros. Flashcards têm classificação própria.
-- Preserve o histórico de conteúdo por arquivamento suave (`arquivado`). Na Fábrica, configure densidade P/M por assunto, subdivida os assuntos G e siga a régua de dificuldade 60% N1, 30% N2 e 10% N3.
+- Preserve o histórico de conteúdo por arquivamento suave (`arquivado`). Na Fábrica, use o plano da folha ativa e a receita gravada no lote.
 
 - Os quatro [documentos de produto e marca](../README.md#documentação-obrigatória-de-produto-e-marca) definem posicionamento, tom, conversão, acesso e distribuição do Papiragram. A oferta visível usa R$ 19,90/mês e R$ 199,90/ano. O teto diário de 15 cards e o checkout Asaas estão versionados na entrega local de 13/12/2026. A política inicia desativada e o gateway aguarda validação no sandbox.
 

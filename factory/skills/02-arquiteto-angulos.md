@@ -1,13 +1,15 @@
 # Planejar ângulos
 
-Leia `00-order.json` e o dossiê aprovado em `02-dossier.json`. Planeje ângulos inéditos e exclua os presentes em `blocked_sub_angles`.
+Leia `00-order.json` e o dossiê aprovado em `02-dossier.json` no workspace do lote. Planeje ângulos inéditos e exclua os presentes em `blocked_sub_angles`, salvo as correções dos cards do próprio dossiê.
 
 Explore regra, exceção, prazo, contraste e caso concreto em ângulos distintos. Use um `cluster_id` comum no mesmo subtema e `sub_angle` exclusivo para cada card.
 
-Considere as lacunas de formato, estilo e dificuldade. Use 60% N1, 30% N2 e 10% N3 como a curva de estoque. Em temas G, gere uma ordem por subassunto.
+Use a quantidade e cada par `(style, N1/N2/N3)` de `batch_plan.distribution` como receita. A [matriz de estoque e as receitas](../README.md#1-escolher-o-subassunto-e-gerar-a-ordem) usam 40/40/20. Quando a lacuna for menor, siga a receita reduzida já calculada na ordem. Trabalhe em folhas ativas, inclusive as de densidade G.
 
-Para cada carrossel, agrupe duas ou três regras irmãs, ou um quadro comparativo com exceção e exemplo. Use IDs de fatos que sustentem todas as partes do roteiro.
+Planeje um ângulo por questão. Use `05-retention.json` igual a `[]` no lote padrão. Quando o operador pedir retenção em assunto com meta manual, planeje um ângulo por card adicional, dentro da lacuna de cada formato.
 
-Grave `03-angles.json` como lista com `sub_angle`, `cluster_id`, `card_type`, `style`, `difficulty` (1, 2 ou 3) e `fact_ids` (lista de IDs em `atomic_facts`). Use slugs em minúsculas para as chaves.
+Grave `03-angles.json` com `sub_angle`, `cluster_id`, `card_type: "question"`, `style`, `difficulty` e `fact_ids` (IDs de `atomic_facts`). Use slugs em minúsculas e `difficulty` 1 para N1, 2 para N2 e 3 para N3.
 
 Use uma ideia por bloco, até duas frases e até dois termos em caixa alta. Para listas use `•` ou `1.`. Escreva sem travessões.
+
+Aplique o [Filtro Anti-IA](../../docs/BRAND_AND_VOICE.md#6-filtro-anti-ia-fala-de-gente-vs-fala-de-robô).

@@ -2,6 +2,8 @@
 
 Leia `02-dossier.json`, `03-angles.json` e o `01-sanitized/block-XX.md` correspondente ao dossiê. Grave `04-questions.json` como lista de cards com redação original e fatos ancorados no dossiê.
 
+Siga `batch_plan` de `00-order.json`, com a contagem exata e a receita por estilo e nível. Nas correções, preserve `sub_angle` e trabalhe no mesmo `batch_id`.
+
 No card, use `primary_node_id`, `card_type: "question"`, `style`, `difficulty`, `sub_angle`, `cluster_id`, `concept_key`, `legal_refs` (lista) e `trap_type`. O envio atribui `status: "gerado_ia"`.
 
 Use `trap_type` entre `conceito_direto`, `inversao_prazo`, `troca_pode_deve`, `excecao_como_regra`, `generalizacao_indevida`, `troca_institutos`, `literalidade_vs_jurisprudencia` e `calculo_logico`.
@@ -13,7 +15,9 @@ Use `trap_type` entre `conceito_direto`, `inversao_prazo`, `troca_pode_deve`, `e
 
 Em pontos divergentes, declare a fonte no enunciado. Em conflitos constitucionais, explicite o conflito. Em Informática, informe o ambiente e a versão em `software_env` e cite-os no enunciado.
 
-Em `content_payload` use `formato` (`certo_errado` ou `multipla_escolha`), `enunciado`, `alternativas` (`{ id, texto }`), `gabarito` (ID) e `commentary`. Use IDs `C` e `E` no formato binário ou três a cinco IDs de `A` a `E` na múltipla escolha.
+Em `content_payload` use `formato` (`certo_errado` ou `multipla_escolha`), `enunciado`, `alternativas` (`{ id, texto }`), `gabarito` (ID), `commentary` e `cognitive_tier` canônico. O mapeamento nos dois sentidos é `N1 ↔ memorizacao`, `N2 ↔ atencao`, `N3 ↔ caso_concreto`. Se preencher `banca`, use o `style` em maiúsculas.
+
+Use IDs `C` e `E` no binário, com 40% a 60% de cada gabarito quando a quantidade permitir. FGV e FCC exigem exatamente `A`, `B`, `C`, `D` e `E`. Com pelo menos 10 questões de múltipla escolha, cada letra pode responder por até 40% dos gabaritos desse formato no lote.
 
 Faça da explicação comentada o centro do feedback. Organize a regra em `commentary.verdict`, o raciocínio com a referência ou exemplo em `legal_anchor` e a pegadinha em `trap_alert`. Use bullets quando ajudarem a escanear o raciocínio e preencha `distractors_note` na múltipla escolha.
 
@@ -62,3 +66,5 @@ A explicação e o macete sustentam o feedback. Use `content_payload.normative_b
 Em RLM e Exatas, registre a resolução em `content_payload.scratchpad_math` antes de definir o gabarito. Use `$...$` para fórmulas inline e `$$...$$` para fórmulas em bloco.
 
 Use até duas frases por bloco, uma ideia por bloco, até dois termos em caixa alta e listas com `•` ou `1.`. Escreva sem travessões.
+
+Aplique o [Filtro Anti-IA](../../docs/BRAND_AND_VOICE.md#6-filtro-anti-ia-fala-de-gente-vs-fala-de-robô) ao comentário e ao macete. Use termos da matéria e explique a pegadinha com a precisão de uma banca.

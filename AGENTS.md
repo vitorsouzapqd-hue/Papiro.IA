@@ -43,7 +43,8 @@ Projeto estático offline-first (**HTML/CSS/JS puros, sem transpilação TS**) p
    - Agregação O(1) na escrita (proibido varrer `user_card_interactions` em leituras analíticas).
    - Micro-checks do último slide de Carrosséis, Enquetes e cards Motivacionais não pontuam no cálculo de proficiência nem entram no Caderno de Erros.
 3. **Expansão MRP e Carrosséis v2:**
-   - Metas por assunto (`taxonomy_nodes`) seguem a densidade do tópico (`P`: 15–20Q + 2–3C; `M`: 35Q + 5–7C + 10FC + 5 Pílulas + 3 Enquetes; `G`: subdividir leis extensas em nós menores). Curva de dificuldade: `60% N1 / 30% N2 / 10% N3`.
+   - A Entrega 1A substitui a curva editorial de estoque `60/30/10` e as metas antigas de `P/M/G`. As metas automáticas por folha ativa são **P = 25, M = 50, G = 100 questões objetivas**, com **40% N1 / 40% N2 / 20% N3**. Os outros formatos têm meta automática zero. Metas manuais prevalecem e nós agrupadores seguem bloqueados para produção direta.
+   - A receita do lote é definida em `00-order.json` a partir de `--quantity 10 | 20 | 25` (padrão `20`) e da lacuna líquida. Consulte [Fábrica v2](factory/README.md) para o mix por estilo e nível e o uso de `--batch` nas etapas locais.
    - **Carrosséis (`docs/METODOLOGIA-CARROSSEIS.md`):** todo carrossel deve ter de **8 a 10 telas**, estruturadas em HTML/CSS nativo com gancho, regras agrupadas, exceção/pegadinha, exemplos práticos/leves (máx. 2 telas leves mantendo rigor técnico), resumo/mnemônico e micro-check interativo de 1 clique na última tela.
 4. **PDFs de cursinho (`fontes/`):**
    - Nunca registrar arquivos de `fontes/` em `core/catalog.js` nem ler PDFs inteiros de uma vez (extrair por intervalo de páginas sanitizando rodapés/topos de copyright, dados pessoais e páginas em branco de anotação).

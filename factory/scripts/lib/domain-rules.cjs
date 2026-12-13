@@ -2,10 +2,10 @@
 
 const contracts = require("../../../core/papiragram-contracts.js");
 const katex = require("katex");
+const { levels, tierByLevel } = require("./editorial-matrix.cjs");
 
 const styles = { question: ["papiragram", "cebraspe", "fgv", "fcc"],
   carousel: ["carousel"], flashcard: ["flashcard"], short_post: ["pill"], poll: ["poll"] };
-const cognitive = ["memorizacao", "atencao", "caso_concreto"];
 const bands = ["letra_lei", "lei_seca_modificada", "fgv"];
 const traps = ["conceito_direto", "inversao_prazo", "troca_pode_deve", "excecao_como_regra",
   "generalizacao_indevida", "troca_institutos", "literalidade_vs_jurisprudencia", "calculo_logico"];
@@ -82,15 +82,20 @@ function validateText(value) {
 function validateQuestion(card, cardPayload, facts, conflicts, order) {
   const { enunciado, alternativas, formato, gabarito, commentary, scratchpad_math } = cardPayload;
   check(formato === "certo_errado" || formato === "multipla_escolha", "Formato de questão inválido.");
-  check(text(enunciado) && alternativas.every(item => text(item.texto)) && traps.includes(card.trap_type), "Enunciado, alternativas ou trap_type inválidos.");
+  check(Array.isArray(alternativas) && text(enunciado) && alternativas.every(item => text(item?.texto)) &&
+    traps.includes(card.trap_type), "Enunciado, alternativas ou trap_type inválidos.");
+  const banca = card.style.toUpperCase();
+  check(cardPayload.banca === undefined || cardPayload.banca === banca, "content_payload.banca deve corresponder ao style (" + banca + ").");
+  const level = levels[card.difficulty - 1];
+  check(contracts.isCognitiveTier(cardPayload.cognitive_tier) && cardPayload.cognitive_tier === tierByLevel[level],
+    "content_payload.cognitive_tier deve ser " + tierByLevel[level] + " para " + level + ".");
   if (formato === "certo_errado") {
     check(alternativas.map(item => item.id).sort().join("") === "CE", "Use as alternativas C e E.");
   } else {
-    check(alternativas.length >= 3 && alternativas.length <= 5 &&
-      alternativas.every(item => /^[A-E]$/.test(item.id)), "Use de 3 a 5 IDs A–E.");
+    check(alternativas.map(item => item.id).sort().join("") === "ABCDE", "FGV e FCC exigem exatamente 5 alternativas com os IDs A, B, C, D e E.");
   }
-  check(card.style !== "cebraspe" || formato === "certo_errado", "Cebraspe exige Certo/Errado.");
-  check(!["fgv", "fcc"].includes(card.style) || formato === "multipla_escolha", "FGV e FCC exigem múltipla escolha.");
+  const binaryStyle = ["papiragram", "cebraspe"].includes(card.style);
+  check(binaryStyle === (formato === "certo_errado"), binaryStyle ? banca + " exige Certo/Errado." : banca + " exige múltipla escolha.");
   check(text(commentary?.verdict) && text(commentary.legal_anchor) && text(commentary.trap_alert) &&
     (formato === "certo_errado" || text(commentary.distractors_note)), "Complete os blocos do comentário.");
   const comentario = ["**" + commentary.verdict + "**", commentary.legal_anchor, commentary.trap_alert,
@@ -111,7 +116,7 @@ function validateQuestion(card, cardPayload, facts, conflicts, order) {
     check(text(scratchpad_math) && /\$/.test(scratchpad_math), "Registre a resolução KaTeX em scratchpad_math.");
   }
   [enunciado, comentario, ...alternativas.map(item => item.texto), scratchpad_math ?? ""].forEach(validateMath);
-  return { ...cardPayload, gabarito, comentario, cognitive_tier: cognitive[card.difficulty - 1] };
+  return { ...cardPayload, banca, gabarito, comentario };
 }
 
 function validateRetention(type, payload, flags) {

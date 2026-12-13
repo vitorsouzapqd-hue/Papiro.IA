@@ -1,6 +1,8 @@
 # Gerar retenção
 
-Leia `02-dossier.json` e `03-angles.json`. Grave `05-retention.json` como lista. Cada card declara `primary_node_id`, `card_type`, `style`, `difficulty`, `sub_angle`, `cluster_id`, `concept_key`, `legal_refs` e `content_payload`.
+Leia `00-order.json`. Nos lotes de questões da Entrega 1A, grave `05-retention.json` como `[]`. A meta automática de estoque de retenção é zero. Se o operador pedir retenção e houver lacuna de meta manual, siga os ângulos aprovados em `03-angles.json` e respeite a lacuna do formato.
+
+Cada card declara `primary_node_id`, `card_type`, `style`, `difficulty`, `sub_angle`, `cluster_id`, `concept_key`, `legal_refs` e `content_payload`.
 
 ## Carrossel
 
@@ -23,3 +25,5 @@ Cada slide contém `heading` e o conteúdo correspondente ao layout. Use `ordem`
 • Enquete (`poll`): `handle`, `pergunta`, duas ou três `opcoes` (`{ id, texto }`), `gabarito` (ID) e `explicacao` até 200 caracteres.
 
 Em PT-BR, use até duas frases por bloco, uma ideia por bloco e até dois termos em caixa alta. Para listas use `•` ou `1.`. Escreva sem travessões.
+
+Aplique o [Filtro Anti-IA](../../docs/BRAND_AND_VOICE.md#6-filtro-anti-ia-fala-de-gente-vs-fala-de-robô) às explicações e aos exemplos.
