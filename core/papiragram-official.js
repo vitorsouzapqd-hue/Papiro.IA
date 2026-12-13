@@ -89,7 +89,7 @@
     pending: [],
     current: null,
     focus: null,
-    page: { mode: "browse", disciplineId: null, nodeId: null, disciplineIds: [], nodeIds: [], difficultyTier: null, limit: 20, offset: 0 },
+    page: { mode: "browse", disciplineId: null, nodeId: null, disciplineIds: [], nodeIds: [], difficultyTier: null, bancas: [], limit: 20, offset: 0 },
     exhausted: false,
     explorePromptShown: false,
     skippedIds: new Set(),
@@ -658,7 +658,24 @@
   let loadingContinuousBatch = null;
   let continuousSentinelObserver = null;
   let flashcardVisibilityObserver = null;
+  let cardExposureObserver = null;
   const flashcardTimers = new Map();
+
+  function ensureExposureObserver() {
+    if (cardExposureObserver || !pg.feedEngine?.createExposureObserver) return cardExposureObserver;
+    cardExposureObserver = pg.feedEngine.createExposureObserver({
+      rootEl: stage,
+      threshold: 0.5,
+      minDurationMs: 350,
+      onExpose: item => feedCtrl.markItemShown?.(item)
+    });
+    return cardExposureObserver;
+  }
+
+  function cleanupExposureObserver() {
+    cardExposureObserver?.disconnect?.();
+    cardExposureObserver = null;
+  }
 
   function cleanupFlashcardObservers() {
     flashcardVisibilityObserver?.disconnect();
@@ -670,6 +687,7 @@
   function cleanupContinuousObservers() {
     continuousSentinelObserver?.disconnect();
     continuousSentinelObserver = null;
+    cleanupExposureObserver();
     cleanupFlashcardObservers();
     continuousTracker.reset();
   }
@@ -741,9 +759,11 @@
 
     const freshItems = continuousTracker.filterNewItems(items);
     const hasCards = Boolean(deck.querySelector(".ig-slide"));
+    const exposure = ensureExposureObserver();
     for (const [index, item] of freshItems.entries()) {
       const slide = cardsMod.renderCard(item, { lazyImage: hasCards || index > 0 });
       deck.append(slide);
+      exposure?.observe(slide, item);
     }
 
     if (continuousExhausted) {
@@ -859,13 +879,25 @@
     showCurrentCard: ({ animate = true, direction = "up" } = {}) => {
       app.classList.remove("is-setting-up", "is-auth");
       setContinuousMode(false);
+      cleanupExposureObserver();
       if (!state.current) return;
       setTimeout(maybeOfferInstall, 600);
       const slide = cardsMod.renderCard(state.current);
       if (animate) animateTransition(slide, direction);
       else deck.replaceChildren(slide);
+      const exposure = ensureExposureObserver();
+      if (exposure && typeof IntersectionObserver === "function") {
+        exposure.observe(slide, state.current);
+      } else {
+        feedCtrl.markItemShown?.(state.current);
+      }
       updateHUD();
     },
+    triggerCardShown: item => {
+      if (cardExposureObserver) return cardExposureObserver.triggerNow(item);
+      return false;
+    },
+    onFeedReset: () => cleanupExposureObserver(),
     isContinuousMode: () => continuousModeActive,
     renderContinuousBatch,
     onReinforcementInjected: (parentItem, reinforcementItem) => {
@@ -878,6 +910,7 @@
         : null;
       if (anchor) anchor.after(slide);
       else deck.append(slide);
+      ensureExposureObserver()?.observe(slide, reinforcementItem);
     }
   });
   const notebook = pg.notebook.create({

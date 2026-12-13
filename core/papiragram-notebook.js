@@ -2,8 +2,9 @@
   "use strict";
 
   function progressLabel(entry) {
+    if (entry?.resolved_at) return "Superado · 2 acertos ou 1 após 24h";
     const hits = Number(entry?.consecutive_correct) === 1 ? 1 : 0;
-    return entry?.resolved_at ? "2/2 · Superado" : hits + "/2 acertos para zerar";
+    return hits + "/2 acertos seguidos ou 1 após 24h";
   }
 
   function dueReviews(snapshot) {

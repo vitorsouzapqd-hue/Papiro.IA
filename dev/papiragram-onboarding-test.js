@@ -566,11 +566,19 @@
       row.feed_source === "for_you" && row.is_correct != null && (!since || row.answered_at >= since)),
     listSavedCards: async ({ cardId }) => saved.has(cardId) ? [{ card_id: cardId }] : [],
     setCardSaved: async (cardId, value) => { if (value) saved.add(cardId); else saved.delete(cardId); saveSession(); },
-    getExploreFeed: async ({ mode = "browse", disciplineId, nodeId, disciplineIds = [], nodeIds = [], difficultyTier, limit = 20, offset = 0 } = {}) => {
+    getExploreFeed: async ({ mode = "browse", disciplineId, nodeId, disciplineIds = [], nodeIds = [], difficultyTier, bancas = [], excludeIds = [], limit = 20, offset = 0 } = {}) => {
       if (!profile?.is_pro) return { success: false, code: "PRO_REQUIRED" };
       const nodeSet = new Set([...(Array.isArray(nodeIds) ? nodeIds : []), ...(nodeId ? [nodeId] : [])].filter(Boolean));
       const discSet = new Set([...(Array.isArray(disciplineIds) ? disciplineIds : []), ...(disciplineId ? [disciplineId] : [])].filter(Boolean));
+      const normBoard = v => {
+        const clean = String(v || "").trim().toUpperCase();
+        return clean === "CESPE" ? "CEBRASPE" : clean;
+      };
+      const boardSet = new Set((Array.isArray(bancas) ? bancas : []).map(normBoard).filter(Boolean));
+      const excludeSet = new Set((Array.isArray(excludeIds) ? excludeIds : []).filter(Boolean));
       let pool = proCards.filter(card => {
+        if (excludeSet.has(card.id)) return false;
+        if (boardSet.size && !boardSet.has(normBoard(card.content_payload?.banca))) return false;
         if (difficultyTier && card.difficulty_tier !== difficultyTier) return false;
         if (!matchesExploreMode(card, mode)) return false;
         if (nodeSet.size && discSet.size) {
@@ -600,7 +608,8 @@
         }
         pool = mixed;
       }
-      const items = pool.slice(offset, offset + limit);
+      const sliceStart = excludeSet.size ? 0 : offset;
+      const items = pool.slice(sliceStart, sliceStart + limit);
       const emptyNotices = {
         saved: "Você ainda não salvou nenhum card com esses filtros.",
         errors: "Nenhum erro registrado com esses filtros. Boa!",
@@ -611,6 +620,7 @@
         mode,
         count: pool.length,
         items,
+        pagination: { has_more: pool.length > sliceStart + items.length },
         notice: pool.length ? null : (emptyNotices[mode] || "Nenhum card com esses filtros.")
       };
     },

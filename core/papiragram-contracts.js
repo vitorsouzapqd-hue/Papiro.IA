@@ -39,6 +39,42 @@
   });
   const EDITORIAL_TIERS = Object.freeze(["P1", "P2", "P3"]);
   const FEED_SOURCES = Object.freeze(["for_you", "explore", "weekend_challenge"]);
+  const EXPLORE_BOARDS = Object.freeze(["PAPIRAGRAM", "CEBRASPE", "FGV", "FCC"]);
+
+  function normalizeBoard(value) {
+    const clean = String(value ?? "")
+      .trim()
+      .toUpperCase()
+      .replace(/^(?:ESTILO|PADR[ÃA]O)\s+/i, "")
+      .trim();
+    if (!clean) return "";
+    if (["PAPIRAGRAM", "PAPIRO", "PAPIRO.IA", "PAPIRAGRAM OFICIAL"].includes(clean)) return "PAPIRAGRAM";
+    if (["CEBRASPE", "CESPE", "CESPE/UNB", "CESPE CEBRASPE", "CEBRASPE/CESPE"].includes(clean)) return "CEBRASPE";
+    if (["FGV", "FUNDACAO GETULIO VARGAS", "FUNDAÇÃO GETÚLIO VARGAS"].includes(clean)) return "FGV";
+    if (["FCC", "FUNDACAO CARLOS CHAGAS", "FUNDAÇÃO CARLOS CHAGAS"].includes(clean)) return "FCC";
+    return clean;
+  }
+
+  function computeAnswerXp({
+    cardType,
+    feedSource = "for_you",
+    isCorrect = null,
+    alreadyConsumed = false,
+    doubleXpUntil = null,
+    doubleXpActive = false,
+    now = Date.now()
+  } = {}) {
+    if (alreadyConsumed) return 0;
+    const mult = doubleXpActive || (doubleXpUntil && Date.parse(doubleXpUntil) > now) ? 2 : 1;
+    if (cardType === "question" || cardType === "flashcard") {
+      if (isCorrect !== true) return 0;
+      const base = feedSource === "explore" ? 2 : 10;
+      return base * mult;
+    }
+    if (cardType === "poll") return 2 * mult;
+    if (["carousel", "short_post", "photo_post"].includes(cardType)) return 3 * mult;
+    return 0;
+  }
   const CAROUSEL_ARCHETYPES = Object.freeze([
     "versus", "exceptions", "trap_autopsy", "process_flow", "numbers_map", "case_law", "mnemonic_deep"
   ]);
@@ -462,6 +498,7 @@
     CATALOG_FLOOR,
     FEED_CADENCE,
     EDITORIAL_TIERS,
+    EXPLORE_BOARDS,
     isCardStatus,
     isCardType,
     isFlashcard,
@@ -469,6 +506,8 @@
     isCognitiveTier,
     isEditorialTier,
     isFeedSource,
+    normalizeBoard,
+    computeAnswerXp,
     classifyQuestionComplexity,
     normalizePayload,
     normalizeApprovedCard,

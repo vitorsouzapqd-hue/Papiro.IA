@@ -2,6 +2,7 @@
   "use strict";
 
   function createOfficialFeed(ctx) {
+    const contracts = (typeof require === "function" ? require("./papiragram-contracts.js") : root.mhPapiragramContracts) || {};
     const uiKit = root.Papiragram?.uiKit || {};
     const { element, ICONS, number, applyAvatarStyle, applyDisciplineAvatar, disciplineInitials, haptic, playFeedbackSound, spawnXpPop } = uiKit;
     const { api, study, state, onbMod } = ctx;
@@ -22,7 +23,11 @@
     let achievementFilter = root.Papiragram?.generateClientEventId?.();
     let mixCursor = 0;
     const mixOffsets = new Map();
-    let streakAccount = null;
+    const streakAccountInit = null;
+    const stagedIds = new Set();
+    const batchDisciplines = [];
+    const MAX_FETCH_ATTEMPTS = 3;
+    let streakAccount = streakAccountInit;
     let answerStreak = 0;
     const streakMessages = {
       3: "3 seguidas. A banca já abriu recurso.",
@@ -43,11 +48,44 @@
     let activeSearchRunner = null;
     let disposeFilterModal = null;
 
+    function isLocallyReported(cardId) {
+      return Boolean(cardId && root.Papiragram?.reports?.isCardReported?.(cardId));
+    }
+
+    function markItemShown(item) {
+      if (!item?.card?.id || item._shownRecorded) return false;
+      if (item._feedRevision != null && item._feedRevision !== feedRevision) return false;
+      item._shownRecorded = true;
+      const adaptiveMode = state.feedSource === "for_you" && !state.onboarding && !item.visitorChallenge && !item.challenge;
+      item.adaptivePosition = adaptive.shown(item.card, adaptiveMode);
+      return true;
+    }
+
+    function triggerItemShown(item) {
+      if (!item?.card?.id || item._shownRecorded) return false;
+      if (typeof ctx.triggerCardShown === "function" && ctx.triggerCardShown(item)) return true;
+      return markItemShown(item);
+    }
+
+    function resolvePreferredBoards(profile) {
+      const normalize = engine.normalizeBoardName || (v => String(v || "").trim().toUpperCase());
+      if (Array.isArray(profile?.access?.boards)) {
+        return profile.access.boards.map(normalize).filter(Boolean);
+      }
+      try {
+        const raw = JSON.parse(root.localStorage?.getItem("mh-estudos-papiragram-preferred-boards-v1") || "[]");
+        return Array.isArray(raw) ? raw.map(normalize).filter(Boolean) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
     function hasCustomFilters() {
       return Boolean(
         state.feedSource === "explore" && (
           state.page.mode !== "browse" ||
           state.page.difficultyTier ||
+          (state.page.bancas && state.page.bancas.length) ||
           state.page.disciplineId ||
           state.page.nodeId ||
           (state.page.disciplineIds && state.page.disciplineIds.length) ||
@@ -222,6 +260,7 @@
       if (state.page.mode === "saved") parts.push("Salvos");
       else if (state.page.mode === "errors") parts.push("Caderno de Erros");
       else if (state.page.mode === "light_review") parts.push("Revisão Leve");
+      if (state.page.bancas?.length) parts.push(state.page.bancas.join(", "));
       const discIds = state.page.disciplineIds?.length ? state.page.disciplineIds : (state.page.disciplineId ? [state.page.disciplineId] : []);
       const nodeIds = state.page.nodeIds?.length ? state.page.nodeIds : (state.page.nodeId ? [state.page.nodeId] : []);
       if (nodeIds.length === 1) {
@@ -712,6 +751,11 @@
       const topicMeta = new Map(allCatalog.map(t => [t.node_id, t]));
       let draftMode = state.page.mode || "browse";
       let draftTier = state.page.difficultyTier || "";
+      const draftBancas = new Set(
+        (state.page.bancas || [])
+          .map(b => (engine.normalizeBoardName ? engine.normalizeBoardName(b) : String(b || "").trim().toUpperCase()))
+          .filter(Boolean)
+      );
       let searchQuery = "";
       const selectedNodes = new Set(state.page.nodeIds);
       if (state.page.nodeId) selectedNodes.add(state.page.nodeId);
@@ -728,6 +772,20 @@
         if (dId) expandedDiscs.add(dId);
       }
 
+      const bancaEntries = [
+        ["", "Todas"],
+        ["PAPIRAGRAM", "Papiragram"],
+        ["CEBRASPE", "CEBRASPE"],
+        ["FGV", "FGV"],
+        ["FCC", "FCC"]
+      ];
+      const bancaHelp = {
+        "": "Combina questões de todas as bancas disponíveis no acervo.",
+        PAPIRAGRAM: "Questões inéditas no estilo direto de Certo ou Errado.",
+        CEBRASPE: "Assertivas de Certo ou Errado no padrão CESPE/CEBRASPE.",
+        FGV: "Múltipla escolha com casos práticos e interpretação.",
+        FCC: "Múltipla escolha objetiva com foco em literalidade e prazos."
+      };
       const tiers = [
         ["", "Todos os estilos"], ["letra_lei", "Aquecimento"], ["lei_seca_modificada", "Caça-Pegadinha"],
         ["cebraspe", "Padrão CEBRASPE"], ["fgv", "Padrão FGV"], ["fcc_outras", "Padrão FCC"]
@@ -762,6 +820,7 @@
         if (opener?.isConnected) opener.focus({ preventScroll: true });
       };
       const modeBtns = new Map();
+      const bancaBtns = new Map();
       const tierBtns = new Map();
       filterBody.replaceChildren();
 
@@ -835,6 +894,12 @@
       };
 
       const modeSec = buildPills("Tipo de conteúdo", Object.entries(modes), val => { draftMode = val; syncOptionPills(); }, modeBtns, modeHelp, "pg-nf-mode-help");
+      const bancaSec = buildPills("Bancas", bancaEntries, val => {
+        if (!val) draftBancas.clear();
+        else if (draftBancas.has(val)) draftBancas.delete(val);
+        else draftBancas.add(val);
+        syncOptionPills();
+      }, bancaBtns, bancaHelp, "pg-nf-banca-help");
       const tierSec = buildPills("Estilo de cobrança", tiers, val => { draftTier = val; syncOptionPills(); }, tierBtns, tierHelp, "pg-nf-tier-help");
 
       const discSec = element("section", null, "pg-nf-sec pg-nf-sec-disc");
@@ -863,7 +928,7 @@
         d.setAttribute("aria-hidden", "true");
         return d;
       };
-      filterBody.append(modeSec, mkDivider(), tierSec, mkDivider(), discSec);
+      filterBody.append(modeSec, mkDivider(), bancaSec, mkDivider(), tierSec, mkDivider(), discSec);
 
       const clearBtn = element("button", "Limpar", "pg-nf-clear");
       clearBtn.type = "button";
@@ -873,6 +938,7 @@
 
       const syncOptionPills = () => {
         modeBtns.forEach((pill, val) => pill.setAttribute("aria-pressed", String(draftMode === val)));
+        bancaBtns.forEach((pill, val) => pill.setAttribute("aria-pressed", String(val ? draftBancas.has(val) : draftBancas.size === 0)));
         tierBtns.forEach((pill, val) => pill.setAttribute("aria-pressed", String(draftTier === val)));
       };
       const syncActions = () => {
@@ -1010,7 +1076,7 @@
       };
       searchClear.addEventListener("click", () => { clearSearch(); renderDiscList(); searchInput.focus(); });
       clearBtn.addEventListener("click", () => {
-        draftMode = "browse"; draftTier = ""; clearSearch();
+        draftMode = "browse"; draftTier = ""; draftBancas.clear(); clearSearch();
         selectedNodes.clear(); expandedDiscs.clear();
         syncOptionPills(); renderDiscList(); syncActions();
       });
@@ -1027,6 +1093,7 @@
           disciplineIds: discIdsSel,
           nodeIds,
           difficultyTier: draftTier || null,
+          bancas: [...draftBancas],
           limit: 20,
           offset: 0
         };
@@ -1069,7 +1136,11 @@
       feedRevision++;
       achievementFilter = root.Papiragram?.generateClientEventId?.();
       if (focusNodeId) await configureFocus({ nodeId: focusNodeId });
+      stagedIds.clear();
+      batchDisciplines.length = 0;
+      ctx.onFeedReset?.();
       adaptive.setContext(ctx.getProfile());
+      adaptive.setPreferredBoards?.(resolvePreferredBoards(ctx.getProfile()));
       adaptive.setActiveDisciplines?.(activeCycleIds());
       adaptive.resetCadence();
       sessionHistory.clear();
@@ -1152,7 +1223,8 @@
         const profile = ctx.getProfile();
         if (!profile?.is_pro && (!profile?.access?.freemium ||
           !["browse", "light_review"].includes(state.page.mode) || state.page.difficultyTier ||
-          state.page.disciplineId || state.page.nodeId || state.page.disciplineIds?.length || state.page.nodeIds?.length)) {
+          state.page.bancas?.length || state.page.disciplineId || state.page.nodeId ||
+          state.page.disciplineIds?.length || state.page.nodeIds?.length)) {
           return ctx.block("PRO_REQUIRED", { trigger: state.page.mode === "saved" ? "caderno_cirurgico" : "filter" });
         }
         renderExploreControls();
@@ -1260,116 +1332,194 @@
     }
 
     async function pullSingleItem({ reshuffle = false } = {}) {
-      if (state.recovery && !state.pending.length && !state.exhausted) {
-        state.pending = await state.recovery.nextPage();
-        state.exhausted = !state.pending.length;
-      }
       const adaptiveMode = state.feedSource === "for_you" && !state.onboarding;
-      let selection = state.pending.find(entry => entry.firstCard) || null;
-      if (adaptiveMode && !selection) {
-        state.pending = state.pending.filter(entry => !adaptive.seen.has(entry.card.id));
-      }
-      if (!state.pending.length && adaptiveMode && state.focus) {
-        if (reshuffle && state.focus.exhausted) {
-          state.focus.offset = 0;
-          state.focus.exhausted = false;
-        }
-        if (!state.focus.exhausted) {
-          const excludeIds = new Set([...adaptive.seen, ...state.skippedIds]);
-          let fetched = [];
-          let hasMore = false;
-          if (typeof api.searchFocusCards === "function") {
-            const res = await api.searchFocusCards({
-              nodeId: state.focus.nodeId,
-              query: state.focus.query,
-              limit: 40,
-              offset: state.focus.offset || 0
-            }).catch(() => null);
-            if (res?.success && Array.isArray(res.cards)) {
-              fetched = res.cards;
-              hasMore = Boolean(res.has_more);
-            }
-          } else if (typeof api.listApprovedCards === "function") {
-            const raw = await api.listApprovedCards({
-              nodeId: state.focus.nodeId,
-              limit: 40,
-              offset: state.focus.offset || 0
-            }).catch(() => []);
-            const { nodeMap } = await ensureTaxonomyCatalog();
-            fetched = engine.filterCardsByFocus
-              ? engine.filterCardsByFocus(raw, { nodeId: state.focus.nodeId, query: state.focus.query, topicMap: nodeMap })
-              : raw;
-            hasMore = raw.length === 40;
-          }
-          state.focus.offset = (state.focus.offset || 0) + fetched.length;
-          state.focus.exhausted = !hasMore && fetched.length < 40;
-          state.pending.push(...fetched.filter(card => !excludeIds.has(card.id)).map(card => ({ card })));
-        }
-      }
+      let fallbackPick = null;
 
-      if (!state.pending.length && adaptiveMode && !state.focus) {
-        let queued = false;
-        const excludeIds = new Set([...adaptive.seen, ...state.skippedIds]);
-        if (typeof api.getForYouQueue === "function") {
-          try {
-            const qRes = await api.getForYouQueue({ limit: 20, excludeIds: [...excludeIds] });
-            if (qRes?.success && Array.isArray(qRes.cards) && qRes.cards.length) {
-              const cards = await fillMixedQueue(qRes.cards, excludeIds);
-              if (reshuffle) {
-                for (let i = cards.length - 1; i > 0; i--) {
-                  const j = Math.floor(Math.random() * (i + 1));
-                  [cards[i], cards[j]] = [cards[j], cards[i]];
-                }
+      for (let attempt = 0; attempt < MAX_FETCH_ATTEMPTS; attempt++) {
+        if (state.recovery && !state.pending.length && !state.exhausted) {
+          state.pending = (await state.recovery.nextPage()).filter(
+            entry => entry?.card?.id && !isLocallyReported(entry.card.id) && !stagedIds.has(entry.card.id)
+          );
+          state.exhausted = !state.pending.length;
+        }
+
+        state.pending = state.pending.filter(entry =>
+          entry?.card?.id &&
+          !isLocallyReported(entry.card.id) &&
+          (!stagedIds.has(entry.card.id) || entry.firstCard) &&
+          (!adaptiveMode || entry.firstCard || !adaptive.seen.has(entry.card.id))
+        );
+
+        let selection = state.pending.find(entry => entry.firstCard && !isLocallyReported(entry.card.id)) || null;
+
+        if (!state.pending.length && adaptiveMode && state.focus) {
+          if (reshuffle && state.focus.exhausted) {
+            state.focus.offset = 0;
+            state.focus.exhausted = false;
+          }
+          if (!state.focus.exhausted) {
+            const excludeIds = new Set([...adaptive.seen, ...state.skippedIds, ...stagedIds]);
+            let fetched = [];
+            let hasMore = false;
+            if (typeof api.searchFocusCards === "function") {
+              const res = await api.searchFocusCards({
+                nodeId: state.focus.nodeId,
+                query: state.focus.query,
+                limit: 40,
+                offset: state.focus.offset || 0
+              }).catch(() => null);
+              if (res?.success && Array.isArray(res.cards)) {
+                fetched = res.cards;
+                hasMore = Boolean(res.has_more);
               }
-              state.pending.push(...cards.map(card => ({ card })));
-              queued = state.pending.length > 0;
+            } else if (typeof api.listApprovedCards === "function") {
+              const raw = await api.listApprovedCards({
+                nodeId: state.focus.nodeId,
+                limit: 40,
+                offset: state.focus.offset || 0
+              }).catch(() => []);
+              const { nodeMap } = await ensureTaxonomyCatalog();
+              fetched = engine.filterCardsByFocus
+                ? engine.filterCardsByFocus(raw, { nodeId: state.focus.nodeId, query: state.focus.query, topicMap: nodeMap })
+                : raw;
+              hasMore = raw.length === 40;
             }
-          } catch (_) {}
-        }
-        if (!queued) {
-          await state.current?.studyPromise;
-          const card = await study.nextQuestion({ reshuffle, excludeIds });
-          if (card) state.pending.push({ card });
-        }
-      }
-
-      if (!state.pending.length && state.feedSource === "explore" && !state.exhausted) {
-        const result = await nextExplorePage();
-        if (result.success) {
-          state.pending.push(...result.cards.map(card => ({ card })));
-          state.exhausted = !result.pagination.has_more;
-        } else if (result.code === "PRO_REQUIRED") return { blocked: "PRO_REQUIRED", result };
-      }
-
-      if (adaptiveMode && !selection) {
-        if (!state.focus && state.pending.length) await addOpenQuotaCandidates();
-        await adaptive.prepare(state.pending);
-        if (!selection && state.focus?.priorityCardId) {
-          const pinned = state.pending.find(entry => entry.card.id === state.focus.priorityCardId);
-          state.focus.priorityCardId = null;
-          if (pinned) selection = pinned;
-        }
-        if (!selection) {
-          const avoidDiscipline = reshuffle && !state.focus ? state.current?.card?.discipline_id : null;
-          selection = adaptive.pick(state.pending, flashcardRhythm, avoidDiscipline);
-          if (selection && !selection.reinforces && await adaptive.addBreather(state.pending, selection.card)) {
-            selection = adaptive.pick(state.pending, flashcardRhythm, avoidDiscipline);
+            state.focus.offset = (state.focus.offset || 0) + fetched.length;
+            state.focus.exhausted = !hasMore && fetched.length < 40;
+            state.pending.push(
+              ...fetched
+                .filter(card => card?.id && !excludeIds.has(card.id) && !isLocallyReported(card.id))
+                .map(card => ({ card }))
+            );
           }
         }
+
+        if (!state.pending.length && adaptiveMode && !state.focus) {
+          let queued = false;
+          const excludeIds = new Set([...adaptive.seen, ...state.skippedIds, ...stagedIds]);
+          if (typeof api.getForYouQueue === "function") {
+            try {
+              const qRes = await api.getForYouQueue({ limit: 20, excludeIds: [...excludeIds] });
+              if (qRes?.success && Array.isArray(qRes.cards) && qRes.cards.length) {
+                const cards = (await fillMixedQueue(qRes.cards, excludeIds))
+                  .filter(card => card?.id && !isLocallyReported(card.id));
+                if (reshuffle) {
+                  for (let i = cards.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [cards[i], cards[j]] = [cards[j], cards[i]];
+                  }
+                }
+                state.pending.push(...cards.map(card => ({ card })));
+                queued = state.pending.length > 0;
+              }
+            } catch (_) {}
+          }
+          if (!queued) {
+            await state.current?.studyPromise;
+            const card = await study.nextQuestion({ reshuffle, excludeIds });
+            if (card && !isLocallyReported(card.id)) state.pending.push({ card });
+          }
+        }
+
+        if (!state.pending.length && state.feedSource === "explore" && !state.exhausted) {
+          const result = await nextExplorePage();
+          if (result.success) {
+            const freshCards = (result.cards || []).filter(
+              card => card?.id && !isLocallyReported(card.id) && !stagedIds.has(card.id)
+            );
+            state.pending.push(...freshCards.map(card => ({ card })));
+            state.exhausted = !result.pagination.has_more;
+          } else if (result.code === "PRO_REQUIRED") {
+            return { blocked: "PRO_REQUIRED", result };
+          }
+        }
+
+        if (adaptiveMode && !selection) {
+          if (!state.focus && state.pending.length) await addOpenQuotaCandidates();
+          await adaptive.prepare(state.pending);
+          if (!selection && state.focus?.priorityCardId) {
+            const pinned = state.pending.find(
+              entry => entry.card.id === state.focus.priorityCardId && !isLocallyReported(entry.card.id)
+            );
+            state.focus.priorityCardId = null;
+            if (pinned) selection = pinned;
+          }
+          if (!selection) {
+            const lastDisc = batchDisciplines.length
+              ? batchDisciplines[batchDisciplines.length - 1]
+              : state.current?.card?.discipline_id || null;
+            const avoidDiscipline = !state.focus && (reshuffle || lastDisc) ? lastDisc : null;
+            selection = adaptive.pick(state.pending, flashcardRhythm, avoidDiscipline);
+            if (selection && !selection.reinforces && await adaptive.addBreather(state.pending, selection.card)) {
+              selection = adaptive.pick(state.pending, flashcardRhythm, avoidDiscipline);
+            }
+
+            if (selection && avoidDiscipline && !state.focus &&
+              selection.card?.discipline_id === avoidDiscipline &&
+              activeCycleIds().length > 1 &&
+              attempt + 1 < MAX_FETCH_ATTEMPTS) {
+              fallbackPick = fallbackPick || selection;
+              state.pending = state.pending.filter(entry => !isLocallyReported(entry.card.id));
+              if (state.pending.every(entry => entry.card?.discipline_id === avoidDiscipline)) {
+                state.pending = [];
+                continue;
+              }
+            }
+          }
+        }
+
+        const rawCandidates = engine.flashcardCadence(state.pending, entry => entry.card, flashcardRhythm);
+        const candidates = rawCandidates.filter(entry =>
+          entry?.card?.id &&
+          !isLocallyReported(entry.card.id) &&
+          (!stagedIds.has(entry.card.id) || entry.firstCard)
+        );
+        const snapshot = analytics?.getSnapshot();
+        const storyPick = state.feedSource === "explore" && state.page.mode === "browse" && candidates.find(({ card }) =>
+          !engine.topicCapped(snapshot, analytics?.getTopicStats(card.primary_node_id)));
+
+        let picked = null;
+        if (adaptiveMode) {
+          picked = selection && !isLocallyReported(selection.card?.id) ? selection : fallbackPick;
+        } else {
+          picked = selection || storyPick || candidates[0] || null;
+        }
+
+        if (!picked) {
+          // Descarta itens reprovados (ex.: denúncia local ou filtro ativo) sem furar para candidates[0]
+          for (const entry of state.pending) {
+            if (entry?.card?.id) state.skippedIds.add(entry.card.id);
+          }
+          state.pending = [];
+          if (state.feedSource === "explore" && state.exhausted) break;
+          if (state.feedSource === "for_you" && state.focus?.exhausted) break;
+          continue;
+        }
+
+        const idx = state.pending.indexOf(picked);
+        if (idx >= 0) state.pending.splice(idx, 1);
+        picked._feedRevision = feedRevision;
+        stagedIds.add(picked.card.id);
+        if (picked.card.discipline_id) {
+          batchDisciplines.push(picked.card.discipline_id);
+          if (batchDisciplines.length > 6) batchDisciplines.shift();
+        }
+        flashcardRhythm.lastWasFlashcard = picked.card.card_type === "flashcard";
+        flashcardRhythm.objectiveRun = picked.card.card_type === "question" ? flashcardRhythm.objectiveRun + 1 : 0;
+        return { item: picked };
       }
 
-      if (!state.pending.length) return { empty: true };
+      if (fallbackPick && !isLocallyReported(fallbackPick.card?.id) && !stagedIds.has(fallbackPick.card.id)) {
+        const idx = state.pending.indexOf(fallbackPick);
+        if (idx >= 0) state.pending.splice(idx, 1);
+        fallbackPick._feedRevision = feedRevision;
+        stagedIds.add(fallbackPick.card.id);
+        flashcardRhythm.lastWasFlashcard = fallbackPick.card.card_type === "flashcard";
+        flashcardRhythm.objectiveRun = fallbackPick.card.card_type === "question" ? flashcardRhythm.objectiveRun + 1 : 0;
+        return { item: fallbackPick };
+      }
 
-      const candidates = engine.flashcardCadence(state.pending, entry => entry.card, flashcardRhythm);
-      const snapshot = analytics?.getSnapshot();
-      const storyPick = state.feedSource === "explore" && state.page.mode === "browse" && candidates.find(({ card }) =>
-        !engine.topicCapped(snapshot, analytics?.getTopicStats(card.primary_node_id)));
-      const picked = selection || storyPick || candidates[0];
-      state.pending.splice(state.pending.indexOf(picked), 1);
-      flashcardRhythm.lastWasFlashcard = picked.card.card_type === "flashcard";
-      flashcardRhythm.objectiveRun = picked.card.card_type === "question" ? flashcardRhythm.objectiveRun + 1 : 0;
-      picked.adaptivePosition = adaptive.shown(picked.card, adaptiveMode);
-      return { item: picked };
+      return { empty: true };
     }
 
     async function addOpenQuotaCandidates() {
@@ -1384,14 +1534,14 @@
       const pages = await Promise.all(topics.map(async ({ node_id }) => {
         quotaProbes.add(node_id);
         const fetcher = typeof api.getCatalogSupplementCards === "function"
-          ? api.getCatalogSupplementCards({ nodeId: node_id, excludeIds: [...adaptive.seen, ...state.skippedIds], limit: 12 })
+          ? api.getCatalogSupplementCards({ nodeId: node_id, excludeIds: [...adaptive.seen, ...state.skippedIds, ...stagedIds], limit: 12 })
           : api.listApprovedCards({ nodeId: node_id, limit: 12 });
         return fetcher.catch(() => []);
       }));
       if (revision !== feedRevision) return;
-      const excluded = new Set([...adaptive.seen, ...state.skippedIds, ...state.pending.map(({ card }) => card.id)]);
+      const excluded = new Set([...adaptive.seen, ...state.skippedIds, ...stagedIds, ...state.pending.map(({ card }) => card.id)]);
       for (const page of pages) {
-        const card = page.find(candidate => !excluded.has(candidate.id) && !capped({ card: candidate }));
+        const card = page.find(candidate => candidate?.id && !excluded.has(candidate.id) && !isLocallyReported(candidate.id) && !capped({ card: candidate }));
         if (!card) continue;
         excluded.add(card.id);
         state.pending.push({ card });
@@ -1434,6 +1584,9 @@
       feedRevision++;
       achievementFilter = root.Papiragram?.generateClientEventId?.();
       sessionHistory.clear();
+      stagedIds.clear();
+      batchDisciplines.length = 0;
+      ctx.onFeedReset?.();
       state.pending = [];
       if (state.feedSource === "explore" && state.exhausted) resetExplorePager();
       return advance({ reshuffle: true, animate: false });
@@ -1489,6 +1642,8 @@
           const replayBtn = uiKit.button("Rever este foco", () => {
             adaptive.seen.clear();
             state.skippedIds.clear();
+            stagedIds.clear();
+            batchDisciplines.length = 0;
             state.focus.offset = 0;
             state.focus.exhausted = false;
             state.focus.prefetchedCards = [];
@@ -1524,6 +1679,26 @@
             ctx.panel(
               "Nenhuma questão disponível neste recorte",
               "Ainda não há questões elegíveis para o seu edital ou filtro atual. Você pode explorar outras matérias no Feed Personalizado.",
+              uiKit.button("Abrir Feed Personalizado", () => switchFeed("explore"), true)
+            );
+            return;
+          }
+          const profile = ctx.getProfile();
+          const celebrations = root.Papiragram?.celebrations;
+          const goalState = typeof celebrations?.getDailyGoalState === "function" ? celebrations.getDailyGoalState() : null;
+          const snapSummary = analytics?.getSnapshot?.()?.summary || null;
+          const target = Math.max(1, Number(goalState?.target || profile?.daily_goal || 15));
+          const doneToday = Math.max(
+            Number(goalState?.count || 0),
+            Number(snapSummary?.cards_today || 0),
+            Number(state.batch.cards || 0)
+          );
+          const goalReached = Boolean(goalState?.reached || doneToday >= target);
+          if (!goalReached) {
+            const remaining = Math.max(1, target - doneToday);
+            ctx.panel(
+              "Você chegou ao fim deste recorte por agora",
+              "Ainda faltam " + number(remaining) + " cards para fechar sua meta de hoje (" + number(target) + "). Você pode revisar outras matérias no Feed Personalizado.",
               uiKit.button("Abrir Feed Personalizado", () => switchFeed("explore"), true)
             );
             return;
@@ -1574,7 +1749,8 @@
         const idx = state.pending.findIndex(entry => entry.reinforces?.id === item.card.id);
         if (idx >= 0) {
           const [reinforcementItem] = state.pending.splice(idx, 1);
-          reinforcementItem.adaptivePosition = adaptive.shown(reinforcementItem.card, true);
+          reinforcementItem._feedRevision = feedRevision;
+          stagedIds.add(reinforcementItem.card.id);
           ctx.onReinforcementInjected?.(item, reinforcementItem);
         }
       }
@@ -1599,6 +1775,7 @@
 
     function reinforcementRead(item) {
       if ((state.current === item || ctx.isContinuousMode?.()) && state.feedSource === "for_you" && !state.onboarding) {
+        triggerItemShown(item);
         adaptive.readReinforcement(item);
       }
     }
@@ -1614,6 +1791,7 @@
       if (flashcard && (!item.flashcardRevealed || isCorrect === null)) return;
       state.current = item;
       item.submitting = true;
+      triggerItemShown(item);
 
       const elapsedMs = flashcard ? item.flashcardElapsedMs : question ? analytics?.finishResponse(item) ?? null : null;
       const afterCarousel = question && analytics?.afterCarousel(card.concept_key);
@@ -1623,15 +1801,24 @@
       const recoverySession = state.recovery;
       const manual = state.feedSource === "explore" || Boolean(recoverySession);
       const mult = (profile?.double_xp_until && Date.parse(profile.double_xp_until) > Date.now()) ? 2 : 1;
-      const optimisticXp = item.visitorChallenge || flashcard ? 0 : question
-        ? (isCorrect ? (manual ? 2 : 10) * mult : 0)
-        : (card.card_type === "poll" ? 2 : 3) * mult;
+      const isWeekendChallenge = Boolean(item.challenge && item.challengeType === "weekend");
+      const optimisticXp = item.visitorChallenge || flashcard ? 0
+        : typeof contracts.computeAnswerXp === "function"
+          ? contracts.computeAnswerXp({
+              cardType: card.card_type,
+              isCorrect,
+              feedSource: manual ? "explore" : (isWeekendChallenge ? "weekend_challenge" : "for_you"),
+              doubleXpUntil: profile?.double_xp_until,
+              doubleXpActive: mult === 2,
+              now: answeredAt
+            })
+          : (question ? (isCorrect ? (manual ? 2 : 10) * mult : 0) : (card.card_type === "poll" ? 2 : 3) * mult);
 
       // 1. Optimistic UI (< 50ms): trava o card e pinta feedback no mesmo frame
       item.resolved = true;
       item.chosen = optionId;
       item.correct = isCorrect;
-      item.result = { xp_awarded: profile && !item.visitorChallenge ? 0 : optimisticXp };
+      item.result = { xp_awarded: item.visitorChallenge ? 0 : optimisticXp };
       item.syncUI?.();
       if (item.visitorChallenge || !profile) {
         if (question) {
@@ -1891,7 +2078,7 @@
     }
 
     function openQuickReview() {
-      state.page = { ...state.page, mode: "light_review", difficultyTier: null,
+      state.page = { ...state.page, mode: "light_review", difficultyTier: null, bancas: [],
         disciplineId: null, nodeId: null, disciplineIds: [], nodeIds: [], offset: 0 };
       return switchFeed("explore");
     }
@@ -1899,7 +2086,8 @@
     function openSavedMode() {
       const profile = ctx.getProfile();
       if (!profile?.is_pro) return ctx.block("PRO_REQUIRED", { trigger: "caderno_cirurgico" });
-      state.page = { ...state.page, mode: "saved", disciplineId: null, nodeId: null, disciplineIds: [], nodeIds: [], offset: 0 };
+      state.page = { ...state.page, mode: "saved", difficultyTier: null, bancas: [],
+        disciplineId: null, nodeId: null, disciplineIds: [], nodeIds: [], offset: 0 };
       return switchFeed("explore");
     }
 
@@ -1932,6 +2120,7 @@
       refresh,
       complete,
       reinforcementRead,
+      markItemShown,
       next,
       prev,
       canGoBack: () => !state.onboarding && sessionHistory.canGoBack(),

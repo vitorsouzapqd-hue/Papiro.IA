@@ -72,8 +72,12 @@
         setBusy(true);
         status.textContent = "";
         try {
-          const access = await api.completeOnboarding({ template, skipped,
-            boards: skipped ? [] : new FormData(form).getAll("pg-first-board") });
+          const pickedBoards = skipped ? [] : new FormData(form).getAll("pg-first-board");
+          const access = await api.completeOnboarding({ template, skipped, boards: pickedBoards });
+          try {
+            if (pickedBoards.length) root.localStorage?.setItem("mh-estudos-papiragram-preferred-boards-v1", JSON.stringify(pickedBoards));
+            else root.localStorage?.removeItem("mh-estudos-papiragram-preferred-boards-v1");
+          } catch (_) {}
           if (getProfile() !== profile) return;
           profile.access = access;
           profile.is_pro = access.plan === "pro";

@@ -75,8 +75,17 @@
     return 0;
   }
 
+  function normalizeBoardName(value) {
+    if (typeof contracts.normalizeBoard === "function") return contracts.normalizeBoard(value);
+    const clean = String(value ?? "").trim().toUpperCase().replace(/^(?:ESTILO|PADR[ÃA]O)\s+/i, "").trim();
+    if (!clean) return "";
+    if (["CESPE", "CESPE/UNB", "CESPE CEBRASPE", "CEBRASPE/CESPE"].includes(clean)) return "CEBRASPE";
+    return clean;
+  }
+
   function scoreCard(card, { topic, blindRank, nextLevelProgress = 0, unseen = false, recent = false,
-    sameDiscipline = false, validation = false, deferred = false, consolidationCounts = null } = {}) {
+    sameDiscipline = false, validation = false, deferred = false, consolidationCounts = null,
+    preferredBoards = null } = {}) {
     const tier = priorities[topic?.priority_tier] || 1;
     let score = tier - 1;
     let reason = null;
@@ -101,6 +110,10 @@
       if (nextLevelProgress >= 75) reason ||= "progress";
     }
     if (unseen && card.card_type === "question") score += 6 + 3 * tier;
+    if (preferredBoards && preferredBoards.size) {
+      const board = normalizeBoardName(card?.content_payload?.banca);
+      if (board && preferredBoards.has(board)) score += 20;
+    }
     if (sameDiscipline) score -= 16;
     if (validation) { score += 180; reason = "validation"; }
     if (recent) score -= 400;
@@ -200,6 +213,7 @@
   function rankCards(entries, { snapshot, nextLevelProgress = () => 0, seen = new Set(),
     recentViews = new Map(), now = 0, lastDisciplines = [], validationFor = () => null,
     consolidationStats = null, activeDisciplineIds = null, reportedIds = null,
+    excludeIds = null, preferredBoards = null,
     focusActive = false, focusNodeId = null, focusQuery = "", topicMap = null } = {}) {
     const inFocus = Boolean(focusActive || focusNodeId || String(focusQuery || "").trim());
     const activeSet = activeDisciplineIds
@@ -208,6 +222,13 @@
     const filterByCycle = Boolean(!inFocus && activeSet && activeSet.size > 0);
     const reportedSet = reportedIds
       ? (reportedIds instanceof Set ? reportedIds : new Set(reportedIds))
+      : null;
+    const excludeSet = excludeIds
+      ? (excludeIds instanceof Set ? excludeIds : new Set(excludeIds))
+      : null;
+    const boardSet = preferredBoards
+      ? new Set([...(preferredBoards instanceof Set ? preferredBoards : preferredBoards)]
+        .map(normalizeBoardName).filter(Boolean))
       : null;
     const isReported = id => Boolean((reportedSet && reportedSet.has(id)) || root.Papiragram?.reports?.isCardReported?.(id));
     const topics = new Map((snapshot?.disciplines || []).flatMap(discipline => discipline.topics)
@@ -221,7 +242,7 @@
     const queued = new Set();
     return entries.flatMap((entry, index) => {
       const { card } = entry;
-      if (!card?.id || seen.has(card.id) || queued.has(card.id) || isReported(card.id)) return [];
+      if (!card?.id || seen.has(card.id) || (excludeSet && excludeSet.has(card.id)) || queued.has(card.id) || isReported(card.id)) return [];
       const validation = validationFor(card);
       if (filterByCycle && !entry.reinforces && !validation?.ready &&
         card.discipline_id && !activeSet.has(card.discipline_id)) {
@@ -242,7 +263,8 @@
         recent: last > 0 && last <= now && now - last < cooldown,
         sameDiscipline: Boolean(repeat && card.discipline_id === repeat),
         validation: validation?.ready, deferred: Boolean(validation && !validation.ready),
-        consolidationCounts: consolidationStats?.get(nodeId) || null
+        consolidationCounts: consolidationStats?.get(nodeId) || null,
+        preferredBoards: boardSet
       });
       const quotaCapped = !freePractice && !validation?.ready && topicCapped(snapshot, topic, now);
       return [{ entry, index, ...result, quotaCapped,
@@ -325,6 +347,7 @@
     const recentLights = [];
     const consolidationStats = new Map();
     let activeDisciplineIds = null;
+    let preferredBoards = new Set();
     let focusFilter = null;
     let objectiveOnly = true;
     let position = 0;
@@ -454,19 +477,23 @@
       return null;
     }
 
-    function pick(pending, flashcardRhythm, shuffleDiscipline = null) {
+    function pick(pending, flashcardRhythm, shuffleDiscipline = null, extraOptions = {}) {
       if (Date.now() - lastShownAt >= pause) resetCadence();
+      const excludeIds = extraOptions?.excludeIds
+        ? (extraOptions.excludeIds instanceof Set ? extraOptions.excludeIds : new Set(extraOptions.excludeIds))
+        : null;
       const queued = new Set(pending.map(entry => entry.card.id));
       for (const card of catalog.values()) {
-        if (validationFor(card)?.ready && !seen.has(card.id) && !queued.has(card.id)) {
+        if (validationFor(card)?.ready && !seen.has(card.id) && !(excludeIds && excludeIds.has(card.id)) && !queued.has(card.id)) {
           pending.push({ card });
           queued.add(card.id);
         }
       }
-      const pinned = pending.find(entry => entry.reinforces && !seen.has(entry.card.id));
+      const pinned = pending.find(entry => entry.reinforces && !seen.has(entry.card.id) && !(excludeIds && excludeIds.has(entry.card.id)));
       if (pinned) return pinned;
       const ranked = rankCards(pending, { snapshot: analytics?.getSnapshot(),
         nextLevelProgress: analytics?.getNextLevelProgress, seen, recentViews,
+        excludeIds, preferredBoards,
         lastDisciplines, now: Date.now(), validationFor, consolidationStats,
         activeDisciplineIds: focusFilter ? null : activeDisciplineIds,
         focusActive: Boolean(focusFilter),
@@ -477,7 +504,9 @@
       const candidates = objectiveOnly || !flashcardRhythm || hasValidation
         ? ranked : flashcardCadence(ranked, row => row.entry.card, flashcardRhythm);
       const recentDisciplines = focusFilter || hasValidation
-        ? [] : shuffleDiscipline ? [shuffleDiscipline] : lastDisciplines;
+        ? [] : shuffleDiscipline ? [shuffleDiscipline]
+        : (Array.isArray(extraOptions?.recentDisciplines) && extraOptions.recentDisciplines.length
+          ? extraOptions.recentDisciplines : lastDisciplines);
       const paced = objectiveOnly || hasValidation || needsBreak()
         ? candidates : editorialCadence(candidates, previousCard, objectiveCount);
       const chosen = selectNextWithCadence(paced, {
@@ -555,6 +584,14 @@
       activeDisciplineIds = Array.isArray(ids) ? new Set(ids) : (ids instanceof Set ? ids : null);
     }
 
+    function setPreferredBoards(boards) {
+      preferredBoards = new Set(
+        (Array.isArray(boards) || boards instanceof Set ? [...boards] : [])
+          .map(normalizeBoardName)
+          .filter(Boolean)
+      );
+    }
+
     function setFocusFilter(nextFocus) {
       focusFilter = nextFocus ? { ...nextFocus } : null;
       validations.clear();
@@ -566,7 +603,7 @@
       objectiveOnly = value !== false;
     }
 
-    return { setContext, setActiveDisciplines, setFocusFilter, setObjectiveOnly, getFocusFilter: () => focusFilter, seen, shown, answer, resetCadence, prepare, pick, addBreather,
+    return { setContext, setActiveDisciplines, setPreferredBoards, getPreferredBoards: () => [...preferredBoards], setFocusFilter, setObjectiveOnly, getFocusFilter: () => focusFilter, seen, shown, answer, resetCadence, prepare, pick, addBreather,
       withinReinforcementWindow: shownAt => position - shownAt <= 1,
       reinforceFromMemory, fetchReinforcement, readReinforcement,
       inject: (pending, origin, candidate) => injectReinforcement(pending, origin, candidate, seen) };
@@ -596,7 +633,7 @@
       ? disciplineIds.map(disciplineId => ({ disciplineId }))
       : [{ nodeId: page.nodeId || (!page.disciplineId ? nodeIds[0] : null), disciplineId: page.disciplineId || disciplineIds[0] }];
     sources = interleaveByDiscipline(sources, source => source.disciplineId || disciplinesByNode.get(source.nodeId))
-      .map(source => ({ ...source, offset: 0 }));
+      .map(source => ({ ...source, offset: 0, useOffset: false }));
     const emitted = new Set();
     const limit = multiple ? Math.min(5, page.limit) : page.limit;
 
@@ -604,18 +641,26 @@
       const cards = [];
       while (sources.length && !cards.length) {
         const batch = sources.slice(0, 4);
-        const results = await Promise.all(batch.map(({ nodeId, disciplineId, offset }) =>
-          getPage({ ...page, nodeId, disciplineId, offset, limit })));
+        const results = await Promise.all(batch.map(({ nodeId, disciplineId, offset, useOffset }) =>
+          getPage({ ...page, nodeId, disciplineId, offset: useOffset ? offset : 0, limit, excludeIds: [...emitted] })));
         const failure = results.find(result => !result.success);
         if (failure) return failure;
         sources = sources.slice(batch.length);
         results.forEach((result, index) => {
           const source = batch[index];
-          if (result.pagination.has_more) sources.push({ ...source, offset: source.offset + limit });
+          let added = 0;
           for (const card of result.cards) {
             if (emitted.has(card.id)) continue;
             emitted.add(card.id);
             cards.push(card);
+            added++;
+          }
+          if (result.pagination.has_more) {
+            if (added > 0) {
+              sources.push({ ...source, offset: source.offset + limit });
+            } else if (!source.useOffset && result.cards.length > 0) {
+              sources.push({ ...source, offset: source.offset + limit, useOffset: true });
+            }
           }
         });
       }
@@ -795,6 +840,95 @@
     return { setActive, finish, getRemainingMs: () => read(now()) };
   }
 
+  function createExposureObserver({
+    rootEl = null,
+    threshold = 0.5,
+    minDurationMs = 350,
+    IntersectionObserverImpl = root.IntersectionObserver,
+    setTimer = (fn, ms) => root.setTimeout(fn, ms),
+    clearTimer = id => root.clearTimeout(id),
+    onExpose
+  } = {}) {
+    const entriesByEl = new Map();
+    const elByItem = new WeakMap();
+    const firedItems = new WeakSet();
+    let observer = null;
+
+    function cancelTimer(rec) {
+      if (rec?.timer != null) {
+        clearTimer(rec.timer);
+        rec.timer = null;
+      }
+    }
+
+    function cleanupTarget(el) {
+      const rec = entriesByEl.get(el);
+      if (!rec) return;
+      cancelTimer(rec);
+      entriesByEl.delete(el);
+      observer?.unobserve?.(el);
+    }
+
+    function fire(item, el = null) {
+      if (!item || item._shownRecorded || firedItems.has(item)) return false;
+      firedItems.add(item);
+      const target = el || elByItem.get(item) || null;
+      if (target) cleanupTarget(target);
+      onExpose?.(item, target);
+      return true;
+    }
+
+    function handleEntries(entries) {
+      for (const entry of entries || []) {
+        const rec = entriesByEl.get(entry.target);
+        if (!rec) continue;
+        if (rec.item._shownRecorded || firedItems.has(rec.item)) {
+          cleanupTarget(entry.target);
+          continue;
+        }
+        const visible = Boolean(entry.isIntersecting && entry.intersectionRatio >= threshold);
+        if (visible) {
+          if (minDurationMs <= 0) {
+            fire(rec.item, entry.target);
+          } else if (rec.timer == null) {
+            rec.timer = setTimer(() => {
+              rec.timer = null;
+              fire(rec.item, entry.target);
+            }, minDurationMs);
+          }
+        } else {
+          cancelTimer(rec);
+        }
+      }
+    }
+
+    function observe(el, item) {
+      if (!el || !item || item._shownRecorded || firedItems.has(item)) return () => {};
+      elByItem.set(item, el);
+      if (typeof IntersectionObserverImpl !== "function") return () => {};
+      if (!observer) {
+        observer = new IntersectionObserverImpl(handleEntries, { root: rootEl || null, threshold });
+      }
+      if (entriesByEl.has(el)) cleanupTarget(el);
+      entriesByEl.set(el, { target: el, item, timer: null });
+      observer.observe(el);
+      return () => cleanupTarget(el);
+    }
+
+    function triggerNow(item) {
+      return fire(item);
+    }
+
+    function disconnect() {
+      for (const rec of entriesByEl.values()) cancelTimer(rec);
+      entriesByEl.clear();
+      observer?.disconnect?.();
+      observer = null;
+    }
+
+    return { observe, triggerNow, unobserve: cleanupTarget, disconnect };
+  }
+
   function quotaBlocks(access, item) {
     return Boolean(item?.card && !item.resolved && !item.challenge && !item.visitorChallenge &&
       access?.remaining === 0 && access.quota_types?.includes(item.card.card_type) &&
@@ -802,7 +936,7 @@
   }
 
   const engine = Object.freeze({
-    quotaBlocks,
+    quotaBlocks, normalizeBoardName, createExposureObserver,
     getQuestionComplexity, isLightCard, complexityBonus, selectNextWithCadence,
     normalizeSearchText, compactSearchToken, extractCardSearchText, cardMatchesNode, matchesSearchTerm, filterCardsByFocus,
     createSessionHistory, canActivatePullToRefresh, shouldIgnoreDoubleTap, DOUBLE_TAP_IGNORE_SELECTOR,

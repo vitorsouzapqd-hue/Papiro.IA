@@ -436,18 +436,46 @@
     for (const card of missing) if (concepts.has(card.id)) card.concept_key = concepts.get(card.id);
   }
 
-  async function getExploreFeed({ mode = "browse", disciplineId, nodeId, difficultyTier = null, limit = 20, offset = 0, signal } = {}) {
+  async function getExploreFeed({ mode = "browse", disciplineId, nodeId, difficultyTier = null, bancas = null, excludeIds = null, limit = 20, offset = 0, signal } = {}) {
     if (!EXPLORE_MODES.includes(mode)) throw new TypeError("Modo do Explorar inválido.");
     if (difficultyTier !== null && !contracts.isDifficultyTier(difficultyTier)) throw new TypeError("Nível de dificuldade inválido.");
+    const allowedBoards = contracts.EXPLORE_BOARDS || ["PAPIRAGRAM", "CEBRASPE", "FGV", "FCC"];
+    let cleanBancas = null;
+    if (bancas != null) {
+      if (!Array.isArray(bancas)) throw new TypeError("Filtro de bancas inválido.");
+      const normalized = [...new Set(bancas.map(b => contracts.normalizeBoard ? contracts.normalizeBoard(b) : String(b || "").trim().toUpperCase()).filter(Boolean))];
+      for (const b of normalized) {
+        if (!allowedBoards.includes(b)) throw new TypeError("Banca inválida no filtro.");
+      }
+      if (normalized.length) cleanBancas = normalized;
+    }
+    const cleanExcludeIds = Array.isArray(excludeIds)
+      ? [...new Set(excludeIds.map(id => String(id || "").trim()).filter(id => UUID.test(id)))]
+      : [];
     page(limit, offset, 50);
-    const result = await rpc("get_explore_feed", {
+    const baseBody = {
       p_mode: mode,
       p_discipline_id: optionalId(disciplineId, "disciplineId"),
       p_node_id: optionalId(nodeId, "nodeId"),
       p_difficulty_tier: difficultyTier,
       p_limit: limit,
-      p_offset: offset
-    }, signal);
+      p_offset: cleanExcludeIds.length ? 0 : offset
+    };
+    const fullBody = {
+      ...baseBody,
+      ...(cleanBancas ? { p_bancas: cleanBancas } : {}),
+      ...(cleanExcludeIds.length ? { p_exclude_ids: cleanExcludeIds } : {})
+    };
+    let result;
+    try {
+      result = await rpc("get_explore_feed", fullBody, signal);
+    } catch (error) {
+      if (error?.code === "PGRST202" && !cleanBancas && cleanExcludeIds.length) {
+        result = await rpc("get_explore_feed", { ...baseBody, p_offset: offset }, signal);
+      } else {
+        throw error;
+      }
+    }
     const normalized = contracts.normalizeExplore(result);
     if (!normalized.success) return normalized;
     await completeConceptKeys(normalized.items, signal);
