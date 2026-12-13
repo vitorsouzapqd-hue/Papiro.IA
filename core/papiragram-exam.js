@@ -50,6 +50,7 @@
 
     let account = null;
     let visible = false;
+    let viewActive = true;
     let requestGeneration = 0;
     let run = null;
     let report = null;
@@ -66,11 +67,13 @@
     let finishDialog = null;
     let lastPersistedAt = 0;
 
+    const inShell = () => host.parentNode?.id === "pg-sim-view";
+
     function notifyExamState() {
       const hasSaved = Boolean(engine.loadExamState(root.localStorage, account));
       const executing = Boolean(visible && run);
       if (root.document?.body) {
-        root.document.body.classList.toggle("is-exam-executing", executing);
+        root.document.body.classList.toggle("is-exam-executing", executing && !inShell());
       }
       root.dispatchEvent?.(new root.CustomEvent("papiragram:exam-state", {
         detail: { active: Boolean(visible), executing, hasSaved }
@@ -91,6 +94,7 @@
     }
 
     function syncClock() {
+      if (!viewActive) return;
       if (!run || !visible || root.document?.hidden || finalizing) {
         run?.pause();
       } else {
@@ -114,6 +118,17 @@
         return;
       }
       if (visible && !finalizing) persistRun(false);
+    }
+
+    function setViewActive(active) {
+      if (viewActive === active) return;
+      viewActive = active;
+      if (active) {
+        syncClock();
+      } else if (run && visible) {
+        run.pause();
+        persistRun(true);
+      }
     }
 
     async function ensureCatalog() {
@@ -225,6 +240,7 @@
         savedState,
         history,
         starting,
+        backLabel: inShell() ? "Voltar a Treino e Simulados" : undefined,
         onConfigChanged: () => {}
       });
     }
@@ -272,7 +288,7 @@
         if (user !== account || generation !== requestGeneration) return;
         if (!exam?.success) {
           if (exam?.code === "PRO_REQUIRED") {
-            onPaywall?.(exam.trigger || "simulado");
+            if (viewActive) onPaywall?.(exam.trigger || "simulado");
             return;
           }
           const reason = {
@@ -731,6 +747,7 @@
       visible = true;
       host.hidden = false;
       await ensureCatalog();
+      if (!visible) return;
       const saved = !run && !report ? engine.loadExamState(root.localStorage, account) : null;
       if (resume && saved) {
         resumeSavedExam(saved);
@@ -773,14 +790,14 @@
     root.addEventListener?.("papiragram:analytics-updated", async () => {
       if (visible && !run && !report) {
         await ensureCatalog();
-        renderSetup();
+        if (visible && !run && !report) renderSetup();
       }
     });
 
     root.document?.addEventListener("papiragram:pro-activated", tryUnlockPendingShared);
     root.document?.addEventListener("mh-auth-changed", tryUnlockPendingShared);
 
-    return { open, openShared, close };
+    return { open, openShared, close, setViewActive };
   }
 
   root.Papiragram = Object.assign(root.Papiragram || {}, { exam: Object.freeze({ create }) });

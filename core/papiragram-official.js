@@ -15,6 +15,8 @@
   const notebookHost = app.querySelector("#pg-error-notebook");
   const examHost = app.querySelector("#pg-mock-exam");
   const unbeatenHost = app.querySelector("#pg-unbeaten");
+  const simuladoView = app.querySelector("#pg-sim-view");
+  const simuladoHub = app.querySelector("#pg-sim-hub");
   const comboBanner = app.querySelector("#pg-official-combo");
   const controls = app.querySelector("#pg-official-controls");
   const hud = app.querySelector("#pg-official-hud");
@@ -62,7 +64,7 @@
   const requestedInvictaAuto = feedParams.get("auto") === "1";
   let requestedSharedExam = (feedParams.get("simulado") || "").match(/^[a-z0-9]{6,16}$/i)?.[0]?.toLowerCase() || "";
   let requestedExamResume = feedParams.get("retomar") === "1";
-  let requestedSimuladoTab = feedParams.get("tab") === "simulado" && feedParams.get("modo") !== "simulado";
+  let requestedExamSetup = feedParams.get("modo") === "simulado";
   const requestedCard = feedParams.get("card")?.toLowerCase();
   const hasRequestedCard = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(requestedCard || "");
   let requestedChallenge = hasRequestedCard || feedParams.get("desafio") === "1";
@@ -108,7 +110,6 @@
     batch: { cards: 0, correct: 0, questions: 0, xp: 0, maxCombo: 0 }
   };
   if (requestedSharedExam) state.feedSource = "for_you";
-  else if (feedParams.get("modo") === "simulado") state.feedSource = "simulado";
   else if (requestedErrors) state.feedSource = "errors";
   else if (hasRequestedNode) {
     state.feedSource = "explore";
@@ -898,7 +899,10 @@
     openNotebook,
     closeNotebook,
     openExam,
-    closeExam: () => { closeExam(); closeUnbeaten(); },
+    closeExam: () => {
+      if (examHost.parentNode !== simuladoView) closeExam();
+      if (unbeatenHost.parentNode !== simuladoView) closeUnbeaten();
+    },
     onVisitorSetup: () => openVisitorSetup(),
     onGuestAnswer: (item, isCorrect) => guest.recordGuestAnswer(item, isCorrect),
     onGuestAdvance: item => guest.advanceGuestFlow(item),
@@ -989,6 +993,12 @@
       return null;
     },
     onClose: () => {
+      if (examHost.parentNode === simuladoView) {
+        closeExam();
+        updateHUD();
+        simuladoView.focus({ preventScroll: true });
+        return;
+      }
       try {
         const url = new URL(location.href);
         if (url.searchParams.has("modo") || url.searchParams.has("retomar") || url.searchParams.has("simulado")) {
@@ -1008,9 +1018,10 @@
     },
     onOpenErrors: () => {
       if (!profile?.is_pro) return openPaywall("virada_de_chave");
+      if (examHost.parentNode === simuladoView) pg.shell?.navigate?.("feed");
       return feedCtrl.switchFeed("errors");
     },
-    onOpenUnbeaten: opts => openUnbeaten(opts),
+    onOpenUnbeaten: () => openUnbeaten({ inShell: examHost.parentNode === simuladoView }),
     onOpenAuth: () => pg.auth?.openAuthModal?.({ initialTab: "login", closable: true }),
     onPaywall: trigger => openPaywall(trigger)
   });
@@ -1024,6 +1035,12 @@
     getDisciplines: () => pg.analytics.getSnapshot()?.disciplines || [...new Set(study.topics().map(topic => topic.discipline_id))]
       .filter(Boolean).map(id => ({ id, name: study.node(id)?.name || "Disciplina" })),
     onClose: () => {
+      if (unbeatenHost.parentNode === simuladoView) {
+        closeUnbeaten();
+        updateHUD();
+        simuladoView.focus({ preventScroll: true });
+        return;
+      }
       try {
         const url = new URL(location.href);
         if (url.searchParams.has("modo") || url.searchParams.has("disc") || url.searchParams.has("banca") || url.searchParams.has("auto")) {
@@ -1042,14 +1059,12 @@
   }) : null;
 
   function openExam(options = {}) {
+    if (options.inShell && !profile?.user_id) return;
     const resume = Boolean(options?.resume || requestedExamResume);
     requestedExamResume = false;
-    closeNotebook();
-    closeUnbeaten();
-    app.classList.remove("is-auth", "is-setting-up");
-    stage.classList.add("is-notebook", "is-exam");
-    document.body.dataset.examActive = "1";
-    deck.hidden = true;
+    if (!options.inShell || unbeatenHost.parentNode === simuladoView) closeUnbeaten();
+    mountTrainingHost(examHost, options.inShell, "examActive");
+    exam.setViewActive(true);
     exam.open(profile.user_id, { resume });
     updateHUD();
     examHost.focus({ preventScroll: true });
@@ -1057,6 +1072,10 @@
 
   function closeExam() {
     exam.close();
+    if (examHost.parentNode === simuladoView) {
+      simuladoHub.hidden = false;
+      return;
+    }
     delete document.body.dataset.examActive;
     if (document.body.dataset.unbeatenActive !== "1") {
       stage.classList.remove("is-notebook", "is-exam");
@@ -1065,12 +1084,9 @@
   }
 
   function openSharedExam(token) {
-    closeNotebook();
     closeUnbeaten();
-    app.classList.remove("is-auth", "is-setting-up");
-    stage.classList.add("is-notebook", "is-exam");
-    document.body.dataset.examActive = "1";
-    deck.hidden = true;
+    mountTrainingHost(examHost, false, "examActive");
+    exam.setViewActive(true);
     const result = exam.openShared(token);
     updateHUD();
     examHost.focus({ preventScroll: true });
@@ -1079,12 +1095,9 @@
 
   function openUnbeaten(options = {}) {
     if (!unbeaten || !unbeatenHost) return;
-    closeNotebook();
-    closeExam();
-    app.classList.remove("is-auth", "is-setting-up");
-    stage.classList.add("is-notebook", "is-exam");
-    document.body.dataset.unbeatenActive = "1";
-    deck.hidden = true;
+    if (options.inShell && !profile?.user_id) return;
+    if (!options.inShell || examHost.parentNode === simuladoView) closeExam();
+    mountTrainingHost(unbeatenHost, options.inShell, "unbeatenActive");
     unbeaten.open({
       disciplineId: options?.disciplineId || null,
       banca: options?.banca || null,
@@ -1094,8 +1107,27 @@
     unbeatenHost.focus({ preventScroll: true });
   }
 
+  function mountTrainingHost(host, inShell, activeKey) {
+    const parent = inShell ? simuladoView : stage;
+    if (host.parentNode !== parent) parent.append(host);
+    if (inShell) {
+      simuladoHub.hidden = true;
+      delete document.body.dataset[activeKey];
+      return;
+    }
+    closeNotebook();
+    app.classList.remove("is-auth", "is-setting-up");
+    stage.classList.add("is-notebook", "is-exam");
+    document.body.dataset[activeKey] = "1";
+    deck.hidden = true;
+  }
+
   function closeUnbeaten() {
     unbeaten?.close?.();
+    if (unbeatenHost.parentNode === simuladoView) {
+      simuladoHub.hidden = false;
+      return;
+    }
     delete document.body.dataset.unbeatenActive;
     if (document.body.dataset.examActive !== "1") {
       stage.classList.remove("is-notebook", "is-exam");
@@ -1183,7 +1215,8 @@
       return openUnbeaten({
         disciplineId: requestedInvictaDisc || null,
         banca: requestedInvictaBanca || null,
-        autoStart: requestedInvictaAuto
+        autoStart: requestedInvictaAuto,
+        inShell: pg.shell?.getActiveTab?.() === "simulado"
       });
     }
     if (first) {
@@ -1191,9 +1224,10 @@
       state.preloadedQueue = [first, ...(state.preloadedQueue || []).filter(card => card.id !== first.id)];
     }
     await feedCtrl.loadFeed(focusNodeId ? "for_you" : state.feedSource, { focusNodeId });
-    if (requestedSimuladoTab) {
-      requestedSimuladoTab = false;
-      pg.shell?.openSimuladoSheet?.("simulado");
+    if (requestedExamSetup && pg.shell?.getActiveTab?.() === "simulado") {
+      requestedExamSetup = false;
+      pg.shell.navigate("simulado");
+      openExam({ inShell: true });
     }
   }
 
@@ -1322,7 +1356,10 @@
       if (!profile?.is_pro) return block("PRO_REQUIRED", { trigger: "virada_de_chave" });
       return feedCtrl.switchFeed("errors");
     },
-    openExam: (options = {}) => feedCtrl.switchFeed("simulado", options),
+    openExam,
+    setExamRouteVisible: active => {
+      if (examHost.parentNode === simuladoView) exam.setViewActive(active);
+    },
     openSharedExam: token => openSharedExam(token),
     openUnbeaten: (options = {}) => openUnbeaten(options),
     openFocusNode: (nodeId, label, extra = {}) => feedCtrl.enterFocusMode({ nodeId, label, ...extra }),
@@ -1717,7 +1754,7 @@
   window.addEventListener("keydown", event => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName) || event.target.isContentEditable) return;
-    if (hasOpenOverlay()) return;
+    if (stage.hidden || hasOpenOverlay()) return;
     if (!state.current) return;
     const key = String(event.key || "");
     const lower = key.toLowerCase();

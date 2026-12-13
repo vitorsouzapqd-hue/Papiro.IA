@@ -23,8 +23,9 @@ html, body {
 
     .ig-frame {
       position: relative;
+      box-sizing: border-box;
       width: 100%;
-      max-width: 470px;
+      max-width: var(--pg-reels-max-width);
       height: 100%;
       display: flex;
       flex-direction: column;

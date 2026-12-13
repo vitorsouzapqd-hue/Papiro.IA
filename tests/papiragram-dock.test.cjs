@@ -16,6 +16,8 @@ function makeNode(tag, text = null, className = "") {
     id: "",
     textContent: text == null ? "" : String(text),
     get className() { return [...classes].join(" "); },
+    get childNodes() { return this.children; },
+    get lastChild() { return this.children.at(-1); },
     set className(val) {
       classes.clear();
       String(val || "").split(/\s+/).filter(Boolean).forEach(c => classes.add(c));
@@ -51,6 +53,7 @@ function makeNode(tag, text = null, className = "") {
     click() {
       if (!node.disabled) node.dispatch("click");
     },
+    focus() { this.focused = true; },
     append(...items) {
       for (const item of items) {
         if (item == null) continue;
@@ -110,7 +113,7 @@ function textOf(node) {
   return collectNodes(node).map(n => n.textContent || "").join("");
 }
 
-test("Dock 5 rotas: ordem exata, destaque central, buildTabUrl/resolveTabFromUrl com simulado, dot ativo, abertura Simulado/Invicta e ocultação sem FAB duplicado", () => {
+test("Dock de cinco rotas permanece visível e ativo no hub e durante a prova, inclusive ao voltar de outra aba", async () => {
   const shell = require("../core/papiragram-shell.js");
 
   // 1. Rotas e URL helpers
@@ -145,20 +148,36 @@ test("Dock 5 rotas: ordem exata, destaque central, buildTabUrl/resolveTabFromUrl
   const frame = makeNode("div", null, "pg-official-frame");
   const stage = makeNode("main", null, "pg-official-stage");
   stage.id = "pg-official-stage";
-  frame.append(stage);
+  const simuladoView = makeNode("main", null, "pg-shell-view pg-sim-view");
+  simuladoView.id = "pg-sim-view";
+  simuladoView.hidden = true;
+  const hub = makeNode("div");
+  hub.id = "pg-sim-hub";
+  const examHost = makeNode("section");
+  simuladoView.append(hub, examHost);
+  frame.append(stage, simuladoView);
   app.append(frame);
   body.append(app);
 
   const localStore = new Map();
   localStore.set("mh-estudos-papiragram-mock-exam-v1:u1", JSON.stringify({
-    exam: { id: "sim-1", questions: [{ card_id: "q1" }, { card_id: "q2" }, { card_id: "q3" }] },
+    exam: {
+      id: "sim-1",
+      timer_seconds: 60,
+      questions: ["q1", "q2", "q3"].map(card_id => ({
+        card_id, enunciado: card_id, alternativas: [{ id: "A", texto: "Alternativa A" }, { id: "B", texto: "Alternativa B" }]
+      }))
+    },
     answers: [["q1", { option_id: "A" }]]
   }));
 
   let refreshCount = 0;
   let examOpenedOpts = null;
-  let unbeatenOpenedOpts = null;
-  let assignedUrls = [];
+  let openExam;
+  let exam;
+  let tick;
+  let now = 0;
+  const assignedUrls = [];
 
   const doc = {
     hidden: false,
@@ -194,6 +213,9 @@ test("Dock 5 rotas: ordem exata, destaque central, buildTabUrl/resolveTabFromUrl
     dispatchEvent: () => {},
     setTimeout,
     clearTimeout,
+    setInterval: callback => { tick = callback; return 1; },
+    clearInterval: () => { tick = null; },
+    performance: { now: () => now },
     Papiragram: {
       __shellBridge: {
         getProfile: () => ({ user_id: "u1", display_name: "Ana", is_pro: true }),
@@ -202,8 +224,12 @@ test("Dock 5 rotas: ordem exata, destaque central, buildTabUrl/resolveTabFromUrl
           getUnbeatenRecords: async () => ({ success: true, general_best_streak: 4, records: [] })
         }),
         refreshFromTop: () => { refreshCount++; },
-        openExam: opts => { examOpenedOpts = opts; },
-        openUnbeaten: opts => { unbeatenOpenedOpts = opts; },
+        openExam: opts => {
+          examOpenedOpts = opts;
+          hub.hidden = true;
+          openExam = exam.open("u1", opts);
+        },
+        setExamRouteVisible: active => exam.setViewActive(active),
         switchFeed: () => {}
       }
     },
@@ -213,6 +239,23 @@ test("Dock 5 rotas: ordem exata, destaque central, buildTabUrl/resolveTabFromUrl
   ctx.self = ctx;
 
   vm.runInContext(read("core/papiragram-ui-kit.js"), ctx);
+  vm.runInContext(read("core/papiragram-exam-engine.js"), ctx);
+  vm.runInContext(read("core/papiragram-exam-setup.js"), ctx);
+  vm.runInContext(read("core/papiragram-exam-report.js"), ctx);
+  vm.runInContext(read("core/papiragram-exam.js"), ctx);
+  const ui = {
+    element: makeNode,
+    button(label, action) {
+      const btn = makeNode("button", label);
+      btn.addEventListener("click", action);
+      return btn;
+    }
+  };
+  exam = ctx.Papiragram.exam.create({
+    host: examHost,
+    ui,
+    richText: (node, value) => { node.textContent = value; }
+  });
   vm.runInContext(read("core/papiragram-shell.js"), ctx);
 
   // Nenhum FAB separado deve existir no DOM
@@ -224,7 +267,7 @@ test("Dock 5 rotas: ordem exata, destaque central, buildTabUrl/resolveTabFromUrl
   assert.ok(dock);
   assert.equal(dock.hidden, false);
 
-  const items = dock.children;
+  const items = dock.querySelector(".pg-dock-inner").children;
   assert.equal(items.length, 5);
   assert.deepEqual(items.map(b => b.dataset.dockTab), ["explorar", "simulado", "feed", "progresso", "perfil"]);
   assert.equal(items[2].classList.contains("pg-dock-item--center"), true);
@@ -234,32 +277,70 @@ test("Dock 5 rotas: ordem exata, destaque central, buildTabUrl/resolveTabFromUrl
   const simBtn = items[1];
   assert.ok(simBtn.querySelector(".pg-dock-dot"));
   assert.equal(simBtn.classList.contains("has-active-exam"), true);
-  assert.equal(simBtn.getAttribute("aria-label"), "Retomar simulado em andamento");
+  assert.equal(simBtn.getAttribute("aria-label"), "Simulado, prova em andamento");
 
-  // Toque no Simulado abre gaveta com 2 abas (Simulado e Sequência Invicta) e Retomar
+  // A rota abre o hub no frame, com o dock fora do contêiner e ativo.
   simBtn.click();
-  const sheet = body.querySelector(".pg-sim-sheet");
-  assert.ok(sheet);
-  const sheetText = textOf(sheet);
-  assert.ok(sheetText.includes("Retomar simulado em andamento"));
-  assert.ok(sheetText.includes("1 de 3 respondidas"));
-  assert.ok(sheetText.includes("Montar simulado"));
+  assert.equal(simuladoView.hidden, false);
+  assert.equal(simuladoView.parentNode, frame);
+  assert.equal(stage.hidden, true);
+  assert.equal(dock.parentNode, body);
+  assert.equal(dock.hidden, false);
+  assert.equal(simBtn.classList.contains("is-active"), true);
+  assert.equal(simBtn.getAttribute("aria-current"), "page");
+  assert.equal(simBtn.getAttribute("aria-haspopup"), null);
+  assert.ok(textOf(hub).includes("Retomar simulado em andamento"));
+  assert.ok(textOf(hub).includes("1 de 3 respondidas"));
+  assert.ok(textOf(hub).includes("Montar simulado"));
 
   // Alterna para aba Sequência Invicta
-  const invictaTab = collectNodes(sheet).find(n => n.tagName === "BUTTON" && textOf(n) === "Sequência Invicta");
+  const invictaTab = collectNodes(hub).find(n => n.tagName === "BUTTON" && textOf(n) === "Sequência Invicta");
   assert.ok(invictaTab);
   invictaTab.click();
-  assert.ok(textOf(sheet).includes("Iniciar Sequência Invicta"));
+  assert.ok(textOf(hub).includes("Iniciar Sequência Invicta"));
 
   // Volta à aba Simulado e retoma simulado em andamento
-  const simTab = collectNodes(sheet).find(n => n.tagName === "BUTTON" && textOf(n) === "Simulado");
+  const simTab = collectNodes(hub).find(n => n.tagName === "BUTTON" && textOf(n) === "Simulado");
   simTab.click();
-  const resumeBtn = collectNodes(sheet).find(n => n.tagName === "BUTTON" && textOf(n).includes("Retomar simulado em andamento"));
+  const resumeBtn = collectNodes(hub).find(n => n.tagName === "BUTTON" && textOf(n).includes("Retomar simulado em andamento"));
   resumeBtn.click();
+  await openExam;
   assert.equal(examOpenedOpts?.resume, true);
-  assert.equal(body.querySelector(".pg-sim-sheet"), null);
+  assert.equal(examOpenedOpts?.inShell, true);
+  assert.equal(hub.hidden, true);
+  assert.ok(examHost.querySelector(".pg-exam-run-page"));
+  assert.equal(body.classList.contains("is-exam-executing"), false);
+  ctx.Papiragram.shell.syncDock();
+  assert.equal(dock.hidden, false);
+  assert.equal(simBtn.classList.contains("is-active"), true);
 
-  // Toque no Feed ativo rola ao topo
+  now += 2000;
+  examHost.querySelectorAll(".pg-exam-nav-btn")[1].click();
+  examHost.querySelector(".pg-exam-choice").click();
+  const questionPage = examHost.querySelector(".pg-exam-run-page");
+  const timer = examHost.querySelector(".pg-exam-timer");
+  const timeAtExit = timer.textContent;
+
+  // Troca para o Feed, mantém a aba clicável e retoma a mesma questão, resposta e tempo.
+  items[2].click();
+  assert.equal(simuladoView.hidden, true);
+  assert.equal(stage.hidden, false);
+  assert.equal(dock.hidden, false);
+  assert.equal(simBtn.classList.contains("is-active"), false);
+  now += 15000;
+  tick();
+  simBtn.click();
+  assert.equal(simuladoView.hidden, false);
+  assert.equal(simBtn.classList.contains("is-active"), true);
+  assert.equal(examHost.querySelector(".pg-exam-run-page"), questionPage);
+  assert.equal(examHost.querySelector(".pg-exam-choice").getAttribute("aria-pressed"), "true");
+  assert.ok(textOf(questionPage).includes("Questão 2 de 3"));
+  assert.equal(timer.textContent, timeAtExit);
+  now += 3000;
+  tick();
+  assert.notEqual(timer.textContent, timeAtExit);
+
+  items[2].click();
   items[2].click();
   assert.equal(refreshCount, 1);
 
@@ -268,7 +349,7 @@ test("Dock 5 rotas: ordem exata, destaque central, buildTabUrl/resolveTabFromUrl
   assert.equal(assignedUrls.length, 1);
   assert.equal(assignedUrls[0], "/progresso.html");
 
-  // Ocultação automática em prova ativa, modal de resposta aberta e guest/auth/setup
+  // Ocultação em provas imersivas fora da rota, modal de resposta e guest/auth/setup.
   body.dataset.examActive = "1";
   ctx.Papiragram.shell.syncDock();
   assert.equal(dock.hidden, true);
@@ -299,6 +380,7 @@ test("Dock 5 rotas: ordem exata, destaque central, buildTabUrl/resolveTabFromUrl
 
   // Confirma CSS sem FAB e dock em grid de 5 colunas
   const shellCss = read("styles/papiragram-shell.css");
-  assert.match(shellCss, /grid-template-columns:\s*repeat\(5,\s*1fr\)/);
+  assert.match(shellCss, /\.pg-dock-inner\s*\{[^}]*repeat\(5,\s*minmax\(0,\s*1fr\)\)[^}]*max-width:\s*var\(--pg-reels-max-width\)/);
+  assert.match(shellCss, /\.pg-sim-view\s*\{[^}]*padding:\s*0 0 calc\(74px \+ env\(safe-area-inset-bottom, 0px\)\)/);
   assert.equal(/\.pg-fab-/.test(shellCss), false, "Não deve restar nenhuma regra .pg-fab-* no CSS");
 });

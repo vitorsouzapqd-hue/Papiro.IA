@@ -193,6 +193,8 @@
   const isProgressoPage = /progresso\.html$/i.test(root.location?.pathname || "");
   const officialApp = doc.getElementById("papiragram-official");
   const officialFrame = officialApp?.querySelector(".pg-official-frame");
+  const simuladoView = doc.getElementById("pg-sim-view");
+  const simuladoHub = doc.getElementById("pg-sim-hub");
   const subpageFrame = doc.querySelector(".pg-subpage-frame");
   const hostFrame = officialFrame || subpageFrame;
   if (!hostFrame) return;
@@ -1003,6 +1005,8 @@
     if (dockEl) return dockEl;
     dockEl = element("nav", null, "pg-dock");
     dockEl.setAttribute("aria-label", "Navegação principal");
+    const inner = element("div", null, "pg-dock-inner");
+    dockEl.append(inner);
 
     const routes = [
       { id: "explorar", label: "Explorar", icon: () => ICONS.search() },
@@ -1023,11 +1027,6 @@
       pill.append(ico);
       btn.append(pill, element("span", r.label, "pg-dock-lbl"));
       btn.addEventListener("click", () => {
-        if (r.id === "simulado") {
-          openSimuladoSheet("simulado");
-          return;
-        }
-        closeSimuladoSheet();
         if (r.id === "feed" && !isProgressoPage) {
           const feedSource = bridge()?.getState?.()?.feedSource;
           if (feedSource === "simulado" || feedSource === "errors") {
@@ -1042,7 +1041,7 @@
         }
         navigate(r.id);
       });
-      dockEl.append(btn);
+      inner.append(btn);
     }
 
     doc.body.append(dockEl);
@@ -1067,23 +1066,7 @@
     );
   }
 
-  let simuladoSheet = null;
-
-  function closeSimuladoSheet() {
-    if (simuladoSheet) {
-      const current = simuladoSheet;
-      simuladoSheet = null;
-      current.close();
-      return;
-    }
-    if (!isProgressoPage && activeTab === "simulado") {
-      activeTab = "feed";
-      try {
-        root.history.replaceState(null, "", buildTabUrl("feed", root.location?.href));
-      } catch (_) {}
-    }
-    syncDock();
-  }
+  let refreshSimuladoHub;
 
   function resolveAvailableDisciplines() {
     const fromAnalytics = root.Papiragram?.analytics?.getSnapshot?.()?.disciplines;
@@ -1111,80 +1094,64 @@
   }
 
   function openExamFlow(resume = false) {
-    closeSimuladoSheet();
-    if (isProgressoPage) {
-      const target = new URL(buildTabUrl("feed", root.location?.href), root.location?.origin || "https://papiroia.vercel.app/");
-      target.searchParams.set("modo", "simulado");
-      if (resume) target.searchParams.set("retomar", "1");
-      root.location.assign(target.pathname + target.search);
-      return;
-    }
-    navigate("feed");
-    bridge()?.openExam?.({ resume });
+    bridge()?.openExam?.({ resume, inShell: true });
   }
 
   function openInvictaFlow({ disciplineId = "", banca = "" } = {}) {
-    closeSimuladoSheet();
-    if (isProgressoPage) {
-      const target = new URL(buildTabUrl("feed", root.location?.href), root.location?.origin || "https://papiroia.vercel.app/");
-      target.searchParams.set("modo", "invicta");
-      target.searchParams.set("auto", "1");
-      if (disciplineId) target.searchParams.set("disc", disciplineId);
-      if (banca) target.searchParams.set("banca", banca);
-      root.location.assign(target.pathname + target.search);
-      return;
-    }
-    navigate("feed");
     bridge()?.openUnbeaten?.({
       disciplineId: disciplineId || null,
       banca: banca || null,
-      autoStart: true
+      autoStart: true,
+      inShell: true
     });
   }
 
-  function openSimuladoSheet(initialTab = "simulado") {
-    if (simuladoSheet) {
-      closeSimuladoSheet();
+  function renderSimuladoHub() {
+    if (!simuladoHub || simuladoHub.hidden) return;
+    if (refreshSimuladoHub) {
+      refreshSimuladoHub();
       return;
     }
-    let currentTab = normalizeSimuladoTab(initialTab);
+    let currentTab = "simulado";
     let selectedDisciplineId = "";
     let selectedBanca = "";
     let records = null;
 
-    const modal = bottomSheet({
-      mode: "overlay",
-      className: "pg-filter-sheet pg-sim-sheet",
-      bodyClassName: "pg-filter-body pg-sim-panel",
-      title: "Treino e Simulados",
-      closeLabel: "Fechar painel de simulado",
-      onClose: () => {
-        simuladoSheet = null;
-        if (!isProgressoPage && activeTab === "simulado") {
-          activeTab = "feed";
-          try {
-            root.history.replaceState(null, "", buildTabUrl("feed", root.location?.href));
-          } catch (_) {}
-        }
-        syncDock();
-      }
-    });
-    simuladoSheet = modal;
-
     const tabsEl = element("div", null, "pg-gam-tabs");
     tabsEl.setAttribute("role", "tablist");
+    tabsEl.setAttribute("aria-label", "Modos de treino");
     const simTabBtn = element("button", "Simulado", "pg-gam-tab");
     simTabBtn.type = "button";
-    simTabBtn.setAttribute("role", "tab");
     const invTabBtn = element("button", "Sequência Invicta", "pg-gam-tab");
     invTabBtn.type = "button";
-    invTabBtn.setAttribute("role", "tab");
     tabsEl.append(simTabBtn, invTabBtn);
-    modal.sheet.insertBefore(tabsEl, modal.body);
+    const panel = element("div");
+    panel.id = "pg-sim-panel";
+    panel.setAttribute("role", "tabpanel");
+    const body = element("div", null, "pg-sim-panel");
+    const footer = element("footer", null, "pg-sim-footer");
+    panel.append(body, footer);
+    simuladoHub.append(makeNativeHeader("Treino e Simulados"), tabsEl, panel);
+    const tabButtons = [simTabBtn, invTabBtn];
+    tabButtons.forEach((tabButton, index) => {
+      const tab = SIMULADO_TABS[index];
+      tabButton.id = "pg-sim-tab-" + tab;
+      tabButton.setAttribute("role", "tab");
+      tabButton.setAttribute("aria-controls", panel.id);
+      tabButton.addEventListener("click", () => {
+        currentTab = tab;
+        renderHubBody();
+      });
+      tabButton.addEventListener("keydown", event => {
+        const target = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1 }[event.key];
+        if (!Number.isInteger(target)) return;
+        event.preventDefault();
+        tabButtons[target].click();
+        tabButtons[target].focus();
+      });
+    });
 
-    const { body, footer } = modal;
-
-    function renderSheetBody() {
+    function renderHubBody() {
       const userId = bridge()?.getProfile?.()?.user_id || root.mhSync?.getSessionUserId?.() || "";
       const saved = readActiveMockExamSummary(root.localStorage, userId);
       const data = buildSimuladoSheetData({
@@ -1195,36 +1162,26 @@
         selectedBanca
       });
 
-      simTabBtn.setAttribute("aria-selected", String(currentTab === "simulado"));
-      simTabBtn.classList.toggle("is-active", currentTab === "simulado");
-      invTabBtn.setAttribute("aria-selected", String(currentTab === "invicta"));
-      invTabBtn.classList.toggle("is-active", currentTab === "invicta");
+      tabButtons.forEach((tabButton, index) => {
+        const active = currentTab === SIMULADO_TABS[index];
+        tabButton.setAttribute("aria-selected", String(active));
+        tabButton.tabIndex = active ? 0 : -1;
+        tabButton.classList.toggle("is-active", active);
+        if (active) panel.setAttribute("aria-labelledby", tabButton.id);
+      });
 
       const children = [];
       const footerChildren = [];
 
       if (currentTab === "simulado") {
         if (data.hasSavedExam) {
-          const resumeBtn = element("button", null, "pg-native-row pg-sim-resume-row");
-          resumeBtn.type = "button";
-          if (ICONS.timer) {
-            const ico = element("span", null, "pg-native-row-ico");
-            ico.append(ICONS.timer(true));
-            resumeBtn.append(ico);
-          }
-          const copy = element("span", null, "pg-native-row-copy");
-          copy.append(
-            element("strong", "Retomar simulado em andamento"),
-            element("small", data.savedLabel)
-          );
-          const right = element("span", null, "pg-native-row-right");
-          if (ICONS.chevronRight) {
-            const chev = element("span", null, "pg-native-row-chev");
-            chev.append(ICONS.chevronRight());
-            right.append(chev);
-          }
-          resumeBtn.append(copy, right);
-          resumeBtn.addEventListener("click", () => openExamFlow(true));
+          const resumeBtn = buildNativeRow({
+            icon: ICONS.timer?.(true),
+            title: "Retomar simulado em andamento",
+            desc: data.savedLabel,
+            onClick: () => openExamFlow(true)
+          });
+          resumeBtn.classList.add("pg-sim-resume-row");
           children.push(resumeBtn);
 
           footerChildren.push(actionButton({
@@ -1233,7 +1190,7 @@
             onClick: () => {
               root.Papiragram?.examEngine?.clearExamState?.(root.localStorage, userId);
               syncDock();
-              renderSheetBody();
+              renderHubBody();
             }
           }));
         }
@@ -1280,7 +1237,7 @@
         discSelect.value = data.selectedDisciplineId;
         discSelect.addEventListener("change", () => {
           selectedDisciplineId = discSelect.value;
-          renderSheetBody();
+          renderHubBody();
         });
         discField.append(discSelect);
         children.push(discField);
@@ -1297,7 +1254,7 @@
           ariaLabel: "Filtrar por banca",
           onSelect: bancaVal => {
             selectedBanca = bancaVal;
-            renderSheetBody();
+            renderHubBody();
           }
         });
         bancaField.append(chips);
@@ -1335,27 +1292,19 @@
       footer.replaceChildren(...footerChildren);
     }
 
-    simTabBtn.addEventListener("click", () => {
-      currentTab = "simulado";
-      renderSheetBody();
-    });
-    invTabBtn.addEventListener("click", () => {
-      currentTab = "invicta";
-      renderSheetBody();
-    });
-
-    modal.open();
-    syncDock();
-    renderSheetBody();
-
-    const apiRef = bridge()?.getApi?.() || root.mhPapiragramApi;
-    if (typeof apiRef?.getUnbeatenRecords === "function") {
+    function loadHubRecords() {
+      const apiRef = bridge()?.getApi?.() || root.mhPapiragramApi;
+      if (typeof apiRef?.getUnbeatenRecords !== "function") return;
       apiRef.getUnbeatenRecords().then(res => {
-        if (simuladoSheet !== modal || !res?.success) return;
+        if (!res?.success) return;
         records = res;
-        renderSheetBody();
+        if (currentTab === "invicta" && !simuladoHub.hidden && !simuladoView.hidden) renderHubBody();
       }).catch(() => {});
     }
+    invTabBtn.addEventListener("click", loadHubRecords);
+    refreshSimuladoHub = renderHubBody;
+    renderHubBody();
+    loadHubRecords();
   }
 
   function syncDockActive() {
@@ -1372,8 +1321,7 @@
 
     dockEl.querySelectorAll(".pg-dock-item").forEach(btn => {
       const id = btn.dataset.dockTab;
-      const isSimOpen = id === "simulado" && Boolean(simuladoSheet);
-      const isActive = isSimOpen || (!simuladoSheet && id === activeTab);
+      const isActive = id === activeTab;
       btn.classList.toggle("is-active", isActive);
       btn.setAttribute("aria-current", isActive ? "page" : "false");
       const pill = btn.querySelector(".pg-dock-pill");
@@ -1394,9 +1342,7 @@
           }
         }
         btn.classList.toggle("has-active-exam", Boolean(saved));
-        btn.setAttribute("aria-expanded", String(Boolean(simuladoSheet)));
-        btn.setAttribute("aria-haspopup", "dialog");
-        btn.setAttribute("aria-label", saved ? "Retomar simulado em andamento" : "Simulado");
+        btn.setAttribute("aria-label", saved ? "Simulado, prova em andamento" : "Simulado");
       } else if (id === "progresso") ico.replaceChildren(ICONS.chart(isActive));
       else if (id === "explorar") ico.replaceChildren(ICONS.search());
       else if (id === "perfil") {
@@ -1415,7 +1361,7 @@
     ensureDock();
     const hidden = shouldHideDock({
       isHidden: isShellHidden(),
-      isExamActive: isExamViewActive(),
+      isExamActive: activeTab !== "simulado" && isExamViewActive(),
       hasAnswerModal: hasOpenAnswerModal()
     });
     dockEl.hidden = hidden;
@@ -1439,14 +1385,17 @@
 
     const showExplore = !hidden && activeTab === "explorar";
     const showProfile = !hidden && activeTab === "perfil";
-    const showOverlay = showExplore || showProfile;
+    const showSimulado = !hidden && activeTab === "simulado";
+    const showOverlay = showExplore || showProfile || showSimulado;
 
     doc.body.dataset.shellTab = hidden ? "feed" : activeTab;
     officialApp?.classList.toggle("is-shell-overlay", showOverlay);
 
-    if (viewsHost) viewsHost.hidden = !showOverlay;
+    if (viewsHost) viewsHost.hidden = !(showExplore || showProfile);
     if (exploreView) exploreView.hidden = !showExplore;
     if (profileView) profileView.hidden = !showProfile;
+    if (simuladoView) simuladoView.hidden = !showSimulado;
+    bridge()?.setExamRouteVisible?.(showSimulado);
 
     if (stage) stage.hidden = showOverlay;
     if (controls) controls.hidden = showOverlay;
@@ -1458,6 +1407,7 @@
 
     if (showExplore) renderExplore();
     if (showProfile) renderProfile();
+    if (showSimulado) renderSimuladoHub();
     syncDock();
   }
 
@@ -1473,12 +1423,16 @@
       root.location.assign(buildTabUrl(nextTab, root.location?.href));
       return;
     }
+    const previousTab = activeTab;
     activeTab = nextTab;
     try {
       const nextUrl = buildTabUrl(nextTab, root.location?.href);
       root.history.replaceState(null, "", nextUrl);
     } catch (_) {}
     syncViews();
+    if (nextTab === "simulado" && previousTab !== nextTab && !simuladoView?.hidden) {
+      simuladoView?.focus({ preventScroll: true });
+    }
     if (nextTab === "feed") {
       const st = bridge()?.getState?.();
       const stories = doc.getElementById("pg-official-stories");
@@ -1534,6 +1488,10 @@
         root.location.replace(buildTabUrl("feed", root.location.href));
         return;
       }
+      if (activeTab === "simulado") {
+        sync();
+        return;
+      }
       activeTab = "feed";
       const url = new URL(root.location.href);
       if (url.searchParams.has("tab")) {
@@ -1551,6 +1509,7 @@
   root.addEventListener("papiragram:analytics-updated", () => {
     if (activeTab === "explorar") renderExplore();
     if (activeTab === "perfil") renderProfile();
+    if (activeTab === "simulado" && !simuladoView?.hidden) renderSimuladoHub();
   });
 
   pg.shell = Object.freeze({
@@ -1572,7 +1531,6 @@
     navigate,
     sync,
     syncDock,
-    openSimuladoSheet,
     runSprint60s,
     getActiveTab: () => activeTab
   });

@@ -97,7 +97,8 @@ html[data-pwa-keyboard] {
   box-sizing: border-box;
 }
 
-[data-pwa-keyboard] :is(.pg-dock, .mh-mobile-only-nav, .mh-pwa-offline) {
+[data-pwa-keyboard] body:not([data-shell-tab="simulado"]) > .pg-dock,
+[data-pwa-keyboard] :is(.mh-mobile-only-nav, .mh-pwa-offline) {
   visibility: hidden;
 }
 

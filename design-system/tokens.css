@@ -57,7 +57,7 @@
   --ig-canvas: #eef1f5;
   --ig-card: #ffffff;
   --ig-card-shadow: 0 6px 20px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
-  --pg-dock-bg: #ffffff;
+  --pg-dock-bg: rgba(255, 255, 255, 0.78);
   --pg-dock-bg-fallback: #ffffff;
   --pg-dock-border: rgba(15, 23, 42, 0.10);
   --pg-dock-shadow: none;
@@ -212,7 +212,7 @@
   --ig-canvas: #090b10;
   --ig-card: #141821;
   --ig-card-shadow: 0 10px 28px rgba(0, 0, 0, 0.42), 0 1px 4px rgba(0, 0, 0, 0.28);
-  --pg-dock-bg: #0b0d12;
+  --pg-dock-bg: rgba(11, 13, 18, 0.78);
   --pg-dock-bg-fallback: #0b0d12;
   --pg-dock-border: rgba(255, 255, 255, 0.10);
   --pg-dock-shadow: none;
@@ -498,6 +498,7 @@
   --drawer-pro: 380px;
   --container-pro: 1440px;
   --container-aluno: 480px;
+  --pg-reels-max-width: 470px;
   --container-landing: 1120px;
   --bp-sheet: 820px;
   --bp-tablet: 720px;

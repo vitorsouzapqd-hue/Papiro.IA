@@ -319,13 +319,13 @@
       };
     }
 
-    function render({ host, config, catalog, savedState, history, starting, onConfigChanged }) {
+    function render({ host, config, catalog, savedState, history, starting, onConfigChanged, backLabel = "Voltar ao feed" }) {
       const page = el("div", null, "pg-native-page pg-exam-setup-page");
 
       const header = uiKit.nativeHeader({
         title: "Simulado",
         leftAction: {
-          ariaLabel: "Voltar ao feed",
+          ariaLabel: backLabel,
           icon: ICONS.chevronLeft?.(),
           onClick: () => onBackToFeed?.()
         }
