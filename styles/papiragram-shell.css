@@ -239,9 +239,9 @@
   text-align: center;
 }
 
-/* Folga inferior no container rolavel para nao esconder acoes atras do dock flutuante */
+/* Folga inferior no container rolavel para nao esconder acoes atras da tab bar */
 #papiragram-official:not(.is-guest-challenge):not(.is-auth):not(.is-setting-up):not(.is-continuous-feed) .pg-official-stage .ig-slide {
-  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Feed Continuo Real: rolagem vertical nativa sem travamento por slide */
@@ -251,7 +251,7 @@
   overscroll-behavior-y: none;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y pinch-zoom;
-  scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
   scrollbar-width: none;
 }
 
@@ -265,7 +265,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 12px 0 calc(120px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 0 calc(74px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
 }
 
@@ -298,26 +298,29 @@
 }
 
 #papiragram-official:not(.is-guest-challenge):not(.is-auth):not(.is-setting-up) .ig-empty-wrap {
-  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
 }
 
 .pg-subpage-scroll {
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
 }
 
-/* Dock Inferior Flutuante */
+/* Tab Bar Nativa Full-Width */
 .pg-dock {
   position: fixed;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  left: calc((100% + var(--pwa-inset-left) - var(--pwa-inset-right)) / 2);
-  transform: translateX(-50%);
-  width: min(420px, calc(100% - 20px - var(--pwa-inset-left) - var(--pwa-inset-right)));
-  height: 62px;
-  padding: 0 8px;
-  border-radius: 22px;
-  border: 1px solid var(--pg-dock-border);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: none;
+  transform: none;
+  height: calc(58px + env(safe-area-inset-bottom, 0px));
+  padding: 0 0 env(safe-area-inset-bottom, 0px);
+  border-radius: 0;
+  border: none;
+  border-top: 1px solid var(--pg-dock-border);
   background: var(--pg-dock-bg);
-  box-shadow: var(--pg-dock-shadow);
+  box-shadow: none;
   outline: none;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -331,19 +334,20 @@
 }
 
 .pg-dock-item {
+  position: relative;
   min-width: 44px;
   min-height: 44px;
-  height: 100%;
+  height: 58px;
   padding: 0;
   border: 0;
-  border-radius: 16px;
-  background: transparent;
-  color: var(--ig-text-muted);
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--pg-dock-muted);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   font: inherit;
   cursor: pointer;
   touch-action: manipulation;
@@ -355,27 +359,43 @@
 }
 
 .pg-dock-item.is-active {
-  color: var(--ig-text);
-  background: transparent;
+  color: var(--pg-dock-active);
+  background: transparent !important;
+}
+
+.pg-dock-item.is-active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: var(--pg-dock-active);
+  pointer-events: none;
 }
 
 .pg-dock-item.has-active-exam {
-  color: var(--ig-text);
+  color: var(--pg-dock-active);
 }
 
 .pg-dock-pill {
   position: relative;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 26px;
+  height: 26px;
   flex-shrink: 0;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none;
 }
 
 .pg-dock-dot {
   position: absolute;
-  top: 5px;
-  right: 5px;
+  top: 0;
+  right: -1px;
   width: 8px;
   height: 8px;
   border-radius: 999px;
@@ -385,27 +405,27 @@
 }
 
 .pg-dock-item--center {
-  color: var(--ig-text);
+  color: var(--pg-dock-muted);
+  background: transparent !important;
 }
 
 .pg-dock-item--center .pg-dock-pill {
-  width: 38px;
-  height: 38px;
-  border-radius: 999px;
-  background: var(--ig-surface);
-  color: var(--ig-text);
+  width: 26px;
+  height: 26px;
+  border-radius: 0;
+  background: transparent !important;
+  color: inherit;
   box-shadow: none;
-  transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
 }
 
 .pg-dock-item--center.is-active {
-  background: transparent;
-  color: var(--ig-text);
+  background: transparent !important;
+  color: var(--pg-dock-active);
 }
 
 .pg-dock-item--center.is-active .pg-dock-pill {
-  background: var(--ig-verified);
-  color: var(--ig-on-grad);
+  background: transparent !important;
+  color: var(--pg-dock-active);
 }
 
 .pg-dock-ico {
@@ -418,7 +438,12 @@
 .pg-dock-ico svg {
   width: 21px;
   height: 21px;
-  stroke-width: 2.3;
+  stroke-width: 2.1;
+}
+
+.pg-dock-item--center.is-active .pg-dock-ico svg {
+  width: 23px;
+  height: 23px;
 }
 
 .pg-dock-lbl {
@@ -429,14 +454,14 @@
 }
 
 .pg-dock-av {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   box-sizing: border-box;
   border-radius: 999px;
   background: var(--ig-surface);
-  border: 1.5px solid var(--ig-border);
-  color: var(--ig-text);
-  font-size: 10px;
+  border: 1px solid var(--ig-border);
+  color: var(--pg-dock-muted);
+  font-size: 9.5px;
   font-weight: 800;
   line-height: 1;
   display: grid;
@@ -445,7 +470,8 @@
 
 .pg-dock-av.is-active {
   border-color: transparent;
-  outline: 2px solid var(--ig-verified);
+  color: var(--pg-dock-active);
+  outline: 1.5px solid var(--pg-dock-active);
   outline-offset: 1px;
 }
 
@@ -467,7 +493,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  padding: 16px 14px calc(98px + env(safe-area-inset-bottom, 0px));
+  padding: 16px 14px calc(74px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1043,7 +1069,7 @@ body.pg-subpage-body .pg-topic-progress,
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  padding: 0 0 calc(96px + env(safe-area-inset-bottom, 0px));
+  padding: 0 0 calc(74px + env(safe-area-inset-bottom, 0px));
   display: block;
 }
 
@@ -1428,7 +1454,7 @@ body.pg-subpage-body .pg-topic-progress,
 
 /* Ajustes planos para visoes do Shell (Explorar e Perfil) */
 .pg-shell-view.pg-native-page {
-  padding: 0 0 calc(96px + env(safe-area-inset-bottom, 0px));
+  padding: 0 0 calc(74px + env(safe-area-inset-bottom, 0px));
 }
 
 .pg-profile-flat-head {

@@ -4,7 +4,7 @@
 // O pré-cache usa os mesmos hashes de JS e CSS dos HTMLs, inclusive no feed e no motor de proficiência.
 const RELEASE = null;
 const BASE = new URL("./", self.location.href);
-const PREFIX = "papiro-ia-shell-";
+const PREFIX = "papiro-ia-shell-v2-";
 const HTML_TIMEOUT_MS = 3500;
 
 async function networkFirstHtml(request, cache, cacheKey) {
@@ -76,7 +76,7 @@ if (RELEASE) {
   self.addEventListener("activate", event => {
     event.waitUntil((async () => {
       const keys = await caches.keys();
-      await Promise.all(keys.filter(key => key.startsWith(PREFIX) && key !== cacheName)
+      await Promise.all(keys.filter(key => key.startsWith("papiro-ia-shell-") && key !== cacheName)
         .map(key => caches.delete(key)));
       await self.clients.claim();
     })());

@@ -1633,7 +1633,7 @@ html, body {
       min-height: 100%;
       background: var(--pg-native-bg);
       color: var(--ig-text);
-      padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
       box-sizing: border-box;
       overflow-x: hidden;
     }
