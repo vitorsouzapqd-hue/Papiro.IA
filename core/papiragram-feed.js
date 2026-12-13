@@ -46,6 +46,7 @@
     let searchAbort = null;
     let searchOpenQuery = "";
     let activeSearchRunner = null;
+    let savedCustomPage = null;
     let disposeFilterModal = null;
 
     function isLocallyReported(cardId) {
@@ -230,15 +231,18 @@
           if (ctx.isBusy()) return;
           const topics = study.allTopics?.() || study.topics();
           if (!profile.is_pro) return ctx.block("PRO_REQUIRED");
-          const nodeIds = new Set(personalized ? state.page.nodeIds || [] : []);
-          const disciplines = personalized ? new Set(selected) : new Set();
+          const inTempMode = state.page.mode === "saved" || state.page.mode === "light_review";
+          const keepPersonalized = personalized && !inTempMode;
+          const nodeIds = new Set(keepPersonalized ? state.page.nodeIds || [] : []);
+          const disciplines = keepPersonalized ? new Set(selected) : new Set();
           for (const topic of topics) {
             if (active && topic.discipline_id === dId) nodeIds.delete(topic.node_id);
             else if (!active && topic.discipline_id === dId && nodeIds.size) nodeIds.add(topic.node_id);
           }
           if (active) disciplines.delete(dId);
           else disciplines.add(dId);
-          state.page = { ...state.page, mode: personalized ? state.page.mode : "browse",
+          savedCustomPage = null;
+          state.page = { ...state.page, mode: keepPersonalized ? state.page.mode : "browse",
             disciplineId: disciplines.size === 1 && !nodeIds.size ? [...disciplines][0] : null,
             nodeId: nodeIds.size === 1 && disciplines.size === 1 ? [...nodeIds][0] : null,
             disciplineIds: [...disciplines], nodeIds: [...nodeIds], offset: 0 };
@@ -365,11 +369,14 @@
       let nodes = (typeof study.allNodes === "function" ? study.allNodes() : []).filter(n => n && n.is_active !== false);
       if (!nodes.length && typeof api.listTaxonomyNodes === "function") {
         const collected = [];
+        let failed = false;
         for (let offset = 0; ; offset += 100) {
-          const page = await api.listTaxonomyNodes({ limit: 100, offset }).catch(() => []);
+          const page = await api.listTaxonomyNodes({ limit: 100, offset }).catch(() => { failed = true; return null; });
+          if (!page) break;
           collected.push(...page);
           if (page.length < 100) break;
         }
+        if (failed && !collected.length) return null;
         nodes = collected.filter(n => n && n.is_active !== false);
       }
       nodes = root.Papiragram.orderTaxonomyTree(nodes);
@@ -758,19 +765,22 @@
 
       const allCatalog = (typeof study.allTopics === "function" ? study.allTopics() : study.topics()) || [];
       const topicMeta = new Map(allCatalog.map(t => [t.node_id, t]));
-      let draftMode = state.page.mode || "browse";
-      let draftTier = state.page.difficultyTier || "";
+      const pageSeed = (savedCustomPage && (state.page.mode === "saved" || state.page.mode === "light_review"))
+        ? savedCustomPage
+        : state.page;
+      let draftMode = pageSeed.mode || "browse";
+      let draftTier = pageSeed.difficultyTier || "";
       const draftBancas = new Set(
-        (state.page.bancas || [])
+        (pageSeed.bancas || [])
           .map(b => (engine.normalizeBoardName ? engine.normalizeBoardName(b) : String(b || "").trim().toUpperCase()))
           .filter(Boolean)
       );
       let searchQuery = "";
-      const selectedNodes = new Set(state.page.nodeIds);
-      if (state.page.nodeId) selectedNodes.add(state.page.nodeId);
+      const selectedNodes = new Set(pageSeed.nodeIds);
+      if (pageSeed.nodeId) selectedNodes.add(pageSeed.nodeId);
       if (!selectedNodes.size) {
-        const initialDiscs = new Set(state.page.disciplineIds);
-        if (state.page.disciplineId) initialDiscs.add(state.page.disciplineId);
+        const initialDiscs = new Set(pageSeed.disciplineIds);
+        if (pageSeed.disciplineId) initialDiscs.add(pageSeed.disciplineId);
         for (const topic of allCatalog) {
           if (initialDiscs.has(topic.discipline_id)) selectedNodes.add(topic.node_id);
         }
@@ -816,6 +826,25 @@
       const discIds = [...new Set(allCatalog.map(t => t.discipline_id))];
       const topicsByDiscipline = new Map(discIds.map(id => [id, []]));
       for (const topic of allCatalog) topicsByDiscipline.get(topic.discipline_id).push(topic);
+      const proficiencyByNode = new Map();
+      const addProficiency = disciplines => {
+        for (const disc of Array.isArray(disciplines) ? disciplines : []) {
+          for (const topic of Array.isArray(disc?.topics) ? disc.topics : []) {
+            if (topic?.node_id && topic.proficiency_level) {
+              proficiencyByNode.set(topic.node_id, topic.proficiency_level);
+            }
+          }
+        }
+      };
+      addProficiency(analytics?.getSnapshot?.()?.disciplines);
+      const renderTopicBadge = (slot, nodeId) => {
+        if (!slot) return;
+        const level = proficiencyByNode.get(nodeId) || analytics?.getTopicStats?.(nodeId)?.proficiency_level;
+        const badge = level && level !== "novo"
+          ? root.Papiragram?.charts?.renderProficiencyBadge?.(level, { showLabel: true, size: 14 })
+          : null;
+        slot.replaceChildren(...(badge ? [badge] : []));
+      };
       const rendered = new Map();
       let searchFrame = null;
       const cancelPendingSearch = () => {
@@ -910,7 +939,7 @@
         d.setAttribute("aria-hidden", "true");
         return d;
       };
-      filterBody.append(modeSec.sec, mkDivider(), bancaSec.sec, mkDivider(), tierSec.sec, mkDivider(), discSec);
+      filterBody.replaceChildren(modeSec.sec, mkDivider(), bancaSec.sec, mkDivider(), tierSec.sec, mkDivider(), discSec);
 
       const clearBtn = actionButton({ label: "Limpar", variant: "text" });
       const applyBtn = actionButton({ label: "", variant: "primary", className: "pg-nf-apply" });
@@ -1066,6 +1095,7 @@
         const nodeIds = [...selectedNodes];
         const discIdsSel = [...new Set(nodeIds.map(nid => topicMeta.get(nid)?.discipline_id).filter(Boolean))];
         const disciplinesChanged = prior !== [...discIdsSel].sort().join(",");
+        savedCustomPage = null;
         state.page = {
           mode: draftMode,
           disciplineId: discIdsSel.length === 1 && nodeIds.length === topicsByDiscipline.get(discIdsSel[0]).length ? discIdsSel[0] : null,
@@ -1098,7 +1128,7 @@
         }
       }, { signal: controller.signal });
 
-      if (allCatalog.some(topic => !proficiencyByNode.has(topic.node_id))) {
+      if (typeof analytics?.loadTopicProgress === "function" && allCatalog.some(topic => !proficiencyByNode.has(topic.node_id))) {
         analytics.loadTopicProgress({
           templateId: profile.active_exam_template_id,
           signal: controller.signal
@@ -1127,6 +1157,11 @@
       ctx.closeNotebook?.();
       ctx.closeExam?.();
       root.document?.body?.classList?.remove("is-recovery-executing");
+      root.Papiragram?.shell?.syncDock?.();
+      if (source !== "explore" && savedCustomPage) {
+        state.page = savedCustomPage;
+        savedCustomPage = null;
+      }
       if (source !== "for_you" && state.focus) {
         state.focus = null;
         adaptive.setFocusFilter?.(null);
@@ -1577,6 +1612,20 @@
       return advance({ reshuffle: true, animate: false });
     }
 
+    function finishRecoverySession() {
+      if (!state.recovery) return;
+      const { answered, recovered } = state.recovery;
+      state.recovery = null;
+      root.document?.body?.classList?.remove("is-recovery-executing");
+      root.Papiragram?.shell?.syncDock?.();
+      ctx.dom.controls.replaceChildren();
+      ctx.panel(
+        answered ? "Sessão concluída" : "Nenhuma resposta nesta sessão",
+        answered ? number(answered) + " respondidas · " + number(recovered) + " superadas" : "Confira os erros pendentes para começar outra rodada.",
+        uiKit.button("Voltar ao Caderno", () => switchFeed("errors"), true)
+      );
+    }
+
     async function advance({ reshuffle = false, animate = true } = {}) {
       const useContinuous = Boolean(
         !state.onboarding &&
@@ -1604,7 +1653,9 @@
         if (batch.length) {
           state.current = batch[0];
           if (state.recovery) {
-            state.recovery.shown += batch.length;
+            state.recovery.continuous = true;
+            const total = state.recovery.total || batch.length;
+            state.recovery.shown = Math.min(total, Math.max(1, state.recovery.answered + 1));
             ctx.renderRecovery(state.recovery);
           }
           batch.forEach(entry => sessionHistory.push(entry));
@@ -1644,12 +1695,7 @@
           return;
         }
         if (state.recovery) {
-          const { answered, recovered } = state.recovery;
-          state.recovery = null;
-          ctx.dom.controls.replaceChildren();
-          ctx.panel(answered ? "Sessão concluída" : "Nenhuma resposta nesta sessão",
-            answered ? number(answered) + " respondidas · " + number(recovered) + " superadas" : "Confira os erros pendentes para começar outra rodada.",
-            uiKit.button("Voltar ao Caderno", () => switchFeed("errors"), true));
+          finishRecoverySession();
           return;
         }
         if (state.feedSource === "explore" && state.page.mode !== "browse") {
@@ -1962,6 +2008,16 @@
 
         if (state.current === item || flashcard) item.syncUI?.();
         ctx.updateHUD();
+
+        if (recoverySession && !result.idempotent_replay && state.recovery === recoverySession && recoverySession.continuous) {
+          if (recoverySession.total && recoverySession.answered >= recoverySession.total) {
+            finishRecoverySession();
+          } else {
+            const total = recoverySession.total || recoverySession.answered + 1;
+            recoverySession.shown = Math.min(total, recoverySession.answered + 1);
+            ctx.renderRecovery(recoverySession);
+          }
+        }
       };
 
       if (outbox && profile?.user_id && clientEventId) {
@@ -2062,7 +2118,20 @@
       });
     }
 
+    function snapshotCustomPage() {
+      if (savedCustomPage) return;
+      if (state.page.mode === "saved" || state.page.mode === "light_review") return;
+      savedCustomPage = {
+        ...state.page,
+        disciplineIds: [...(state.page.disciplineIds || [])],
+        nodeIds: [...(state.page.nodeIds || [])],
+        bancas: [...(state.page.bancas || [])],
+        offset: 0
+      };
+    }
+
     function openQuickReview() {
+      snapshotCustomPage();
       state.page = { ...state.page, mode: "light_review", difficultyTier: null, bancas: [],
         disciplineId: null, nodeId: null, disciplineIds: [], nodeIds: [], offset: 0 };
       return switchFeed("explore");
@@ -2071,6 +2140,7 @@
     function openSavedMode() {
       const profile = ctx.getProfile();
       if (!profile?.is_pro) return ctx.block("PRO_REQUIRED", { trigger: "caderno_cirurgico" });
+      snapshotCustomPage();
       state.page = { ...state.page, mode: "saved", difficultyTier: null, bancas: [],
         disciplineId: null, nodeId: null, disciplineIds: [], nodeIds: [], offset: 0 };
       return switchFeed("explore");

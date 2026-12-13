@@ -4,6 +4,8 @@
   function stripRawMarkdown(raw) {
     return String(raw ?? "")
       .replace(/\*\*([\s\S]+?)\*\*/g, "$1")
+      .replace(/(?<![\p{L}\p{N}_])_(?!\s)([^_\n]+?)(?<!\s)_(?![\p{L}\p{N}_])/gu, "$1")
+      .replace(/\*(?!\s)([^*\n]+?)(?<!\s)\*/g, "$1")
       .replace(/`([^`]+)`/g, "$1");
   }
 
@@ -36,8 +38,11 @@
   }
 
   function isSavedQuestionCard(card) {
-    return Boolean(card && (card.card_type === "question" ||
-      (Array.isArray(card.content_payload?.alternativas) && card.content_payload.alternativas.length > 0)));
+    if (!card) return false;
+    if (card.status && card.status !== "aprovado") return false;
+    const payload = card.content_payload || {};
+    const hasOptions = Array.isArray(payload.alternativas) && payload.alternativas.length > 0;
+    return Boolean(hasOptions || (card.card_type === "question" && payload.formato !== "flashcard"));
   }
 
   function resolveCorrectOptionId(card, payload) {
@@ -186,11 +191,14 @@
 
       const isFreeGate = Boolean(account?.access?.freemium && !account?.is_pro);
       const questionCount = entries.filter(item => isSavedQuestionCard(item.card)).length;
-      const reviewTotal = knownCount > 0 ? Math.max(questionCount, knownCount) : 0;
+      const ineligibleCount = entries.length - questionCount;
+      const reviewTotal = hasMore
+        ? Math.max(questionCount, knownCount - ineligibleCount)
+        : questionCount;
 
       reviewBtn.replaceChildren(el("span", "Revisar nos Salvos (" + number(reviewTotal) + ")"));
       if (isFreeGate) reviewBtn.append(el("span", "Pro", "pg-profile-pro-tag"));
-      reviewBtn.disabled = !entries.some(item => isSavedQuestionCard(item.card));
+      reviewBtn.disabled = reviewTotal === 0 || questionCount === 0;
     }
 
     function renderDisciplineChips() {
@@ -342,8 +350,9 @@
         detailsPanel.append(commentBox);
       }
 
-      if (payload.base_normativa && typeof root.Papiragram?.normativeBasisBlock === "function") {
-        const basis = root.Papiragram.normativeBasisBlock(payload.base_normativa);
+      const normativeBasis = payload.normative_basis || payload.base_normativa;
+      if (normativeBasis && typeof root.Papiragram?.normativeBasisBlock === "function") {
+        const basis = root.Papiragram.normativeBasisBlock(normativeBasis);
         if (basis) detailsPanel.append(basis);
       }
 

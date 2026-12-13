@@ -5,6 +5,14 @@ const { join } = require("node:path");
 const test = require("node:test");
 
 const pglitePath = process.env.PAPIRO_ACHIEVEMENTS_PGLITE || "@electric-sql/pglite";
+const hasPglite = (() => {
+  try {
+    require.resolve(pglitePath);
+    return true;
+  } catch (_) {
+    return false;
+  }
+})();
 const root = join(__dirname, "..");
 const read = rel => readFileSync(join(root, rel), "utf8");
 const migration = name => read(join("supabase/migrations", name + ".sql"));
@@ -112,7 +120,7 @@ async function setupDatabase(t) {
   return db;
 }
 
-test("Entrega 1C · Matriz de política de catálogo, falhas seguras e ciclo de arquivamento no Postgres local", async t => {
+test("Entrega 1C · Matriz de política de catálogo, falhas seguras e ciclo de arquivamento no Postgres local", { skip: !hasPglite }, async t => {
   const db = await setupDatabase(t);
   const one = async (sql, params = []) => (await db.query(sql, params)).rows[0]?.value;
   const act = async (id = "", role = "authenticated") => {

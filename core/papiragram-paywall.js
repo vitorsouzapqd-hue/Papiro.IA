@@ -7,7 +7,7 @@
   const benefits = [
     ["infinity", "Feed sem trava no card 15", "Resolva quantas questões quiser ao longo do dia."],
     ["sliders-horizontal", "Filtro livre por banca e matéria", "Escolha a banca, a matéria, o assunto e o nível."],
-    ["rotate-ccw", "Virada de Chave", "Pratique numa fila só com as questões que você errou."],
+    ["rotate-ccw", "Caderno de Erros", "Pratique numa fila só com as questões que você errou."],
     ["bookmark", "Salvos ilimitados", "Salve quantos cards quiser e revise os favoritos."]
   ];
   const context = {

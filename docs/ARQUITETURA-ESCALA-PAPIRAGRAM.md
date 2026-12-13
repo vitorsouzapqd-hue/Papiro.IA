@@ -49,7 +49,8 @@ Papiro.IA/
 ├── AGENTS.md, CLAUDE.md, README.md, manifest.webmanifest, sw.js, favicon.ico
 ├── assets/               # Marca (brand/) e imagens do feed (reels/)
 ├── core/                 # Motores compartilhados + módulos domain-scoped do Papiragram
-├── styles/               # CSS consolidado do Papiragram (papiragram.css, papiragram-studio.css)
+├── api/ & server/        # Endpoints Vercel (checkout, desafio, webhook) e billing
+├── styles/               # CSS consolidado (papiragram.css, papiragram-shell.css, papiragram-analytics.css, papiragram-studio.css, pwa-viewport.css)
 ├── design-system/        # tokens.css, componentes.css, papiragram-{onboarding,community}.css, tools/
 ├── docs/                 # Exclusivamente documentação oficial (.md)
 ├── metodologia/          # Pedagogia GrillMe, perfil de bancas e templates de baterias/mapas
@@ -71,12 +72,12 @@ Todos os scripts do Papiragram devem respeitar esta precedência em HTMLs que os
    * `core/papiragram-ui.js` (`window.mhPapiragramUi`): `element`, `button`, `httpsUrl`, `localDate`, `dialog`, `bindSubpageChrome`, delegando `computeLevel` para `Papiragram.levelFromXp`.
 4. Simulação local / Checkout / Economia / Conquistas:
    * `dev/papiragram-test-bank.js` + `dev/papiragram-onboarding-test.js`: modo local `?teste-onboarding=1`, excluído da publicação.
-   * `core/papiragram-checkout-config.js` + `core/papiragram-checkout.js` + `core/papiragram-paywall.js`: interface legada do paywall e polling de checkout. A regra oficial de acesso e preços está em [Monetização e paywall](MONETIZATION_AND_PAYWALL.md).
+   * `core/papiragram-checkout.js` + `core/papiragram-paywall.js`: paywall e polling de checkout. A regra oficial de acesso e preços está em [Monetização e paywall](MONETIZATION_AND_PAYWALL.md).
    * `core/papiragram-economy.js` + `core/papiragram-leagues.js` + `core/papiragram-progresso.js` + `core/papiragram-achievements.js`: Loja/Cofre, Ligas/Desafio FDS, Progresso por assunto e conquistas.
 5. UI do Feed e Orquestração (apenas em `reels.html` / `progresso.html` / `studio.html`):
    * `core/papiragram-ui-kit.js` (`Papiragram.uiKit`): ícones, cores de avatar, som/háptica, wrapper para `Papiragram.appendRichText` e kit canônico único (`chipBar`, `nativeHeader`, `bottomSheet`, `actionButton`).
    * `core/papiragram-ui-sheets.js` (`Papiragram.uiSheets`): bottom sheets compartilhados de ciclo, denúncia e escolha de compartilhamento construídos sobre o `uiKit`.
-   * `core/papiragram-carousel.js` (`Papiragram.carousel`): carrosséis 5 a 7 telas nos 5 layouts.
+   * `core/papiragram-carousel.js` (`Papiragram.carousel`): carrosséis v2 de 8 a 10 telas com micro-check final (e suporte aos formatos legados).
    * `core/papiragram-onboarding.js` (`Papiragram.onboarding`): wizard de 4 etapas + sequência inicial.
    * `core/papiragram-feed-engine.js` (`Papiragram.feedEngine`): motor de ranqueamento adaptativo por `proficiency_level` (escala de 5 níveis documentada em `docs/metodologia-pedagogica.md`), lendo as constantes canônicas de `core/papiragram-contracts.js` (níveis cognitivos 1/2/3, faixas `<= 200` / `201..400` / `> 400` e trava de cadência leve: sem 2 Nível 3 seguidas e mínimo de 3 cards de baixo atrito a cada janela de 5).
    * `core/papiragram-flashcard.js` (`Papiragram.flashcard`) conecta os gestos e a autoavaliação ao temporizador do motor do feed. Carregue o módulo depois do motor e antes do renderizador de cards.
@@ -88,14 +89,11 @@ Todos os scripts do Papiragram devem respeitar esta precedência em HTMLs que os
 
 ---
 
-## 7. Migrations Oficiais Aplicadas no Supabase (`supabase/migrations/`)
+## 7. Migrations Oficiais e Índice de Funções
 
-1. `20261209235500_fase1_papiragram.sql`: Agregação O(1) na escrita, `legal_refs` + `concept_key`, `status = 'arquivado'`, `recalculate_user_stats` e `get_user_analytics_dashboard` v2.
-2. `20261210000100_fase2_motor_fila.sql`: `get_for_you_queue` (cascata de 4 níveis, piso P3 e afinidade por `stability`) e `get_sandwich_pair` (pareamento por `concept_key`).
-3. `20261210000200_fase3_studio_rls.sql`: Políticas RLS administrativas (`is_papiragram_admin()`) para `feed_cards` e `exam_template_nodes`.
-4. `20261210000300_fase4_classificacao_e_metadados.sql`: Classificação P1/P2/P3 e metadados nos editais e cards existentes.
-5. `20261210000400_fase4_lacunas_piso_p3.sql`: Carga de lacunas para cobertura de Piso P3/P2 na matriz PRF.
-6. `20261210000500_fase5_performance_rpcs.sql`: Índice composto `idx_interactions_user_card_answered`, helper `resolve_safe_tz` e eliminação de leituras em `pg_timezone_names`.
+A lista completa e atualizada das migrations aplicadas, políticas vigentes e última definição de cada RPC SQL está centralizada em:
+- [Estado do Sistema](ESTADO_DO_SISTEMA.md) (resumo arquitetural, política de acesso e entregas recentes)
+- [Mapa de Funções e RPCs](MAPA_DE_FUNCOES.md) (índice gerado automaticamente por `node tools/gen-code-map.cjs` apontando cada RPC para sua migration vigente)
 
 ---
 

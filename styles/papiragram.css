@@ -4956,8 +4956,9 @@ html, body {
   height: 14px;
 }
 
-.pg-search-backdrop {
-  z-index: 65;
+.pg-search-backdrop,
+#pg-search-backdrop {
+  z-index: 95;
 }
 
 .pg-search-sheet {

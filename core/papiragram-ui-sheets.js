@@ -156,8 +156,8 @@
       }
 
       const publishedIds = (analytics?.getSnapshot?.()?.disciplines || [])
-        .filter(d => d.discipline_id && (Number(d.total_cards || d.approved_cards || 0) > 0 || d.topics?.length))
-        .map(d => d.discipline_id);
+        .filter(d => (d.id ?? d.discipline_id) && (Number(d.total_cards || d.approved_cards || 0) > 0 || d.topics?.length))
+        .map(d => d.id ?? d.discipline_id);
       if (!publishedIds.length) {
         publishedIds.push(...new Set((study?.topics?.() || []).map(topic => topic.discipline_id).filter(Boolean)));
       }

@@ -111,14 +111,24 @@
 
   function appendInline(target, raw, allowBold) {
     const math = /(?<![\\$])\$\$(?!\$)([\s\S]+?)(?<!\\)\$\$|(?<![\\$])\$(?!\$)([^\n]+?)(?<![\\$])\$(?!\$)/;
-    const tokens = new RegExp(math.source + "|`[^`]+`" + (allowBold ? "|\\*\\*([\\s\\S]+?)\\*\\*" : ""), "g");
+    const italic = /(?<![\p{L}\p{N}_])_(?!\s)([^_\n]+?)(?<!\s)_(?![\p{L}\p{N}_])|\*(?!\s)([^*\n]+?)(?<!\s)\*/;
+    const tokens = new RegExp(
+      math.source + "|`[^`]+`" + (allowBold ? "|\\*\\*([\\s\\S]+?)\\*\\*" : "") + "|" + italic.source,
+      "gu"
+    );
     let cursor = 0;
     for (const token of raw.matchAll(tokens)) {
       appendCodeAndText(target, raw.slice(cursor, token.index), allowBold);
-      if (token[3]) {
+      const boldText = allowBold ? token[3] : null;
+      const italicText = allowBold ? (token[4] ?? token[5]) : (token[3] ?? token[4]);
+      if (boldText) {
         const strong = document.createElement("strong");
-        appendInline(strong, token[3], false);
+        appendInline(strong, boldText, false);
         target.append(strong);
+      } else if (italicText) {
+        const em = document.createElement("em");
+        appendInline(em, italicText, false);
+        target.append(em);
       } else if (token[1] || token[2]) {
         const runtime = typeof window !== "undefined" && window.katex;
         const node = el("span", null, token[1] ? "ig-math ig-math-display" : "ig-math");

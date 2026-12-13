@@ -8,6 +8,14 @@ const { setTimeout: delay } = require("node:timers/promises");
 const test = require("node:test");
 
 const pglitePath = process.env.PAPIRO_ACHIEVEMENTS_PGLITE || "@electric-sql/pglite";
+const hasDatabaseRuntime = Boolean(process.env.PAPIRO_NATIVE_POSTGRES) || (() => {
+  try {
+    require.resolve(pglitePath);
+    return true;
+  } catch (_) {
+    return false;
+  }
+})();
 const root = join(__dirname, "..");
 const read = rel => readFileSync(join(root, rel), "utf8");
 const migration = name => read(join("supabase/migrations", name + ".sql"));
@@ -219,7 +227,7 @@ function makeRichQuestionPayload({ formato = "multipla_escolha", banca = "FGV", 
   });
 }
 
-test("Onda 3B · Banco: Simulado Compartilhado (zero vazamento de gabarito, paywall na entrega vs Pro comparação) e Sequência Invicta (recorde + cota diária)", async t => {
+test("Onda 3B · Banco: Simulado Compartilhado (zero vazamento de gabarito, paywall na entrega vs Pro comparação) e Sequência Invicta (recorde + cota diária)", { skip: !hasDatabaseRuntime }, async t => {
   const db = await setupDatabase(t);
   const one = async (sql, params = []) => (await db.query(sql, params)).rows[0]?.value;
   const act = async (id = "", role = "authenticated") => {

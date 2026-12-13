@@ -326,7 +326,7 @@
       target.started_topics = topics.filter(t => t.total_attempts > 0).length;
       target.coverage_pct = rate(target.started_topics, topics.length);
       target[accuracyKey] = rate(
-        topics.reduce((sum, t) => sum + snapshot.client_context.topics[t.node_id].correct, 0),
+        topics.reduce((sum, t) => sum + (snapshot.client_context?.topics?.[t.node_id]?.correct ?? 0), 0),
         topics.reduce((sum, t) => sum + t.total_attempts, 0)
       );
     }

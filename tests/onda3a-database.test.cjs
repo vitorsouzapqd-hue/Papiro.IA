@@ -5,6 +5,14 @@ const { join } = require("node:path");
 const test = require("node:test");
 
 const pglitePath = process.env.PAPIRO_ACHIEVEMENTS_PGLITE || "@electric-sql/pglite";
+const hasPglite = (() => {
+  try {
+    require.resolve(pglitePath);
+    return true;
+  } catch (_) {
+    return false;
+  }
+})();
 const root = join(__dirname, "..");
 const read = rel => readFileSync(join(root, rel), "utf8");
 const migration = name => read(join("supabase/migrations", name + ".sql"));
@@ -159,7 +167,7 @@ function makePayload({ formato = "multipla_escolha", banca = "FGV", cognitive_ti
   });
 }
 
-test("Onda 3A · Banco: count_mock_exam_candidates, start e finish (CEBRASPE líquida, arquivado na prova, Radar, Caderno de Erros, sem duplicar proficiência e freemium)", async t => {
+test("Onda 3A · Banco: count_mock_exam_candidates, start e finish (CEBRASPE líquida, arquivado na prova, Radar, Caderno de Erros, sem duplicar proficiência e freemium)", { skip: !hasPglite }, async t => {
   const db = await setupDatabase(t);
   const one = async (sql, params = []) => (await db.query(sql, params)).rows[0]?.value;
   const act = async (id = "", role = "authenticated") => {

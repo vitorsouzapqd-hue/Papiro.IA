@@ -255,6 +255,7 @@
     const getBannerEl = typeof options.bannerEl === "function" ? options.bannerEl : () => options.bannerEl;
     const sheetBackdropEl = options.sheetBackdropEl || document.getElementById("pg-sheet-backdrop");
     const sheetBodyEl = options.sheetBodyEl || document.getElementById("pg-sheet-body");
+    let unbeatenLoadPromise = null;
     const sheetCloseEl = options.sheetCloseEl || document.getElementById("btn-pg-sheet-close");
     const skipMeta = typeof options.skipMeta === "function" ? options.skipMeta : () => Boolean(options.skipMeta);
 
@@ -486,12 +487,21 @@
       const totalXp = view.totalXp != null ? Number(view.totalXp) : Number(profile?.total_xp ?? snapshot?.summary?.total_xp ?? 0);
       const streak = Math.max(computeStreak(), Number(view.remoteStreak ?? profile?.streak_count) || 0);
       const sprintBest = readSprintBest(profile?.user_id);
+      const bridge = window.Papiragram?.__shellBridge;
       const unbeatenBest = Math.max(
         0,
-        Number(window.Papiragram?.__shellBridge?.getUnbeatenBest?.() || 0),
+        Number(bridge?.getUnbeatenBest?.() || 0),
         Number(snapshot?.summary?.unbeaten_best || 0),
         Number(snapshot?.summary?.general_best_streak || 0)
       );
+      if (profile?.user_id && !bridge?.isUnbeatenRecordsLoaded?.() && typeof bridge?.loadUnbeatenRecords === "function") {
+        if (!unbeatenLoadPromise) {
+          unbeatenLoadPromise = Promise.resolve(bridge.loadUnbeatenRecords())
+            .then(() => { if (sheetBodyEl?.isConnected) renderSheet(view); })
+            .catch(() => {})
+            .finally(() => { unbeatenLoadPromise = null; });
+        }
+      }
       const savedCount = Number(profile?.access?.saved_count || 0);
       const curatorCount = Number(window.Papiragram?.reports?.getCuratorSummary?.()?.fixedCount || 0);
       const dailyGoal = Number(window.Papiragram?.celebrations?.getDailyGoalState?.()?.target || PG_DAILY_GOAL) || PG_DAILY_GOAL;
@@ -858,7 +868,7 @@
             }] : [];
           }));
           blocks.push(expanded.mount(achSec, {
-            legacy, legacyCalculated: data.achievements.filter(item => item.unlocked),
+            legacy, legacyCalculated: data.achievements.filter(item => item.unlocked || item.id === "unbeaten_10"),
             initial: window.Papiragram.achievementClient.cached(profile.user_id), userId: profile.user_id, streak
           }));
         } else {

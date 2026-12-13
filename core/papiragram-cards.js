@@ -10,7 +10,7 @@
   const adaptiveLabels = Object.freeze({
     "risk-p1": "Ponto de atenção P1",
     risk: "Ponto de atenção",
-    review: "Revisão espaçada",
+    review: "Revisão inteligente",
     progress: "Perto do próximo nível",
     reinforcement: "Reforço do conceito",
     "reinforcement-topic": "Reforço do tópico",
@@ -123,7 +123,7 @@
         caption = caption || (step.is_trap ? "Onboarding · Pegadinha de banca" : "Onboarding · Trilha inicial");
         pill = number(step.step_order) + "/" + number(profile.trial_questions_limit || 10);
       } else if (bonus) {
-        caption = "Sequência invicta · Bônus visual";
+        caption = "Até Errar · Bônus visual";
         pill = "Bônus";
       } else if (sandwich) {
         caption = card.card_type === "question" ? "Validação do assunto" : "Resumo rápido";

@@ -94,6 +94,7 @@
         leftNode: uiKit.actionButton({
           label: shared ? "Sair" : "Pausar",
           variant: "text",
+          icon: !shared ? uiKit.ICONS?.chevronLeft?.() : null,
           disabled: finalizing,
           onClick: onPause
         }),

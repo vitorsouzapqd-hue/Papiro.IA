@@ -306,17 +306,13 @@
 
     box(card.ctx, 84, 132, 912, 1468, 52, card.token("pg-levelup-enamel-mid"), card.token(lineColor));
 
-    card.ctx.textAlign = "center";
-    textStyle(card, 64, 400, white, "font-ig-brand");
-    card.ctx.fillText("Papiragram", 540, 226, 760);
-
-    pill(card, "ATÉ ERRAR", 316, {
+    pill(card, "ATÉ ERRAR", 248, {
       fill: "surface-info",
       border: "pg-levelup-accent",
       color: "text-info",
       size: 28
     });
-    textBlock(card, scopeText, 402, {
+    textBlock(card, scopeText, 342, {
       size: 32,
       weight: 600,
       color: muted,

@@ -146,7 +146,7 @@
         "Acompanhe seus acertos por assunto",
         "Escolha matérias do seu edital",
         "Caderno de Erros automático com revisões",
-        "Sprint 60s e flashcards de memorização rápida"
+        "Até Errar e simulados cronometrados"
       ];
       const primaryBtn = button("Ver planos do Pro", () => {
         const ev = new CustomEvent("papiragram:access-blocked", {

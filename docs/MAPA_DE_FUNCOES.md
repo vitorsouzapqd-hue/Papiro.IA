@@ -1,0 +1,323 @@
+# Mapa de Funções, Módulos e RPCs
+
+Gerado automaticamente por `node tools/gen-code-map.cjs`. Consulte este índice antes de abrir arquivos grandes ou varrer `supabase/migrations/`.
+
+## 1. Páginas HTML
+
+### Ecossistema Papiragram
+
+| Arquivo | Linhas | Título |
+| --- | ---: | --- |
+| `ligas.html` | 106 | Ligas Mensais · Papiragram |
+| `loja.html` | 107 | Loja · Papiragram |
+| `progresso.html` | 194 | Progresso por Assunto · Papiragram |
+| `reels.html` | 269 | Papiragram — Dopamina que aprova. |
+| `studio.html` | 309 | Studio Editorial · Papiragram |
+
+### Acervo Offline (Papiro IA)
+
+| Arquivo | Linhas | Título |
+| --- | ---: | --- |
+| `bateria.html` | 95 | Bateria · Papiro IA |
+| `caderno-erros.html` | 1006 | Caderno de Erros e Chutes · Papiro IA |
+| `guia.html` | 477 | Guia do Sistema · Papiro IA |
+| `index.html` | 2446 | Papiragram — Dopamina que aprova. |
+| `mapa.html` | 110 | Mapa Mental · Papiro IA |
+| `painel.html` | 501 | Painel de Evolução · Papiro IA |
+| `simulado.html` | 422 | Simulado Misto · Papiro IA |
+
+## 2. Índice de Módulos JS (`core/`, `api/`, `server/`)
+
+### `core/`
+
+- **`core/bateria-engine.js`** (1501 linhas) · Namespace: `window.mhInitBateria`
+  - Funções: svgIcon() (L2), normalizeItem() (L29), syncBateriaThemeIcon() (L315), formatTime() (L386), fmtSec() (L392), stopTimer() (L396), startTimer() (L403), setPaused() (L414), togglePause() (L435), togglePractice() (L437), toggleZen() (L445), shuffleArray() (L465), updateModeUi() (L476), updateFlagUi() (L486), toggleFlagCurrent() (L502), syncQnoteUi() (L510), toggleQnoteBox() (L520), renderQnav() (L527), toggleQnavPanel() (L591), updateDoubtUi() (L601), syncSelectionUi() (L616), toggleEliminateBtn() (L631), interactOption() (L648), paintFeedbackBanner() (L671), renderQuestion() (L695), handleAnswer() (L810), finishExam() (L916), showSummary() (L957), prevStep() (L1190), nextStep() (L1197), saveDraftProgress() (L1207), tryRestoreProgress() (L1232), startQuiz() (L1273), toggleDoubt() (L1300), getFilteredInitialItems() (L1467)
+- **`core/brand.js`** (17 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.brand`
+  - Funções: *(sem funções nomeadas no escopo superior)*
+- **`core/catalog.js`** (7 linhas)
+  - Funções: *(sem funções nomeadas no escopo superior)*
+- **`core/estudos-runtime.js`** (587 linhas) · Namespace: `window.mhEstudosSaveResult`, `window.mhEstudosSaveReport`, `window.mhEstudosSaveSummary`, `window.mhEstudosGetHistory`, `window.mhEstudosRecordIssue`, `window.mhEstudosGetIssues`, `window.mhEstudosRecordMasteryHit`, `window.mhEstudosRemoveIssue`, `window.mhEstudosClearIssues`, `window.mhEstudosRestoreIssues`, `window.mhEstudosRestoreIssue`, `window.mhEstudosSaveProgress`, `window.mhEstudosLoadProgress`, `window.mhEstudosClearProgress`, `window.mhEstudosGetAllProgress`, `window.mhEstudosGetNotes`, `window.mhEstudosSaveNote`, `window.mhEstudosGetQuestionNotes`, `window.mhEstudosGetQuestionNote`, `window.mhEstudosSaveQuestionNote`, `window.mhEstudosRecordQuestionStatus`, `window.mhEstudosGetBatteryQuestionStatus`, `window.mhEstudosExportBackup`, `window.mhEstudosImportBackup`, `window.mhEstudosShowToast`, `window.mhEstudosRecordDailyHit`, `window.mhEstudosGetDailyStats`
+  - Funções: mapLegacyKey() (L22), getBatteryKey() (L76), inferSubjectFromKey() (L86), formatToday() (L103), localIsoDate() (L536)
+- **`core/library.js`** (235 linhas) · Namespace: `window.mhLibraryLoad`, `window.mhLibraryGetRevision`, `window.mhLibraryList`, `window.mhLibraryGetItem`, `window.mhLibrarySaveItem`, `window.mhLibraryRemoveItem`, `window.mhLibraryImportPayload`, `window.mhLibraryExportPackage`, `window.mhLibraryBuildCatalog`
+  - Funções: getRevision() (L11), safeParse() (L15), slugify() (L20), loadStore() (L29), saveStore() (L37), normalizeEntry() (L45), listItems() (L99), getItem() (L109), saveItem() (L117), removeItem() (L126), importPayload() (L134), exportPackage() (L176), buildCatalog() (L184)
+- **`core/mapa-engine.js`** (688 linhas) · Namespace: `window.mhInitMapa`
+  - Funções: svgIcon() (L2), escapeHtml() (L20), toggleMapZen() (L238), saveState() (L277), openMobileDrawer() (L285), closeMobileDrawer() (L296), updateProgress() (L307), itemMatches() (L315), renderExampleRows() (L325), drawConnectors() (L341), renderTree() (L389), selectLesson() (L468), renderQuiz() (L537), handleSearchInput() (L611)
+- **`core/mobile-nav.js`** (93 linhas)
+  - Funções: getActiveKey() (L8), svg() (L18), renderNav() (L22)
+- **`core/motion.js`** (424 linhas) · Namespace: `window.mhMotion`
+  - Funções: canAnimate() (L15), toArray() (L19), stagger() (L27), enterQuestion() (L49), enterModal() (L60), enterBanner() (L76), pop() (L87), countUp() (L120), fmt() (L128), fillBars() (L149), celebrate() (L166), bindGlobalInteractions() (L209), releasePress() (L225), startObserve() (L302), ensureThemeVeilStyle() (L316), toggleTheme() (L329), apply() (L333)
+- **`core/papiragram-acervo.js`** (2121 linhas) · Namespace: `window.mhCreatePapiragramFeed`
+  - Funções: refillQuestions() (L18), nextQuestion() (L33), nextAccessory() (L45), escHtml() (L358), richInline() (L366), fmtRich() (L373), flush() (L376), liHtml() (L381), haptic() (L406), computeItemUid() (L414), loadSavedList() (L418), isItemSaved() (L422), toggleItemSaved() (L426), isoDay() (L442), computePgStreak() (L456), pgRecordAction() (L457), openProfileSheet() (L461), triggerComboBanner() (L472), syncThemeUi() (L493), clampTweet() (L512), hashNumber() (L519), normalizeQuestion() (L528), buildCarouselFromBranch() (L569), slugifySubject() (L606), initials() (L615), shortSubjectLabel() (L621), loadLibraryPools() (L631), addTweet() (L637), readFeedReview() (L751), flushFeedReview() (L756), rememberFeedQuestion() (L768), refreshPapiragramData() (L779), updateSessionHud() (L841), getFilteredPools() (L857), discardUnseenFeed() (L886), fillFeed() (L894), visitSlide() (L904), rebuildDeck() (L934), renderStories() (L949), makeCardHeader() (L1015), attachDoubleTapAndHold() (L1028), clearHold() (L1035), refreshBookmarkButton() (L1085), makePostFooter() (L1094), recordAnswerResult() (L1148), buildQuestionCard() (L1162), renderComment() (L1224), syncOptionStates() (L1251), buildTweetCard() (L1315), buildPollCard() (L1378), renderPollOptions() (L1416), buildPhotoCard() (L1470), buildCarouselCard() (L1520), buildSlideElement() (L1664), renderDeckSlides() (L1689), animateTransform() (L1744), goToSlide() (L1759), triggerRouletteShuffle() (L1793), beginVerticalDrag() (L1865), moveVerticalDrag() (L1882), endVerticalDrag() (L1959)
+- **`core/papiragram-achievements-catalog.js`** (193 linhas)
+  - Funções: *(sem funções nomeadas no escopo superior)*
+- **`core/papiragram-achievements-client.js`** (127 linhas)
+  - Funções: account() (L12), latestUnlocks() (L24), cached() (L28), store() (L32), publish() (L37), load() (L43), confirmed() (L68), acknowledge() (L91), events() (L99), fact() (L109), progressExpanded() (L113)
+- **`core/papiragram-achievements-view.js`** (338 linhas)
+  - Funções: el() (L33), icon() (L40), appendBadgeArt() (L50), renderTrailBadgeFrame() (L67), renderAchievementBadge() (L79), progress() (L100), reward() (L108), appendPhrase() (L113), revealed() (L120), secretTile() (L133), trailRow() (L147), mount() (L210), render() (L228), openCelebration() (L281)
+- **`core/papiragram-achievements.js`** (987 linhas) · Namespace: `window.mhPapiragramAchievements`
+  - Funções: computeLevel() (L8), svgFromPaths() (L15), gamIconNode() (L50), domEl() (L55), readSprintBest() (L62), achSvg() (L74), achIcon() (L121), isoDay() (L243), haptic() (L248), create() (L254), loadMeta() (L272), saveMeta() (L278), isDayComplete() (L289), protectPreviousDay() (L293), computeStreak() (L308), showNextBanner() (L325), enqueueAch() (L370), announce() (L375), evaluate() (L397), checkTimeOfDayTag() (L428), rewardStreak() (L436), recordAction() (L444), renderSheet() (L479), openSheet() (L921), closeSheet() (L930)
+- **`core/papiragram-analytics.js`** (449 linhas) · Namespace: `window.Papiragram`
+  - Funções: formatStageCriteria() (L14), getProficiencyGuide() (L25), requirements() (L57), getNextLevelHint() (L75), getNextLevelProgress() (L91), filterSeries() (L106), getFilteredSeries() (L110), getTopicStats() (L114), getPromotions() (L122), publish() (L138), setContext() (L147), load() (L164), refresh() (L208), loadTopicProgress() (L213), applyErrorNotebook() (L220), flashcardCorrectness() (L226), recordLocalAttempt() (L232), applyAttempt() (L262), applyObjectiveMetrics() (L281), summarizeTopics() (L323), summarize() (L325), tick() (L349), observeQuestion() (L355), finishResponse() (L369), readCarousels() (L378), recordCarousel() (L394), afterCarousel() (L409), markCardDisputed() (L428)
+- **`core/papiragram-api.js`** (1148 linhas) · Namespace: `window.mhPapiragramApi`
+  - Funções: normalizeCatalogPolicy() (L13), getCatalogPolicy() (L20), apiError() (L35), request() (L42), rows() (L81), ownRows() (L85), rpc() (L89), isAdmin() (L93), createStudioClient() (L97), optionalId() (L151), requiredId() (L157), date() (L163), page() (L170), getProfile() (L178), getAccess() (L189), getProfilePhoto() (L198), saveProfilePhoto() (L205), ensureProfile() (L212), listOnboardingReferences() (L222), listExamTemplates() (L235), listExamTemplateNodes() (L241), listTaxonomyNodes() (L249), listActiveNodes() (L259), listNodeFsrs() (L263), listApprovedCards() (L271), getCatalogSupplementCards() (L302), getStudyNextQuestion() (L318), listCardInteractions() (L341), listLatestCardInteractions() (L359), listDailyStats() (L364), listForYouQuestionsSince() (L371), listSavedCards() (L382), listDailyQuests() (L388), listStoreItems() (L396), listInventory() (L400), listLeagues() (L404), listLeagueMemberships() (L408), listLeagueLeaderboard() (L412), getOnboardingSequence() (L421), completeConceptKeys() (L430), getExploreFeed() (L439), getUserAnalyticsDashboard() (L486), getUserAnalyticsSnapshot() (L494), getErrorNotebook() (L499), countMockExamCandidates() (L510), startMockExam() (L526), finishMockExam() (L566), getMockExamHistory() (L572), createSharedMockExam() (L576), getSharedMockExam() (L608), submitSharedMockExam() (L614), getUnbeatenRecords() (L624), startUnbeatenRun() (L628), submitUnbeatenAnswer() (L635), abortUnbeatenRun() (L645), purchaseStoreItem() (L649), openPapiroVault() (L654), equipCosmetic() (L660), completeOnboarding() (L692), getFirstCard() (L697), getCheckoutStatus() (L702), updateOnboardingPreferences() (L706), submitCardAnswer() (L715), getFocusCatalogCounts() (L749), searchFocusCards() (L755), getForYouQueue() (L780), getSandwichPair() (L791), setCareerGroup() (L800), upsertOwnRows() (L807), addActiveNodes() (L814), upsertNodeFsrs() (L821), setCardSaved() (L829), publicRequest() (L838), submitCardReport() (L862), listResolvedCardReports() (L871), fetchPublicTaxonomyMap() (L885), listGuestStoryDisciplines() (L897), getApprovedCardById() (L902), registerPublishedChallenge() (L924), getPublishedChallengeCard() (L931), listGuestMiniSeriesQuestions() (L953), listNextChallengeQuestion() (L1030)
+- **`core/papiragram-auth.js`** (558 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.auth`
+  - Funções: el() (L7), svgIcon() (L14), decodeJwtPayload() (L63), persistSession() (L75), humanizeAuthError() (L94), postAuth() (L106), isValidEmail() (L130), buildField() (L134), renderAuthCard() (L179), makeAlert() (L227), setButtonLoading() (L233), syncTabs() (L243), renderForm() (L252), openAuthModal() (L489)
+- **`core/papiragram-cards.js`** (891 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.cards`
+  - Funções: bindCardSave() (L21), sync() (L28), createCardRenderer() (L75), updateMastery() (L76), disciplineHandle() (L89), cardMeta() (L98), makeCardHeader() (L145), triggerReportFlow() (L179), attachDoubleTap() (L204), makeScrollTip() (L243), makePostFooter() (L254), syncFooter() (L383), renderQuestion() (L411), syncQuestionState() (L511), renderPoll() (L686), syncPoll() (L714), renderShortPost() (L737), renderPhoto() (L784), renderFlashcard() (L821), renderCard() (L833)
+- **`core/papiragram-carousel.js`** (321 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.__carouselAxisLockUntil`, `window.Papiragram.carousel`
+  - Funções: appendRichLines() (L28), renderMicroCheck() (L41), sync() (L60), renderCarousel() (L72), moveSlide() (L226), updateSlide() (L232)
+- **`core/papiragram-celebrations.js`** (586 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.celebrations`
+  - Funções: prefersReducedMotion() (L13), isSoundEnabled() (L21), setSoundEnabled() (L29), toggleSound() (L36), ensureAudio() (L40), bindFirstGesture() (L53), playNote() (L62), playAchievementFanfare() (L76), triggerSubtleHaptic() (L91), playLevelUpFanfare() (L98), playDailyGoalChord() (L112), playQuickHitTone() (L123), vibrate() (L132), vibrateQuickHit() (L143), vibrateError() (L144), vibrateLevelUp() (L145), vibrateSlotThreshold() (L146), vibrateSlotConfirm() (L147), playSlotTick() (L149), playSlotLock() (L157), readPaletteColors() (L174), launchConfetti() (L184), frame() (L217), createLevelMedallion() (L299), openLevelUpDialog() (L323), showLevelUpBanner() (L376), playLevelMedallionChime() (L408), showXpLevelUp() (L418), detectLevelChange() (L456), celebrateLevelUp() (L469), todayKey() (L478), readDailyGoalRaw() (L483), writeDailyGoalRaw() (L502), toDailyGoalState() (L508), getDailyGoalState() (L523), setDailyGoalTarget() (L527), recordDailyGoalProgress() (L537)
+- **`core/papiragram-charts.js`** (233 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.charts`
+  - Funções: svg() (L17), chart() (L24), renderProficiencyBadge() (L28), renderDonutGauge() (L49), renderActivityHeatmap() (L77), select() (L98), renderTrendSparkline() (L137), renderDualProgressBar() (L167), renderSpeedAccuracyBars() (L186), renderTopicMasteryPill() (L217)
+- **`core/papiragram-checkout.js`** (36 linhas) · Namespace: `window.mhPapiragramCheckout`
+  - Funções: start() (L11)
+- **`core/papiragram-contracts.js`** (521 linhas) · Namespace: `window.mhPapiragramContracts`
+  - Funções: normalizeBoard() (L44), computeAnswerXp() (L58), isCardStatus() (L86), isCardType() (L87), isFlashcard() (L88), isDifficultyTier() (L92), isCognitiveTier() (L93), classifyQuestionComplexity() (L94), isEditorialTier() (L111), isFeedSource() (L112), invalid() (L114), object() (L118), text() (L123), list() (L128), integer() (L133), uuid() (L138), boolean() (L143), choiceId() (L148), normalizeChoices() (L154), normalizeNormativeBasis() (L168), field() (L172), normalizeQuestion() (L201), normalizeFlashcard() (L223), field() (L224), textList() (L245), normalizeCarouselSide() (L249), normalizeCarousel() (L257), normalizeShortPost() (L328), normalizePoll() (L337), normalizePhotoPost() (L348), normalizePayload() (L379), normalizeCard() (L389), normalizeApprovedCard() (L415), normalizeOnboarding() (L434), normalizeExplore() (L457), normalizeCardAnswer() (L477)
+- **`core/papiragram-core.js`** (409 linhas) · Namespace: `window.Papiragram`
+  - Funções: on() (L14), emit() (L21), setProfile() (L29), patchProfile() (L35), getProfile() (L40), swr() (L44), invalidate() (L62), el() (L72), clearNode() (L79), appendCapsOrPlain() (L85), appendCodeAndText() (L98), appendInline() (L112), appendInlineBold() (L152), normativeBasisBlock() (L173), syncLabel() (L186), appendRichText() (L199), levelFromXp() (L242), fluencyLabel() (L280), generateClientEventId() (L288), readCycleStorage() (L300), writeCycleStorage() (L311), cycleBucketKey() (L317), getCycleIds() (L321), setCycleIds() (L327), resolveActiveCycleIds() (L336), compareTaxonomyNodes() (L352), orderTaxonomyTree() (L359), appendChildren() (L368)
+- **`core/papiragram-economy.js`** (302 linhas)
+  - Funções: itemIcon() (L30), shortTileDesc() (L57), titleLabel() (L63), renderVaultMeter() (L68), updateVaultMeter() (L73), buildPreviewCard() (L77), refresh() (L127), render() (L137), act() (L256), start() (L279)
+- **`core/papiragram-exam-engine.js`** (428 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.examEngine`
+  - Funções: examStorageKey() (L9), normalizeSelectedBancas() (L13), computeAutoScoringRule() (L24), computeExamTimerSeconds() (L29), isMultipleChoiceQuestion() (L50), score() (L58), createRun() (L78), pause() (L125), resume() (L131), go() (L135), choose() (L143), toggleStrike() (L160), isStruck() (L182), toggleDoubt() (L186), isDoubt() (L196), questionState() (L200), getQuestionElapsed() (L209), elapsed() (L215), remainingMs() (L220), isTimeExpired() (L227), submission() (L232), beginDelivery() (L253), failDelivery() (L260), exportState() (L264), saveExamState() (L310), loadExamState() (L322), clearExamState() (L335), computeLostTimeRadar() (L343), filterReportQuestions() (L368), reportQuestionOutcome() (L376), reportDisciplineScores() (L383), formatTime() (L397)
+- **`core/papiragram-exam-picker.js`** (219 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.examPicker`
+  - Funções: openTopicPicker() (L4), renderList() (L52), preserveFocus() (L55), updateFooter() (L204)
+- **`core/papiragram-exam-report.js`** (466 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.examReport`
+  - Funções: buildReportModule() (L11), makeHeader() (L16), makeMetric() (L23), renderLockedSharedPreview() (L32), render() (L102), renderSummary() (L149), metricRow() (L222), appendSaveControl() (L324), renderAnswerKey() (L347)
+- **`core/papiragram-exam-run-view.js`** (308 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.examRunView`
+  - Funções: create() (L4), openQuestionMap() (L10), textBlock() (L56), render() (L62), syncMapStates() (L147), choose() (L164), confirmFinish() (L252)
+- **`core/papiragram-exam-setup.js`** (421 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.examSetup`
+  - Funções: buildCatalogFallback() (L22), buildSetupModule() (L59), createDefaultConfig() (L70), summarizeSelection() (L83), buildChipsRow() (L100), buildFilterPayload() (L110), updateHistory() (L120), render() (L154), syncScoringRule() (L238), syncTimerFields() (L321), openLinkOptions() (L366), updatePrimaryCta() (L371), queueStock() (L388)
+- **`core/papiragram-exam-shared.js`** (249 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.examShared`
+  - Funções: parseSharedToken() (L8), newAttemptId() (L22), saveSharedRun() (L31), loadSharedRun() (L38), clearSharedRun() (L50), savePendingSubmission() (L55), loadPendingSubmission() (L63), clearPendingSubmission() (L75), listSharedDrafts() (L80), loadSharedAttempt() (L107), openLinkSheet() (L119), publishAndCopyLink() (L180)
+- **`core/papiragram-exam.js`** (554 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.exam`
+  - Funções: create() (L4), notifyExamState() (L28), persistRun() (L39), syncClock() (L52), setViewActive() (L78), ensureCatalog() (L90), loadHistory() (L102), renderSetup() (L183), resumeSavedExam() (L207), startExam() (L215), go() (L270), renderQuestion() (L290), finish() (L298), renderLockedPreview() (L360), tryUnlockPendingShared() (L379), openShared() (L402), renderReport() (L462), openReport() (L471), open() (L487), close() (L514)
+- **`core/papiragram-feed-engine.js`** (950 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.feedEngine`
+  - Funções: getQuestionComplexity() (L22), isLightCard() (L34), flashcardCadence() (L38), isDense() (L50), complexityBonus() (L55), normalizeBoardName() (L78), scoreCard() (L86), normalizeSearchText() (L124), compactSearchToken() (L133), extractCardSearchText() (L137), cardMatchesNode() (L161), matchesSearchTerm() (L168), filterCardsByFocus() (L195), topicCapped() (L208), rankCards() (L214), needsLightForBlock() (L276), editorialCadence() (L281), selectNextWithCadence() (L296), findReinforcement() (L317), injectReinforcement() (L324), createAdaptiveQueue() (L338), resetCadence() (L362), setContext() (L372), remember() (L397), prepare() (L401), shown() (L421), answer() (L464), validationMatches() (L468), validationFor() (L474), pick() (L481), needsBreak() (L521), addBreather() (L523), reinforceFromMemory() (L545), fetchReinforcement() (L552), readReinforcement() (L571), setActiveDisciplines() (L584), setPreferredBoards() (L588), setFocusFilter() (L596), setObjectiveOnly() (L603), interleaveByDiscipline() (L613), createExplorePager() (L627), createSessionHistory() (L673), push() (L678), canGoBack() (L691), canGoForward() (L692), isAtStart() (L693), back() (L695), forward() (L701), clear() (L707), canActivatePullToRefresh() (L726), shouldIgnoreDoubleTap() (L746), shouldUseContinuousFeed() (L750), createContinuousBatchTracker() (L761), createVisibilityTimerController() (L783), now() (L786), read() (L797), finish() (L801), paint() (L810), tick() (L821), setActive() (L827), createExposureObserver() (L844), setTimer() (L849), cancelTimer() (L858), cleanupTarget() (L865), fire() (L873), handleEntries() (L882), observe() (L906), triggerNow() (L919), disconnect() (L923), quotaBlocks() (L933)
+- **`core/papiragram-feed.js`** (2194 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.feed`
+  - Funções: createOfficialFeed() (L4), isLocallyReported() (L52), markItemShown() (L56), triggerItemShown() (L65), resolvePreferredBoards() (L71), hasCustomFilters() (L84), storyShortLabel() (L146), activeCycleIds() (L157), renderStories() (L169), describeExploreFilter() (L262), renderExploreControls() (L283), closeFilterModal() (L306), normSearch() (L314), renderProficiencyPill() (L320), seedCountsFromSnapshot() (L326), loadFocusCountsDetailed() (L339), loadFocusCounts() (L363), ensureTaxonomyCatalog() (L368), renderQuotaNotice() (L405), renderFocusControls() (L432), closeSearchDrawer() (L456), configureFocus() (L463), enterFocusMode() (L488), clearFocusMode() (L495), cardSnippet() (L508), openSearchDrawer() (L515), openFilterModal() (L758), disposeFilterModal() (L855), loadFeed() (L1145), startRecovery() (L1272), switchFeed() (L1292), fillMixedQueue() (L1323), pullSingleItem() (L1354), addOpenQuotaCandidates() (L1545), loadMoreContinuous() (L1571), resetExplorePager() (L1596), refresh() (L1603), finishRecoverySession() (L1615), advance() (L1629), afterQuestion() (L1753), activeAchievementSession() (L1790), recordAchievementEvent() (L1799), reinforcementRead() (L1807), complete() (L1814), next() (L2043), prev() (L2091), openCycle() (L2103), snapshotCustomPage() (L2121), openQuickReview() (L2133), openSavedMode() (L2140)
+- **`core/papiragram-flashcard.js`** (153 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.flashcard`
+  - Funções: render() (L4), paint() (L56), sync() (L65), reveal() (L86), syncTimer() (L100), moved() (L105), cancelPress() (L117)
+- **`core/papiragram-funnel.js`** (15 linhas)
+  - Funções: record() (L5)
+- **`core/papiragram-gamification.js`** (273 linhas)
+  - Funções: levelFromXp() (L12), heatmapIntensity() (L51), buildDailyActivityHeatmap() (L61), buildGamificationData() (L135)
+- **`core/papiragram-guest.js`** (269 linhas) · Namespace: `window.Papiragram.guest`
+  - Funções: create() (L4), readGuestSession() (L13), saveGuestSession() (L25), guestSubjectName() (L49), renderGuestProgressStrip() (L57), showGuestQuestion() (L78), recordGuestAnswer() (L89), startGuestMiniSeries() (L98), renderGuestConversionScreen() (L127), advanceGuestFlow() (L196), showGuestSeriesQuestion() (L208), openGuestChallenge() (L218)
+- **`core/papiragram-leagues.js`** (450 linhas)
+  - Funções: isWeekendOpen() (L32), trophySvg() (L41), memberAvatar() (L60), memberTitle() (L82), memberLevel() (L89), crownSvg() (L94), divisionMeta() (L113), podiumSlot() (L121), rankingRow() (L143), updateSeasonStrip() (L164), zoneDivider() (L185), loadRanking() (L191), showChallenge() (L251), begin() (L296), finalize() (L317), renderQuestion() (L329), countdown() (L345), send() (L353), start() (L408)
+- **`core/papiragram-notebook.js`** (569 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.notebook`
+  - Funções: progressLabel() (L4), dueReviews() (L10), createSession() (L19), appendFormattedInline() (L60), create() (L70), begin() (L131), renderRecoveryBar() (L224), renderPriorityChips() (L238), renderDisciplineChips() (L270), cardRow() (L297), syncActionButtons() (L349), renderAnalytics() (L357), cursor() (L413), loadPending() (L418), loadHistory() (L490), open() (L523), close() (L555)
+- **`core/papiragram-official.js`** (1987 linhas)
+  - Funções: setGuestChallengeBodyClass() (L75), cleanChallengeUrl() (L80), showStatus() (L122), showCombo() (L128), showToast() (L138), buildTopbar() (L143), makeXpChip() (L252), makeHudPill() (L280), openOfficialSheet() (L299), updateHUD() (L333), renderEmptyState() (L428), panel() (L459), openPaywall() (L465), pauseInstallInvite() (L474), installPapiragram() (L478), maybeOfferInstall() (L533), applyQuota() (L542), refreshAccess() (L558), block() (L568), animateTransition() (L609), canShuffleFeed() (L634), triggerRouletteShuffle() (L639), ensureExposureObserver() (L662), cleanupExposureObserver() (L673), cleanupFlashcardObservers() (L678), cleanupContinuousObservers() (L685), setContinuousMode() (L693), observeFlashcardTimer() (L703), appendMoreContinuous() (L728), renderContinuousBatch() (L745), scrollContinuousCard() (L788), cleanInvictaUrl() (L1002), openExam() (L1037), closeExam() (L1069), openSharedExam() (L1082), openUnbeaten() (L1097), openUnbeatenFilters() (L1113), mountTrainingHost() (L1117), closeUnbeaten() (L1136), exitNotebook() (L1145), openNotebook() (L1157), closeNotebook() (L1172), openFeed() (L1187), openSavedLibrary() (L1279), closeSavedLibrary() (L1292), setSlotPull() (L1390), resetSlotDrawer() (L1406), runSlotRefresh() (L1422), getScrollableContainer() (L1469), isBodyAtTop() (L1477), isBodyAtBottom() (L1482), isGuestMiniSwipeUnlocked() (L1487), hasOpenOverlay() (L1495), canPullFrom() (L1503), refreshFromTop() (L1518), frame() (L1529), renderAuthGate() (L1779), openVisitorSetup() (L1825), resolveIncomingChallenge() (L1833), unavailableChallenge() (L1851), start() (L1856)
+- **`core/papiragram-offline-queue.js`** (207 linhas)
+  - Funções: create() (L8), key() (L17), read() (L19), publish() (L36), settle() (L41), releaseWaiting() (L51), retryLater() (L57), drain() (L63), flush() (L102), submit() (L121), savedValue() (L142)
+- **`core/papiragram-onboarding.js`** (432 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.onboarding`
+  - Funções: setupChoice() (L8), createOnboarding() (L29), setupFirstCard() (L30), finish() (L68), setup() (L126), renderOptions() (L236), showStep() (L283), sequenceHistory() (L367), restoreSequence() (L376)
+- **`core/papiragram-paywall.js`** (217 linhas)
+  - Funções: uiKit() (L32), ctaButton() (L36), sheet() (L46), radioGroup() (L81), open() (L97), showWelcomePro() (L150), handleCheckoutReturn() (L167), check() (L177)
+- **`core/papiragram-proficiency.js`** (154 linhas) · Namespace: `window.Papiragram.proficiency`
+  - Funções: studyDate() (L34), windowStats() (L45), classifyWithCoverage() (L54), classify() (L78), reviewSince() (L82), updateTopic() (L93)
+- **`core/papiragram-progress-share.js`** (461 linhas)
+  - Funções: dailyData() (L38), dayModel() (L52), profileModel() (L70), text() (L97), rect() (L103), divider() (L107), drawAvatar() (L111), start() (L127), metrics() (L149), dayVolume() (L158), accuracyTrend() (L180), drawRun() (L198), dayAccuracy() (L249), collectionLabel() (L272), periodLabel() (L276), profileCalendar() (L280), profilePanel() (L331), dayDisciplines() (L357), loadDayDisciplines() (L387), loadStoryIdentity() (L402), openDay() (L410), openProfile() (L436)
+- **`core/papiragram-progresso.js`** (412 linhas)
+  - Funções: parseTarget() (L10), groupByDiscipline() (L19), summarize() (L48), filterTopics() (L79), renderLevelBadge() (L131), renderProficiencyGuide() (L135), bar() (L201), renderSummary() (L216), renderNotice() (L233), renderTopic() (L240), disciplineSubtitle() (L262), renderDiscipline() (L273), renderList() (L314), selectFilter() (L350), renderSnapshot() (L356), load() (L363), showLogin() (L402)
+- **`core/papiragram-reports.js`** (258 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.reports`
+  - Funções: readJson() (L22), writeJson() (L33), getReporterKey() (L39), computeReportWeight() (L50), buildCardSnapshot() (L57), getReportedMap() (L69), isCardReported() (L74), getReportedCardIds() (L79), getDisputedSet() (L83), isCardDisputed() (L88), setCardDisputed() (L93), enqueueOutbox() (L102), flushOutbox() (L110), submitReport() (L130), getCuratorSummary() (L191), syncAndPurgeResolved() (L199)
+- **`core/papiragram-saved.js`** (499 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.saved`
+  - Funções: stripRawMarkdown() (L4), appendFormattedInline() (L12), appendFormattedRich() (L22), normSearch() (L34), isSavedQuestionCard() (L40), resolveCorrectOptionId() (L48), formatSavedCount() (L56), create() (L61), extractMeta() (L171), syncCounters() (L188), renderDisciplineChips() (L204), renderEmpty() (L239), buildSavedCard() (L245), renderList() (L389), loadPage() (L426), open() (L464), close() (L485)
+- **`core/papiragram-share-card.js`** (552 linhas)
+  - Funções: createCard() (L14), exportCelebration() (L30), circle() (L36), box() (L43), glow() (L54), enamel() (L64), backdrop() (L71), textStyle() (L98), wrap() (L103), textBlock() (L119), pill() (L133), drawWordmark() (L142), drawStorySignature() (L150), metal() (L159), rimHighlight() (L166), laurel() (L177), generateLevelUpShareCard() (L202), drawAchievementArt() (L248), generateAchievementShareCard() (L276), shareGeneratedCard() (L323), createShareButton() (L346), openStoryPreview() (L381), select() (L462)
+- **`core/papiragram-share.js`** (1288 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.share`
+  - Funções: hashKey() (L20), stripRichMarkers() (L30), firstText() (L38), resolveActiveTheme() (L45), getPalette() (L51), extractShareContent() (L119), drawRoundedRect() (L265), tokenizeRichRuns() (L276), layoutRichLines() (L299), layoutPlainLines() (L349), drawVerifiedBadge() (L376), loadImageSafe() (L394), loadDisciplineAvatar() (L406), renderCardCanvas() (L427), canvasToBlob() (L866), downloadBlob() (L875), ensureBrandFontLoaded() (L886), shareCardAsPng() (L894), normalizeSenderHit() (L934), slugifyDiscipline() (L940), shortCardId() (L949), buildChallengeUrl() (L953), nextChallengeTeaser() (L986), buildChallengeShareText() (L993), shareChallengeLink() (L1007), openShareSheet() (L1039), tryNativeStoriesShare() (L1181), close() (L1255)
+- **`core/papiragram-shell.js`** (1614 linhas) · Namespace: `window.Papiragram`
+  - Funções: normalizeTab() (L10), resolveTabFromUrl() (L14), buildTabUrl() (L27), shouldHideShell() (L50), readActiveMockExamSummary() (L54), shouldHideDock() (L77), readThemePreference() (L81), writeThemePreference() (L90), readSoundPreference() (L97), writeSoundPreference() (L105), userInitials() (L112), photoAccount() (L199), readLocalPhoto() (L208), readPhoto() (L215), applyAccountPhoto() (L219), refreshAccountPhoto() (L228), saveAccountPhoto() (L244), profileAvatar() (L254), cropPhoto() (L266), isShellHidden() (L289), normSearch() (L297), makeNativeHeader() (L303), buildNativeRow() (L307), buildNativeToggleRow() (L337), formatInvictaBadge() (L359), updateInvictaBadge() (L364), trainCardSnippet() (L371), ensureTrainFocusCounts() (L384), buildTrainCadernoCard() (L427), renderTrainMaterias() (L451), renderTrainModes() (L573), renderTrainSearchResults() (L673), executeTrainSearch() (L788), renderExplore() (L845), renderProfile() (L939), ensureShellViews() (L1205), setTrainUnbeatenScreen() (L1232), setTrainSavedScreen() (L1247), refreshTrainView() (L1260), ensureDock() (L1266), hasOpenAnswerModal() (L1324), isExamViewActive() (L1331), renderSimuladoHub() (L1341), refreshSimuladoHub() (L1358), syncDockActive() (L1364), syncDock() (L1416), syncViews() (L1428), navigate() (L1470), sync() (L1507)
+- **`core/papiragram-story-templates.js`** (410 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.storyTemplates`
+  - Funções: time() (L10), model() (L15), extractExam() (L34), extractTopic() (L55), extractWeekly() (L75), iconUrl() (L94), renderExamStoryCard() (L104), openExamPreview() (L228), unbeatenStoryPhrase() (L259), renderUnbeatenStoryCard() (L267), openUnbeatenPreview() (L366), share() (L394)
+- **`core/papiragram-studio-catalog.js`** (290 linhas)
+  - Funções: deficit() (L14), summarize() (L18), healthAlerts() (L35), catalogGroups() (L46), makeCsv() (L89), markdownText() (L112), scopeLabels() (L116), makeMarkdown() (L128), createRenderer() (L164), countCells() (L166), sortButton() (L190), renderCatalog() (L200)
+- **`core/papiragram-studio-curate.js`** (380 linhas)
+  - Funções: init() (L13), openEdit() (L53), validateEdit() (L67), setStatus() (L94), updateSelection() (L106), check() (L126), reportCell() (L133), loadReports() (L147), render() (L195), fetchPage() (L256), applyFilters() (L281), load() (L311)
+- **`core/papiragram-studio-factory-form.js`** (85 linhas) · Namespace: `window.Papiragram.studioFactoryForm`
+  - Funções: createEditForm() (L16), add() (L21)
+- **`core/papiragram-studio-factory.js`** (496 linhas)
+  - Funções: init() (L22), pagination() (L45), openDialog() (L57), field() (L68), select() (L74), configureTarget() (L81), archiveBlock() (L108), previewArchive() (L118), mrpDetails() (L149), mrpTable() (L165), loadMrp() (L231), reviewAction() (L252), rejectDraft() (L271), editDraft() (L300), renderDraft() (L309), activateCard() (L389), renderQueue() (L395), loadReview() (L415), reviewKey() (L444)
+- **`core/papiragram-studio-import.js`** (177 linhas)
+  - Funções: init() (L7), renderPreview() (L25), invalidate() (L61), validateBatch() (L69), saveBatch() (L119)
+- **`core/papiragram-studio.js`** (440 linhas)
+  - Funções: tabUrl() (L13), matrixFallback() (L23), draftApprovalCopy() (L50), evaluateCoverage() (L57), button() (L97), table() (L104), notice() (L125), toast() (L132), copy() (L140), mutationError() (L144), confirm() (L151), filters() (L174), pill() (L183), renderCatalog() (L193), allPages() (L201), refreshCatalog() (L210), pendingLoad() (L213), refreshAfterMutation() (L239), loadMatrix() (L245), saveScope() (L293), studioLink() (L300), selectTab() (L311), addOptions() (L347), start() (L406)
+- **`core/papiragram-study.js`** (227 linhas) · Namespace: `window.mhPapiragramStudy`
+  - Funções: all() (L9), cardRating() (L18), updateMemory() (L24), create() (L54), disciplineFor() (L64), readStudyCache() (L69), writeStudyCache() (L79), load() (L85), fillFocus() (L110), activate() (L129), nextQuestion() (L138), recordQuestion() (L170), sandwich() (L183)
+- **`core/papiragram-sync.js`** (456 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.sync`
+  - Funções: isQuotaError() (L21), compactStorage() (L30), safeSetItem() (L60), readJson() (L78), createUnifiedSync() (L89), getApi() (L91), getUserId() (L92), isOnline() (L93), readQueue() (L103), writeQueue() (L108), enqueue() (L112), scheduleFlush() (L125), flush() (L133), readAnonProgress() (L189), writeAnonProgress() (L201), recordAnonymousAttempt() (L205), recordAnonymousSaved() (L222), recordAnonymousSprintBest() (L232), mergeAnonymousIntoUser() (L242), exportBackup() (L297), importBackup() (L324), cancelPendingTimer() (L405)
+- **`core/papiragram-ui-kit.js`** (519 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.uiKit`
+  - Funções: doc() (L6), element() (L10), svgEl() (L17), setupIcon() (L111), button() (L123), actionButton() (L130), toggleClassSafe() (L143), chipBar() (L153), nativeHeader() (L193), bottomSheet() (L241), finalizeClose() (L263), close() (L290), open() (L300), appendHighlightedText() (L325), richInto() (L337), number() (L364), hashText() (L366), applyAvatarStyle() (L376), disciplineAvatar() (L408), disciplineInitials() (L413), applyDisciplineAvatar() (L419), engagementFor() (L435), isSoundEnabled() (L440), haptic() (L445), playFeedbackSound() (L451), spawnXpPop() (L482), selectionCheck() (L492), setSelectionCheck() (L499)
+- **`core/papiragram-ui-sheets.js`** (420 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.uiSheets`
+  - Funções: createSelectionChecks() (L6), openCycleModal() (L22), syncSelection() (L117), select() (L129), disciplineId() (L145), filterExams() (L223), chooseExam() (L237), openReportSheet() (L266), openShareChoiceMenu() (L365)
+- **`core/papiragram-ui.js`** (95 linhas) · Namespace: `window.mhPapiragramUi`
+  - Funções: element() (L4), button() (L11), httpsUrl() (L18), localDate() (L26), dialog() (L34), bindSubpageChrome() (L43), icon() (L48), sync() (L66), computeLevel() (L87)
+- **`core/papiragram-unbeaten.js`** (744 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.unbeaten`
+  - Funções: create() (L4), endCopy() (L37), formatOptionText() (L58), loadRecords() (L67), makeHeader() (L84), returnToTrain() (L99), changeFilters() (L111), exitRun() (L119), requestExit() (L131), shareStory() (L150), recordRow() (L165), closeFilterSheet() (L171), openFilters() (L179), refreshSheet() (L249), startRun() (L287), renderQuestion() (L363), syncProfileAccess() (L464), submitAnswer() (L482), renderEndScreen() (L565), open() (L700), close() (L721)
+- **`core/pwa.js`** (403 linhas)
+  - Funções: claimReloadSlot() (L9), initMobileSurface() (L26), watchOverlays() (L50), tabStops() (L61), focusOverlay() (L66), syncOverlays() (L75), canScroll() (L113), onTouchMove() (L131), onWheel() (L141), outsideDialog() (L170), watchKeyboard() (L199), queueReload() (L267), activateWaiting() (L282), observeInstall() (L288), controllerVersion() (L297), checkUpdate() (L313), inFlight() (L317), renderInstall() (L341), boot() (L379)
+- **`core/sync-config.js`** (13 linhas)
+  - Funções: *(sem funções nomeadas no escopo superior)*
+- **`core/sync.js`** (1001 linhas) · Namespace: `window.mhSync`
+  - Funções: lget() (L44), lset() (L45), ldel() (L46), jget() (L47), jset() (L52), esc() (L53), hhmm() (L69), tipText() (L75), updateButton() (L83), setState() (L91), markSynced() (L100), getSession() (L108), decodeJwt() (L110), decodeOAuthErr() (L118), captureHash() (L124), token() (L151), refreshAccessToken() (L170), signOut() (L192), signOutAndReload() (L247), saveAuthResponse() (L253), authRequest() (L269), signInWithPassword() (L288), signUpWithPassword() (L294), markDirty() (L303), schedulePush() (L323), isPlainObject() (L330), mergePapiragramReview() (L332), papiragramSavedId() (L349), mergePapiragramSaved() (L354), add() (L357), readPapiragramSaved() (L376), togglePapiragramSaved() (L384), maxMap() (L401), mergePapiragramMeta() (L413), papiragramMetaView() (L458), readPapiragramMeta() (L494), writePapiragramMeta() (L498), mergeValues() (L533), applyPapiragramFromCloud() (L582), notifyPull() (L591), pushPapiragram() (L595), push() (L640), pull() (L691), addDirty() (L708), afterPull() (L772), syncNow() (L784), closePanel() (L812), renderPanel() (L818), openPanel() (L879), init() (L956)
+
+### `api/`
+
+- **`api/create-checkout.js`** (37 linhas)
+  - Funções: *(sem funções nomeadas no escopo superior)*
+- **`api/desafio.js`** (205 linhas)
+  - Funções: escapeHtml() (L13), fetchJson() (L22), parseSlugOrQuery() (L36), fetchRpc() (L57), resolveCard() (L74), resolveDisciplineName() (L96), buildDescription() (L112)
+- **`api/payment-webhook.js`** (106 linhas)
+  - Funções: eventTime() (L19), normalize() (L27)
+
+### `server/`
+
+- **`server/papiragram-billing.js`** (137 linhas)
+  - Funções: settings() (L19), safeOrigin() (L33), json() (L43), account() (L53), rpc() (L67), providerRequest() (L75), input() (L83), send() (L92), failure() (L97), returnLinks() (L102), checkoutPayload() (L109), checkoutLink() (L125)
+
+## 3. Índice de RPCs e Funções SQL (`RPC → última migration vigente`)
+
+| Função / RPC | Última migration vigente | Linha |
+| --- | --- | ---: |
+| `papiragram_private.accumulate_topic_event` | `supabase/migrations/20261211185838_motor_proficiencia_v2.sql` | L290 |
+| `papiragram_private.accumulate_topic_insert` | `supabase/migrations/20261211185838_motor_proficiencia_v2.sql` | L353 |
+| `papiragram_private.achievement_add_distinct` | `supabase/migrations/20261212003500_papiragram_achievements.sql` | L335 |
+| `papiragram_private.achievement_answer` | `supabase/migrations/20261212003500_papiragram_achievements.sql` | L434 |
+| `papiragram_private.achievement_board` | `supabase/migrations/20261212003500_papiragram_achievements.sql` | L240 |
+| `papiragram_private.achievement_credit` | `supabase/migrations/20261212003500_papiragram_achievements.sql` | L253 |
+| `papiragram_private.achievement_daily` | `supabase/migrations/20261212003500_papiragram_achievements.sql` | L341 |
+| `papiragram_private.achievement_local` | `supabase/migrations/20261212003500_papiragram_achievements.sql` | L311 |
+| `papiragram_private.achievement_metrics` | `supabase/migrations/20261212003500_papiragram_achievements.sql` | L281 |
+| `papiragram_private.achievement_once` | `supabase/migrations/20261212003500_papiragram_achievements.sql` | L232 |
+| `papiragram_private.achievement_ready` | `supabase/migrations/20261212003500_papiragram_achievements.sql` | L321 |
+| `papiragram_private.achievement_report` | `supabase/migrations/20261212003500_papiragram_achievements.sql` | L780 |
+| `papiragram_private.achievement_uuid` | `supabase/migrations/20261212003500_papiragram_achievements.sql` | L306 |
+| `papiragram_private.backfill_achievements` | `supabase/migrations/20261212003500_papiragram_achievements.sql` | L799 |
+| `papiragram_private.consume_card` | `supabase/migrations/20261212233000_papiragram_access.sql` | L128 |
+| `papiragram_private.count_daily_discipline_answer` | `supabase/migrations/20261212222144_papiragram_daily_discipline_totals.sql` | L15 |
+| `papiragram_private.factory_can_restore` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L101 |
+| `papiragram_private.factory_check_text_patch` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L256 |
+| `papiragram_private.factory_current_reviewer` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L94 |
+| `papiragram_private.factory_latest_decision` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L81 |
+| `papiragram_private.factory_lock_draft` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L173 |
+| `papiragram_private.factory_matches_version` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L87 |
+| `papiragram_private.factory_memory_excerpt` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L611 |
+| `papiragram_private.factory_patch_card` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L278 |
+| `papiragram_private.factory_publish_locked` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L546 |
+| `papiragram_private.factory_record_decision` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L188 |
+| `papiragram_private.factory_require_reviewer` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L72 |
+| `papiragram_private.factory_v2_catalog_only` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L17 |
+| `papiragram_private.freemium_enabled` | `supabase/migrations/20261212233000_papiragram_access.sql` | L81 |
+| `papiragram_private.funnel_on_answer` | `supabase/migrations/20261212233400_papiragram_funnel.sql` | L98 |
+| `papiragram_private.funnel_on_checkout` | `supabase/migrations/20261212233400_papiragram_funnel.sql` | L122 |
+| `papiragram_private.funnel_on_onboarding` | `supabase/migrations/20261212233400_papiragram_funnel.sql` | L87 |
+| `papiragram_private.funnel_on_signup` | `supabase/migrations/20261212233400_papiragram_funnel.sql` | L73 |
+| `papiragram_private.funnel_on_usage` | `supabase/migrations/20261212233400_papiragram_funnel.sql` | L109 |
+| `papiragram_private.generate_short_exam_token` | `supabase/migrations/20261213210000_onda3b_shared_exams_invicta.sql` | L84 |
+| `papiragram_private.is_pro` | `supabase/migrations/20261212233000_papiragram_access.sql` | L67 |
+| `papiragram_private.objective_questions_only` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L8 |
+| `papiragram_private.on_card_invalidated` | `supabase/migrations/20261212044949_studio_editorial_stage_one.sql` | L36 |
+| `papiragram_private.pick_unbeaten_question` | `supabase/migrations/20261213210000_onda3b_shared_exams_invicta.sql` | L678 |
+| `papiragram_private.public_exam_questions` | `supabase/migrations/20261213210000_onda3b_shared_exams_invicta.sql` | L46 |
+| `papiragram_private.record_funnel` | `supabase/migrations/20261212233400_papiragram_funnel.sql` | L23 |
+| `papiragram_private.refresh_notebook_totals` | `supabase/migrations/20261211185838_motor_proficiencia_v2.sql` | L388 |
+| `papiragram_private.replay_topic` | `supabase/migrations/20261211185838_motor_proficiencia_v2.sql` | L363 |
+| `papiragram_private.sample_mock_exam_questions` | `supabase/migrations/20261213230000_simulado_invicta_fluxos.sql` | L9 |
+| `papiragram_private.sao_paulo_day` | `supabase/migrations/20261212233000_papiragram_access.sql` | L86 |
+| `papiragram_private.schedule_topic` | `supabase/migrations/20261211185838_motor_proficiencia_v2.sql` | L240 |
+| `public.abort_unbeaten_run` | `supabase/migrations/20261213230000_simulado_invicta_fluxos.sql` | L1043 |
+| `public.accumulate_papiragram_analytics` | `supabase/migrations/20261211185838_motor_proficiencia_v2.sql` | L446 |
+| `public.activate_custom_nodes` | `supabase/migrations/20261209235500_fase1_papiragram.sql` | L226 |
+| `public.activate_exam_template` | `supabase/migrations/20261209235500_fase1_papiragram.sql` | L286 |
+| `public.apply_papiragram_asaas_event` | `supabase/migrations/20261212233200_papiragram_asaas.sql` | L102 |
+| `public.apply_papiragram_error_attempt` | `supabase/migrations/20261211185838_motor_proficiencia_v2.sql` | L541 |
+| `public.archive_legacy_node_cards` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L1818 |
+| `public.attach_papiragram_checkout` | `supabase/migrations/20261212233200_papiragram_asaas.sql` | L82 |
+| `public.card_version_token` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L52 |
+| `public.complete_papiragram_onboarding` | `supabase/migrations/20261212233300_papiragram_first_card.sql` | L3 |
+| `public.compute_topic_proficiency` | `supabase/migrations/20261211185838_motor_proficiencia_v2.sql` | L49 |
+| `public.count_mock_exam_candidates` | `supabase/migrations/20261213230000_simulado_invicta_fluxos.sql` | L146 |
+| `public.create_shared_mock_exam` | `supabase/migrations/20261213230000_simulado_invicta_fluxos.sql` | L573 |
+| `public.factory_approve_batch` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L581 |
+| `public.factory_edit_review_card` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L452 |
+| `public.factory_guard_card_update` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L112 |
+| `public.factory_legacy_archive_preview` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L1736 |
+| `public.factory_list_mrp` | `supabase/migrations/20261212050544_studio_editorial_stage_two.sql` | L124 |
+| `public.factory_return_card` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L463 |
+| `public.factory_review_queue` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L541 |
+| `public.factory_set_mrp_target` | `supabase/migrations/20261212050544_studio_editorial_stage_two.sql` | L156 |
+| `public.factory_stage_batch` | `supabase/migrations/20261213140841_factory_batch_matrix.sql` | L131 |
+| `public.finish_papiragram_mock_exam` | `supabase/migrations/20261213200000_onda3a_simulados.sql` | L671 |
+| `public.fn_evaluate_card_report_quarantine` | `supabase/migrations/20261211191030_pesos_quarentena_proficiencia_v2.sql` | L2 |
+| `public.get_catalog_supplement_cards` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L1470 |
+| `public.get_error_notebook` | `supabase/migrations/20261213240000_estabilizacao_pre_pausa.sql` | L358 |
+| `public.get_explore_feed` | `supabase/migrations/20261213240000_estabilizacao_pre_pausa.sql` | L141 |
+| `public.get_focus_catalog_counts` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L1037 |
+| `public.get_for_you_queue` | `supabase/migrations/20261213190000_onda2_feed_banca_metricas.sql` | L43 |
+| `public.get_guest_mini_series_questions` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L1584 |
+| `public.get_latest_card_interactions` | `supabase/migrations/20261211185838_motor_proficiencia_v2.sql` | L207 |
+| `public.get_mrp_editorial_memory` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L621 |
+| `public.get_mrp_production_order` | `supabase/migrations/20261213140841_factory_batch_matrix.sql` | L12 |
+| `public.get_next_challenge_question` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L1674 |
+| `public.get_onboarding_sequence` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L190 |
+| `public.get_papiragram_access` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L114 |
+| `public.get_papiragram_achievements` | `supabase/migrations/20261212003500_papiragram_achievements.sql` | L286 |
+| `public.get_papiragram_catalog_policy` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L62 |
+| `public.get_papiragram_checkout_status` | `supabase/migrations/20261212233200_papiragram_asaas.sql` | L94 |
+| `public.get_papiragram_daily_disciplines` | `supabase/migrations/20261212222144_papiragram_daily_discipline_totals.sql` | L42 |
+| `public.get_papiragram_first_card` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L326 |
+| `public.get_papiragram_mock_exams` | `supabase/migrations/20261213240000_estabilizacao_pre_pausa.sql` | L452 |
+| `public.get_papiragram_story_disciplines` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L1427 |
+| `public.get_published_challenge_card` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L411 |
+| `public.get_sandwich_pair` | `supabase/migrations/20261213190000_onda2_feed_banca_metricas.sql` | L623 |
+| `public.get_shared_mock_exam` | `supabase/migrations/20261213210000_onda3b_shared_exams_invicta.sql` | L366 |
+| `public.get_studio_catalog_summary` | `supabase/migrations/20261212150000_studio_editorial_stage_three.sql` | L3 |
+| `public.get_studio_curate_page` | `supabase/migrations/20261212150000_studio_editorial_stage_three.sql` | L216 |
+| `public.get_studio_exam_coverage` | `supabase/migrations/20261212150000_studio_editorial_stage_three.sql` | L230 |
+| `public.get_study_next_question` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L1531 |
+| `public.get_unbeaten_records` | `supabase/migrations/20261213210000_onda3b_shared_exams_invicta.sql` | L732 |
+| `public.get_user_analytics_dashboard` | `supabase/migrations/20261213240000_estabilizacao_pre_pausa.sql` | L498 |
+| `public.get_user_analytics_snapshot` | `supabase/migrations/20261211235110_canonical_taxonomy_order.sql` | L305 |
+| `public.is_papiragram_admin` | `supabase/migrations/20261212003500_papiragram_achievements.sql` | L751 |
+| `public.open_papiro_vault` | `supabase/migrations/20261210000500_fase5_performance_rpcs.sql` | L389 |
+| `public.papiragram_card_matches_catalog_policy` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L40 |
+| `public.papiragram_is_objective_question` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L30 |
+| `public.papiragram_league_leaderboard_rows` | `supabase/migrations/20261213220000_fix_league_leaderboard_privacy.sql` | L5 |
+| `public.papiragram_normalize_banca` | `supabase/migrations/20261213190000_onda2_feed_banca_metricas.sql` | L4 |
+| `public.papiragram_normalize_cognitive_tier` | `supabase/migrations/20261213200000_onda3a_simulados.sql` | L69 |
+| `public.papiragram_proficiency_kind` | `supabase/migrations/20261211185838_motor_proficiencia_v2.sql` | L171 |
+| `public.papiragram_question_level` | `supabase/migrations/20261211185838_motor_proficiencia_v2.sql` | L179 |
+| `public.pg_norm_search` | `supabase/migrations/20261211020000_busca_modo_foco.sql` | L1 |
+| `public.recalculate_user_stats` | `supabase/migrations/20261209235500_fase1_papiragram.sql` | L156 |
+| `public.recompute_topic_analytics_for_card` | `supabase/migrations/20261212044949_studio_editorial_stage_one.sql` | L4 |
+| `public.record_papiragram_achievement_events` | `supabase/migrations/20261212003500_papiragram_achievements.sql` | L614 |
+| `public.record_papiragram_funnel` | `supabase/migrations/20261212233400_papiragram_funnel.sql` | L31 |
+| `public.register_published_challenge` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L371 |
+| `public.reserve_papiragram_checkout` | `supabase/migrations/20261212233200_papiragram_asaas.sql` | L54 |
+| `public.resolve_papiragram_card_report` | `supabase/migrations/20261212003500_papiragram_achievements.sql` | L762 |
+| `public.resolve_safe_tz` | `supabase/migrations/20261210000500_fase5_performance_rpcs.sql` | L4 |
+| `public.search_focus_cards` | `supabase/migrations/20261213240000_estabilizacao_pre_pausa.sql` | L13 |
+| `public.set_papiragram_card_saved` | `supabase/migrations/20261212233100_papiragram_access_rpcs.sql` | L496 |
+| `public.set_papiragram_catalog_policy` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L80 |
+| `public.set_papiragram_topic_focus` | `supabase/migrations/20261211185838_motor_proficiencia_v2.sql` | L221 |
+| `public.start_papiragram_mock_exam` | `supabase/migrations/20261213230000_simulado_invicta_fluxos.sql` | L336 |
+| `public.start_unbeaten_run` | `supabase/migrations/20261213210000_onda3b_shared_exams_invicta.sql` | L780 |
+| `public.studio_approve_factory_card` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L201 |
+| `public.studio_approve_filtered_drafts` | `supabase/migrations/20261212150000_studio_editorial_stage_three.sql` | L223 |
+| `public.studio_batch_update_card_status` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L586 |
+| `public.studio_edit_and_approve_factory_card` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L433 |
+| `public.studio_matches_radar` | `supabase/migrations/20261212150000_studio_editorial_stage_three.sql` | L121 |
+| `public.studio_matches_search` | `supabase/migrations/20261211141425_studio_editorial.sql` | L123 |
+| `public.studio_publish_factory_batch` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L576 |
+| `public.studio_reject_factory_card` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L218 |
+| `public.studio_set_factory_gold_example` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L236 |
+| `public.submit_card_answer` | `supabase/migrations/20261213190000_onda2_feed_banca_metricas.sql` | L728 |
+| `public.submit_shared_mock_exam` | `supabase/migrations/20261213230000_simulado_invicta_fluxos.sql` | L752 |
+| `public.submit_unbeaten_answer` | `supabase/migrations/20261213240000_estabilizacao_pre_pausa.sql` | L970 |
+| `public.sync_papiragram_error_notebook` | `supabase/migrations/20261210235100_caderno_erros_revisao.sql` | L65 |
+| `public.sync_user_daily_state` | `supabase/migrations/20261213190000_onda2_feed_banca_metricas.sql` | L1241 |
+| `public.sync_user_syllabus` | `supabase/migrations/20261209235500_fase1_papiragram.sql` | L314 |

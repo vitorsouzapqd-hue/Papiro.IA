@@ -175,10 +175,23 @@
   });
   renderProficiencyGuide();
 
+  const studyInstance = root.mhPapiragramStudy?.create ? root.mhPapiragramStudy.create(api) : null;
+  const cycleStudy = {
+    ...(studyInstance || {}),
+    topics: () => {
+      const loaded = studyInstance?.topics?.() || [];
+      if (loaded.length) return loaded;
+      return groups.flatMap(group => (group.topics || []).map(topic => ({
+        ...topic,
+        discipline_id: topic.discipline_id || group.id
+      })));
+    }
+  };
+
   editCycleBtn?.addEventListener("click", () => {
     openCycleModal?.({
       api,
-      study: root.mhPapiragramStudy,
+      study: cycleStudy,
       analytics,
       profile: currentUserId ? { user_id: currentUserId } : null,
       onSave: () => load()

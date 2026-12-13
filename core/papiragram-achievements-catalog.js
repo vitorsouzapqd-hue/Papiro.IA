@@ -84,7 +84,7 @@
       [60, "Vade Mecum de carne e osso", "60 da FCC. Você já lê a alternativa errada xingando o artigo certo de cabeça."],
       [65, "Sócio dos tribunais", "65 na FCC. Se sair edital de tribunal com essa banca, já pode até abrir um sorriso de canto."]
     ]],
-    ["recover", "answer", "shield", "Virada de chave", "Acertar questões que já tinha errado antes", "t10-virada-de-chave", [
+    ["recover", "answer", "shield", "Caderno de Erros", "Acertar questões que já tinha errado antes", "t10-virada-de-chave", [
       [1, "Pagou a vergonha", "Errou antes, acertou agora. Nada como dar o troco na questão que te humilhou."],
       [3, "Cai duas vezes quem quer", "3 erros corrigidos. Errar uma vez é normal; cair no mesmo golpe duas vezes já é fetiche."],
       [6, "Sem massagem no ego", "6 questões recuperadas. Ficar só fazendo matéria que você já sabe é confortável, mas não aprova."],
@@ -93,10 +93,10 @@
       [50, "Reciclagem de trauma", "50 erros convertidos em acerto. Seu histórico de derrotas finalmente começou a dar lucro."],
       [100, "A pegadinha voltou", "100 questões recuperadas. Dessa vez você leu até o último inciso."]
     ]],
-    ["theory", "theory", "book", "Teoria sem sono", "Carrosséis e Revisões Rápidas concluídos no feed", "t11-teoria-sem-sono", [
+    ["theory", "theory", "book", "Teoria sem sono", "Carrosséis e Revisão inteligente concluídos no feed", "t11-teoria-sem-sono", [
       [1, "Sobreviveu sem capotar", "Primeira revisão lida até o fim. Bem mais humano que abrir um PDF de 240 páginas e chorar."],
       [5, "Estudou esperando o iFood", "5 revisões fechadas enquanto o entregador tava \"saindo pra entrega\" há meia hora."],
-      [12, "Sem enrolação", "12 revisões rápidas. Sem três páginas de história da Grécia Antiga que nunca caiu em prova."],
+      [12, "Sem enrolação", "12 revisões inteligentes. Sem três páginas de história da Grécia Antiga que nunca caiu em prova."],
       [25, "Vacina contra o branco", "25 blocos revisados. Menos chance de ficar olhando pro teto da prova pensando \"eu sabia isso ontem\"."],
       [50, "Post-it pra quê?", "50 revisões no feed. Revisou na fila do banco melhor que muita gente com a parede coberta de papelzinho."],
       [100, "Polegar de ouro", "100 revisões concluídas. Seu dedo finalmente trabalha pro seu holerite, não pro engajamento alheio."],
@@ -120,7 +120,7 @@
       [12, "Vaga imediata vibes", "12 assuntos em Perito. Zero cara de quem fica rezando pra chamarem o cadastro reserva em 2030."],
       [18, "Já pode vender curso", "18 assuntos no teto. A banca vai ter que aprovar uma emenda constitucional na madrugada pra te segurar."]
     ]],
-    ["saved", "save", "bookmark", "Caderno cirúrgico", "Cards salvos para revisão", "t14-caderno-cirurgico", [
+    ["saved", "save", "bookmark", "Salvos", "Cards salvos para revisão", "t14-caderno-cirurgico", [
       [1, "Chega de print perdido", "1 card salvo. Bem melhor que tirar print e perder no meio de 4.000 memes e fotos de boleto."],
       [3, "Arquivo crescendo", "3 cards no caderno. Seu eu desesperado da véspera da prova já mandou um obrigado."],
       [7, "Museu de pegadinhas", "7 cards salvos. Só as maldades que derrubam distraído, zero linguiça."],

@@ -24,7 +24,8 @@
     const apiFilters = {
       disciplineId: filters?.disciplineId || null,
       priority: onlyInProgress ? null : (filters?.priority || null),
-      nodeId: filters?.nodeId || null
+      nodeId: filters?.nodeId || null,
+      onlyEvolving: onlyInProgress
     };
     return {
       shown: 0, answered: 0, recovered: 0, total: null,
@@ -37,7 +38,8 @@
           ? rawItems.filter(item => Number(item?.consecutive_correct) === 1)
           : rawItems;
         if (this.total === null) {
-          const baseTotal = onlyInProgress ? filtered.length : page.total;
+          const serverFiltered = !onlyInProgress || rawItems.length === filtered.length;
+          const baseTotal = serverFiltered && typeof page.total === "number" ? page.total : filtered.length;
           this.total = size ? Math.min(size, baseTotal) : baseTotal;
         }
         const last = rawItems.at(-1);
@@ -353,6 +355,14 @@
     }
 
     function renderAnalytics(snapshot) {
+      if (!snapshot) {
+        heroRate.textContent = "—";
+        heroBarWrap.replaceChildren(renderRecoveryBar(0));
+        kpiPendingVal.textContent = "—";
+        kpiResolvedVal.textContent = "—";
+        reviewList.replaceChildren(el("p", "Carregando revisões…", "pg-notebook-empty-inline"));
+        return;
+      }
       const stats = snapshot?.retention?.error_notebook;
       const totals = stats ? [stats.total_logged, stats.resolved_count].join("/") : null;
       if (lastTotals !== null && totals !== lastTotals) {
@@ -420,6 +430,7 @@
           disciplineId: filters.disciplineId,
           priority: onlyInProgress ? null : filters.priority,
           nodeId: filters.nodeId,
+          onlyEvolving: onlyInProgress,
           limit: pageSize,
           before: pendingCursor
         });
@@ -435,10 +446,14 @@
         }
         renderPriorityChips();
 
+        const rawItems = result.items || [];
         const visibleItems = onlyInProgress
-          ? (result.items || []).filter(item => Number(item?.consecutive_correct) === 1)
-          : (result.items || []);
-        const totalCount = onlyInProgress ? visibleItems.length : Number(result.total || 0);
+          ? rawItems.filter(item => Number(item?.consecutive_correct) === 1)
+          : rawItems;
+        const serverFiltered = !onlyInProgress || rawItems.length === visibleItems.length;
+        const totalCount = serverFiltered && typeof result.total === "number"
+          ? Number(result.total || 0)
+          : visibleItems.length;
 
         pendingCountEl.textContent = totalCount === 1 ? "1 pendente" : number(totalCount) + " pendentes";
         if (!append && !visibleItems.length) {
@@ -455,7 +470,7 @@
         }
 
         syncActionButtons(totalCount);
-        pendingCursor = onlyInProgress ? null : cursor(result);
+        pendingCursor = serverFiltered ? cursor(result) : null;
         more.hidden = !pendingCursor;
       } catch (_) {
         if (generation !== request || !opened) return;

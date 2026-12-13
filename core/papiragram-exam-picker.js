@@ -75,7 +75,8 @@
         matches++;
 
         const group = el("div", null, "pg-nf-disc");
-        const allSelected = draftDiscs.has(disc.id);
+        const allTopicsSelected = topics.length > 0 && topics.every(t => draftNodes.has(t.id));
+        const allSelected = draftDiscs.has(disc.id) || allTopicsSelected;
         const someTopicSelected = topics.some(t => draftNodes.has(t.id));
         const checkState = allSelected ? "all" : someTopicSelected ? "some" : "none";
         const isOpen = expandedDiscs.has(disc.id) || Boolean(q);

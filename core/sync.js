@@ -212,6 +212,34 @@
     ldel(LAST_KEY);
     ldel(AUTHERR_KEY);
     SYNC_KEYS.forEach(function (k) { ldel(k); });
+    [
+      "mh-estudos-papiragram-daily-goal-v1",
+      "mh-estudos-papiragram-preferred-boards-v1",
+      "mh-estudos-papiragram-reported-cards-v1",
+      "mh-estudos-papiragram-disputed-cards-v1",
+      "mh-estudos-papiragram-report-outbox-v1",
+      "mh-estudos-papiragram-curator-summary-v1",
+      "mh-estudos-papiragram-mock-exam-v1",
+      "mh-estudos-papiragram-sprint-best-v1"
+    ].forEach(function (k) { ldel(k); });
+    try {
+      var globalPrefixes = [
+        "mh-estudos-papiragram-shared-exam-v1:",
+        "mh-estudos-papiragram-shared-pending-v1:"
+      ];
+      var keysToRemove = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var storageKey = localStorage.key(i);
+        if (!storageKey) continue;
+        for (var p = 0; p < globalPrefixes.length; p++) {
+          if (storageKey.indexOf(globalPrefixes[p]) === 0) {
+            keysToRemove.push(storageKey);
+            break;
+          }
+        }
+      }
+      keysToRemove.forEach(function (k) { ldel(k); });
+    } catch (e) {}
     setState(enabled ? "signedout" : "off");
     return true;
   }

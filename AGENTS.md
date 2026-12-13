@@ -11,9 +11,10 @@ Projeto estático offline-first (**HTML/CSS/JS puros, sem transpilação TS**) p
 - **Ecossistema Papiragram (shell mobile 480px):**
   - `reels.html` (feed, onboarding, modo acervo `?acervo=1`), `progresso.html`, `loja.html`, `ligas.html`.
   - `studio.html`: Painel editorial administrativo (`is_papiragram_admin()`), MRP Editorial e fila de revisão.
-  - `core/papiragram-shell.js`: Topo e dock inferior de 4 rotas (`docs/arquitetura-navegacao-shell.md`).
-  - `core/papiragram-*.js`: Módulos coesos de domínio (~500 linhas máx. por arquivo). Ordem obrigatória detalhada em `docs/ARQUITETURA-ESCALA-PAPIRAGRAM.md`: `contracts -> core -> api -> analytics/study/ui/test-bank/onboarding-test/checkout*/paywall/economy/leagues/achievements/ui-kit/carousel/onboarding/cards/feed/acervo/official`.
-  - `styles/papiragram.css`, `styles/papiragram-shell.css`, `styles/papiragram-studio.css`.
+  - `core/papiragram-shell.js`: Topo e dock inferior de 5 rotas (`Treinar · Simulado · Feed · Progresso · Perfil`, `docs/arquitetura-navegacao-shell.md`).
+  - `core/papiragram-*.js`: Módulos coesos de domínio (`contracts -> core -> api -> analytics/study/ui/test-bank/onboarding-test/checkout/paywall/economy/leagues/achievements/ui-kit/carousel/onboarding/cards/feed/saved/notebook/exam*/unbeaten/acervo/official`), detalhados em `docs/ARQUITETURA-ESCALA-PAPIRAGRAM.md` e indexados em `docs/MAPA_DE_FUNCOES.md`.
+  - `styles/`: `papiragram.css`, `papiragram-shell.css`, `papiragram-analytics.css`, `papiragram-studio.css`, `pwa-viewport.css`.
+  - `api/` e `server/`: Endpoints Vercel (`api/*.js`) e conciliação de billing (`server/papiragram-billing.js`).
 - **Infraestrutura, Design System, Banco e Fábrica Local:**
   - `sw.js` + `tools/build-public.cjs`: Cache PWA e build estático em `dist/` para a Vercel.
   - `design-system/`: `tokens.css`, `componentes.css`, `REGRAS.md`, `PADRAO-PAPIRAGRAM.md`, `tools/` (`check-design-system.py`, `check-bateria.py`, `check-catalog.py`, `check-papiragram-css.js`).
@@ -23,6 +24,7 @@ Projeto estático offline-first (**HTML/CSS/JS puros, sem transpilação TS**) p
   - `fontes/` e `local-factory/`: PDFs originais e workspaces locais (**ignorados no `.gitignore`; nunca versionar nem enviar ao Storage**).
 
 ## 2. Roteamento cirúrgico (NÃO leia docs fora da rota abaixo)
+- **Economia de tokens:** Consulte `docs/MAPA_DE_FUNCOES.md` antes de abrir arquivos grandes ou migrations antigas; rode `node tools/gen-code-map.cjs` após alterações estruturais.
 - **Explicar assunto, analisar erros ou ler PDFs de `fontes/`:** leia `metodologia/pedagogia-grillme.md`.
 - **Gerar Bateria ou Mapa Mental:** leia `metodologia/padrao-baterias.md` (ou `padrao-mapas.md`), `metodologia/perfil-bancas.md`, `metodologia/padrao-formatacao-escaneavel.md` e o template HTML correspondente.
 - **Operar ou evoluir a Fábrica de Conteúdo / MRP:** leia `factory/skills/*.md` (apenas a skill da etapa) e `core/papiragram-contracts.js`.

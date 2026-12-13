@@ -1728,9 +1728,12 @@ dialog.pg-exam-map-sheet {
     min-inline-size: 0;
     padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   }
-  .pg-subpage-scroll, .pg-exam, .pg-notebook {
+  .pg-subpage-scroll, .pg-notebook {
     min-inline-size: 0;
     padding-block-end: max(var(--space-8), env(safe-area-inset-bottom, 0px));
+  }
+  .pg-exam {
+    min-inline-size: 0;
   }
   .ig-frame > :not(.ig-topbar) :is(button:not(.pg-chip):not(.pg-circle-btn):not(.pg-nf-help):not(.pg-exam-step-btn):not(.pg-exam-doubt-btn):not(.pg-native-search-clear):not(.pg-native-back-btn):not(.pg-saved-remove-btn), a[class], select),
   .pg-subpage-frame :is(button:not(.pg-chip):not(.pg-circle-btn):not(.pg-nf-help):not(.pg-native-search-clear), a[class], select),
@@ -1742,7 +1745,6 @@ dialog.pg-exam-map-sheet {
   }
   .ig-topbar .ig-top-right, .ig-actions-left { gap: var(--space-1); }
   #papiragram-official .ig-top-right { flex-wrap: nowrap; max-inline-size: none; justify-content: flex-end; }
-  .pg-sheet-backdrop { padding-block-end: max(var(--space-3), env(safe-area-inset-bottom, 0px)); }
   .ig-post-foot, .ig-actions-left { flex-wrap: wrap; min-inline-size: 0; }
   .ig-post-foot > :last-child { min-inline-size: 0; }
   .pg-analytics-title, .pg-analytics-discipline { min-inline-size: 0; }

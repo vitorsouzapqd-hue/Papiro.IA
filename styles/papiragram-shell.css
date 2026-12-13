@@ -2673,22 +2673,6 @@ body:is([data-shell-tab="simulado"], [data-shell-tab="treinar"]) .pg-official-fr
   height: 100%;
 }
 
-.pg-sim-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border-top: 1px solid var(--pg-hairline);
-}
-
-.pg-sim-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  padding: 0;
-}
-
 .pg-sim-resume-row .pg-native-row-ico {
   color: var(--ig-verified);
 }
@@ -2699,17 +2683,6 @@ body:is([data-shell-tab="simulado"], [data-shell-tab="treinar"]) .pg-official-fr
   font-size: 13.5px;
   line-height: 1.45;
   color: var(--ig-text-muted);
-}
-
-.pg-sim-invicta-field {
-  display: grid;
-  gap: 8px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--pg-hairline);
-}
-
-.pg-sim-invicta-field:last-child {
-  padding-bottom: 16px;
 }
 
 .pg-sim-label {
@@ -2807,6 +2780,15 @@ body:is([data-shell-tab="simulado"], [data-shell-tab="treinar"]) .pg-official-fr
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
+}
+
+.pg-unbeaten-record-grid--single {
+  grid-template-columns: 1fr;
+}
+
+.pg-unbeaten-record-grid--single .pg-unbeaten-record-box {
+  text-align: center;
+  justify-items: center;
 }
 
 .pg-unbeaten-record-box {

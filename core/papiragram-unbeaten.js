@@ -1,7 +1,7 @@
 (function (root) {
   "use strict";
 
-  function create({ host, api, ui, richText, getProfile, getDisciplines, onScreenChange, onRecordsChange, onPaywall }) {
+  function create({ host, api, ui, richText, getProfile, getDisciplines, onScreenChange, onRecordsChange, onPaywall, onQuotaUpdate }) {
     const { element: el, button } = ui;
     const uiKit = root.Papiragram?.uiKit;
     const number = uiKit?.number || (v => String(v ?? 0));
@@ -121,17 +121,10 @@
       busy = true;
       const active = session;
       try {
-        const result = await api.abortUnbeatenRun(active.id);
-        if (!result?.success) throw new Error();
-        if (session === active && visible) returnToTrain();
-      } catch (_) {
-        if (session === active) {
-          statusMsg = "Não deu para encerrar a corrida. Tente sair de novo.";
-          if (visible) renderQuestion();
-        }
+        await api.abortUnbeatenRun(active.id).catch(() => null);
       } finally {
-        if (session === active || !session) busy = false;
-        if (session === active && visible) renderQuestion();
+        busy = false;
+        if (session === active && visible) returnToTrain();
       }
     }
 
@@ -468,6 +461,24 @@
       host.scrollTop = 0;
     }
 
+    function syncProfileAccess(res) {
+      const access = getProfile?.()?.access;
+      if (!access || !res) return;
+      if (res.usage_day) {
+        if (access.usage_day && res.usage_day < access.usage_day) return;
+        if (res.usage_day !== access.usage_day) access.counted_ids = [];
+        access.usage_day = res.usage_day;
+      }
+      if (res.daily_remaining !== undefined && res.daily_remaining !== null) {
+        access.remaining = Number(res.daily_remaining);
+      }
+      if (res.counted_card) {
+        if (!Array.isArray(access.counted_ids)) access.counted_ids = [];
+        if (!access.counted_ids.includes(res.counted_card)) access.counted_ids.push(res.counted_card);
+      }
+      onQuotaUpdate?.(res);
+    }
+
     async function submitAnswer(optionId) {
       if (busy || !session || !currentCard || feedback) return;
       const active = session;
@@ -479,11 +490,13 @@
         const res = await api.submitUnbeatenAnswer({
           sessionId: session.id,
           cardId: currentCard.id,
-          selectedOption: optionId
+          selectedOption: optionId,
+          clientEventId: "unbeaten:" + session.id + ":" + currentCard.id
         });
         if (session !== active || !visible) return;
         if (!res?.success) {
           if (res?.ended_reason === "daily_limit") {
+            syncProfileAccess(res);
             endedSummary = {
               reason: res.ended_reason,
               newRecord: session.newRecord,
@@ -510,6 +523,7 @@
         session.bestStreak = Number(res.best_streak ?? session.bestStreak);
         session.generalBest = Number(res.general_best_streak ?? session.generalBest);
         session.dailyRemaining = res.daily_remaining;
+        syncProfileAccess(res);
         generalBest = session.generalBest;
 
         if (res.ended) {
@@ -565,18 +579,21 @@
         el("span", result.streak === 1 ? "acerto seguido" : "acertos seguidos", "pg-unbeaten-end-unit"),
         el("p", copy.subtitle, "pg-unbeaten-end-sub")
       );
-      const recordsGrid = el("div", null, "pg-unbeaten-record-grid");
-      const scopeBox = el("div", null, "pg-unbeaten-record-box");
-      scopeBox.append(
-        el("span", selectedDisciplineId ? "Recorde em " + scopeLabel() : "Recorde em Geral", "pg-unbeaten-record-label"),
-        el("strong", recordCountText(result.bestStreak), "pg-unbeaten-record-val")
-      );
+      const recordsGrid = el("div", null, "pg-unbeaten-record-grid" + (selectedDisciplineId ? "" : " pg-unbeaten-record-grid--single"));
+      if (selectedDisciplineId) {
+        const scopeBox = el("div", null, "pg-unbeaten-record-box");
+        scopeBox.append(
+          el("span", "Recorde em " + scopeLabel(), "pg-unbeaten-record-label"),
+          el("strong", recordCountText(result.bestStreak), "pg-unbeaten-record-val")
+        );
+        recordsGrid.append(scopeBox);
+      }
       const generalBox = el("div", null, "pg-unbeaten-record-box");
       generalBox.append(
         el("span", "Recorde geral", "pg-unbeaten-record-label"),
         el("strong", recordCountText(result.generalBest), "pg-unbeaten-record-val")
       );
-      recordsGrid.append(scopeBox, generalBox);
+      recordsGrid.append(generalBox);
       hero.append(recordsGrid);
       body.append(hero);
 

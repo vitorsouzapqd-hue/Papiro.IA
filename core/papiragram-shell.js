@@ -371,7 +371,13 @@
   function trainCardSnippet(card) {
     const p = card?.content_payload || {};
     const raw = p.front || p.frente || p.enunciado || p.titulo || p.title || p.texto || p.pergunta || p.legenda || p.ponto_chave || "";
-    const clean = String(raw).replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+    const clean = String(raw)
+      .replace(/\*\*([\s\S]+?)\*\*/g, "$1")
+      .replace(/`([^`]+)`/g, "$1")
+      .replace(/(?<![\p{L}\p{N}_])_(?!\s)([^_\n]+?)(?<!\s)_(?![\p{L}\p{N}_])/gu, "$1")
+      .replace(/[`_]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
     return clean.length > 118 ? clean.slice(0, 115) + "…" : clean;
   }
 
@@ -454,10 +460,6 @@
 
     const secHead = element("div", null, "pg-section-head");
     secHead.append(element("h2", "Matérias"));
-    if (catalogCache?.disciplines?.length) {
-      const dLen = catalogCache.disciplines.length;
-      secHead.append(element("span", dLen === 1 ? "1 disciplina" : number(dLen) + " disciplinas", "pg-section-sub"));
-    }
 
     if (!catalogCache) {
       materiasWrap.replaceChildren(secHead, element("p", "Carregando matérias…", "pg-subpage-status"));
@@ -465,12 +467,7 @@
     }
 
     const disciplines = catalogCache.disciplines || [];
-    if (!disciplines.length) {
-      materiasWrap.replaceChildren(secHead, element("p", "Nenhuma matéria disponível no momento.", "pg-subpage-status"));
-      return;
-    }
-
-    const list = element("div", null, "pg-train-materias-list");
+    const visibleEntries = [];
     for (const disc of disciplines) {
       const allTopics = catalogCache.topicsByDiscipline?.get(disc.id) || [];
       const visibleTopics = hasValidCounts
@@ -482,6 +479,21 @@
       const discRpcRow = hasValidCounts ? countsMap.get(disc.id) : null;
       const discRpcCount = discRpcRow ? Number(discRpcRow.question_count ?? discRpcRow.card_count ?? 0) : null;
       if (hasValidCounts && !visibleTopics.length && !(discRpcCount > 0)) continue;
+      visibleEntries.push({ disc, visibleTopics });
+    }
+
+    if (visibleEntries.length) {
+      const dLen = visibleEntries.length;
+      secHead.append(element("span", dLen === 1 ? "1 disciplina" : number(dLen) + " disciplinas", "pg-section-sub"));
+    }
+
+    if (!visibleEntries.length) {
+      materiasWrap.replaceChildren(secHead, element("p", "Nenhuma matéria disponível no momento.", "pg-subpage-status"));
+      return;
+    }
+
+    const list = element("div", null, "pg-train-materias-list");
+    for (const { disc, visibleTopics } of visibleEntries) {
 
       const dName = disc.title || disc.name || "Matéria";
       const isOpen = expandedTrainDiscs.has(disc.id);
@@ -624,7 +636,7 @@
           br?.openPaywall?.("virada_de_chave");
           return;
         }
-        navigate("feed");
+        navigate("feed", { skipFeedLoad: true });
         br?.openErrors?.({ returnTab: "treinar" });
       }
     });
@@ -885,6 +897,10 @@
         clearBtn.hidden = !input.value.trim();
         suggestionsWrap.hidden = Boolean(input.value.trim());
         clearTimeout(trainSearchState.debounceTimer);
+        if (!input.value.trim()) {
+          executeTrainSearch("");
+          return;
+        }
         trainSearchState.debounceTimer = setTimeout(() => executeTrainSearch(input.value), 250);
       });
       clearBtn.addEventListener("click", () => {
@@ -907,7 +923,7 @@
 
     if (!catalogCache && br?.ensureCatalog) {
       br.ensureCatalog().then(cat => {
-        if (!cat) return;
+        if (!cat || !Array.isArray(cat.disciplines) || !cat.disciplines.length) return;
         catalogCache = cat;
         if (trainLayout?.materiasWrap) renderTrainMaterias(trainLayout.materiasWrap);
         if (trainSearchState.query.trim() && trainLayout) renderTrainSearchResults(trainLayout);
@@ -1451,7 +1467,7 @@
     syncDock();
   }
 
-  function navigate(tab, { keepUrl = false } = {}) {
+  function navigate(tab, { keepUrl = false, skipFeedLoad = false } = {}) {
     const normalized = normalizeTab(tab);
     const nextTab = VALID_TABS.includes(normalized) ? normalized : "feed";
     if (nextTab === "progresso") {
@@ -1478,7 +1494,7 @@
     if (nextTab === "simulado" && previousTab !== nextTab && !simuladoView?.hidden) {
       simuladoView?.focus({ preventScroll: true });
     }
-    if (nextTab === "feed") {
+    if (nextTab === "feed" && !skipFeedLoad) {
       bridge()?.ensureFeedLoaded?.();
       const st = bridge()?.getState?.();
       const stories = doc.getElementById("pg-official-stories");

@@ -25,7 +25,6 @@
   const status = app.querySelector("#pg-official-status");
   const promotionNotice = app.querySelector("#pg-proficiency-promotion");
   const header = app.querySelector(".pg-official-header");
-  const subbar = app.querySelector(".pg-official-subbar");
   const storiesBar = app.querySelector("#pg-official-stories");
   const filterBackdrop = document.getElementById("pg-filter-backdrop");
   const filterBody = document.getElementById("pg-filter-body");
@@ -41,7 +40,6 @@
   const progressBar = app.querySelector("#pg-onboarding-progress");
   const progressLabel = progressBar?.querySelector(".pg-onboarding-progress__label");
   const progressFill = progressBar?.querySelector(".pg-onboarding-progress__fill");
-  const tabs = [...app.querySelectorAll("[data-feed]")];
 
   const network = "A conexão deu aquela travada igual site de inscrição no último dia. Tenta de novo.";
   const locks = {
@@ -250,46 +248,6 @@
   }
 
   const { themeBtn, syncBrandMenu } = buildTopbar();
-
-  const rouletteBtn = element("button", null, "ig-icon-btn ig-dice-btn");
-  rouletteBtn.type = "button";
-  rouletteBtn.id = "pg-official-roulette";
-  rouletteBtn.setAttribute("aria-label", "Embaralhar questões na roleta");
-  rouletteBtn.title = "Girar roleta";
-  rouletteBtn.append(ICONS.dice());
-
-  function openWipModal(featureName) {
-    const existing = document.getElementById("pg-wip-backdrop");
-    if (existing) existing.remove();
-    const bd = element("div", null, "pg-sheet-backdrop pg-wip-backdrop");
-    bd.id = "pg-wip-backdrop";
-    bd.setAttribute("role", "dialog");
-    bd.setAttribute("aria-modal", "true");
-    bd.setAttribute("aria-label", featureName + " em desenvolvimento");
-    const sheet = element("div", null, "pg-sheet pg-wip-sheet");
-    const head = element("div", null, "pg-sheet-head");
-    head.append(element("h2", featureName, "pg-sheet-title"));
-    const closeBtn = element("button", null, "ig-icon-btn");
-    closeBtn.type = "button";
-    closeBtn.setAttribute("aria-label", "Fechar");
-    closeBtn.append(ICONS.close ? ICONS.close() : document.createTextNode("×"));
-    head.append(closeBtn);
-    const body = element("div", null, "pg-sheet-body pg-wip-body");
-    body.append(
-      element("p", "Esta funcionalidade está em desenvolvimento e será liberada nas próximas atualizações.", "pg-wip-copy")
-    );
-    const okBtn = button("Entendi", () => bd.remove(), true);
-    okBtn.classList.add("pg-wip-ok");
-    body.append(okBtn);
-    sheet.append(head, body);
-    bd.append(sheet);
-    const close = () => bd.remove();
-    closeBtn.addEventListener("click", close);
-    bd.addEventListener("click", e => { if (e.target === bd) close(); });
-    bd.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); close(); } });
-    document.body.append(bd);
-    okBtn.focus();
-  }
 
   function makeXpChip(lvlInfo) {
     const lvl = Number(lvlInfo?.level || 1);
@@ -689,7 +647,6 @@
       showStatus(network);
     } finally { busy = false; }
   }
-  rouletteBtn.addEventListener("click", () => triggerRouletteShuffle());
 
   const continuousTracker = pg.feedEngine?.createContinuousBatchTracker
     ? pg.feedEngine.createContinuousBatchTracker({ initialSize: 6, pageSize: 6 })
@@ -843,7 +800,7 @@
   }
 
   const onbMod = pg.onboarding.createOnboarding({
-    api, all, app, deck, tabs,
+    api, all, app, deck, tabs: [],
     getProfile: () => profile,
     setCurrent: c => { state.current = c; },
     setBusy: v => { busy = v; },
@@ -876,7 +833,7 @@
   const feedCtrl = pg.feed.createOfficialFeed({
     api, study, state, onbMod, network, failure,
     dom: {
-      app, stage, deck, controls, storiesBar, subbar,
+      app, stage, deck, controls, storiesBar,
       filterBackdrop, filterBody, filterFooter, filterCloseBtn,
       searchBackdrop, searchInput, searchClear, searchSuggestions, searchBody, searchCloseBtn
     },
@@ -1038,7 +995,8 @@
       return feedCtrl.switchFeed("errors");
     },
     onOpenAuth: () => pg.auth?.openAuthModal?.({ initialTab: "login", closable: true }),
-    onPaywall: trigger => openPaywall(trigger)
+    onPaywall: trigger => openPaywall(trigger),
+    onQuotaUpdate: () => updateHUD()
   });
 
   function cleanInvictaUrl() {
@@ -1072,15 +1030,26 @@
     onRecordsChange: () => {
       pg.shell?.refreshTrainView?.();
     },
-    onPaywall: trigger => openPaywall(trigger)
+    onPaywall: trigger => openPaywall(trigger),
+    onQuotaUpdate: () => updateHUD()
   }) : null;
 
   function openExam(options = {}) {
     if (options.inShell && !profile?.user_id) return;
     const setupPanel = options.fromHub ? document.getElementById("pg-sim-setup-panel") : null;
     if (setupPanel && examHost.parentNode === setupPanel && !examHost.hidden) return;
+    const resumeFromUrl = requestedExamResume;
     const resume = Boolean(options?.resume || requestedExamResume);
     requestedExamResume = false;
+    if (resumeFromUrl) {
+      try {
+        const url = new URL(location.href);
+        if (url.searchParams.has("retomar")) {
+          url.searchParams.delete("retomar");
+          window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+        }
+      } catch (_) {}
+    }
     if (setupPanel) {
       if (document.body.dataset.examActive === "1") closeExam();
       if (examHost.parentNode !== setupPanel) setupPanel.append(examHost);
@@ -1214,16 +1183,6 @@
   searchCloseBtn?.addEventListener("click", feedCtrl.closeSearchDrawer);
   searchBackdrop?.addEventListener("click", e => { if (e.target === searchBackdrop) feedCtrl.closeSearchDrawer(); });
   searchBackdrop?.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); feedCtrl.closeSearchDrawer(); } });
-  tabs.forEach(tab => tab.addEventListener("click", () => {
-    if (tab.dataset.feed === "errors") return openWipModal("Caderno de Erros");
-    if (tab.dataset.feed === "simulado") {
-      feedCtrl.switchFeed("simulado");
-      return;
-    }
-    if (tab.dataset.feed !== state.feedSource) {
-      feedCtrl.switchFeed(tab.dataset.feed);
-    }
-  }));
 
   async function openFeed(pendingChallenge = null, first = null) {
     if (!window.PAPIRAGRAM_LOCAL_ONBOARDING) {
@@ -1389,7 +1348,6 @@
     ensureCatalog: () => feedCtrl.ensureTaxonomyCatalog(),
     getFocusCatalogState: () => feedCtrl.getFocusCatalogState?.(),
     openPaywall: (trigger = "settings") => openPaywall(trigger),
-    openWipModal,
     showStatus,
     onProfileChange: () => updateHUD()
   };
@@ -1845,7 +1803,7 @@
       renderEmptyState({
         icon: ICONS.flame(),
         title: "Entre para papirar",
-        copy: "Sua conta guarda o edital, a ofensiva e suas revisões espaçadas.",
+        copy: "Sua conta guarda o edital, a ofensiva e suas revisões inteligentes.",
         actions: [button("Entrar com a minha conta", window.mhSync.openPanel, true)]
       });
     }

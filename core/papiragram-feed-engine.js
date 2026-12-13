@@ -160,6 +160,7 @@
 
   function cardMatchesNode(card, nodeId) {
     if (!nodeId || !card) return true;
+    if (card.discipline_id === nodeId) return true;
     if (card.primary_node_id === nodeId) return true;
     return Array.isArray(card.secondary_node_ids) && card.secondary_node_ids.includes(nodeId);
   }

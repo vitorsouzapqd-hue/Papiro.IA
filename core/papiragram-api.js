@@ -496,11 +496,12 @@
     return rpc("get_user_analytics_snapshot", params, signal);
   }
 
-  async function getErrorNotebook({ disciplineId, priority, nodeId, resolved = false, limit = 20, before, includeCards = false } = {}) {
+  async function getErrorNotebook({ disciplineId, priority, nodeId, resolved = false, limit = 20, before, includeCards = false, onlyEvolving = false } = {}) {
     const result = await rpc("get_error_notebook", {
       p_discipline_id: optionalId(disciplineId, "disciplineId"), p_priority: priority || null,
       p_node_id: optionalId(nodeId, "nodeId"), p_resolved: resolved, p_limit: limit,
-      p_before_at: before?.at || null, p_before_id: optionalId(before?.id, "cursor"), p_include_cards: includeCards
+      p_before_at: before?.at || null, p_before_id: optionalId(before?.id, "cursor"), p_include_cards: includeCards,
+      p_only_evolving: Boolean(onlyEvolving)
     });
     if (!result.success || !includeCards) return result;
     return { ...result, items: result.items.map(item => ({ ...item, card: contracts.normalizeApprovedCard(item.card) })) };
@@ -631,12 +632,14 @@
     });
   }
 
-  function submitUnbeatenAnswer({ sessionId, cardId, selectedOption }) {
-    return rpc("submit_unbeaten_answer", {
+  function submitUnbeatenAnswer({ sessionId, cardId, selectedOption, clientEventId = null }) {
+    const payload = {
       p_session_id: requiredId(sessionId, "sessão"),
       p_card_id: requiredId(cardId, "card"),
       p_selected_option: String(selectedOption || "")
-    });
+    };
+    if (clientEventId) payload.p_client_event_id = String(clientEventId);
+    return rpc("submit_unbeaten_answer", payload);
   }
 
   function abortUnbeatenRun(sessionId) {

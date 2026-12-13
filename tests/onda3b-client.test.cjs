@@ -765,7 +765,7 @@ test("Até Errar com 0 acertos exibe botão Compartilhar habilitado, pills compa
   assert.match(endText, /Fim de linha/);
   assert.match(endText, /0acertos seguidos/);
   assert.match(endText, /Caiu na primeira\. Teste de humildade concluído\./);
-  assert.match(endText, /Recorde em Geral/);
+  assert.equal(endText.includes("Recorde em Geral"), false);
   assert.match(endText, /Recorde geral/);
   assert.match(endText, /Direito Constitucional · CEBRASPE/);
   assert.match(endText, /Sua resposta:\s*Errado/);

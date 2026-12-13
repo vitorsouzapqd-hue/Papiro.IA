@@ -82,7 +82,7 @@
       : [
           {
             layout: "cover",
-            badge: archetypeLabel || (item.bonus ? "SEQUÊNCIA INVICTA" : "REFORÇO VISUAL · 10S"),
+            badge: archetypeLabel || (item.bonus ? "ATÉ ERRAR" : "REFORÇO VISUAL · 10S"),
             heading: payload.title || payload.titulo || "Resumo visual",
             highlight: item.bonus
               ? "Você gabaritou as 5 primeiras sem tropeçar. Toma esse resumo expresso antes da segunda metade."
