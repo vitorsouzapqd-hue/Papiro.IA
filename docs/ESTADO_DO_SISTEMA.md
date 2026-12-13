@@ -194,7 +194,7 @@ Os PDFs ficam em `fontes/` e os checkpoints em `local-factory/workspaces/<UUID>/
 
 - **13/12/2026 (Manaus)**. As migrations `20261212233000` a `20261212233400` acrescentam vigência, cota, recibos de respostas, pedidos e eventos de pagamento, conclusão do onboarding e funil privado. O catálogo remoto foi consultado somente para leitura. O banco ativo ainda usa o contrato anterior.
 - **13/12/2026 (Manaus)**. `api/create-checkout.js` e `api/payment-webhook.js` implementam checkout hospedado, conciliação e vigência. A interface integra paywall, primeiro card, salvos e convite de instalação. O build exclui a simulação local da publicação.
-- **13/12/2026 (Manaus)**. Validadores e suíte local com PGlite passaram. A configuração do sandbox, as duas sessões concorrentes de Postgres e a revisão em dispositivos estão pendentes. Consulte [Checkout, acesso e funil](papiragram-checkout.md) para variáveis, consultas e detalhes.
+- **13/12/2026 (Manaus)**. Validadores, suíte local com PGlite e teste de concorrência com duas conexões no Postgres 17 passaram. A configuração do sandbox e a revisão em dispositivos estão pendentes. Consulte [Checkout, acesso e funil](papiragram-checkout.md) para variáveis, consultas e detalhes.
 
 ## 6. Pendências Conhecidas e Pontos de Atenção
 
