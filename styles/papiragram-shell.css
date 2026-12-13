@@ -251,6 +251,7 @@
   overscroll-behavior-y: none;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y pinch-zoom;
+  scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
   scrollbar-width: none;
 }
 
@@ -264,7 +265,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 12px 0 calc(96px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 0 calc(120px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
 }
 
@@ -304,32 +305,25 @@
   padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
-/* Dock Inferior Flutuante em Pilula (Glassmorphism Real) */
+/* Dock Inferior Flutuante */
 .pg-dock {
   position: fixed;
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   left: calc((100% + var(--pwa-inset-left) - var(--pwa-inset-right)) / 2);
   transform: translateX(-50%);
   width: min(420px, calc(100% - 20px - var(--pwa-inset-left) - var(--pwa-inset-right)));
-  height: 60px;
-  padding: 4px 6px;
-  border-radius: var(--radius-pill);
+  height: 62px;
+  padding: 0 8px;
+  border-radius: 22px;
   border: 1px solid var(--pg-dock-border);
   background: var(--pg-dock-bg);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
   box-shadow: var(--pg-dock-shadow);
+  outline: none;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   align-items: center;
   z-index: 65;
   box-sizing: border-box;
-}
-
-@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .pg-dock {
-    background: var(--pg-dock-bg-fallback);
-  }
 }
 
 .pg-dock[hidden] {
@@ -339,21 +333,21 @@
 .pg-dock-item {
   min-width: 44px;
   min-height: 44px;
-  height: 50px;
-  padding: 2px 2px;
+  height: 100%;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: 16px;
   background: transparent;
   color: var(--ig-text-muted);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   font: inherit;
   cursor: pointer;
   touch-action: manipulation;
-  transition: color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+  transition: color 0.16s ease, transform 0.12s ease;
 }
 
 .pg-dock-item:active {
@@ -362,7 +356,7 @@
 
 .pg-dock-item.is-active {
   color: var(--ig-text);
-  background: var(--pg-dock-active-bg);
+  background: transparent;
 }
 
 .pg-dock-item.has-active-exam {
@@ -373,17 +367,20 @@
   position: relative;
   display: grid;
   place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
 }
 
 .pg-dock-dot {
   position: absolute;
-  top: 0;
-  right: -2px;
+  top: 5px;
+  right: 5px;
   width: 8px;
   height: 8px;
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   background: var(--pg-stage-consolidacao-bar);
-  border: 1.5px solid var(--ig-card);
+  border: 1.5px solid var(--pg-dock-bg);
   pointer-events: none;
 }
 
@@ -392,17 +389,18 @@
 }
 
 .pg-dock-item--center .pg-dock-pill {
-  width: 46px;
-  height: 30px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-info);
-  color: var(--text-info);
-  box-shadow: var(--pg-dock-shadow);
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: var(--ig-surface);
+  color: var(--ig-text);
+  box-shadow: none;
   transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
 }
 
 .pg-dock-item--center.is-active {
   background: transparent;
+  color: var(--ig-text);
 }
 
 .pg-dock-item--center.is-active .pg-dock-pill {
@@ -424,29 +422,31 @@
 }
 
 .pg-dock-lbl {
-  font-size: 9.5px;
-  font-weight: 700;
+  font-size: 10.5px;
+  font-weight: 600;
   line-height: 1.1;
   white-space: nowrap;
 }
 
 .pg-dock-av {
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-pill);
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border-radius: 999px;
   background: var(--ig-surface);
   border: 1.5px solid var(--ig-border);
   color: var(--ig-text);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 800;
+  line-height: 1;
   display: grid;
   place-items: center;
 }
 
 .pg-dock-av.is-active {
-  border-color: var(--ig-verified);
-  background: var(--ig-verified);
-  color: var(--ig-on-grad);
+  border-color: transparent;
+  outline: 2px solid var(--ig-verified);
+  outline-offset: 1px;
 }
 
 /* Visoes integradas: Explorar e Perfil */
