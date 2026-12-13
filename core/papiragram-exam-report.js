@@ -39,12 +39,14 @@
           engine.formatTime(preview.elapsed_ms), "pg-notebook-copy")
       );
 
-      const lockBox = el("div", null, "pg-exam-virada-notice");
-      lockBox.append(
+      const divLock = el("div", null, "pg-section-divider");
+      divLock.setAttribute("aria-hidden", "true");
+      const lockSec = el("div", null, "pg-exam-section-copy");
+      lockSec.append(
         el("strong", "Nota, comparação e gabarito bloqueados"),
         el("p", "Desbloqueie o Papiragram Pro para ver sua nota real, comparar seu desempenho com quem enviou e revisar questão por questão.", "pg-notebook-copy")
       );
-      page.append(hero, lockBox);
+      page.append(hero, divLock, lockSec);
 
       const previewRows = el("div", null, "pg-native-results-list");
       const items = [
@@ -136,8 +138,10 @@
 
       if (report.comparison) {
         const cmp = report.comparison;
-        const cmpBox = el("div", null, "pg-exam-virada-notice");
-        cmpBox.append(el("strong", "Comparação direta · " + (cmp.creator_name || "Quem enviou")));
+        const divCmp = el("div", null, "pg-section-divider");
+        divCmp.setAttribute("aria-hidden", "true");
+        const cmpSec = el("div", null, "pg-exam-section-copy");
+        cmpSec.append(el("strong", "Comparação direta · " + (cmp.creator_name || "Quem enviou")));
         if (cmp.has_creator_benchmark) {
           const diff = Number(cmp.score_diff || 0);
           const diffTxt = diff > 0
@@ -145,7 +149,7 @@
             : diff < 0
               ? "Ficou " + number(Math.abs(diff)) + (Math.abs(diff) === 1 ? " ponto" : " pontos") + " atrás."
               : "Empate exato na pontuação!";
-          cmpBox.append(
+          cmpSec.append(
             el("p", "Sua nota: " + number(report.score_net) + "/" + number(report.total) +
               " (" + charts.percent(report.utilization_pct) + ") · " +
               (cmp.creator_name || "Criador") + ": " + number(cmp.creator_score_net) + "/" + number(report.total) +
@@ -154,17 +158,19 @@
               engine.formatTime(cmp.creator_elapsed_ms) + " · " + diffTxt, "pg-notebook-copy")
           );
         } else {
-          cmpBox.append(el("p", "Você concluiu este simulado antes de " + (cmp.creator_name || "quem enviou") + ". Seu resultado ficou salvo para comparação.", "pg-notebook-copy"));
+          cmpSec.append(el("p", "Você concluiu este simulado antes de " + (cmp.creator_name || "quem enviou") + ". Seu resultado ficou salvo para comparação.", "pg-notebook-copy"));
         }
-        page.append(cmpBox);
+        page.append(divCmp, cmpSec);
       }
 
       const errorsCount = questions.filter(q => q.logged_error).length;
       const archivedCount = questions.filter(q => q.archived_during_exam).length;
 
-      const viradaBox = el("div", null, "pg-exam-virada-notice");
+      const divVir = el("div", null, "pg-section-divider");
+      divVir.setAttribute("aria-hidden", "true");
+      const viradaSec = el("div", null, "pg-exam-section-copy");
       if (errorsCount > 0) {
-        viradaBox.append(
+        viradaSec.append(
           el("strong", "Virada de Chave ativada"),
           el("p", number(errorsCount) + (errorsCount === 1
             ? " questão errada foi enviada ao Caderno de Erros para voltar no seu feed."
@@ -172,21 +178,21 @@
         );
         if (typeof onOpenErrors === "function") {
           const errBtn = button("Revisar meus erros", () => onOpenErrors());
-          errBtn.className = "pg-pill-btn";
-          viradaBox.append(errBtn);
+          errBtn.className = "pg-nf-clear";
+          viradaSec.append(errBtn);
         }
       } else {
-        viradaBox.append(
+        viradaSec.append(
           el("strong", "Virada de Chave"),
           el("p", "Nenhuma questão errada pendente foi adicionada ao Caderno de Erros neste simulado.", "pg-notebook-copy")
         );
       }
       if (archivedCount > 0) {
-        viradaBox.append(el("p", number(archivedCount) + (archivedCount === 1
+        viradaSec.append(el("p", number(archivedCount) + (archivedCount === 1
           ? " questão foi arquivada durante a prova, entrou no seu placar mas ficou fora do Caderno de Erros."
           : " questões foram arquivadas durante a prova, entraram no seu placar mas ficaram fora do Caderno de Erros."), "pg-notebook-copy"));
       }
-      page.append(viradaBox);
+      page.append(divVir, viradaSec);
 
       const radar = engine.computeLostTimeRadar(report, 3);
       if (radar.length) {
@@ -240,7 +246,7 @@
         blank: questions.filter(q => q.selected_option === null || q.selected_option === undefined).length,
         doubt: questions.filter(q => Boolean(q.doubt)).length
       };
-      const chips = el("div", null, "pg-native-chips pg-exam-chips");
+      const chips = el("div", null, "pg-nf-chips pg-exam-chips pg-exam-review-chips");
       for (const f of REVIEW_FILTERS) {
         const chip = el("button", f.label + " (" + number(counts[f.id]) + ")", "pg-nf-chip");
         chip.type = "button";
@@ -301,7 +307,7 @@
           }
           body.append(opts);
 
-          const comment = el("div", null, "pg-exam-review-comment");
+          const comment = el("div", null, "ig-comment pg-exam-review-comment");
           comment.append(el("strong", "Comentário"));
           const commBody = el("div", null, "pg-exam-text");
           richText(commBody, q.comentario || "Comentário indisponível.");
@@ -315,7 +321,7 @@
             comment.append(basis);
           }
           if (q.ponto_chave) {
-            const tip = el("div", null, "pg-exam-text");
+            const tip = el("div", null, "ig-comment__tip");
             richText(tip, q.ponto_chave);
             comment.append(tip);
           }

@@ -86,13 +86,21 @@
       );
       page.append(hero);
 
-      const recBlock = el("div", null, "pg-exam-virada-notice");
       const scopeBest = Math.max(currentScopeRecord(), selectedDisciplineId ? 0 : generalBest);
-      recBlock.append(
-        el("strong", "Recorde neste escopo: " + number(scopeBest) + (scopeBest === 1 ? " acerto" : " acertos")),
-        el("p", "Recorde geral: " + number(generalBest) + (generalBest === 1 ? " questão seguida" : " questões seguidas"), "pg-notebook-copy")
+      const recScopeRow = el("div", null, "pg-insight-row");
+      recScopeRow.append(
+        el("span", "Recorde neste escopo", "pg-insight-label"),
+        el("strong", number(scopeBest) + (scopeBest === 1 ? " acerto" : " acertos"), "pg-insight-val")
       );
+      const recGenRow = el("div", null, "pg-insight-row");
+      recGenRow.append(
+        el("span", "Recorde geral", "pg-insight-label"),
+        el("strong", number(generalBest) + (generalBest === 1 ? " seguida" : " seguidas"), "pg-insight-val")
+      );
+      page.append(recScopeRow, recGenRow);
+
       if (scopeBest > 0 || generalBest > 0) {
+        const shareWrap = el("div", null, "pg-exam-discard-row");
         const shareRecBtn = button("Compartilhar recorde", () => {
           root.Papiragram?.storyTemplates?.openUnbeatenPreview?.({
             streak: scopeBest,
@@ -102,14 +110,18 @@
             banca: selectedBanca === "TODAS" ? "Todas as bancas" : selectedBanca
           }, getProfile?.() || {}, shareRecBtn);
         });
-        shareRecBtn.className = "pg-pill-btn";
-        recBlock.append(shareRecBtn);
+        shareRecBtn.className = "pg-nf-clear";
+        shareWrap.append(shareRecBtn);
+        page.append(shareWrap);
       }
-      page.append(recBlock);
+
+      const divLobby = el("div", null, "pg-section-divider");
+      divLobby.setAttribute("aria-hidden", "true");
+      page.append(divLobby);
 
       const discWrap = el("div", null, "pg-exam-filter-block");
       discWrap.append(el("h2", "Escopo", "pg-exam-block-title"));
-      const select = el("select", null, "pg-notebook-select");
+      const select = el("select", null, "pg-sim-select");
       select.setAttribute("aria-label", "Selecionar matéria");
       const allOpt = el("option", "Todas as matérias");
       allOpt.value = "";
@@ -129,7 +141,7 @@
 
       const bancaWrap = el("div", null, "pg-exam-filter-block");
       bancaWrap.append(el("h2", "Banca (opcional)", "pg-exam-block-title"));
-      const chips = el("div", null, "pg-native-chips pg-exam-chips");
+      const chips = el("div", null, "pg-nf-chips pg-exam-chips");
       for (const b of BANCAS) {
         const label = b === "TODAS" ? "Todas" : b === "PAPIRAGRAM" ? "Papiragram" : b;
         const chip = el("button", label, "pg-nf-chip" + (selectedBanca === b ? " is-active" : ""));
@@ -207,46 +219,52 @@
         return;
       }
       const q = currentCard;
+      const isBinary = q.formato === "certo_errado" || (Array.isArray(q.alternativas) && q.alternativas.length === 2);
       const page = el("div", null, "pg-native-page pg-exam-run-page");
       const streakBadge = el("span", number(session.currentStreak) + " seguidas", "pg-sprint-score");
       page.append(makeHeader("Sequência Invicta", streakBadge));
 
-      const meta = el("div", null, "pg-exam-q-meta");
-      meta.append(
-        el("small", [q.discipline, q.topic, q.banca].filter(Boolean).join(" · "), "pg-notebook-copy"),
-        el("small", "Recorde: " + number(session.bestStreak) +
-          (session.dailyRemaining != null ? " · Restam " + number(session.dailyRemaining) + " hoje" : ""), "pg-notebook-copy")
-      );
-      page.append(meta);
+      const stage = el("div", null, "pg-exam-stage");
+      const qHead = el("div", null, "ig-prompt-row pg-exam-q-head");
+      const recPill = el("span", "Recorde: " + number(session.bestStreak), "ig-prompt-tag");
+      qHead.append(recPill);
+      if (session.dailyRemaining != null) {
+        qHead.append(el("span", "Restam " + number(session.dailyRemaining) + " hoje", "ig-topic-pill"));
+      }
+      stage.append(qHead);
 
-      const stem = el("div", null, "pg-exam-stem-box");
-      const stemText = el("div", null, "pg-exam-text");
-      richText(stemText, q.enunciado || "");
-      stem.append(stemText);
-      page.append(stem);
+      const stem = el("div", null, "ig-question-text pg-exam-stem");
+      richText(stem, q.enunciado || "");
+      stage.append(stem);
 
-      const options = el("div", null, "pg-exam-options");
+      const options = el("div", null, isBinary ? "ig-options ig-options--bin pg-exam-options" : "ig-options pg-exam-options");
       for (const opt of (q.alternativas || [])) {
         const isChosen = selectedOption === opt.id;
         const isRight = feedback && feedback.gabarito === opt.id;
         const isWrongChosen = feedback && isChosen && !feedback.is_correct;
-        const cls = "ig-opt pg-exam-choice" + (isRight ? " ig-opt--right" : isWrongChosen ? " ig-opt--wrong" : "");
+        const baseCls = isBinary ? "ig-opt ig-opt--bin pg-exam-choice" : "ig-opt pg-exam-choice";
+        const cls = baseCls + (isRight ? " ig-opt--right" : isWrongChosen ? " ig-opt--wrong" : "");
         const btn = button("", () => submitAnswer(opt.id));
         btn.className = cls;
         btn.disabled = busy || Boolean(feedback);
         btn.setAttribute("aria-pressed", String(isChosen));
-        const optTxt = el("div", null, "pg-exam-text");
-        richText(optTxt, opt.texto || "");
-        btn.append(el("strong", opt.id), optTxt);
+        if (isBinary) {
+          btn.append(el("span", opt.texto || opt.id));
+        } else {
+          const optTxt = el("div", null, "pg-exam-text");
+          richText(optTxt, opt.texto || "");
+          btn.append(el("span", opt.id, "ig-opt__let"), optTxt);
+        }
         options.append(btn);
       }
-      page.append(options);
+      stage.append(options);
 
       if (feedback) {
-        const fbBox = el("div", null, "pg-exam-review-comment pg-unbeaten-feedback");
-        const verdict = el("strong",
-          (feedback.is_correct ? "Acertou! Gabarito " : "Errou! Gabarito ") + feedback.gabarito +
-          (feedback.new_record ? " · Novo recorde!" : "")
+        const fbBox = el("div", null, "ig-comment pg-unbeaten-feedback");
+        const verdict = el("div",
+          (feedback.is_correct ? "Acertou · Gabarito " : "Errou · Gabarito ") + feedback.gabarito +
+          (feedback.new_record ? " · Novo recorde!" : ""),
+          "ig-comment__verdict " + (feedback.is_correct ? "ig-comment__verdict--ok" : "ig-comment__verdict--err")
         );
         fbBox.append(verdict);
         const comm = el("div", null, "pg-exam-text");
@@ -261,28 +279,31 @@
           fbBox.append(basis);
         }
         if (feedback.ponto_chave) {
-          const tip = el("div", null, "pg-exam-text");
+          const tip = el("div", null, "ig-comment__tip");
           richText(tip, feedback.ponto_chave);
           fbBox.append(tip);
         }
-        page.append(fbBox);
+        stage.append(fbBox);
+      }
 
-        const nextWrap = el("div", null, "pg-exam-start-box");
+      if (statusMsg) {
+        const st = el("p", statusMsg, "pg-exam-status");
+        st.setAttribute("role", "status");
+        stage.append(st);
+      }
+      page.append(stage);
+
+      if (feedback) {
+        const footer = el("footer", null, "pg-exam-run-footer");
         const nextBtn = button("Próxima questão", () => {
           currentCard = feedback.next_card;
           feedback = null;
           selectedOption = null;
           renderQuestion();
         }, true);
-        nextBtn.classList.add("pg-nf-apply");
-        nextWrap.append(nextBtn);
-        page.append(nextWrap);
-      }
-
-      if (statusMsg) {
-        const st = el("p", statusMsg, "pg-notebook-copy");
-        st.setAttribute("role", "status");
-        page.append(st);
+        nextBtn.className = "pg-nf-apply";
+        footer.append(nextBtn);
+        page.append(footer);
       }
 
       host.replaceChildren(page);

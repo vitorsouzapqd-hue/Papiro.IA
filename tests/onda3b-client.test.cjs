@@ -291,6 +291,9 @@ test("Onda 3B · Cliente: Shared Mock Exam (persistência, fluxo visitante bloqu
   });
 
   await ctrl.openShared("ab12cd34");
+  const examScreenText = textOf(host);
+  assert.equal(examScreenText.includes("Atos"), false, "Assunto não deve aparecer na tela da questão do simulado");
+  assert.equal(examScreenText.includes("Direito"), false, "Disciplina não deve aparecer na tela da questão do simulado");
   const optA = collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n).includes("Alpha"));
   assert.ok(optA, "Sem optA; host=" + textOf(host));
   optA.click();
@@ -447,6 +450,9 @@ test("Onda 3B · Cliente: Gaveta 2 abas do Dock Simulado e Sequência Invicta (f
 
   unbeaten.open({ disciplineId: "d-1", banca: "FGV", autoStart: true });
   await new Promise(resolve => setTimeout(resolve, 10));
+  const unbeatenScreenText = textOf(host);
+  assert.equal(unbeatenScreenText.includes("Tipicidade"), false, "Assunto não deve aparecer na tela da questão da Sequência Invicta");
+  assert.equal(unbeatenScreenText.includes("Direito Penal"), false, "Disciplina não deve aparecer na tela da questão da Sequência Invicta");
   const btns1 = collectNodes(host).filter(n => n.tagName === "BUTTON");
   const chooseA = btns1.find(b => textOf(b).includes("Certa"));
   assert.ok(chooseA, "Sem chooseA; host=" + textOf(host));

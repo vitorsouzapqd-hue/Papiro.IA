@@ -1158,20 +1158,23 @@
     let selectedBanca = "";
     let records = null;
 
-    const backdrop = element("div", null, "pg-sheet-backdrop");
+    const backdrop = element("div", null, "pg-sheet-backdrop pg-selection-backdrop");
     backdrop.setAttribute("role", "dialog");
     backdrop.setAttribute("aria-modal", "true");
     backdrop.setAttribute("aria-label", "Treino e Simulados");
     simuladoSheetBackdrop = backdrop;
 
-    const sheet = element("div", null, "pg-sheet pg-sim-sheet");
+    const sheet = element("div", null, "pg-sheet pg-filter-sheet pg-sim-sheet");
     const handle = element("div", null, "pg-sheet-handle");
-    const head = element("div", null, "pg-sheet-head");
-    const closeBtn = element("button", null, "ig-icon-btn");
+    handle.setAttribute("aria-hidden", "true");
+    const head = element("header", null, "pg-native-header pg-nf-head");
+    const spacer = element("div", null, "pg-native-header-slot");
+    spacer.setAttribute("aria-hidden", "true");
+    const closeBtn = element("button", null, "pg-circle-btn pg-nf-close");
     closeBtn.type = "button";
     closeBtn.setAttribute("aria-label", "Fechar painel de simulado");
     closeBtn.append(ICONS.close ? ICONS.close() : doc.createTextNode("×"));
-    head.append(element("h2", "Treino e Simulados", "pg-sheet-title"), closeBtn);
+    head.append(spacer, element("h2", "Treino e Simulados", "pg-native-header-title"), closeBtn);
 
     const tabsEl = element("div", null, "pg-gam-tabs");
     tabsEl.setAttribute("role", "tablist");
@@ -1183,7 +1186,8 @@
     invTabBtn.setAttribute("role", "tab");
     tabsEl.append(simTabBtn, invTabBtn);
 
-    const body = element("div", null, "pg-sheet-body pg-sim-panel");
+    const body = element("div", null, "pg-sheet-body pg-filter-body pg-sim-panel");
+    const footer = element("div", null, "pg-filter-footer");
 
     function renderSheetBody() {
       const userId = bridge()?.getProfile?.()?.user_id || root.mhSync?.getSessionUserId?.() || "";
@@ -1202,43 +1206,75 @@
       invTabBtn.classList.toggle("is-active", currentTab === "invicta");
 
       const children = [];
+      const footerChildren = [];
+
       if (currentTab === "simulado") {
         if (data.hasSavedExam) {
-          const resumeBtn = element("button", null, "pg-sim-resume-item");
+          const resumeBtn = element("button", null, "pg-native-row pg-sim-resume-row");
           resumeBtn.type = "button";
-          const copy = element("span", null, "pg-sim-resume-copy");
+          if (ICONS.timer) {
+            const ico = element("span", null, "pg-native-row-ico");
+            ico.append(ICONS.timer(true));
+            resumeBtn.append(ico);
+          }
+          const copy = element("span", null, "pg-native-row-copy");
           copy.append(
             element("strong", "Retomar simulado em andamento"),
             element("small", data.savedLabel)
           );
-          resumeBtn.append(copy);
+          const right = element("span", null, "pg-native-row-right");
+          if (ICONS.chevronRight) {
+            const chev = element("span", null, "pg-native-row-chev");
+            chev.append(ICONS.chevronRight());
+            right.append(chev);
+          }
+          resumeBtn.append(copy, right);
           resumeBtn.addEventListener("click", () => openExamFlow(true));
           children.push(resumeBtn);
 
-          const discardBtn = element("button", "Descartar andamento", "pg-pill-btn");
+          const discardBtn = element("button", "Descartar andamento", "pg-nf-clear");
           discardBtn.type = "button";
           discardBtn.addEventListener("click", () => {
             root.Papiragram?.examEngine?.clearExamState?.(root.localStorage, userId);
             syncDock();
             renderSheetBody();
           });
-          children.push(discardBtn);
+          footerChildren.push(discardBtn);
+
+          const div = element("div", null, "pg-section-divider");
+          div.setAttribute("aria-hidden", "true");
+          children.push(div);
         }
 
-        const note = element("p", "Monte sua prova com filtros de matéria, banca, dificuldade e cronômetro.", "pg-notebook-copy");
+        const note = element("p", "Monte sua prova com filtros de matéria, banca, dificuldade e cronômetro.", "pg-sim-note");
+        children.push(note);
+
         const startBtn = element("button", "Montar simulado", "pg-nf-apply");
         startBtn.type = "button";
         startBtn.addEventListener("click", () => openExamFlow(false));
-        children.push(note, startBtn);
+        footerChildren.push(startBtn);
       } else {
-        const recBox = element("div", null, "pg-sim-invicta-records");
-        recBox.append(
-          element("strong", "Recorde geral: " + number(data.generalBest) + " seguidas"),
-          element("small", data.selectedDisciplineId
-            ? data.scopeLabel + ": " + number(data.disciplineBest) + " seguidas"
-            : "Acertou, segue. Errou uma, encerra na hora.")
+        const recGeneral = element("div", null, "pg-insight-row");
+        recGeneral.append(
+          element("span", "Recorde geral", "pg-insight-label"),
+          element("strong", number(data.generalBest) + " seguidas", "pg-insight-val")
         );
-        children.push(recBox);
+        children.push(recGeneral);
+
+        if (data.selectedDisciplineId) {
+          const recScope = element("div", null, "pg-insight-row");
+          recScope.append(
+            element("span", data.scopeLabel, "pg-insight-label"),
+            element("strong", number(data.disciplineBest) + " seguidas", "pg-insight-val")
+          );
+          children.push(recScope);
+        } else {
+          children.push(element("p", "Acertou, segue. Errou uma, encerra na hora.", "pg-sim-note"));
+        }
+
+        const div = element("div", null, "pg-section-divider");
+        div.setAttribute("aria-hidden", "true");
+        children.push(div);
 
         const discField = element("label", null, "pg-sim-invicta-field");
         discField.append(element("span", "Matéria", "pg-sim-label"));
@@ -1264,9 +1300,10 @@
 
         const bancaField = element("div", null, "pg-sim-invicta-field");
         bancaField.append(element("span", "Banca (opcional)", "pg-sim-label"));
-        const chips = element("div", null, "pg-sim-chips");
+        const chips = element("div", null, "pg-nf-chips pg-sim-chips");
         for (const bancaVal of SIMULADO_BANCAS) {
-          const chip = element("button", bancaVal || "Todas", "pg-nf-chip");
+          const label = bancaVal === "PAPIRAGRAM" ? "Papiragram" : (bancaVal || "Todas");
+          const chip = element("button", label, "pg-nf-chip");
           chip.type = "button";
           const active = bancaVal === data.selectedBanca;
           chip.classList.toggle("is-active", active);
@@ -1280,17 +1317,9 @@
         bancaField.append(chips);
         children.push(bancaField);
 
-        const goBtn = element("button", "Iniciar Sequência Invicta", "pg-nf-apply");
-        goBtn.type = "button";
-        goBtn.addEventListener("click", () => openInvictaFlow({
-          disciplineId: data.selectedDisciplineId,
-          banca: data.selectedBanca
-        }));
-        children.push(goBtn);
-
         const shareCapable = typeof root.Papiragram?.storyTemplates?.openUnbeatenPreview === "function";
         if (shareCapable && data.activeBest > 0) {
-          const shareBtn = element("button", "Compartilhar recorde", "pg-pill-btn");
+          const shareBtn = element("button", "Compartilhar recorde", "pg-nf-clear");
           shareBtn.type = "button";
           shareBtn.addEventListener("click", () => {
             const prof = bridge()?.getProfile?.() || null;
@@ -1302,11 +1331,20 @@
               isRecord: true
             }, msg => bridge()?.showStatus?.(msg));
           });
-          children.push(shareBtn);
+          footerChildren.push(shareBtn);
         }
+
+        const goBtn = element("button", "Iniciar Sequência Invicta", "pg-nf-apply");
+        goBtn.type = "button";
+        goBtn.addEventListener("click", () => openInvictaFlow({
+          disciplineId: data.selectedDisciplineId,
+          banca: data.selectedBanca
+        }));
+        footerChildren.push(goBtn);
       }
 
       body.replaceChildren(...children);
+      footer.replaceChildren(...footerChildren);
     }
 
     simTabBtn.addEventListener("click", () => {
@@ -1328,7 +1366,7 @@
       }
     });
 
-    sheet.append(handle, head, tabsEl, body);
+    sheet.append(handle, head, tabsEl, body, footer);
     backdrop.append(sheet);
     doc.body.append(backdrop);
     syncDock();

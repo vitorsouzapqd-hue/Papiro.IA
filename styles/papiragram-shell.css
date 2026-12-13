@@ -2801,92 +2801,56 @@ body.is-answer-modal-open .pg-dock {
 
 /* Gaveta de Treino e Simulados aberta pelo dock */
 .pg-sim-sheet {
-  max-height: min(86vh, 620px);
+  max-height: min(86dvh, 640px);
 }
 
 .pg-sim-panel {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-4);
-}
-
-.pg-sim-resume-item {
-  width: 100%;
-  min-height: 48px;
-  padding: 10px 14px;
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--surface-info);
-  color: var(--text-info);
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
 }
 
-.pg-sim-resume-copy {
-  display: grid;
-  gap: 2px;
+.pg-sim-resume-row .pg-native-row-ico {
+  color: var(--ig-verified);
 }
 
-.pg-sim-resume-copy strong {
+.pg-sim-note {
+  margin: 0;
+  padding: 14px 16px;
   font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.pg-sim-resume-copy small {
-  font-size: 12px;
+  line-height: 1.45;
   color: var(--ig-text-muted);
-  line-height: 1.25;
-}
-
-.pg-sim-invicta-records {
-  display: grid;
-  gap: 4px;
-  padding: var(--space-3);
-  border-radius: var(--radius-lg);
-  background: var(--ig-surface);
-  border: 1px solid var(--ig-border);
-}
-
-.pg-sim-invicta-records strong {
-  font-size: 14px;
-  color: var(--ig-text);
-}
-
-.pg-sim-invicta-records small {
-  font-size: 12.5px;
-  color: var(--ig-text-muted);
-  line-height: 1.35;
 }
 
 .pg-sim-invicta-field {
   display: grid;
-  gap: var(--space-1);
+  gap: 8px;
+  padding: 14px 16px 6px;
+}
+
+.pg-sim-invicta-field:last-child {
+  padding-bottom: 16px;
 }
 
 .pg-sim-label {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ig-text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ig-text);
 }
 
 .pg-sim-select {
   width: 100%;
-  min-height: var(--control-md);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--ig-border);
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 0;
   background: var(--ig-surface);
   color: var(--ig-text);
   font: inherit;
-  font-size: 14px;
+  font-size: 14.5px;
 }
 
 .pg-sim-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  padding: 0;
 }

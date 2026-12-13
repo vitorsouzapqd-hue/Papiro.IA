@@ -41,6 +41,12 @@
       };
     }
 
+    function makeInitials(name) {
+      if (uiKit?.initials) return uiKit.initials(name);
+      const parts = String(name || "M").trim().split(/\s+/).filter(Boolean);
+      return ((parts[0]?.[0] || "M") + (parts[1]?.[0] || parts[0]?.[1] || "")).toUpperCase();
+    }
+
     function openTopicPicker(config, catalog, onApply) {
       const modal = dialog("pg-sheet pg-filter-sheet pg-exam-picker-sheet", "Matérias e assuntos");
       const sheet = modal.root;
@@ -57,16 +63,29 @@
       header.append(spacer, el("h2", "Matérias e assuntos", "pg-native-header-title"), modal.close);
 
       const sub = el("p", "Sem seleção marcada, todas as matérias entram na prova.", "pg-nf-sub");
-      const searchWrap = el("div", null, "pg-native-search pg-exam-picker-search");
+      const searchWrap = el("div", null, "pg-native-search pg-nf-search");
       const searchIco = el("span", null, "pg-native-search-ico");
       if (ICONS.search) searchIco.append(ICONS.search());
       const searchInput = el("input", null, "pg-native-search-input");
       searchInput.type = "search";
       searchInput.placeholder = "Filtrar matéria ou assunto...";
       searchInput.setAttribute("aria-label", "Filtrar matéria ou assunto");
-      searchWrap.append(searchIco, searchInput);
+      const searchClear = el("button", null, "pg-native-search-clear");
+      searchClear.type = "button";
+      searchClear.hidden = true;
+      searchClear.setAttribute("aria-label", "Limpar busca");
+      if (ICONS.close) searchClear.append(ICONS.close());
+      else searchClear.textContent = "×";
+      searchClear.addEventListener("click", () => {
+        searchInput.value = "";
+        searchClear.hidden = true;
+        renderList();
+      });
+      searchWrap.append(searchIco, searchInput, searchClear);
 
       const body = el("div", null, "pg-sheet-body pg-filter-body");
+      const listHost = el("div", null, "pg-nf-disc-list");
+      body.append(listHost);
       const footer = el("div", null, "pg-filter-footer");
 
       const draftDiscs = new Set(config.disciplineIds);
@@ -75,12 +94,21 @@
 
       const norm = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
+      function makeCheckMark(state, sizeCls) {
+        const box = el("span", null, "pg-nf-check " + sizeCls);
+        box.dataset.state = state;
+        const mark = el("span", null, "pg-nf-check-mark");
+        box.append(mark);
+        return box;
+      }
+
       function renderList() {
         const q = norm(searchInput.value);
-        body.replaceChildren();
+        searchClear.hidden = !q;
+        listHost.replaceChildren();
         const disciplines = catalog?.disciplines || [];
         if (!disciplines.length) {
-          body.append(el("p", "Nenhuma matéria encontrada no catálogo.", "pg-subpage-status"));
+          listHost.append(el("p", "Nenhuma matéria encontrada no catálogo.", "pg-nf-empty"));
           return;
         }
         let matches = 0;
@@ -93,18 +121,44 @@
           if (q && !discMatch && !filteredTopics.length) continue;
           matches++;
 
-          const group = el("div", null, "pg-exam-disc-group");
+          const group = el("div", null, "pg-nf-disc");
           const allSelected = draftDiscs.has(disc.id) || (topics.length > 0 && topics.every(t => draftNodes.has(t.id)));
           const someTopicSelected = topics.some(t => draftNodes.has(t.id));
+          const checkState = allSelected ? "all" : someTopicSelected ? "some" : "none";
+          const isOpen = expandedDiscs.has(disc.id) || Boolean(q);
 
-          const row = el("div", null, "pg-native-row pg-exam-disc-row");
-          const checkBtn = el("button", null, "pg-exam-check" + (allSelected ? " is-checked" : someTopicSelected ? " is-partial" : ""));
+          const row = el("div", null, "pg-nf-disc-row");
+          const mainBtn = el("button", null, "pg-nf-disc-main");
+          mainBtn.type = "button";
+          mainBtn.disabled = !topics.length;
+          mainBtn.setAttribute("aria-expanded", String(isOpen));
+
+          const av = el("span", makeInitials(disc.name), "ig-avatar-inner pg-nf-disc-av");
+          const meta = el("span", null, "pg-nf-disc-meta");
+          meta.append(el("span", disc.name, "pg-nf-disc-title"));
+          const selCount = allSelected ? topics.length : topics.filter(t => draftNodes.has(t.id)).length;
+          if (topics.length) {
+            meta.append(el("span", selCount ? number(selCount) + " de " + number(topics.length) + " assuntos" : number(topics.length) + " assuntos", "pg-nf-disc-count"));
+          }
+          const checkSpacer = el("span");
+          checkSpacer.setAttribute("aria-hidden", "true");
+          const chev = el("span", null, "pg-nf-chev" + (isOpen ? " is-open" : ""));
+          if (topics.length && ICONS.chevronDown) chev.append(ICONS.chevronDown());
+          mainBtn.append(av, meta, checkSpacer, chev);
+          mainBtn.addEventListener("click", () => {
+            if (!topics.length) return;
+            if (expandedDiscs.has(disc.id)) expandedDiscs.delete(disc.id);
+            else expandedDiscs.add(disc.id);
+            renderList();
+          });
+
+          const checkBtn = el("button", null, "pg-nf-disc-check");
           checkBtn.type = "button";
           checkBtn.setAttribute("aria-pressed", String(allSelected));
           checkBtn.setAttribute("aria-label", "Selecionar " + disc.name);
-          if (allSelected && ICONS.check) checkBtn.append(ICONS.check());
-
-          checkBtn.addEventListener("click", () => {
+          checkBtn.append(makeCheckMark(checkState, "is-lg"));
+          checkBtn.addEventListener("click", e => {
+            e.stopPropagation();
             if (allSelected) {
               draftDiscs.delete(disc.id);
               for (const t of topics) draftNodes.delete(t.id);
@@ -116,40 +170,20 @@
             updateFooter();
           });
 
-          const copy = el("span", null, "pg-native-row-copy");
-          copy.append(el("strong", disc.name));
-          const selCount = allSelected ? topics.length : topics.filter(t => draftNodes.has(t.id)).length;
-          if (topics.length) {
-            copy.append(el("small", selCount ? number(selCount) + " de " + number(topics.length) + " assuntos" : number(topics.length) + " assuntos"));
-          }
-
-          row.append(checkBtn, copy);
-          if (topics.length) {
-            const isOpen = expandedDiscs.has(disc.id) || Boolean(q);
-            const expandBtn = el("button", null, "pg-exam-expand-btn" + (isOpen ? " is-open" : ""));
-            expandBtn.type = "button";
-            expandBtn.setAttribute("aria-expanded", String(isOpen));
-            expandBtn.setAttribute("aria-label", (isOpen ? "Recolher" : "Expandir") + " assuntos de " + disc.name);
-            if (ICONS.chevronDown) expandBtn.append(ICONS.chevronDown());
-            expandBtn.addEventListener("click", () => {
-              if (expandedDiscs.has(disc.id)) expandedDiscs.delete(disc.id);
-              else expandedDiscs.add(disc.id);
-              renderList();
-            });
-            row.append(expandBtn);
-          }
+          row.append(mainBtn, checkBtn);
           group.append(row);
 
-          if ((expandedDiscs.has(disc.id) || Boolean(q)) && filteredTopics.length) {
-            const subList = el("div", null, "pg-exam-topic-sublist");
+          if (isOpen && filteredTopics.length) {
+            const subList = el("div", null, "pg-nf-topic-list");
             for (const topic of filteredTopics) {
               const tChecked = draftDiscs.has(disc.id) || draftNodes.has(topic.id);
-              const tBtn = el("button", null, "pg-native-row pg-exam-topic-row");
+              const tBtn = el("button", null, "pg-nf-topic");
               tBtn.type = "button";
               tBtn.setAttribute("aria-pressed", String(tChecked));
-              const tCheck = el("span", null, "pg-exam-check is-sm" + (tChecked ? " is-checked" : ""));
-              if (tChecked && ICONS.check) tCheck.append(ICONS.check());
-              tBtn.append(tCheck, el("span", topic.name, "pg-exam-topic-name"));
+              tBtn.append(
+                makeCheckMark(tChecked ? "all" : "none", "is-sm"),
+                el("span", topic.name, "pg-nf-topic-name")
+              );
               tBtn.addEventListener("click", () => {
                 if (draftDiscs.has(disc.id)) {
                   draftDiscs.delete(disc.id);
@@ -172,9 +206,9 @@
             }
             group.append(subList);
           }
-          body.append(group);
+          listHost.append(group);
         }
-        if (!matches) body.append(el("p", "Nenhum resultado para essa busca.", "pg-subpage-status"));
+        if (!matches) listHost.append(el("p", "Nenhum resultado para essa busca.", "pg-nf-empty"));
       }
 
       const clearBtn = button("Limpar", () => {
@@ -183,7 +217,7 @@
         renderList();
         updateFooter();
       });
-      clearBtn.className = "pg-pill-btn";
+      clearBtn.className = "pg-nf-clear";
 
       const applyBtn = button("Aplicar seleção", () => {
         config.disciplineIds = draftDiscs;
@@ -191,7 +225,7 @@
         sheet.close();
         onApply();
       }, true);
-      applyBtn.className = "ig-demo-btn pg-nf-apply";
+      applyBtn.className = "pg-nf-apply";
 
       function updateFooter() {
         const count = draftDiscs.size + draftNodes.size;
@@ -225,7 +259,7 @@
     }
 
     function buildChipsRow(options, isSelected, onToggle) {
-      const row = el("div", null, "pg-native-chips pg-exam-chips");
+      const row = el("div", null, "pg-nf-chips pg-exam-chips");
       for (const opt of options) {
         const chip = el("button", opt.label, "pg-nf-chip");
         chip.type = "button";
@@ -401,19 +435,37 @@
       if (savedState?.exam?.id) {
         const totalQ = savedState.exam.questions.length;
         const answeredQ = (savedState.answers || []).filter(([, ans]) => ans && ans.option_id !== null).length;
-        const resumeBox = el("div", null, "pg-exam-resume-box");
-        const resumeCopy = el("div", null, "pg-exam-resume-copy");
+        const resumeRow = el("button", null, "pg-native-row pg-sim-resume-row");
+        resumeRow.type = "button";
+        if (ICONS.timer) {
+          const ico = el("span", null, "pg-native-row-ico");
+          ico.append(ICONS.timer(true));
+          resumeRow.append(ico);
+        }
+        const resumeCopy = el("span", null, "pg-native-row-copy");
         resumeCopy.append(
-          el("strong", "Simulado em andamento"),
-          el("p", number(answeredQ) + " de " + number(totalQ) + " respondidas · salvo neste aparelho", "pg-notebook-copy")
+          el("strong", "Retomar simulado em andamento"),
+          el("small", number(answeredQ) + " de " + number(totalQ) + " respondidas · salvo neste aparelho")
         );
-        const resumeActions = el("div", null, "pg-exam-resume-actions");
-        const resumeBtn = button("Retomar simulado em andamento", () => onResumeSaved(savedState), true);
-        const discardBtn = button("Descartar", () => onDiscardSaved());
-        discardBtn.className = "pg-pill-btn";
-        resumeActions.append(resumeBtn, discardBtn);
-        resumeBox.append(resumeCopy, resumeActions);
-        page.append(resumeBox);
+        const resumeRight = el("span", null, "pg-native-row-right");
+        if (ICONS.chevronRight) {
+          const chev = el("span", null, "pg-native-row-chev");
+          chev.append(ICONS.chevronRight());
+          resumeRight.append(chev);
+        }
+        resumeRow.append(resumeCopy, resumeRight);
+        resumeRow.addEventListener("click", () => onResumeSaved(savedState));
+        page.append(resumeRow);
+
+        const discardBar = el("div", null, "pg-exam-discard-row");
+        const discardBtn = button("Descartar simulado salvo", () => onDiscardSaved());
+        discardBtn.className = "pg-nf-clear";
+        discardBar.append(discardBtn);
+        page.append(discardBar);
+
+        const divSaved = el("div", null, "pg-section-divider");
+        divSaved.setAttribute("aria-hidden", "true");
+        page.append(divSaved);
       }
 
       const subjectRow = el("button", null, "pg-native-row");

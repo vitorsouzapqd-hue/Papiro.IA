@@ -318,37 +318,51 @@
 
       const page = el("div", null, "pg-native-page pg-exam-run-page");
 
-      const topBar = el("header", null, "pg-exam-run-topbar");
-      const exitBtn = button("Sair", () => {
+      const topBar = el("header", null, "pg-native-header pg-exam-run-topbar");
+      const leftSlot = el("div", null, "pg-native-header-slot");
+      const exitBtn = el("button", null, "pg-circle-btn");
+      exitBtn.type = "button";
+      exitBtn.setAttribute("aria-label", "Sair do simulado");
+      if (ICONS.chevronLeft) exitBtn.append(ICONS.chevronLeft());
+      else exitBtn.textContent = "<";
+      exitBtn.disabled = finalizing;
+      exitBtn.addEventListener("click", () => {
         run.pause();
         persistRun(true);
         run = null;
         renderSetup();
       });
-      exitBtn.className = "pg-pill-btn";
-      exitBtn.disabled = finalizing;
+      leftSlot.append(exitBtn);
 
       const rem = run.remainingMs();
       timerText = el("time", engine.formatTime(rem !== null ? rem : run.elapsed()), "pg-exam-timer");
       timerText.setAttribute("aria-label", rem !== null ? "Tempo restante" : "Tempo decorrido");
       if (rem !== null && rem <= 60000) timerText.classList.add("is-urgent");
 
-      const mapToggle = button("Mapa (" + number(index + 1) + "/" + number(count) + ")", () => {
+      const rightSlot = el("div", null, "pg-native-header-slot pg-exam-map-slot");
+      const mapToggle = button(number(index + 1) + "/" + number(count), () => {
         mapOpen = !mapOpen;
         mapGrid.hidden = !mapOpen;
         mapToggle.setAttribute("aria-expanded", String(mapOpen));
       });
-      mapToggle.className = "pg-pill-btn";
+      mapToggle.className = "pg-exam-map-btn";
+      mapToggle.setAttribute("aria-label", "Abrir mapa de questões (" + number(index + 1) + " de " + number(count) + ")");
       mapToggle.setAttribute("aria-expanded", String(mapOpen));
+      rightSlot.append(mapToggle);
 
-      topBar.append(exitBtn, timerText, mapToggle);
+      topBar.append(leftSlot, timerText, rightSlot);
       page.append(topBar);
 
-      const progress = el("progress", null, "pg-exam-progress");
-      progress.max = count;
-      progress.value = run.answered;
-      progress.setAttribute("aria-label", "Questões respondidas de " + count);
-      page.append(progress);
+      const progressTrack = el("div", null, "pg-exam-progress-track");
+      progressTrack.setAttribute("role", "progressbar");
+      progressTrack.setAttribute("aria-valuemin", "0");
+      progressTrack.setAttribute("aria-valuemax", String(count));
+      progressTrack.setAttribute("aria-valuenow", String(run.answered));
+      progressTrack.setAttribute("aria-label", "Questões respondidas de " + count);
+      const progressFill = el("div", null, "pg-exam-progress-fill");
+      progressFill.style.width = (count ? Math.round((run.answered / count) * 100) : 0) + "%";
+      progressTrack.append(progressFill);
+      page.append(progressTrack);
 
       const mapGrid = el("div", null, "pg-exam-jumps");
       mapGrid.hidden = !mapOpen;
@@ -358,7 +372,7 @@
           mapOpen = false;
           go(slot);
         });
-        jump.className = "pg-pill-btn";
+        jump.className = "pg-exam-jump-btn";
         jump.dataset.state = st;
         if (slot === index) jump.setAttribute("aria-current", "step");
         jump.setAttribute("aria-label", "Questão " + (slot + 1) + " · " +
@@ -368,10 +382,12 @@
       });
       page.append(mapGrid);
 
-      const qMetaRow = el("div", null, "pg-exam-q-meta");
-      qMetaRow.append(el("small", [q.discipline, q.topic, q.banca].filter(Boolean).join(" · "), "pg-notebook-copy"));
+      const stage = el("div", null, "pg-exam-stage");
+
+      const qHead = el("div", null, "ig-prompt-row pg-exam-q-head");
+      const qBadge = el("span", "Questão " + number(index + 1) + " de " + number(count), "ig-prompt-tag");
       const doubtBtn = el("button", run.isDoubt(q.card_id) ? "Dúvida marcada" : "Marcar dúvida",
-        "pg-pill-btn pg-exam-doubt-btn" + (run.isDoubt(q.card_id) ? " is-doubt" : ""));
+        "pg-exam-doubt-btn" + (run.isDoubt(q.card_id) ? " is-doubt" : ""));
       doubtBtn.type = "button";
       doubtBtn.setAttribute("aria-pressed", String(run.isDoubt(q.card_id)));
       doubtBtn.addEventListener("click", () => {
@@ -383,22 +399,24 @@
         syncMapStates();
         persistRun(true);
       });
-      qMetaRow.append(doubtBtn);
-      page.append(qMetaRow);
+      qHead.append(qBadge, doubtBtn);
+      stage.append(qHead);
 
-      const stemWrap = el("div", null, "pg-exam-stem-box");
-      stemWrap.append(textBlock(q.enunciado));
-      page.append(stemWrap);
+      const stemWrap = el("div", null, "ig-question-text pg-exam-stem");
+      richText(stemWrap, q.enunciado || "");
+      stage.append(stemWrap);
 
-      const options = el("div", null, "pg-exam-options");
+      const options = el("div", null, isMultiple ? "ig-options pg-exam-options" : "ig-options ig-options--bin pg-exam-options");
       const optionRows = new Map();
 
       function syncMapStates() {
         const selected = answers.get(q.card_id);
-        progress.value = run.answered;
+        progressTrack.setAttribute("aria-valuenow", String(run.answered));
+        progressFill.style.width = (count ? Math.round((run.answered / count) * 100) : 0) + "%";
         for (const [id, rowCtrl] of optionRows) {
           const pressed = selected ? selected.option_id === id : false;
           rowCtrl.btn.setAttribute("aria-pressed", String(pressed));
+          rowCtrl.btn.classList.toggle("is-selected", pressed);
           if (rowCtrl.strikeBtn) {
             const struck = run.isStruck(q.card_id, id);
             rowCtrl.btn.classList.toggle("is-crossed-out", struck);
@@ -422,14 +440,13 @@
       }
 
       for (const option of q.alternativas) {
-        const line = el("div", null, "pg-exam-choice-line");
-        const btn = button("", () => choose(option.id));
-        btn.className = "ig-opt pg-exam-choice";
-        btn.append(el("strong", option.id), textBlock(option.texto));
-
-        let strikeBtn = null;
         if (isMultiple) {
-          strikeBtn = el("button", "Riscar", "pg-exam-strike-btn");
+          const line = el("div", null, "pg-exam-choice-line");
+          const btn = button("", () => choose(option.id));
+          btn.className = "ig-opt pg-exam-choice";
+          btn.append(el("span", option.id, "ig-opt__let"), textBlock(option.texto));
+
+          const strikeBtn = el("button", "Riscar", "pg-exam-strike-btn");
           strikeBtn.type = "button";
           strikeBtn.setAttribute("aria-label", "Riscar alternativa " + option.id);
           strikeBtn.addEventListener("click", e => {
@@ -440,42 +457,50 @@
             persistRun(true);
           });
           line.append(btn, strikeBtn);
+          options.append(line);
+          optionRows.set(option.id, { btn, strikeBtn });
         } else {
-          line.append(btn);
+          const btn = button("", () => choose(option.id));
+          btn.className = "ig-opt ig-opt--bin pg-exam-choice";
+          btn.append(el("span", option.texto || option.id));
+          options.append(btn);
+          optionRows.set(option.id, { btn, strikeBtn: null });
         }
-        options.append(line);
-        optionRows.set(option.id, { btn, strikeBtn });
       }
+
+      stage.append(options);
 
       if (criterion === "cebraspe") {
         const blankBtn = button("Deixar em branco", () => choose(null));
         blankBtn.className = "ig-opt pg-exam-blank-btn";
-        options.append(blankBtn);
+        stage.append(blankBtn);
         optionRows.set(null, { btn: blankBtn, strikeBtn: null });
       }
-      page.append(options);
+
+      statusMessage = el("p", null, "pg-exam-status");
+      statusMessage.setAttribute("role", "status");
+      stage.append(statusMessage);
+
+      page.append(stage);
       syncMapStates();
 
+      const footer = el("footer", null, "pg-exam-run-footer");
       const nav = el("div", null, "pg-exam-nav");
       const previous = button("Anterior", () => go(index - 1));
-      previous.className = "pg-pill-btn";
+      previous.className = "pg-exam-nav-btn";
       previous.disabled = index === 0 || finalizing;
 
+      const finishBtn = button(finalizing ? "Corrigindo…" : "Entregar simulado", confirmFinish, true);
+      finishBtn.className = "pg-nf-apply pg-exam-finish-btn";
+      finishBtn.disabled = finalizing;
+
       const next = button("Próxima", () => go(index + 1));
-      next.className = "pg-pill-btn";
+      next.className = "pg-exam-nav-btn";
       next.disabled = index === count - 1 || finalizing;
 
-      nav.append(previous, next);
-      page.append(nav);
-
-      const finishBtn = button(finalizing ? "Corrigindo…" : "Entregar simulado", confirmFinish, true);
-      finishBtn.classList.add("pg-nf-apply");
-      finishBtn.disabled = finalizing;
-      page.append(finishBtn);
-
-      statusMessage = el("p", null, "pg-notebook-copy");
-      statusMessage.setAttribute("role", "status");
-      page.append(statusMessage);
+      nav.append(previous, finishBtn, next);
+      footer.append(nav);
+      page.append(footer);
 
       host.replaceChildren(page);
       host.scrollTop = 0;
@@ -488,27 +513,41 @@
       const total = run.exam.questions.length;
       const blanks = total - run.answered;
       const doubtsCount = run.doubts.size;
-      const modal = dialog("pg-paywall pg-paywall-sheet pg-exam-dialog", "Entregar simulado");
+      const modal = dialog("pg-sheet pg-filter-sheet pg-exam-confirm-sheet", "Entregar simulado");
       finishDialog = modal.root;
-      const header = el("header", null, "pg-paywall-heading");
-      modal.close.className = "pg-paywall-close";
-      modal.close.textContent = "×";
+
+      const handle = el("div", null, "pg-sheet-handle");
+      handle.setAttribute("aria-hidden", "true");
+
+      const header = el("header", null, "pg-native-header pg-nf-head");
+      const spacer = el("div", null, "pg-native-header-slot");
+      spacer.setAttribute("aria-hidden", "true");
+      modal.close.className = "pg-circle-btn pg-nf-close";
       modal.close.setAttribute("aria-label", "Voltar à prova");
-      header.append(el("h2", "Entregar simulado"), modal.close);
+      if (ICONS.close) modal.close.replaceChildren(ICONS.close());
+      else modal.close.textContent = "×";
+      header.append(spacer, el("h2", "Entregar simulado", "pg-native-header-title"), modal.close);
 
-      const summaryLines = [
-        number(run.answered) + " de " + number(total) + " respondidas",
-        blanks ? number(blanks) + " em branco" : "Nenhuma em branco",
-        doubtsCount ? number(doubtsCount) + " com dúvida marcada" : null
-      ].filter(Boolean).join(" · ");
+      const body = el("div", null, "pg-sheet-body pg-filter-body pg-exam-confirm-body");
+      const rows = [
+        ["Respondidas", number(run.answered) + " de " + number(total)],
+        ["Em branco", blanks ? number(blanks) : "Nenhuma"],
+        ["Dúvidas marcadas", doubtsCount ? number(doubtsCount) : "Nenhuma"]
+      ];
+      for (const [label, val] of rows) {
+        const row = el("div", null, "pg-insight-row");
+        row.append(el("span", label, "pg-insight-label"), el("strong", val, "pg-insight-val"));
+        body.append(row);
+      }
 
-      const actions = el("div", null, "pg-exam-dialog-actions");
-      actions.append(
-        el("p", summaryLines),
-        button("Continuar prova", () => modal.root.close()),
-        button("Entregar simulado", () => { modal.root.close(); finish(); }, true)
-      );
-      modal.root.append(header, actions);
+      const footer = el("div", null, "pg-filter-footer");
+      const backBtn = button("Continuar prova", () => modal.root.close());
+      backBtn.className = "pg-nf-clear";
+      const submitBtn = button("Entregar simulado", () => { modal.root.close(); finish(); }, true);
+      submitBtn.className = "pg-nf-apply";
+      footer.append(backBtn, submitBtn);
+
+      modal.root.append(handle, header, body, footer);
       modal.root.addEventListener("close", () => { finishDialog = null; }, { once: true });
       modal.root.showModal();
     }
