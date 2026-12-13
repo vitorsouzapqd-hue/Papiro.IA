@@ -129,7 +129,9 @@
           mainBtn.type = "button";
           mainBtn.setAttribute("aria-expanded", String(isOpen));
 
-          const av = el("span", makeInitials(disc.name), "ig-avatar-inner pg-nf-disc-av");
+          const av = el("span", uiKit?.disciplineInitials ? uiKit.disciplineInitials(disc.name) : makeInitials(disc.name), "ig-avatar-inner pg-nf-disc-av");
+          av.setAttribute("aria-hidden", "true");
+          uiKit?.applyDisciplineAvatar?.(av, disc.slug || disc.name, disc.name, disc.avatar_url);
           const meta = el("span", null, "pg-nf-disc-meta");
           meta.append(el("span", disc.name, "pg-nf-disc-title"));
           const selCount = allSelected ? topics.length : topics.filter(t => draftNodes.has(t.id)).length;

@@ -971,7 +971,14 @@
           const dId = t.discipline_id;
           if (!dId) continue;
           if (!byDisc.has(dId)) {
-            byDisc.set(dId, { id: dId, name: cat.nodeMap?.get(dId)?.name || "Disciplina", topics: [] });
+            const dNode = cat.nodeMap?.get(dId);
+            byDisc.set(dId, {
+              id: dId,
+              name: dNode?.name || "Disciplina",
+              slug: dNode?.slug || null,
+              avatar_url: dNode?.avatar_url || null,
+              topics: []
+            });
           }
           const item = { id: t.id, name: t.displayTitle || t.name || "Assunto", discipline_id: dId };
           topicMap.set(item.id, item);

@@ -7,12 +7,16 @@ const vm = require("node:vm");
 const root = join(__dirname, "..");
 const read = rel => readFileSync(join(root, rel), "utf8");
 
-function makeNode(tag, text = null, className = "") {
+function makeNode(tag, text = null, className = "", ownerDocument = null) {
   const attrs = new Map();
   const classes = new Set(String(className || "").split(/\s+/).filter(Boolean));
   const listeners = new Map();
+  const doc = ownerDocument || {
+    createElement: t => makeNode(t, null, "", doc)
+  };
   const node = {
     tagName: String(tag || "div").toUpperCase(),
+    ownerDocument: doc,
     textContent: text == null ? "" : String(text),
     get className() { return [...classes].join(" "); },
     set className(val) {
@@ -220,10 +224,18 @@ test("Onda 3A · Cliente: montagem personalizada com prévia de estoque em tempo
   const setupMod = ctx.Papiragram.examSetup;
 
   const openedDialogs = [];
+  const createdImgs = [];
+  const docRef = {
+    createElement: t => {
+      const n = makeNode(t, null, "", docRef);
+      if (t === "img") createdImgs.push(n);
+      return n;
+    }
+  };
   const ui = {
-    element: (t, text, cls) => makeNode(t, text, cls),
+    element: (t, text, cls) => makeNode(t, text, cls, docRef),
     button: (text, fn) => {
-      const b = makeNode("button", text);
+      const b = makeNode("button", text, "", docRef);
       b.addEventListener("click", fn);
       return b;
     }
@@ -259,7 +271,13 @@ test("Onda 3A · Cliente: montagem personalizada com prévia de estoque em tempo
 
   const cfg = mod.createDefaultConfig();
   const sampleCatalog = {
-    disciplines: [{ id: "d-penal", name: "Direito Penal", topics: [{ id: "t-1", name: "Tipicidade", discipline_id: "d-penal" }] }],
+    disciplines: [{
+      id: "d-penal",
+      name: "Direito Penal",
+      slug: "direito-penal",
+      avatar_url: "https://cdn.example.com/penal.webp",
+      topics: [{ id: "t-1", name: "Tipicidade", discipline_id: "d-penal" }]
+    }],
     topicMap: new Map([["t-1", { id: "t-1", name: "Tipicidade", discipline_id: "d-penal" }]])
   };
   mod.render({ host, config: cfg, catalog: sampleCatalog, savedState: null, history: [], starting: false, onConfigChanged: () => {} });
@@ -270,6 +288,12 @@ test("Onda 3A · Cliente: montagem personalizada com prévia de estoque em tempo
   subjectRow.click();
   assert.equal(openedDialogs.length, 1);
   assert.equal(openedDialogs[0].open, true);
+  const discAv = openedDialogs[0].querySelector(".pg-nf-disc-av");
+  assert.ok(discAv);
+  assert.equal(createdImgs.length, 1);
+  assert.equal(createdImgs[0].src, "https://cdn.example.com/penal.webp");
+  createdImgs[0].dispatch("load");
+  assert.equal(discAv.children[0], createdImgs[0]);
   const discCheck = openedDialogs[0].querySelector(".pg-nf-disc-check");
   assert.ok(discCheck);
   discCheck.click();
