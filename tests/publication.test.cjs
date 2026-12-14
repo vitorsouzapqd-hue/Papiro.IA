@@ -40,6 +40,21 @@ test("metadados estáticos e abertura usam a marca oficial", () => {
   }
 });
 
+test("reels.html não bloqueia o head com scripts síncronos nem carrega dev/ ou KaTeX no boot", () => {
+  const sourceReels = fs.readFileSync(require("node:path").join(__dirname, "..", "reels.html"), "utf8");
+  const builtReels = files.get("reels.html").toString();
+  for (const [label, html] of [["source", sourceReels], ["dist", builtReels]]) {
+    const head = html.match(/<head>[\s\S]*?<\/head>/i)?.[0] || "";
+    const externalScripts = [...head.matchAll(/<script\b([^>]*\bsrc\s*=[^>]*)>/gi)].map(m => m[1]);
+    assert.ok(externalScripts.length > 0, label + " deve possuir scripts externos");
+    for (const attrs of externalScripts) {
+      assert.match(attrs, /\bdefer\b/i, label + " script sem defer no head: " + attrs);
+      assert.doesNotMatch(attrs, /\bsrc\s*=\s*["']dev\//i, label + " não deve carregar dev/ estaticamente");
+      assert.doesNotMatch(attrs, /katex\.min\.js/i, label + " não deve carregar KaTeX no boot");
+    }
+  }
+});
+
 function worker() {
   const events = new Map();
   const stores = new Map();

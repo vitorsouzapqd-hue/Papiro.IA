@@ -175,10 +175,11 @@
     return { limit, offset };
   }
 
-  async function getProfile({ signal } = {}) {
+  async function getProfile({ signal, skipAccess = false } = {}) {
     const profiles = await ownRows("papiragram_profiles", { limit: 1 }, signal);
     const profile = profiles[0];
     if (!profile) return null;
+    if (skipAccess) return profile;
     const access = await getAccess({ signal, userId: profile.user_id }).catch(error => {
       if (error.code !== "PGRST202") throw error;
       return null;
@@ -209,14 +210,14 @@
     });
   }
 
-  async function ensureProfile() {
-    const existing = await getProfile();
+  async function ensureProfile({ signal, skipAccess = false } = {}) {
+    const existing = await getProfile({ signal, skipAccess });
     if (existing) return existing;
     const session = await window.mhSync?.getAccessSession?.().catch(() => null);
     const emailName = String(session?.email || "").split("@")[0].trim();
     const displayName = emailName || "Concurseiro";
     await upsertOwnRows("papiragram_profiles", "user_id", [{ display_name: displayName }], "ignore-duplicates");
-    return getProfile();
+    return getProfile({ signal, skipAccess });
   }
 
   async function listOnboardingReferences(examTemplateId) {

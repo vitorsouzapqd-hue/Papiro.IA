@@ -127,27 +127,30 @@
         return;
       }
       historyPanel.replaceChildren(...history.map(item => {
-        const card = el("article", null, "pg-exam-history-card");
-        const facts = el("div", null, "pg-exam-history-facts");
+        const row = el("article", null, "pg-native-row pg-exam-history-row");
+        const copy = el("div", null, "pg-native-row-copy");
+        copy.append(el("strong", item.title || item.template_title || "Simulado personalizado"));
+        const facts = [];
         const finished = new Date(item.finished_at);
         if (item.finished_at && Number.isFinite(finished.getTime())) {
-          const date = el("time", finished.toLocaleDateString("pt-BR", {
-            day: "2-digit", month: "2-digit"
-          }));
-          date.dateTime = finished.toISOString();
-          facts.append(date);
+          facts.push(finished.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }));
         }
-        if (item.elapsed_ms != null) facts.append(el("span", "Tempo " + engine.formatTime(item.elapsed_ms)));
-        const score = el("strong", item.utilization_pct != null ? charts.percent(item.utilization_pct) : "", "pg-exam-history-score");
-        const title = el("h3", item.title || item.template_title || "Simulado personalizado", "pg-exam-block-title");
+        if (item.elapsed_ms != null) facts.push("Tempo " + engine.formatTime(item.elapsed_ms));
+        if (facts.length) copy.append(el("small", facts.join(" · ")));
+
+        const right = el("div", null, "pg-exam-history-right");
+        if (item.utilization_pct != null) {
+          right.append(el("strong", charts.percent(item.utilization_pct), "pg-native-row-val pg-exam-history-score"));
+        }
         const actions = el("div", null, "pg-exam-row-actions");
         for (const [label, section] of [["Resultado", "summary"], ["Gabarito", "answerKey"]]) {
           actions.append(uiKit.actionButton({
             label, variant: "text", onClick: () => onOpenReport(item.id, section)
           }));
         }
-        card.append(title, score, facts, actions);
-        return card;
+        right.append(actions);
+        row.append(copy, right);
+        return row;
       }));
     }
 
@@ -222,8 +225,20 @@
       subjectWrap.append(subjectRow);
       filters.append(subjectWrap);
 
+      const makeSectionHead = (title, subText = "") => {
+        const head = el("div", null, "pg-section-head");
+        head.append(el("h2", title));
+        if (subText) head.append(el("span", subText, "pg-section-sub"));
+        return head;
+      };
+      const makeDivider = () => {
+        const d = el("div", null, "pg-section-divider");
+        d.setAttribute("aria-hidden", "true");
+        return d;
+      };
+
       const bancaWrap = el("div", null, "pg-exam-filter-block");
-      bancaWrap.append(el("h2", "Banca", "pg-exam-block-title"));
+      bancaWrap.append(makeSectionHead("Banca"));
       const bancaOpts = [{ id: "TODAS", label: "Todas" }, ...engine.EXAM_BANCAS.map(b => ({ id: b, label: b === "PAPIRAGRAM" ? "Papiragram" : b }))];
       const bancaSelected = id => id === "TODAS" ? config.bancas.size === 0 : config.bancas.has(id);
       const bancaChips = buildChipsRow(bancaOpts, bancaSelected, id => {
@@ -240,10 +255,10 @@
       }
       syncScoringRule();
       bancaWrap.append(bancaChips, ruleNote);
-      filters.append(bancaWrap);
+      filters.append(makeDivider(), bancaWrap);
 
       const tierWrap = el("div", null, "pg-exam-filter-block");
-      tierWrap.append(el("h2", "Dificuldade", "pg-exam-block-title"));
+      tierWrap.append(makeSectionHead("Dificuldade"));
       const tierSelected = id => id === "ALL" ? config.cognitiveTiers.size === 0 : config.cognitiveTiers.has(id);
       const tierChips = buildChipsRow([{ id: "ALL", label: "Todas" }, ...TIER_OPTIONS], tierSelected, id => {
         if (id === "ALL") config.cognitiveTiers.clear();
@@ -253,21 +268,22 @@
         queueStock();
       }, "Dificuldade");
       tierWrap.append(tierChips);
-      filters.append(tierWrap);
+      filters.append(makeDivider(), tierWrap);
 
       const sourceWrap = el("div", null, "pg-exam-filter-block");
-      sourceWrap.append(el("h2", "Origem das questões", "pg-exam-block-title"));
+      sourceWrap.append(makeSectionHead("Origem das questões"));
       const sourceChips = buildChipsRow(SOURCE_OPTIONS, id => config.sourceMode === id, id => {
         config.sourceMode = id;
         sourceChips.sync(id);
         queueStock();
       }, "Origem das questões");
       sourceWrap.append(sourceChips);
-      filters.append(sourceWrap);
+      filters.append(makeDivider(), sourceWrap);
 
-      const qtyWrap = el("div", null, "pg-exam-filter-block pg-exam-inline-block");
-      const qtyMeta = el("div", null, "pg-exam-inline-meta");
-      qtyMeta.append(el("h2", "Quantidade", "pg-exam-block-title"), el("span", "até 50 questões", "pg-exam-inline-sub"));
+      const qtySection = el("div", null, "pg-exam-filter-block");
+      const qtyWrap = el("div", null, "pg-exam-inline-block");
+      const qtyMeta = el("div", null, "pg-section-head");
+      qtyMeta.append(el("h2", "Quantidade"), el("span", "até 50 questões", "pg-section-sub"));
       const qtyControls = el("div", null, "pg-exam-qty-row");
       const minusBtn = el("button", "−", "pg-exam-step-btn");
       minusBtn.type = "button";
@@ -296,10 +312,11 @@
       qtyWrap.append(qtyMeta, qtyControls);
       const qtyChips = buildChipsRow([5, 10, 20, 30, 50].map(id => ({ id, label: String(id) })),
         id => config.quantity === id, applyQty, "Atalhos de quantidade");
-      filters.append(qtyWrap, qtyChips);
+      qtySection.append(qtyWrap, qtyChips);
+      filters.append(makeDivider(), qtySection);
 
       const timerWrap = el("div", null, "pg-exam-filter-block");
-      timerWrap.append(el("h2", "Cronômetro", "pg-exam-block-title"));
+      timerWrap.append(makeSectionHead("Cronômetro"));
       const timerChips = buildChipsRow(TIMER_OPTIONS, id => config.timerMode === id, id => {
         config.timerMode = id;
         timerChips.sync(id);
@@ -326,7 +343,7 @@
       }
       syncTimerFields();
       timerWrap.append(timerChips, timerNote, manualRow);
-      filters.append(timerWrap);
+      filters.append(makeDivider(), timerWrap, makeDivider());
 
       const histHead = el("div", null, "pg-section-head pg-exam-hist-head");
       histHead.append(el("h2", "Simulados anteriores"));

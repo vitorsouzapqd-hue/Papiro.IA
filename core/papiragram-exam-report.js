@@ -21,10 +21,10 @@
     }
 
     function makeMetric(value, label, toneCls = "") {
-      const cell = el("div", null, "pg-exam-metric" + (toneCls ? " " + toneCls : ""));
+      const cell = el("div", null, "pg-profile-stat" + (toneCls ? " " + toneCls : ""));
       cell.append(
-        el("strong", String(value), "pg-exam-metric-val"),
-        el("span", label, "pg-exam-metric-lbl")
+        el("strong", String(value)),
+        el("span", label)
       );
       return cell;
     }
@@ -165,7 +165,7 @@
         hero.append(el("p", "Nota bruta " + number(report.score_raw) + "/" + number(report.total) + " · 1 errada anula 1 certa", "pg-exam-hero-sub"));
       }
 
-      const metrics = el("div", null, "pg-exam-metrics");
+      const metrics = el("div", null, "pg-profile-stats pg-exam-metrics");
       for (const [value, label, tone] of [
         [report.correct, "Certas", "is-ok"], [report.incorrect, "Erradas", "is-err"], [report.blank, "Em branco", "is-muted"]
       ]) {
@@ -378,17 +378,24 @@
           const sLeft = el("div", null, "pg-exam-review-head");
           const sTitle = el("strong", "#" + number(qNum) + " · " + (q.topic || q.discipline || "Questão"), "pg-exam-review-title");
           const sPills = el("div", null, "pg-exam-review-pills");
-          const statusLabel = { correct: "Acertou", wrong: "Errou", blank: "Em branco" }[engine.reportQuestionOutcome(q)] || "Resposta sem registro";
-          const statusCls = q.is_correct === true ? "is-ok" : q.is_correct === false ? "is-err" : "is-blank";
-          sPills.append(el("span", statusLabel, "pg-exam-status-pill " + statusCls));
-          if (q.doubt) sPills.append(el("span", "Dúvida", "pg-exam-status-pill is-doubt"));
+          const outcome = engine.reportQuestionOutcome(q);
+          const statusLabel = { correct: "Acertou", wrong: "Errou", blank: "Em branco" }[outcome] || "Resposta sem registro";
+          const statusLevel = outcome === "correct" ? "dominado" : outcome === "wrong" ? "novo" : "";
+          const statusPill = el("span", statusLabel, "pg-soft-pill");
+          if (statusLevel) statusPill.setAttribute("data-level", statusLevel);
+          sPills.append(statusPill);
+          if (q.doubt) {
+            const doubtPill = el("span", "Dúvida", "pg-soft-pill");
+            doubtPill.setAttribute("data-level", "consolidacao");
+            sPills.append(doubtPill);
+          }
           sLeft.append(sTitle, sPills);
 
           const sRight = el("span", null, "pg-exam-review-right");
           const duration = q.tempo_ms ?? q.elapsed_ms;
           if (duration != null) sRight.append(el("span", engine.formatTime(duration), "pg-native-row-val"));
           if (ICONS.chevronDown) {
-            const chev = el("span", null, "pg-exam-review-chev");
+            const chev = el("span", null, "pg-native-disclosure-chevron");
             chev.append(ICONS.chevronDown());
             sRight.append(chev);
           }

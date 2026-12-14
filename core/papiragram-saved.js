@@ -74,36 +74,38 @@
     let searchQuery = "";
     let totalSavedCount = 0;
 
-    const backBtn = el("button", null, "pg-native-back-btn");
-    backBtn.type = "button";
-    if (ICONS?.chevronLeft) backBtn.append(ICONS.chevronLeft());
-    else backBtn.append(el("span", "<"));
-    backBtn.append(el("span", "Treinar"));
-    backBtn.setAttribute("aria-label", "Voltar para Treinar");
-    backBtn.addEventListener("click", () => onBack?.());
-
-    const titleWrap = el("div", null, "pg-saved-header-copy");
-    const titleEl = el("h1", "Salvos", "pg-native-header-title");
-    const countEl = el("span", "0 questões salvas", "pg-saved-header-count");
-    countEl.setAttribute("role", "status");
-    titleWrap.append(titleEl, countEl);
-
     const header = typeof nativeHeader === "function"
-      ? nativeHeader({ titleEl: titleWrap, leftNode: backBtn, className: "pg-saved-header" })
+      ? nativeHeader({
+          title: "Salvos",
+          headingTag: "h1",
+          leftAction: { ariaLabel: "Voltar para Treinar", onClick: () => onBack?.() }
+        })
       : (() => {
-          const h = el("header", null, "pg-native-header pg-saved-header");
+          const h = el("header", null, "pg-native-header");
           const left = el("div", null, "pg-native-header-slot");
-          left.append(backBtn);
+          const btn = el("button", "<", "pg-circle-btn");
+          btn.type = "button";
+          btn.setAttribute("aria-label", "Voltar para Treinar");
+          btn.addEventListener("click", () => onBack?.());
+          left.append(btn);
           const right = el("div", null, "pg-native-header-slot");
           right.setAttribute("aria-hidden", "true");
-          h.append(left, titleWrap, right);
+          h.append(left, el("h1", "Salvos", "pg-native-header-title"), right);
           return h;
         })();
 
     const scrollBody = el("div", null, "pg-saved-scroll");
 
-    // Faixa superior de ação
-    const hero = el("section", null, "pg-saved-hero");
+    // Topo plano contínuo
+    const topFlat = el("section", null, "pg-saved-top-flat");
+    topFlat.setAttribute("aria-label", "Questões salvas");
+
+    const topHead = el("div", null, "pg-section-head");
+    const countEl = el("span", "0 questões salvas", "pg-section-sub");
+    countEl.setAttribute("role", "status");
+    topHead.append(el("h2", "Questões salvas"), countEl);
+
+    const reviewWrap = el("div", null, "pg-saved-review-wrap");
     const reviewBtn = typeof actionButton === "function"
       ? actionButton({
           label: "Revisar nos Salvos (0)",
@@ -114,14 +116,7 @@
           onClick: () => onReview?.()
         })
       : ui.button("Revisar nos Salvos (0)", () => onReview?.(), true);
-    hero.append(reviewBtn);
-
-    const divTop = el("div", null, "pg-section-divider");
-    divTop.setAttribute("aria-hidden", "true");
-
-    // Controles: busca + chips de disciplina
-    const controls = el("section", null, "pg-saved-controls");
-    controls.setAttribute("aria-label", "Filtrar questões salvas");
+    reviewWrap.append(reviewBtn);
 
     const searchBox = el("div", null, "pg-native-search pg-saved-search");
     const searchIco = el("span", null, "pg-native-search-ico");
@@ -138,7 +133,10 @@
     searchBox.append(searchIco, searchInput, searchClear);
 
     const discBarSlot = el("div", null, "pg-saved-disc-bar");
-    controls.append(searchBox, discBarSlot);
+    topFlat.append(topHead, reviewWrap, searchBox, discBarSlot);
+
+    const divTop = el("div", null, "pg-section-divider");
+    divTop.setAttribute("aria-hidden", "true");
 
     const statusLine = el("p", "", "pg-saved-status");
     statusLine.setAttribute("role", "status");
@@ -152,7 +150,7 @@
     const moreWrap = el("div", null, "pg-saved-more");
     moreWrap.append(moreBtn);
 
-    scrollBody.append(hero, divTop, controls, statusLine, listEl, moreWrap);
+    scrollBody.append(topFlat, divTop, statusLine, listEl, moreWrap);
     host.append(header, scrollBody);
 
     searchInput.addEventListener("input", () => {
@@ -242,21 +240,27 @@
       return card;
     }
 
+    function softPill(label, level) {
+      const pill = el("span", label, "pg-soft-pill");
+      if (level) pill.setAttribute("data-level", level);
+      return pill;
+    }
+
     function buildSavedCard(entry) {
       const card = entry.card || {};
       const payload = card.content_payload || {};
       const isArchived = card.status === "arquivado";
       const meta = extractMeta(entry);
 
-      const article = el("article", null, "pg-saved-card");
+      const article = el("article", null, "pg-saved-row");
       article.dataset.cardId = entry.card_id;
 
-      const head = el("div", null, "pg-saved-card-head");
-      const badges = el("div", null, "pg-saved-card-meta");
-      if (meta.disciplineName) badges.append(el("span", meta.disciplineName, "pg-notebook-badge is-discipline"));
-      if (meta.topicName) badges.append(el("span", meta.topicName, "pg-saved-badge is-topic"));
-      if (meta.banca) badges.append(el("span", String(meta.banca), "pg-saved-badge is-banca"));
-      if (isArchived) badges.append(el("span", "Arquivado", "pg-saved-badge is-archived"));
+      const head = el("div", null, "pg-saved-row-head");
+      const badges = el("div", null, "pg-saved-row-meta");
+      if (meta.disciplineName) badges.append(softPill(meta.disciplineName, "descoberta"));
+      if (meta.topicName) badges.append(softPill(meta.topicName));
+      if (meta.banca) badges.append(softPill(String(meta.banca), "consolidacao"));
+      if (isArchived) badges.append(softPill("Arquivado", "novo"));
 
       const removeBtn = el("button", null, "pg-saved-remove-btn");
       removeBtn.type = "button";

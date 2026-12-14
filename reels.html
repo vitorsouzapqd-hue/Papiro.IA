@@ -29,9 +29,9 @@
   </script>
   <link rel="stylesheet" href="design-system/tokens.css?v=17" />
   <link rel="stylesheet" href="design-system/componentes.css?v=7" />
-  <script src="core/library.js?v=2"></script>
-  <script src="core/estudos-runtime.js?v=2"></script>
-  <script src="core/sync-config.js"></script>
+  <script src="core/library.js?v=2" defer></script>
+  <script src="core/estudos-runtime.js?v=2" defer></script>
+  <script src="core/sync-config.js" defer></script>
   <!-- dev-only:start -->
   <script>
     (() => {
@@ -42,17 +42,16 @@
     })();
   </script>
   <!-- dev-only:end -->
-  <script src="core/sync.js?v=5"></script>
-  <script src="design-system/motion/motion.min.js"></script>
-  <script src="core/motion.js"></script>
-  <script src="core/catalog.js"></script>
+  <script src="core/sync.js?v=5" defer></script>
+  <script src="design-system/motion/motion.min.js" defer></script>
+  <script src="core/motion.js" defer></script>
+  <script src="core/catalog.js" defer></script>
   <script src="core/pwa.js?v=2" defer></script>
   <link rel="stylesheet" href="design-system/papiragram-onboarding.css?v=2" />
   <link rel="stylesheet" href="design-system/papiragram-community.css" />
   <script src="design-system/icons/lucide.min.js" defer></script>
   <script src="core/brand.js" defer></script>
   <script src="core/papiragram-contracts.js?v=161" defer></script>
-  <script src="node_modules/katex/dist/katex.min.js" defer></script>
   <script src="core/papiragram-core.js" defer></script>
   <script src="core/papiragram-api.js?v=165" defer></script>
   <script src="core/papiragram-funnel.js" defer></script>
@@ -66,8 +65,19 @@
   <script src="core/papiragram-ui.js?v=2" defer></script>
   <script src="core/papiragram-charts.js?v=161" defer></script>
   <!-- dev-only:start -->
-  <script src="dev/papiragram-test-bank.js" defer></script>
-  <script src="dev/papiragram-onboarding-test.js" defer></script>
+  <script>
+    (() => {
+      if (location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.search.includes("dev=1")) {
+        for (const src of ["dev/papiragram-test-bank.js", "dev/papiragram-onboarding-test.js"]) {
+          const script = document.createElement("script");
+          script.src = src;
+          script.async = false;
+          script.defer = true;
+          document.head.appendChild(script);
+        }
+      }
+    })();
+  </script>
   <!-- dev-only:end -->
   <script src="core/papiragram-checkout.js" defer></script>
   <script src="core/papiragram-paywall.js" defer></script>
@@ -137,12 +147,11 @@
         <div id="pg-official-ach-banner" class="pg-ach-toast" aria-live="polite" hidden></div>
         <div id="pg-official-deck" class="ig-deck">
           <div class="ig-empty-wrap">
-            <div class="pg-boot-card" aria-busy="true" role="status">
+            <div class="pg-boot-card" aria-busy="true" role="status" aria-label="Carregando">
               <div class="pg-brand-lockup">
                 <span class="pg-boot-wordmark ig-wordmark-font">Papiragram</span>
                 <p class="pg-brand-slogan">Dopamina que aprova.</p>
               </div>
-              <p class="pg-loading-copy">Carregando o Papiragram</p>
               <div class="pg-boot-skel" aria-hidden="true">
                 <div class="pg-boot-skel-head">
                   <span class="pg-skel pg-boot-skel-av"></span>

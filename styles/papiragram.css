@@ -1634,7 +1634,7 @@ html, body {
       min-height: 100%;
       background: var(--pg-native-bg);
       color: var(--ig-text);
-      padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
       box-sizing: border-box;
       overflow-x: hidden;
     }
@@ -6467,11 +6467,6 @@ body.is-guest-challenge .ig-act-btn[aria-label="Enviar card"],
   font-size: 44px;
   line-height: 1.15;
   color: var(--ig-text);
-}
-
-.pg-boot-card .pg-loading-copy {
-  margin: 0 0 8px;
-  text-align: center;
 }
 
 .pg-skel {

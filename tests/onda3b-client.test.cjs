@@ -346,7 +346,7 @@ test("Onda 3B · Cliente: Shared Mock Exam (persistência, fluxo visitante bloqu
   assert.ok(optA, "Sem optA; host=" + textOf(host));
   optA.click();
   const attemptId = shared.loadSharedRun(win.localStorage, "ab12cd34").exam.attemptId;
-  collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n) === "Sair").click();
+  collectNodes(host).find(n => n.tagName === "BUTTON" && n.getAttribute("aria-label") === "Sair").click();
   await ctrl.openShared("ab12cd34");
   assert.equal(publicReads, 1);
   assert.equal(shared.listSharedDrafts(win.localStorage)[0].answered, 1);
@@ -501,10 +501,11 @@ test("Onda 3B · Cliente: Até Errar (sheet Filtrar, fim no 1º erro, Story, fil
   assert.match(sheetText, /Total de corridas/);
   assert.ok(collectNodes(sheet).find(n => n.tagName === "BUTTON" && textOf(n) === "Compartilhar recorde"));
 
-  const select = collectNodes(sheet).find(n => n.tagName === "SELECT");
-  assert.ok(select);
-  select.value = "d-1";
-  select.dispatch("change");
+  const discBar = collectNodes(sheet).find(n => n.getAttribute("aria-label") === "Selecionar matéria");
+  assert.ok(discBar);
+  const d1Chip = collectNodes(discBar).find(n => n.tagName === "BUTTON" && textOf(n) !== "Todas");
+  assert.ok(d1Chip);
+  d1Chip.click();
   assert.match(textOf(sheet), /Recorde na matéria/);
   const fgvChip = collectNodes(sheet).find(n => n.tagName === "BUTTON" && textOf(n) === "FGV");
   assert.ok(fgvChip);
@@ -544,8 +545,8 @@ test("Onda 3B · Cliente: Até Errar (sheet Filtrar, fim no 1º erro, Story, fil
   assert.ok(textNow.includes("Esquentou, mas a banca não perdoou."));
   assert.ok(textNow.includes("Questão que encerrou"));
   assert.ok(textNow.includes("Direito Penal · FGV"));
-  assert.ok(textNow.includes("Sua resposta:") && textNow.includes("B · Incorreta"));
-  assert.ok(textNow.includes("Gabarito:") && textNow.includes("A · Correta"));
+  assert.ok(textNow.includes("Sua resposta") && textNow.includes("B · Incorreta"));
+  assert.ok(textNow.includes("Gabarito") && textNow.includes("A · Correta"));
 
   const shareStoryBtn = collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n) === "Compartilhar");
   assert.ok(shareStoryBtn);
@@ -564,7 +565,7 @@ test("Onda 3B · Cliente: Até Errar (sheet Filtrar, fim no 1º erro, Story, fil
   assert.deepEqual(startedPayloads.at(-1), { disciplineId: "d-1", banca: "FGV" });
 
   // Sair (< 2 acertos) volta para idle sem modal extra
-  const exitBtn = collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n) === "Sair");
+  const exitBtn = collectNodes(host).find(n => n.tagName === "BUTTON" && n.getAttribute("aria-label") === "Sair");
   assert.ok(exitBtn);
   exitBtn.click();
   await new Promise(resolve => setTimeout(resolve, 10));
@@ -630,7 +631,7 @@ test("Até Errar confirma a saída após dois acertos e limpa os dois filtros no
     await new Promise(setImmediate);
     findButton(host, "Próxima questão").click();
   }
-  findButton(host, "Sair").click();
+  collectNodes(host).find(n => n.tagName === "BUTTON" && n.getAttribute("aria-label") === "Sair").click();
   assert.equal(aborted.length, 0);
   const exitDialog = win.document.body.querySelector(".pg-sheet");
   assert.ok(exitDialog.open);
@@ -643,11 +644,13 @@ test("Até Errar confirma a saída após dois acertos e limpa os dois filtros no
   unbeaten.openFilters({ disciplineId: "d1", banca: "FCC" });
   const filterSheet = win.document.body.querySelector(".pg-unbeaten-filter-sheet");
   assert.ok(filterSheet);
-  const select = filterSheet.querySelector("select");
-  assert.equal(select.value, "d1");
-  select.value = "";
-  select.dispatch("change");
-  findButton(filterSheet, "Todas").click();
+  const discBar = collectNodes(filterSheet).find(n => n.getAttribute("aria-label") === "Selecionar matéria");
+  assert.ok(discBar);
+  const activeDiscChip = collectNodes(discBar).find(n => n.tagName === "BUTTON" && n.getAttribute("aria-pressed") === "true");
+  assert.ok(activeDiscChip && textOf(activeDiscChip) !== "Todas");
+  findButton(discBar, "Todas").click();
+  const bancaBar = collectNodes(filterSheet).find(n => n.getAttribute("aria-label") === "Filtrar por banca");
+  findButton(bancaBar, "Todas").click();
   findButton(filterSheet, "Iniciar Até Errar").click();
   await new Promise(setImmediate);
   assert.equal(starts[1].disciplineId, null);
@@ -768,10 +771,10 @@ test("Até Errar com 0 acertos exibe botão Compartilhar habilitado, pills compa
   assert.equal(endText.includes("Recorde em Geral"), false);
   assert.match(endText, /Recorde geral/);
   assert.match(endText, /Direito Constitucional · CEBRASPE/);
-  assert.match(endText, /Sua resposta:\s*Errado/);
-  assert.match(endText, /Gabarito:\s*Certo/);
-  assert.ok(host.querySelector(".pg-unbeaten-answer-pill"));
-  assert.ok(host.querySelector(".pg-unbeaten-review-card"));
+  assert.match(endText, /Sua resposta\s*Errado/);
+  assert.match(endText, /Gabarito\s*Certo/);
+  assert.ok(host.querySelector(".pg-unbeaten-answer-row"));
+  assert.ok(host.querySelector(".pg-unbeaten-review-flat"));
 
   const shareBtn = collectNodes(host).find(n => n.tagName === "BUTTON" && textOf(n) === "Compartilhar");
   assert.ok(shareBtn, "Botão Compartilhar deve aparecer mesmo com 0 acertos");

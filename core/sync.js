@@ -225,7 +225,9 @@
     try {
       var globalPrefixes = [
         "mh-estudos-papiragram-shared-exam-v1:",
-        "mh-estudos-papiragram-shared-pending-v1:"
+        "mh-estudos-papiragram-shared-pending-v1:",
+        "mh-estudos-papiragram-feed-cache-v1:",
+        "mh-estudos-papiragram-access-cache-v1:"
       ];
       var keysToRemove = [];
       for (var i = 0; i < localStorage.length; i++) {

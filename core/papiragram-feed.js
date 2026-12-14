@@ -1261,6 +1261,12 @@
           if (result.code === "PRO_REQUIRED") return ctx.block("PRO_REQUIRED", result);
           throw ctx.failure(result);
         }
+        const isUnfilteredBrowse = state.page.mode === "browse" && !state.page.disciplineId &&
+          !state.page.nodeId && !state.page.bancas?.length && !state.page.difficultyTier &&
+          !state.page.disciplineIds?.length && !state.page.nodeIds?.length;
+        if (isUnfilteredBrowse && Array.isArray(result.cards) && result.cards.length) {
+          ctx.saveFeedCache?.("explore", result.cards);
+        }
         state.pending = result.cards.map(card => ({ card }));
         state.exhausted = !result.pagination.has_more;
       }
@@ -1651,6 +1657,9 @@
         }
         if (blocked && !batch.length) return ctx.block(blocked.blocked, blocked.result);
         if (batch.length) {
+          if (state.feedSource === "for_you" && !state.focus && !state.recovery && !state.onboarding) {
+            ctx.saveFeedCache?.("for_you", batch.map(entry => entry.card).filter(Boolean));
+          }
           state.current = batch[0];
           if (state.recovery) {
             state.recovery.continuous = true;

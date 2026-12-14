@@ -424,30 +424,6 @@
     return promise;
   }
 
-  function buildTrainCadernoCard({ icon, title, valueText, desc, badgeText = "", className = "", onClick }) {
-    const card = element("button", null, ["pg-train-caderno-card", className].filter(Boolean).join(" "));
-    card.type = "button";
-    const head = element("div", null, "pg-train-caderno-head");
-    const ico = element("span", null, "pg-train-caderno-ico");
-    ico.setAttribute("aria-hidden", "true");
-    if (icon?.setAttribute) {
-      icon.setAttribute("width", "20");
-      icon.setAttribute("height", "20");
-    }
-    ico.append(icon);
-    head.append(ico);
-    if (badgeText) head.append(element("span", badgeText, "pg-profile-pro-tag"));
-    const body = element("div", null, "pg-train-caderno-copy");
-    body.append(
-      element("strong", title, "pg-train-caderno-title"),
-      element("span", valueText, "pg-train-caderno-val")
-    );
-    if (desc) body.append(element("small", desc, "pg-train-caderno-desc"));
-    card.append(head, body);
-    if (onClick) card.addEventListener("click", onClick);
-    return card;
-  }
-
   function renderTrainMaterias(materiasWrap) {
     if (!materiasWrap) return;
     const br = bridge();
@@ -494,72 +470,61 @@
 
     const list = element("div", null, "pg-train-materias-list");
     for (const { disc, visibleTopics } of visibleEntries) {
-
       const dName = disc.title || disc.name || "Matéria";
-      const isOpen = expandedTrainDiscs.has(disc.id);
-      const item = element("div", null, "pg-train-materia-item" + (isOpen ? " is-open" : ""));
-      const toggle = element("button", null, "pg-train-materia-toggle");
-      toggle.type = "button";
-      toggle.setAttribute("aria-expanded", String(isOpen));
+      const item = element("details", null, "pg-train-materia-item");
+      item.open = expandedTrainDiscs.has(disc.id);
 
+      const toggle = element("summary", null, "pg-train-materia-toggle");
       const copy = element("span", null, "pg-train-materia-copy");
       copy.append(
         element("strong", dName, "pg-train-materia-title"),
         element("span", number(visibleTopics.length) + (visibleTopics.length === 1 ? " assunto" : " assuntos"), "pg-train-materia-sub")
       );
 
-      const right = element("span", null, "pg-train-materia-right");
       const chev = element("span", null, "pg-native-disclosure-chevron");
       chev.setAttribute("aria-hidden", "true");
-      chev.append(ICONS.chevronRight());
-      right.append(chev);
-      toggle.append(copy, right);
-      toggle.addEventListener("click", () => {
-        if (expandedTrainDiscs.has(disc.id)) expandedTrainDiscs.delete(disc.id);
-        else expandedTrainDiscs.add(disc.id);
-        renderTrainMaterias(materiasWrap);
-      });
-      item.append(toggle);
+      chev.append(ICONS.chevronDown ? ICONS.chevronDown() : ICONS.chevronRight());
+      toggle.append(copy, chev);
 
-      if (isOpen) {
-        const panel = element("div", null, "pg-train-materia-panel");
-        const focusAllBtn = element("button", null, "pg-search-topic-row pg-train-materia-all");
-        focusAllBtn.type = "button";
-        const allMain = element("span", null, "pg-search-topic-main");
-        allMain.append(element("span", "Focar em " + dName, "pg-search-topic-name"));
-        const allMeta = element("span", null, "pg-search-topic-meta");
-        if (isFreeGate) allMeta.append(element("span", "Pro", "pg-profile-pro-tag"));
-        focusAllBtn.append(allMain, allMeta);
-        focusAllBtn.addEventListener("click", () => {
+      const panel = element("div", null, "pg-train-materia-panel");
+      const proTag = () => element("span", "Pro", "pg-profile-pro-tag");
+      panel.append(buildNativeRow({
+        icon: ICONS.search(),
+        title: "Focar em " + dName,
+        rightControl: isFreeGate ? proTag() : null,
+        onClick: () => {
           if (isFreeGate) return br?.openPaywall?.("filter");
           navigate("feed");
           br?.openFocusNode?.(disc.id, dName);
-        });
-        panel.append(focusAllBtn);
+        }
+      }));
 
-        for (const topic of visibleTopics) {
-          const tName = topic.displayTitle || topic.name || "Assunto";
-          const row = element("button", null, "pg-search-topic-row");
-          row.type = "button";
-          const main = element("span", null, "pg-search-topic-main");
-          main.append(element("span", tName, "pg-search-topic-name"));
-          const meta = element("span", null, "pg-search-topic-meta");
-          if (hasValidCounts) {
-            const c = countsMap.get(topic.id);
-            const qCount = Number(c?.question_count ?? c?.card_count ?? 0);
-            meta.append(element("span", number(qCount) + (qCount === 1 ? " questão" : " questões"), "pg-search-topic-count"));
-          }
-          if (isFreeGate) meta.append(element("span", "Pro", "pg-profile-pro-tag"));
-          row.append(main, meta);
-          row.addEventListener("click", () => {
+      for (const topic of visibleTopics) {
+        const tName = topic.displayTitle || topic.name || "Assunto";
+        let countText = "";
+        if (hasValidCounts) {
+          const c = countsMap.get(topic.id);
+          const qCount = Number(c?.question_count ?? c?.card_count ?? 0);
+          countText = number(qCount) + (qCount === 1 ? " questão" : " questões");
+        }
+        panel.append(buildNativeRow({
+          title: tName,
+          countText,
+          rightControl: isFreeGate ? proTag() : null,
+          onClick: () => {
             if (isFreeGate) return br?.openPaywall?.("filter");
             navigate("feed");
             br?.openFocusNode?.(topic.id, tName);
-          });
-          panel.append(row);
-        }
-        item.append(panel);
+          }
+        }));
       }
+
+      item.addEventListener("toggle", () => {
+        if (item.open) expandedTrainDiscs.add(disc.id);
+        else expandedTrainDiscs.delete(disc.id);
+      });
+
+      item.append(toggle, panel);
       list.append(item);
     }
 
@@ -577,12 +542,15 @@
     const snap = pg.analytics?.getSnapshot?.() || null;
     const userId = profile?.user_id || "";
 
-    const invictaCard = element("section", null, "pg-train-invicta-card");
-    invictaCard.setAttribute("aria-label", "Até Errar");
-    const invictaHead = element("div", null, "pg-train-invicta-head");
-    const invictaTitle = element("h2", "Até Errar", "pg-train-invicta-title");
-    const invictaBadge = element("span", formatInvictaBadge(br?.getUnbeatenBest?.() ?? 0), "pg-train-invicta-badge");
-    invictaHead.append(invictaTitle, invictaBadge);
+    const divTop = element("div", null, "pg-section-divider");
+    divTop.setAttribute("aria-hidden", "true");
+
+    const invictaSection = element("section", null, "pg-train-invicta-flat");
+    invictaSection.setAttribute("aria-label", "Até Errar");
+    const invictaHead = element("div", null, "pg-section-head");
+    const invictaBadge = element("span", formatInvictaBadge(br?.getUnbeatenBest?.() ?? 0), "pg-soft-pill");
+    invictaBadge.setAttribute("data-level", "consolidacao");
+    invictaHead.append(element("h2", "Até Errar"), invictaBadge);
     const invictaSub = element("p", "Acertou, segue. Errou uma, encerra.", "pg-train-invicta-sub");
     const invictaActions = element("div", null, "pg-train-invicta-actions");
     invictaActions.append(
@@ -604,7 +572,10 @@
         onClick: event => br?.openUnbeatenFilters?.({ opener: event?.currentTarget || null })
       })
     );
-    invictaCard.append(invictaHead, invictaSub, invictaActions);
+    invictaSection.append(invictaHead, invictaSub, invictaActions);
+
+    const divMid = element("div", null, "pg-section-divider");
+    divMid.setAttribute("aria-hidden", "true");
 
     const hasErrorSnapshot = Boolean(snap?.retention?.error_notebook && snap.retention.error_notebook.pending_count != null);
     const errorPending = hasErrorSnapshot ? Math.max(0, Number(snap.retention.error_notebook.pending_count) || 0) : null;
@@ -624,13 +595,12 @@
       ? "—"
       : (resolvedSaved === 1 ? "1 salvo" : number(resolvedSaved) + " salvos");
 
-    const cadernosGrid = element("div", null, "pg-train-cadernos-grid");
-    const errorsCard = buildTrainCadernoCard({
+    const cadernosList = element("div", null, "pg-train-cadernos-list");
+    const errorsRow = buildNativeRow({
       icon: ICONS.clipboard(),
       title: "Caderno de Erros",
-      valueText: errorVal,
       desc: "Revise o que já errou",
-      className: "is-errors",
+      countText: errorVal,
       onClick: () => {
         if (!profile?.is_pro) {
           br?.openPaywall?.("virada_de_chave");
@@ -640,25 +610,26 @@
         br?.openErrors?.({ returnTab: "treinar" });
       }
     });
-    const savedCard = buildTrainCadernoCard({
+    const savedRow = buildNativeRow({
       icon: ICONS.bookmark(),
       title: "Salvos",
-      valueText: savedVal,
       desc: "Seus cards favoritados",
+      countText: savedVal,
+      rightControl: !profile?.is_pro ? element("span", "Pro", "pg-profile-pro-tag") : null,
       onClick: () => {
         if (br?.openSavedLibrary) return br.openSavedLibrary();
         navigate("feed");
         br?.openSaved?.();
       }
     });
-    cadernosGrid.append(errorsCard, savedCard);
+    cadernosList.append(errorsRow, savedRow);
 
-    const div1 = element("div", null, "pg-section-divider");
-    div1.setAttribute("aria-hidden", "true");
+    const divBottom = element("div", null, "pg-section-divider");
+    divBottom.setAttribute("aria-hidden", "true");
     const materiasWrap = element("section", null, "pg-train-materias-sec");
     renderTrainMaterias(materiasWrap);
 
-    modesWrap.replaceChildren(invictaCard, cadernosGrid, div1, materiasWrap);
+    modesWrap.replaceChildren(divTop, invictaSection, divMid, cadernosList, divBottom, materiasWrap);
     if (trainLayout) trainLayout.materiasWrap = materiasWrap;
 
     if (!br?.isUnbeatenRecordsLoaded?.() && userId && br?.loadUnbeatenRecords) {
@@ -876,18 +847,17 @@
       clearBtn.hidden = true;
       searchBox.append(searchIco, input, clearBtn);
 
-      const suggestionsWrap = element("div", null, "pg-train-suggestions");
-      suggestionsWrap.setAttribute("aria-label", "Sugestões de busca");
-      for (const term of TRAIN_SEARCH_TIPS) {
-        const chip = element("button", term, "pg-search-suggestion-chip");
-        chip.type = "button";
-        chip.addEventListener("click", () => {
+      const suggestionsWrap = chipBar({
+        items: TRAIN_SEARCH_TIPS.map(term => ({ id: term, label: term })),
+        ariaLabel: "Sugestões de busca",
+        className: "pg-train-suggestions",
+        flush: true,
+        onSelect: term => {
           clearTimeout(trainSearchState.debounceTimer);
           input.value = term;
           executeTrainSearch(term);
-        });
-        suggestionsWrap.append(chip);
-      }
+        }
+      });
 
       const resultsSlot = element("div", null, "pg-native-results-list");
       const modesWrap = element("div");
@@ -1282,12 +1252,14 @@
       const btn = element("button", null, "pg-dock-item" + (r.isCenter ? " pg-dock-item--center" : ""));
       btn.type = "button";
       btn.dataset.dockTab = r.id;
+      btn.dataset.tab = r.id;
       btn.setAttribute("aria-label", r.label);
+      btn.title = r.label;
       const pill = element("span", null, "pg-dock-pill");
       const ico = element("span", null, "pg-dock-ico");
       ico.append(r.icon(false));
       pill.append(ico);
-      btn.append(pill, element("span", r.label, "pg-dock-lbl"));
+      btn.append(pill);
       btn.addEventListener("click", () => {
         if (r.id === "treinar" && !isProgressoPage) {
           if (doc.body.dataset.notebookActive === "1") {
@@ -1398,7 +1370,9 @@
           }
         }
         btn.classList.toggle("has-active-exam", Boolean(saved));
-        btn.setAttribute("aria-label", saved ? "Simulado, prova em andamento" : "Simulado");
+        const simLabel = saved ? "Simulado, prova em andamento" : "Simulado";
+        btn.setAttribute("aria-label", simLabel);
+        btn.title = simLabel;
       } else if (id === "progresso") ico.replaceChildren(ICONS.chart(isActive));
       else if (id === "treinar") ico.replaceChildren(ICONS.target ? ICONS.target(isActive) : ICONS.search());
       else if (id === "perfil") {

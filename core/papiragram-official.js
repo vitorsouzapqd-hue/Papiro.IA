@@ -92,10 +92,98 @@
     } catch (_) {}
   }
 
+  const FEED_CACHE_PREFIX = "mh-estudos-papiragram-feed-cache-v1:";
+  const ACCESS_CACHE_PREFIX = "mh-estudos-papiragram-access-cache-v1:";
+  const FEED_CACHE_MAX_CARDS = 10;
+
+  function sanitizeCachedCard(card) {
+    if (!card || typeof card !== "object" || !card.id) return null;
+    const clean = { ...card };
+    delete clean.answered;
+    delete clean.selectedOptionId;
+    delete clean.selected_option_id;
+    delete clean.outcome;
+    delete clean.user_answer;
+    delete clean.answered_at;
+    delete clean.is_correct;
+    delete clean.submitted;
+    delete clean.confirmed;
+    delete clean.user_choice;
+    return clean;
+  }
+
+  function readFeedCache(userId) {
+    if (!userId) return null;
+    try {
+      const raw = localStorage.getItem(FEED_CACHE_PREFIX + userId);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.cards) || !parsed.cards.length) return null;
+      const cards = parsed.cards.map(sanitizeCachedCard).filter(Boolean).slice(0, FEED_CACHE_MAX_CARDS);
+      return cards.length ? { source: parsed.source || "for_you", cards } : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeFeedCache(userId, source, cards) {
+    if (!userId || !Array.isArray(cards) || !cards.length) return;
+    try {
+      const sanitized = cards.map(sanitizeCachedCard).filter(Boolean).slice(0, FEED_CACHE_MAX_CARDS);
+      if (!sanitized.length) return;
+      localStorage.setItem(FEED_CACHE_PREFIX + userId, JSON.stringify({
+        v: 1,
+        savedAt: Date.now(),
+        source: source === "explore" ? "explore" : "for_you",
+        cards: sanitized
+      }));
+    } catch (_) {}
+  }
+
+  function readAccessCache(userId) {
+    if (!userId) return null;
+    try {
+      const raw = localStorage.getItem(ACCESS_CACHE_PREFIX + userId);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.user_id !== userId || !parsed.access) return null;
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeAccessCache(account) {
+    if (!account?.user_id || !account?.access) return;
+    try {
+      localStorage.setItem(ACCESS_CACHE_PREFIX + account.user_id, JSON.stringify({
+        v: 1,
+        savedAt: Date.now(),
+        user_id: account.user_id,
+        is_pro: Boolean(account.is_pro),
+        access: account.access,
+        active_exam_template_id: account.active_exam_template_id || null,
+        lifetime_questions_count: Number(account.lifetime_questions_count || 0),
+        trial_questions_limit: Number(account.trial_questions_limit || 10),
+        display_name: account.display_name || "",
+        total_xp: Number(account.total_xp || 0),
+        current_streak: Number(account.current_streak || 0)
+      }));
+    } catch (_) {}
+  }
+
+  function isSlideAnswered(slide) {
+    if (!slide) return false;
+    return slide.classList.contains("is-answered") ||
+      slide.dataset.answered === "1" ||
+      Boolean(slide.querySelector(".ig-opt[disabled], .ig-opt.is-correct, .ig-opt.is-wrong, .ig-opt.is-selected"));
+  }
+
   const state = {
     feedSource: "for_you",
     planLoaded: false,
     onboarding: false,
+    swrHydrated: false,
     pending: [],
     current: null,
     focus: null,
@@ -742,10 +830,35 @@
     }
   }
 
-  function renderContinuousBatch(items = [], { reset = false, exhausted = false } = {}) {
+  function renderContinuousBatch(items = [], { reset = false, exhausted = false, fromSwr = false } = {}) {
     app.classList.remove("is-setting-up", "is-auth");
     setContinuousMode(true);
-    if (reset) {
+    let filteredItems = items;
+    if (reset && state.swrHydrated && !fromSwr) {
+      state.swrHydrated = false;
+      const slides = [...deck.querySelectorAll(".ig-slide")];
+      const answeredIds = new Set();
+      let removedAny = false;
+      for (const slide of slides) {
+        const cardId = slide.dataset.cardId;
+        if (isSlideAnswered(slide)) {
+          if (cardId) answeredIds.add(cardId);
+        } else {
+          slide.remove();
+          removedAny = true;
+        }
+      }
+      continuousTracker.reset();
+      answeredIds.forEach(id => continuousTracker.add(id));
+      if (answeredIds.size) {
+        filteredItems = items.filter(entry => !answeredIds.has(entry?.card?.id));
+      } else if (removedAny || !slides.length) {
+        cleanupContinuousObservers();
+        deck.replaceChildren();
+        if (stage.scrollTop < 40) stage.scrollTop = 0;
+      }
+      continuousExhausted = Boolean(exhausted);
+    } else if (reset) {
       cleanupContinuousObservers();
       deck.replaceChildren();
       stage.scrollTop = 0;
@@ -755,7 +868,7 @@
     }
     deck.querySelectorAll(".pg-feed-sentinel, .pg-feed-end-note").forEach(node => node.remove());
 
-    const freshItems = continuousTracker.filterNewItems(items);
+    const freshItems = continuousTracker.filterNewItems(filteredItems);
     const hasCards = Boolean(deck.querySelector(".ig-slide"));
     const exposure = ensureExposureObserver();
     for (const [index, item] of freshItems.entries()) {
@@ -863,6 +976,7 @@
     },
     onVisitorSetup: () => openVisitorSetup(),
     onGuestAnswer: (item, isCorrect) => guest.recordGuestAnswer(item, isCorrect),
+    saveFeedCache: (source, cards) => writeFeedCache(profile?.user_id, source, cards),
     onGuestAdvance: item => guest.advanceGuestFlow(item),
     onChallengeContinue: () => {
       cleanChallengeUrl();
@@ -878,11 +992,19 @@
       strip.append(text, back);
       controls.replaceChildren(strip);
     },
-    showCurrentCard: ({ animate = true, direction = "up" } = {}) => {
+    showCurrentCard: ({ animate = true, direction = "up", fromSwr = false } = {}) => {
       app.classList.remove("is-setting-up", "is-auth");
       setContinuousMode(false);
       cleanupExposureObserver();
       if (!state.current) return;
+      if (state.swrHydrated && !fromSwr) {
+        state.swrHydrated = false;
+        const activeSlide = deck.querySelector(".ig-slide");
+        if (activeSlide && isSlideAnswered(activeSlide)) {
+          state.pending.unshift(state.current);
+          return;
+        }
+      }
       setTimeout(maybeOfferInstall, 600);
       const slide = cardsMod.renderCard(state.current);
       if (animate) animateTransition(slide, direction);
@@ -1884,12 +2006,59 @@
         await guest.openGuestChallenge(restoredGuest, { isPreview: Boolean(session && (requestedGuestPreview || restoredGuest?.isPreview)) });
         return;
       }
-      profile = await api.ensureProfile();
+      const userId = session?.user_id || null;
+      const cachedAccess = userId ? readAccessCache(userId) : null;
+      const answeredAsGuest = restoredGuest?.answers.some(answer => answer.cardId === restoredGuest.initialCard.id);
+      const canUseSwrBoot = Boolean(
+        cachedAccess &&
+        !requestedChallenge &&
+        !requestedErrors &&
+        !requestedExam &&
+        !requestedExamSetup &&
+        !requestedInvicta &&
+        !hasRequestedFocusNode
+      );
+
+      const profilePromise = api.ensureProfile({ skipAccess: true });
+      const accessPromise = userId
+        ? api.getAccess({ userId }).catch(error => {
+            if (error?.code === "PGRST202") return null;
+            throw error;
+          })
+        : Promise.resolve(null);
+
+      let feedPromise = null;
+      if (canUseSwrBoot) {
+        profile = cachedAccess;
+        setGuestChallengeBodyClass(false);
+        guest.saveGuestSession(null);
+        updateHUD();
+        const cachedFeed = readFeedCache(userId);
+        const doneOnboarding = cachedAccess.access?.onboarding_completed ||
+          Number(cachedAccess.lifetime_questions_count || 0) >= Number(cachedAccess.trial_questions_limit || 10);
+        if (cachedFeed?.cards?.length && doneOnboarding && !cachedAccess.access?.onboarding_required) {
+          state.swrHydrated = true;
+          const swrItems = cachedFeed.cards.map(card => ({ card, fromSwrCache: true }));
+          if (!(cachedAccess.access?.freemium && !cachedAccess.is_pro)) {
+            renderContinuousBatch(swrItems.slice(0, 6), { reset: true, fromSwr: true });
+          } else {
+            state.current = swrItems[0];
+            feedCtrl.showCurrentCard?.({ animate: false, fromSwr: true });
+          }
+        }
+        feedPromise = openFeed(null);
+      }
+
+      const [rawProfile, access] = await Promise.all([profilePromise, accessPromise]);
+      profile = rawProfile && access
+        ? { ...rawProfile, is_pro: access.plan === "pro", access }
+        : rawProfile;
       pg.achievementClient?.load(profile?.user_id).catch(() => {});
       if (!profile) {
+        state.swrHydrated = false;
         return panel("Seu perfil ainda não apareceu", "Entre de novo ou atualize para buscar seu perfil.", button("Buscar perfil", start, true));
       }
-      const answeredAsGuest = restoredGuest?.answers.some(answer => answer.cardId === restoredGuest.initialCard.id);
+      writeAccessCache(profile);
       const challengeEntry = requestedChallenge && !answeredAsGuest ? await resolveIncomingChallenge() : null;
       setGuestChallengeBodyClass(false);
       guest.saveGuestSession(null);
@@ -1899,7 +2068,11 @@
       pg.reports?.syncAndPurgeResolved?.({ api, userId: profile.user_id });
       if (requestedChallenge && !challengeEntry && !answeredAsGuest) return unavailableChallenge();
       if (answeredAsGuest) cleanChallengeUrl();
-      await openFeed(challengeEntry);
+      if (feedPromise) {
+        await feedPromise;
+      } else {
+        await openFeed(challengeEntry);
+      }
     } catch (error) {
       if (!challengeMode && (error.code === "AUTH_REQUIRED" || error.code === "SUPABASE_UNCONFIGURED" || error.status === 401)) {
         if (error.status === 401) {

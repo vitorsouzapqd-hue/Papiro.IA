@@ -270,10 +270,10 @@ test("Caderno de Erros: oculta topbar do Feed, mantém dock com Treinar ativo, u
 
   assert.equal(host.querySelectorAll("select").length, 0, "Não deve haver <select> nativo");
   const headerText = textOf(host.querySelector(".pg-native-header"));
-  assert.match(headerText, /Treinar/);
   assert.match(headerText, /Caderno de Erros/);
+  assert.equal(host.querySelector(".pg-native-header").querySelector(".pg-circle-btn")?.getAttribute("aria-label"), "Voltar para Treinar");
 
-  const heroText = textOf(host.querySelector(".pg-notebook-hero"));
+  const heroText = textOf(host.querySelector(".pg-notebook-summary-flat"));
   assert.match(heroText, /10,4%/);
   assert.match(heroText, /Pendentes/);
   assert.match(heroText, /60/);
@@ -284,8 +284,8 @@ test("Caderno de Erros: oculta topbar do Feed, mantém dock com Treinar ativo, u
   assert.equal(/SESSÃO COMPLETA/.test(heroText), false);
   assert.ok(host.querySelector(".pg-topic-segments"), "Hero deve reutilizar barra segmentada do Progresso");
 
-  // Cards sem markdown cru e com 2 steps visuais
-  const cards = host.querySelectorAll(".pg-notebook-card");
+  // Linhas planas sem markdown cru e com 2 steps visuais
+  const cards = host.querySelectorAll(".pg-notebook-row");
   assert.equal(cards.length, 2);
   const firstText = textOf(cards[0]);
   assert.equal(/\*\*|`/.test(firstText), false, "Não pode vazar ** ou ` crus");
@@ -297,17 +297,17 @@ test("Caderno de Erros: oculta topbar do Feed, mantém dock com Treinar ativo, u
   p3Chip.click();
   await new Promise(r => setTimeout(r, 10));
   assert.equal(calls.at(-1).priority, "P3");
-  assert.equal(host.querySelectorAll(".pg-notebook-card").length, 1);
+  assert.equal(host.querySelectorAll(".pg-notebook-row").length, 1);
 
   // Filtrar por Em evolução (1/2)
   const evoChip = host.querySelectorAll(".pg-chip").find(b => b.textContent === "Em evolução (1/2)");
   assert.ok(evoChip);
   evoChip.click();
   await new Promise(r => setTimeout(r, 10));
-  assert.equal(host.querySelectorAll(".pg-notebook-card").length, 1);
-  assert.match(textOf(host.querySelectorAll(".pg-notebook-card")[0]), /Crase/);
+  assert.equal(host.querySelectorAll(".pg-notebook-row").length, 1);
+  assert.match(textOf(host.querySelectorAll(".pg-notebook-row")[0]), /Crase/);
 
-  host.querySelector(".pg-native-back-btn").click();
+  host.querySelector(".pg-native-header").querySelector(".pg-circle-btn").click();
   assert.equal(backed, true);
 });
 
@@ -383,12 +383,12 @@ test("Salvos: tela nativa (sem modal/details), sem Markdown cru, expande gabarit
 
   assert.equal(host.querySelectorAll("dialog").length, 0, "Salvos não deve usar <dialog>");
   assert.equal(host.querySelectorAll("details").length, 0, "Salvos não deve usar <details>");
-  assert.match(textOf(host.querySelector(".pg-saved-header")), /Salvos/);
-  assert.match(textOf(host.querySelector(".pg-saved-header-count")), /2 questões salvas/);
-  assert.match(textOf(host.querySelector(".pg-saved-hero")), /Revisar nos Salvos \(2\)/);
-  assert.match(textOf(host.querySelector(".pg-saved-hero")), /Pro/);
+  assert.match(textOf(host.querySelector(".pg-native-header-title")), /Salvos/);
+  assert.match(textOf(host.querySelector(".pg-saved-top-flat").querySelector(".pg-section-sub")), /2 questões salvas/);
+  assert.match(textOf(host.querySelector(".pg-saved-top-flat")), /Revisar nos Salvos \(2\)/);
+  assert.match(textOf(host.querySelector(".pg-saved-top-flat")), /Pro/);
 
-  const cards = host.querySelectorAll(".pg-saved-card");
+  const cards = host.querySelectorAll(".pg-saved-row");
   assert.equal(cards.length, 2);
   assert.equal(/\*\*|`/.test(textOf(cards[0])), false, "Não pode vazar ** ou ` crus no card");
 
@@ -405,9 +405,9 @@ test("Salvos: tela nativa (sem modal/details), sem Markdown cru, expande gabarit
   // Remover item atualiza contador imediatamente
   cards[0].querySelector(".pg-saved-remove-btn").click();
   await new Promise(r => setTimeout(r, 10));
-  assert.equal(host.querySelectorAll(".pg-saved-card").length, 1);
-  assert.match(textOf(host.querySelector(".pg-saved-header-count")), /1 questão salva/);
-  assert.match(textOf(host.querySelector(".pg-saved-hero")), /Revisar nos Salvos \(1\)/);
+  assert.equal(host.querySelectorAll(".pg-saved-row").length, 1);
+  assert.match(textOf(host.querySelector(".pg-saved-top-flat").querySelector(".pg-section-sub")), /1 questão salva/);
+  assert.match(textOf(host.querySelector(".pg-saved-top-flat")), /Revisar nos Salvos \(1\)/);
   assert.equal(updatedEvents.at(-1).savedCount, 1);
 });
 

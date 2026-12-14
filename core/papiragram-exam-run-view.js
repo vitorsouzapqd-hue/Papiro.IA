@@ -91,13 +91,11 @@
 
       const topBar = uiKit.nativeHeader({
         titleEl: timerText,
-        leftNode: uiKit.actionButton({
-          label: shared ? "Sair" : "Pausar",
-          variant: "text",
-          icon: !shared ? uiKit.ICONS?.chevronLeft?.() : null,
+        leftAction: {
+          ariaLabel: shared ? "Sair" : "Pausar",
           disabled: finalizing,
           onClick: onPause
-        }),
+        },
         rightNode: headerTools,
         className: "pg-exam-run-topbar"
       });

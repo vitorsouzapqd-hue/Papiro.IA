@@ -109,6 +109,75 @@
     }
   }
 
+  const MATH_DELIMITER_RE = /\$\$|\\\(|\\\[/;
+  let katexLoadPromise = null;
+
+  function hasMathDelimiters(text) {
+    return typeof text === "string" && MATH_DELIMITER_RE.test(text);
+  }
+
+  function renderMathNode(runtime, node, tex, displayMode, fallbackText) {
+    try {
+      if (!runtime) throw new Error("KaTeX indisponível");
+      runtime.render(tex, node, {
+        output: "mathml", displayMode, trust: false, maxExpand: 250, maxSize: 12, strict: "ignore"
+      });
+      return true;
+    } catch (_) {
+      node.textContent = fallbackText;
+      return false;
+    }
+  }
+
+  function hydratePendingMath() {
+    const runtime = typeof window !== "undefined" && window.katex;
+    if (!runtime || typeof document === "undefined") return;
+    document.querySelectorAll("[data-math-pending='1']").forEach(node => {
+      const tex = node.dataset.math || "";
+      const displayMode = node.dataset.display === "1";
+      const fallback = node.textContent || tex;
+      delete node.dataset.mathPending;
+      delete node.dataset.math;
+      delete node.dataset.display;
+      renderMathNode(runtime, node, tex, displayMode, fallback);
+    });
+  }
+
+  function loadKatexScript(src) {
+    return new Promise((resolve, reject) => {
+      if (typeof document === "undefined" || !document.head) return reject(new Error("DOM indisponível"));
+      const script = document.createElement("script");
+      script.src = src;
+      script.async = true;
+      script.onload = () => resolve(window.katex || null);
+      script.onerror = () => {
+        script.remove();
+        reject(new Error("Falha ao carregar KaTeX: " + src));
+      };
+      document.head.appendChild(script);
+    });
+  }
+
+  function ensureKatex() {
+    if (typeof window !== "undefined" && window.katex) {
+      return Promise.resolve(window.katex);
+    }
+    if (typeof document === "undefined") return Promise.resolve(null);
+    if (!katexLoadPromise) {
+      katexLoadPromise = loadKatexScript("design-system/vendor/katex.min.js")
+        .catch(() => loadKatexScript("node_modules/katex/dist/katex.min.js"))
+        .then(runtime => {
+          hydratePendingMath();
+          return runtime;
+        })
+        .catch(() => {
+          katexLoadPromise = null;
+          return null;
+        });
+    }
+    return katexLoadPromise;
+  }
+
   function appendInline(target, raw, allowBold) {
     const math = /(?<![\\$])\$\$(?!\$)([\s\S]+?)(?<!\\)\$\$|(?<![\\$])\$(?!\$)([^\n]+?)(?<![\\$])\$(?!\$)/;
     const italic = /(?<![\p{L}\p{N}_])_(?!\s)([^_\n]+?)(?<!\s)_(?![\p{L}\p{N}_])|\*(?!\s)([^*\n]+?)(?<!\s)\*/;
@@ -131,15 +200,22 @@
         target.append(em);
       } else if (token[1] || token[2]) {
         const runtime = typeof window !== "undefined" && window.katex;
-        const node = el("span", null, token[1] ? "ig-math ig-math-display" : "ig-math");
-        try {
-          if (!runtime) throw new Error("KaTeX indisponível");
-          runtime.render(token[1] ?? token[2], node, {
-            output: "mathml", displayMode: Boolean(token[1]), trust: false, maxExpand: 250, maxSize: 12, strict: "ignore"
-          });
+        const tex = token[1] ?? token[2];
+        const displayMode = Boolean(token[1]);
+        const node = el("span", null, displayMode ? "ig-math ig-math-display" : "ig-math");
+        if (runtime) {
+          if (renderMathNode(runtime, node, tex, displayMode, token[0])) {
+            target.append(node);
+          } else {
+            target.append(document.createTextNode(token[0]));
+          }
+        } else {
+          node.dataset.mathPending = "1";
+          node.dataset.math = tex;
+          node.dataset.display = displayMode ? "1" : "0";
+          node.textContent = token[0];
           target.append(node);
-        } catch (_) {
-          target.append(document.createTextNode(token[0]));
+          ensureKatex().catch(() => {});
         }
       } else {
         appendCodeAndText(target, token[0], allowBold);
@@ -395,6 +471,8 @@
     appendRichText,
     normativeBasisBlock,
     renderFormattedText: appendInlineBold,
+    hasMathDelimiters,
+    ensureKatex,
     levelFromXp,
     fluencyLabel,
     generateClientEventId

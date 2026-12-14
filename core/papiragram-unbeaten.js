@@ -36,10 +36,10 @@
     const recordCountText = count => number(count) + (count === 1 ? " seguida" : " seguidas");
     function endCopy(streak, reason, newRecord) {
       if (reason === "daily_limit") {
-        return { badge: "Limite diário atingido", tone: "is-info", subtitle: "Você atingiu o limite diário do plano Grátis por hoje." };
+        return { badge: "Limite diário atingido", level: "descoberta", subtitle: "Você atingiu o limite diário do plano Grátis por hoje." };
       }
       if (reason === "exhausted") {
-        return { badge: "Acervo concluído", tone: "is-info", subtitle: "Você respondeu todas as questões disponíveis neste filtro." };
+        return { badge: "Acervo concluído", level: "descoberta", subtitle: "Você respondeu todas as questões disponíveis neste filtro." };
       }
       const s = Math.max(0, Number(streak) || 0);
       const subtitle = s === 0
@@ -51,7 +51,7 @@
             : "Atropelou o edital sem olhar para trás.";
       return {
         badge: newRecord ? "Novo recorde!" : "Fim de linha",
-        tone: newRecord ? "is-record" : "is-end",
+        level: newRecord ? "dominado" : "novo",
         subtitle
       };
     }
@@ -84,13 +84,11 @@
     function makeHeader(title, rightNode = null, running = false) {
       return uiKit.nativeHeader({
         title,
-        leftNode: uiKit.actionButton({
-          label: running ? "Sair" : "Voltar",
-          variant: "text",
-          icon: uiKit.ICONS?.chevronLeft?.(),
+        leftAction: {
+          ariaLabel: running ? "Sair" : "Voltar",
           disabled: busy,
           onClick: running ? requestExit : returnToTrain
-        }),
+        },
         rightNode,
         className: running ? "pg-unbeaten-run-topbar" : ""
       });
@@ -200,28 +198,32 @@
 
       const metricsWrap = el("section", null, "pg-unbeaten-metrics");
       const discWrap = el("div", null, "pg-exam-filter-block");
-      discWrap.append(el("h3", "Matéria", "pg-exam-block-title"));
-      const select = el("select", null, "pg-sim-select");
-      select.setAttribute("aria-label", "Selecionar matéria");
-      const allOpt = el("option", "Todas");
-      allOpt.value = "";
-      select.append(allOpt);
-      for (const d of (getDisciplines?.() || [])) {
-        const opt = el("option", d.name);
-        opt.value = d.id;
-        select.append(opt);
-      }
-      select.value = selectedDisciplineId || "";
-      select.addEventListener("change", () => {
-        if (busy) return;
-        selectedDisciplineId = select.value || null;
-        statusMsg = "";
-        refreshSheet();
+      const discHead = el("div", null, "pg-section-head");
+      discHead.append(el("h3", "Matéria"));
+      discWrap.append(discHead);
+      const discItems = [{ id: "", label: "Todas" }, ...(getDisciplines?.() || []).map(d => ({ id: d.id, label: d.name }))];
+      const discChips = uiKit.chipBar({
+        items: discItems,
+        value: selectedDisciplineId || "",
+        ariaLabel: "Selecionar matéria",
+        flush: true,
+        onSelect: id => {
+          if (busy) return;
+          selectedDisciplineId = id || null;
+          statusMsg = "";
+          discChips.sync(selectedDisciplineId || "");
+          refreshSheet();
+        }
       });
-      discWrap.append(select);
+      discWrap.append(discChips);
+
+      const div1 = el("div", null, "pg-section-divider");
+      div1.setAttribute("aria-hidden", "true");
 
       const bancaWrap = el("div", null, "pg-exam-filter-block");
-      bancaWrap.append(el("h3", "Banca (opcional)", "pg-exam-block-title"));
+      const bancaHead = el("div", null, "pg-section-head");
+      bancaHead.append(el("h3", "Banca (opcional)"));
+      bancaWrap.append(bancaHead);
       const chips = uiKit.chipBar({
         items: BANCAS.map(b => ({ id: b, label: b === "TODAS" ? "Todas" : b === "PAPIRAGRAM" ? "Papiragram" : b })),
         value: selectedBanca,
@@ -236,6 +238,9 @@
         }
       });
       bancaWrap.append(chips);
+
+      const div2 = el("div", null, "pg-section-divider");
+      div2.setAttribute("aria-hidden", "true");
 
       const statusEl = el("p", statusMsg, "pg-exam-status");
       statusEl.setAttribute("role", "status");
@@ -269,13 +274,14 @@
           }, shareStatus), shareStatus);
         }
         metricsWrap.replaceChildren(...nodes);
-        select.disabled = busy;
+        for (const btn of (discChips.buttons || [])) btn.disabled = busy;
+        for (const btn of (chips.buttons || [])) btn.disabled = busy;
         statusEl.textContent = statusMsg;
         startBtn.disabled = busy;
         startBtn.textContent = busy ? "Preparando…" : "Iniciar Até Errar";
       }
 
-      sheet.body.append(discWrap, bancaWrap, metricsWrap, statusEl);
+      sheet.body.append(discWrap, div1, bancaWrap, div2, metricsWrap, statusEl);
       sheet.footer.append(startBtn);
       filterSheet = sheet;
       filterSheetRefresh = refreshSheet;
@@ -571,41 +577,46 @@
 
       const body = el("div", null, "pg-unbeaten-end-body");
 
-      // Bloco 1: Hero Card do Placar
-      const hero = el("section", null, "pg-unbeaten-hero-card");
+      // Bloco 1: Placar em superfície plana contínua
+      const hero = el("section", null, "pg-unbeaten-end-hero");
+      const badge = el("span", copy.badge, "pg-soft-pill");
+      badge.setAttribute("data-level", copy.level);
       hero.append(
-        el("span", copy.badge, "pg-unbeaten-end-badge " + copy.tone),
+        badge,
         el("strong", number(result.streak), "pg-unbeaten-end-number"),
         el("span", result.streak === 1 ? "acerto seguido" : "acertos seguidos", "pg-unbeaten-end-unit"),
         el("p", copy.subtitle, "pg-unbeaten-end-sub")
       );
-      const recordsGrid = el("div", null, "pg-unbeaten-record-grid" + (selectedDisciplineId ? "" : " pg-unbeaten-record-grid--single"));
+      const recordsGrid = el("div", null, "pg-profile-stats pg-unbeaten-record-stats" + (selectedDisciplineId ? "" : " pg-unbeaten-record-stats--single"));
       if (selectedDisciplineId) {
-        const scopeBox = el("div", null, "pg-unbeaten-record-box");
+        const scopeBox = el("div", null, "pg-profile-stat");
         scopeBox.append(
-          el("span", "Recorde em " + scopeLabel(), "pg-unbeaten-record-label"),
-          el("strong", recordCountText(result.bestStreak), "pg-unbeaten-record-val")
+          el("strong", recordCountText(result.bestStreak)),
+          el("span", "Recorde em " + scopeLabel())
         );
         recordsGrid.append(scopeBox);
       }
-      const generalBox = el("div", null, "pg-unbeaten-record-box");
+      const generalBox = el("div", null, "pg-profile-stat");
       generalBox.append(
-        el("span", "Recorde geral", "pg-unbeaten-record-label"),
-        el("strong", recordCountText(result.generalBest), "pg-unbeaten-record-val")
+        el("strong", recordCountText(result.generalBest)),
+        el("span", "Recorde geral")
       );
       recordsGrid.append(generalBox);
-      hero.append(recordsGrid);
-      body.append(hero);
+      body.append(hero, recordsGrid);
 
-      // Bloco 2: Card Estruturado da Questão que Encerrou
+      // Bloco 2: Questão que encerrou em superfície plana
       if (result.reason === "wrong_answer" && result.lastCard && result.lastFeedback) {
+        const divReview = el("div", null, "pg-section-divider");
+        divReview.setAttribute("aria-hidden", "true");
+        body.append(divReview);
+
         const card = result.lastCard;
         const fb = result.lastFeedback;
-        const review = el("section", null, "pg-unbeaten-review-card");
-        const reviewHead = el("div", null, "pg-unbeaten-review-head");
-        reviewHead.append(el("span", "Questão que encerrou", "pg-unbeaten-review-kicker"));
+        const review = el("section", null, "pg-unbeaten-review-flat");
+        const reviewHead = el("div", null, "pg-section-head");
+        reviewHead.append(el("h2", "Questão que encerrou"));
         const metaTxt = [card.discipline, card.banca].filter(Boolean).join(" · ");
-        if (metaTxt) reviewHead.append(el("span", metaTxt, "pg-unbeaten-review-meta"));
+        if (metaTxt) reviewHead.append(el("span", metaTxt, "pg-section-sub"));
         review.append(reviewHead);
 
         const stem = el("div", null, "ig-question-text pg-exam-stem");
@@ -613,19 +624,16 @@
         review.append(stem);
 
         const compare = el("div", null, "pg-unbeaten-answer-compare");
-        const makePill = (cls, iconNode, label, valueText) => {
-          const pill = el("div", null, "pg-unbeaten-answer-pill " + cls);
-          const ico = el("span", null, "pg-unbeaten-answer-ico");
-          ico.setAttribute("aria-hidden", "true");
-          if (iconNode) ico.append(iconNode);
-          const textWrap = el("div", null, "pg-unbeaten-answer-body");
-          textWrap.append(el("strong", label + ": "), el("span", valueText, "pg-unbeaten-answer-val"));
-          pill.append(ico, textWrap);
-          return pill;
+        const makeRow = (level, label, valueText) => {
+          const row = el("div", null, "pg-unbeaten-answer-row");
+          const pill = el("span", label, "pg-soft-pill");
+          pill.setAttribute("data-level", level);
+          row.append(pill, el("span", valueText, "pg-unbeaten-answer-val"));
+          return row;
         };
         compare.append(
-          makePill("is-wrong", uiKit.ICONS?.close ? uiKit.ICONS.close() : el("span", "×"), "Sua resposta", formatOptionText(card, result.selectedOption)),
-          makePill("is-right", uiKit.ICONS?.check ? uiKit.ICONS.check() : el("span", "✓"), "Gabarito", formatOptionText(card, fb.gabarito))
+          makeRow("novo", "Sua resposta", formatOptionText(card, result.selectedOption)),
+          makeRow("dominado", "Gabarito", formatOptionText(card, fb.gabarito))
         );
         review.append(compare);
 
@@ -660,7 +668,11 @@
         body.append(review);
       }
 
-      // Bloco 3: Botões com Hierarquia Única (Compartilhar Sempre Visível)
+      const divActions = el("div", null, "pg-section-divider");
+      divActions.setAttribute("aria-hidden", "true");
+      body.append(divActions);
+
+      // Bloco 3: Botões padronizados (44px primário + 40px secundários)
       const actions = el("div", null, "pg-unbeaten-end-actions");
       const status = el("p", statusMsg, "pg-exam-status");
       status.setAttribute("role", "status");

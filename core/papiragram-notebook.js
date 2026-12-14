@@ -85,47 +85,51 @@
     let currentPendingCount = 0;
     let onBackHandler = null;
 
-    const backBtn = el("button", null, "pg-native-back-btn");
-    backBtn.type = "button";
-    backBtn.hidden = true;
-    backBtn.addEventListener("click", () => onBackHandler?.());
-
     const header = typeof nativeHeader === "function"
-      ? nativeHeader({ title: "Caderno de Erros", headingTag: "h1", leftNode: backBtn })
+      ? nativeHeader({
+          title: "Caderno de Erros",
+          headingTag: "h1",
+          leftAction: { ariaLabel: "Voltar", onClick: () => onBackHandler?.() }
+        })
       : (() => {
           const h = el("header", null, "pg-native-header");
           const left = el("div", null, "pg-native-header-slot");
-          left.append(backBtn);
+          const btn = el("button", "<", "pg-circle-btn");
+          btn.type = "button";
+          btn.addEventListener("click", () => onBackHandler?.());
+          left.append(btn);
           const right = el("div", null, "pg-native-header-slot");
           right.setAttribute("aria-hidden", "true");
           h.append(left, el("h1", "Caderno de Erros", "pg-native-header-title"), right);
+          h.leftBtn = btn;
           return h;
         })();
+    const backBtn = header.leftBtn;
+    if (backBtn) backBtn.hidden = true;
 
     const scrollBody = el("div", null, "pg-notebook-scroll");
 
-    // Hero KPI de Recuperação (padrão Progresso)
-    const hero = el("section", null, "pg-notebook-hero");
+    // Resumo plano de Recuperação (padrão Progresso)
+    const hero = el("section", null, "pg-topic-summary-flat pg-notebook-summary-flat");
     hero.setAttribute("aria-label", "Resumo de recuperação");
 
-    const heroTop = el("div", null, "pg-notebook-hero-top");
-    const heroTitleWrap = el("div", null, "pg-notebook-hero-copy");
-    heroTitleWrap.append(el("span", "Taxa de recuperação", "pg-notebook-hero-label"));
-    const heroRate = el("strong", "0%", "pg-notebook-hero-value");
+    const heroHead = el("div", null, "pg-section-head");
+    heroHead.append(el("h2", "Recuperação"));
+
+    const rateRow = el("div", null, "pg-insight-row");
+    const heroRate = el("strong", "0%", "pg-insight-val");
     heroRate.setAttribute("role", "status");
-    heroTitleWrap.append(heroRate);
-    heroTop.append(heroTitleWrap);
+    rateRow.append(el("span", "Taxa de recuperação", "pg-insight-label"), heroRate);
 
-    const heroBarWrap = el("div", null, "pg-notebook-hero-bar");
-    const heroKpis = el("div", null, "pg-notebook-kpis");
-    const kpiPending = el("div", null, "pg-notebook-kpi");
-    const kpiPendingVal = el("strong", "0");
-    kpiPending.append(el("span", "Pendentes"), kpiPendingVal);
-    const kpiResolved = el("div", null, "pg-notebook-kpi");
-    const kpiResolvedVal = el("strong", "0 de 0");
-    kpiResolved.append(el("span", "Superados"), kpiResolvedVal);
-    heroKpis.append(kpiPending, kpiResolved);
+    const pendingRow = el("div", null, "pg-insight-row");
+    const kpiPendingVal = el("strong", "0", "pg-insight-val");
+    pendingRow.append(el("span", "Pendentes", "pg-insight-label"), kpiPendingVal);
 
+    const resolvedRow = el("div", null, "pg-insight-row");
+    const kpiResolvedVal = el("strong", "0 de 0", "pg-insight-val");
+    resolvedRow.append(el("span", "Superados", "pg-insight-label"), kpiResolvedVal);
+
+    const heroBarWrap = el("div", null, "pg-topic-summary-bar-wrap");
     const ruleNote = el("p", "Acerte 2 vezes seguidas ou 1 vez após 24h para superar.", "pg-notebook-rule");
 
     function begin(size) {
@@ -141,7 +145,7 @@
 
     const actions = el("div", null, "pg-notebook-actions");
     actions.append(recovery, full);
-    hero.append(heroTop, heroBarWrap, heroKpis, ruleNote, actions);
+    hero.append(heroHead, rateRow, pendingRow, resolvedRow, heroBarWrap, ruleNote, actions);
 
     const divAfterHero = el("div", null, "pg-section-divider");
     divAfterHero.setAttribute("aria-hidden", "true");
@@ -149,6 +153,8 @@
     // Filtros em Chips (sem <select>)
     const filtersSection = el("section", null, "pg-notebook-filters-sec");
     filtersSection.setAttribute("aria-label", "Filtros do Caderno de Erros");
+    const filtersHead = el("div", null, "pg-section-head");
+    filtersHead.append(el("h2", "Filtros"));
     const priorityBarSlot = el("div", null, "pg-notebook-filter-row");
     const disciplineBarSlot = el("div", null, "pg-notebook-filter-row");
 
@@ -169,7 +175,10 @@
           loadPending();
         });
     scope.hidden = true;
-    filtersSection.append(priorityBarSlot, disciplineBarSlot, scope);
+    filtersSection.append(filtersHead, priorityBarSlot, disciplineBarSlot, scope);
+
+    const divAfterFilters = el("div", null, "pg-section-divider");
+    divAfterFilters.setAttribute("aria-hidden", "true");
 
     // Seção de pendentes
     const pendingSec = el("section", null, "pg-notebook-list-sec");
@@ -294,30 +303,41 @@
       disciplineBarSlot.replaceChildren(bar);
     }
 
+    function softPill(label, level) {
+      const pill = el("span", label, "pg-soft-pill");
+      if (level) pill.setAttribute("data-level", level);
+      return pill;
+    }
+
+    function priorityLevel(tier) {
+      if (tier === "P3") return "novo";
+      if (tier === "P2") return "consolidacao";
+      if (tier === "P1") return "descoberta";
+      return "";
+    }
+
     function cardRow(item) {
-      const row = el("article", null, "pg-notebook-card");
-      const meta = el("div", null, "pg-notebook-card-meta");
+      const row = el("article", null, "pg-notebook-row");
+      const meta = el("div", null, "pg-notebook-row-meta");
 
       if (item.discipline_name) {
-        meta.append(el("span", item.discipline_name, "pg-notebook-badge is-discipline"));
+        meta.append(softPill(item.discipline_name, "descoberta"));
       }
       const stats = analytics.getTopicStats(item.node_id);
       if (stats) {
         meta.append(charts.renderProficiencyBadge(stats.proficiency_level, { showLabel: true, size: 14 }));
       }
       if (item.priority_tier) {
-        const prio = el("span", item.priority_tier, "pg-notebook-badge is-priority");
-        prio.dataset.priority = item.priority_tier;
-        meta.append(prio);
+        meta.append(softPill(item.priority_tier, priorityLevel(item.priority_tier)));
       }
       const mistakesCount = Number(item.mistakes) || 1;
-      meta.append(el("span", number(mistakesCount) + (mistakesCount === 1 ? " erro" : " erros"), "pg-notebook-badge is-mistakes"));
+      meta.append(softPill(number(mistakesCount) + (mistakesCount === 1 ? " erro" : " erros")));
 
-      const topicTitle = el("h3", item.topic_title || "Assunto", "pg-notebook-card-title");
-      const promptEl = el("p", null, "pg-notebook-card-prompt");
+      const topicTitle = el("h3", item.topic_title || "Assunto", "pg-notebook-row-title");
+      const promptEl = el("p", null, "pg-notebook-row-prompt");
       appendFormattedInline(promptEl, item.prompt || "Questão do tópico");
 
-      const foot = el("div", null, "pg-notebook-card-foot");
+      const foot = el("div", null, "pg-notebook-row-foot");
       const resolved = Boolean(item.resolved_at);
       const hits = resolved ? 2 : (Number(item.consecutive_correct) === 1 ? 1 : 0);
 
@@ -393,19 +413,15 @@
         return;
       }
       for (const topic of queue) {
-        const row = el("article", null, "pg-notebook-card pg-notebook-review-card");
-        const meta = el("div", null, "pg-notebook-card-meta");
-        if (topic.discipline) meta.append(el("span", topic.discipline, "pg-notebook-badge is-discipline"));
+        const row = el("article", null, "pg-notebook-row pg-notebook-review-row");
+        const meta = el("div", null, "pg-notebook-row-meta");
+        if (topic.discipline) meta.append(softPill(topic.discipline, "descoberta"));
         meta.append(charts.renderProficiencyBadge(topic.proficiency_level, { showLabel: true, size: 14 }));
-        if (topic.priority_tier) {
-          const prio = el("span", topic.priority_tier, "pg-notebook-badge is-priority");
-          prio.dataset.priority = topic.priority_tier;
-          meta.append(prio);
-        }
+        if (topic.priority_tier) meta.append(softPill(topic.priority_tier, priorityLevel(topic.priority_tier)));
         const link = el("a", "Revisar tópico", "pg-btn pg-btn--secondary pg-notebook-review-link");
         link.href = "reels.html?" + new URLSearchParams({ topico: topic.node_id });
         link.setAttribute("aria-label", "Revisar tópico " + topic.title);
-        row.append(meta, el("h3", topic.title, "pg-notebook-card-title"), link);
+        row.append(meta, el("h3", topic.title, "pg-notebook-row-title"), link);
         reviewList.append(row);
       }
     }
@@ -517,7 +533,7 @@
     history.addEventListener("toggle", () => { if (history.open && opened && !historyLoaded) loadHistory(); });
     root.addEventListener("papiragram:analytics-updated", event => { if (opened) renderAnalytics(event.detail); });
 
-    scrollBody.append(hero, divAfterHero, filtersSection, pendingSec, divReviews, reviews, divHistory, history);
+    scrollBody.append(hero, divAfterHero, filtersSection, divAfterFilters, pendingSec, divReviews, reviews, divHistory, history);
     host.append(header, scrollBody);
 
     function open(userId, nextFilters, { backLabel = "Treinar", onBack = null } = {}) {
@@ -529,14 +545,12 @@
         history.open = false;
       }
       onBackHandler = typeof onBack === "function" ? onBack : null;
-      backBtn.hidden = !onBackHandler;
-      if (onBackHandler) {
-        const label = backLabel || "Treinar";
-        backBtn.replaceChildren();
-        if (ICONS?.chevronLeft) backBtn.append(ICONS.chevronLeft());
-        else backBtn.append(el("span", "<"));
-        backBtn.append(el("span", label));
-        backBtn.setAttribute("aria-label", "Voltar para " + label);
+      if (backBtn) {
+        backBtn.hidden = !onBackHandler;
+        if (onBackHandler) {
+          const label = backLabel || "Treinar";
+          backBtn.setAttribute("aria-label", "Voltar para " + label);
+        }
       }
       if (nextFilters) filters = { ...filters, ...nextFilters };
       scope.hidden = !filters.nodeId;

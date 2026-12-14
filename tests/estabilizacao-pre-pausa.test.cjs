@@ -444,7 +444,7 @@ test("P0.3 · Até Errar: exitRun offline restaura dock, envia clientEventId det
   // 1) Inicia corrida sem filtro e sai offline: deve restaurar idle/dock mesmo com abortUnbeatenRun rejeitando
   await ctrl.open({ autoStart: true });
   assert.equal(screens.at(-1), "run");
-  const backBtn = host.querySelectorAll("button").find(b => b.textContent.includes("Sair"));
+  const backBtn = host.querySelectorAll("button").find(b => b.getAttribute("aria-label") === "Sair");
   assert.ok(backBtn);
   backBtn.click();
   await new Promise(r => setImmediate(r));
@@ -470,7 +470,7 @@ test("P0.3 · Até Errar: exitRun offline restaura dock, envia clientEventId det
   await new Promise(r => setImmediate(r));
 
   assert.equal(screens.at(-1), "end");
-  const recordBoxes = host.querySelectorAll(".pg-unbeaten-record-box");
+  const recordBoxes = host.querySelector(".pg-unbeaten-record-stats").querySelectorAll(".pg-profile-stat");
   assert.equal(recordBoxes.length, 1, "Sem filtro de matéria deve exibir apenas 1 caixa de recorde");
   assert.equal(host.textContent.includes("Recorde em Geral"), false);
   assert.equal(host.textContent.includes("Recorde geral"), true);
@@ -600,7 +600,7 @@ test("P1.2 · Caderno de Erros exibe estado neutro (—) quando snapshot ainda �
   });
 
   nb.open("u-1");
-  const heroRate = host.querySelector(".pg-notebook-hero-value");
+  const heroRate = host.querySelector(".pg-notebook-summary-flat").querySelector(".pg-insight-val");
   assert.equal(heroRate.textContent, "—");
   assert.equal(host.textContent.includes("Nenhum tópico com revisão vencida agora."), false);
   assert.equal(host.textContent.includes("Carregando revisões"), true);
@@ -677,7 +677,7 @@ test("P1.3 · Salvos renderiza normative_basis, formata _itálico_ sem Markdown 
   savedCtrl.open(account);
   await new Promise(r => setImmediate(r));
   await new Promise(r => setImmediate(r));
-  const reviewBtn = host.querySelector(".pg-saved-hero").querySelector("button");
+  const reviewBtn = host.querySelector(".pg-saved-top-flat").querySelector("button");
   assert.ok(reviewBtn);
   assert.equal(reviewBtn.textContent, "Revisar nos Salvos (1)", "Deve contar apenas itens elegíveis (excluindo arquivados)");
   assert.equal(reviewBtn.disabled, false);
@@ -704,6 +704,8 @@ test("P1.4 · signOut() limpa chaves globais de localStorage sem vazar entre con
   const globalKeys = [
     "mh-estudos-papiragram-shared-exam-v1:abc123",
     "mh-estudos-papiragram-shared-pending-v1:xyz987",
+    "mh-estudos-papiragram-feed-cache-v1:u-conta-a",
+    "mh-estudos-papiragram-access-cache-v1:u-conta-a",
     "mh-estudos-papiragram-daily-goal-v1",
     "mh-estudos-papiragram-preferred-boards-v1",
     "mh-estudos-papiragram-reported-cards-v1",

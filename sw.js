@@ -4,7 +4,7 @@
 // O pré-cache usa os mesmos hashes de JS e CSS dos HTMLs, inclusive no feed e no motor de proficiência.
 const RELEASE = null;
 const BASE = new URL("./", self.location.href);
-const PREFIX = "papiro-ia-shell-v11-";
+const PREFIX = "papiro-ia-shell-v15-";
 const HTML_TIMEOUT_MS = 3500;
 
 async function networkFirstHtml(request, cache, cacheKey) {
@@ -53,12 +53,15 @@ if (RELEASE) {
     event.waitUntil((async () => {
       const cache = await caches.open(cacheName);
       try {
-        for (let i = 0; i < RELEASE.precache.length; i += 8) {
-          const results = await Promise.allSettled(RELEASE.precache.slice(i, i + 8).map(async key => {
+        for (let i = 0; i < RELEASE.precache.length; i += 2) {
+          const results = await Promise.allSettled(RELEASE.precache.slice(i, i + 2).map(async key => {
             await cache.put(new URL(key, BASE), await verifiedResponse(key, RELEASE.checksums[key]));
           }));
           const failed = results.find(result => result.status === "rejected");
           if (failed) throw failed.reason;
+          if (i + 2 < RELEASE.precache.length) {
+            await new Promise(resolve => setTimeout(resolve, 80));
+          }
         }
       } catch (error) {
         await caches.delete(cacheName);

@@ -442,10 +442,15 @@ test("Hub, foco, pausa, timeout com reenvio e navegação para o gabarito", asyn
   const items = dock.querySelector(".pg-dock-inner").children;
   assert.equal(items.length, 5);
   assert.deepEqual(items.map(b => b.dataset.dockTab), ["treinar", "simulado", "feed", "progresso", "perfil"]);
-  assert.equal(textOf(items[0]), "Treinar");
+  assert.deepEqual(items.map(b => b.dataset.tab), ["treinar", "simulado", "feed", "progresso", "perfil"]);
+  assert.deepEqual(items.map(b => b.getAttribute("aria-label")), ["Treinar", "Simulado, prova em andamento", "Feed", "Progresso", "Perfil"]);
+  assert.deepEqual(items.map(b => b.title), ["Treinar", "Simulado, prova em andamento", "Feed", "Progresso", "Perfil"]);
+  assert.equal(dock.querySelector(".pg-dock-lbl"), null, "Não deve existir .pg-dock-lbl no DOM");
+  assert.equal(textOf(items[0]), "");
   assert.equal(items[0].querySelectorAll("circle").length, 3, "Ícone de alvo deve usar círculos concêntricos");
   assert.equal(items[2].classList.contains("pg-dock-item--center"), true);
   assert.equal(items[2].classList.contains("is-active"), true);
+  assert.equal(items[2].getAttribute("aria-current"), "page");
 
   // Indicador discreto de simulado em andamento no botão Simulado do dock
   const simBtn = items[1];
@@ -478,7 +483,7 @@ test("Hub, foco, pausa, timeout com reenvio e navegação para o gabarito", asyn
   assert.equal(findButton(hub, "Montar simulado"), undefined);
   assert.ok(findButton(hub, "Iniciar simulado (20 questões)"), textOf(hub));
   assert.ok(textOf(hub).includes("2.119 questões disponíveis"));
-  const historyCard = hub.querySelector(".pg-exam-history-card");
+  const historyCard = hub.querySelector(".pg-exam-history-row");
   for (const value of ["13/12", "75%", "Tempo 02:08", "Resultado", "Gabarito"]) {
     assert.ok(textOf(historyCard).includes(value), value);
   }
@@ -546,7 +551,7 @@ test("Hub, foco, pausa, timeout com reenvio e navegação para o gabarito", asyn
   examHost.querySelector(".pg-exam-choice").click();
   const timeAtExit = examHost.querySelector(".pg-exam-timer").textContent;
 
-  findButton(examHost, "Pausar").click();
+  examHost.querySelector(".pg-circle-btn").click();
   ctx.Papiragram.shell.syncDock();
   assert.equal(dock.hidden, false);
   now += 15000;
@@ -624,9 +629,9 @@ test("Hub, foco, pausa, timeout com reenvio e navegação para o gabarito", asyn
   const filterSheet = body.querySelector(".pg-unbeaten-filter-sheet");
   assert.ok(filterSheet?.open);
   assert.equal(dock.hidden, false);
-  const discSelect = collectNodes(filterSheet).find(n => n.tagName === "SELECT");
-  discSelect.value = "d-1";
-  discSelect.dispatch("change");
+  const discBar = collectNodes(filterSheet).find(n => n.getAttribute("aria-label") === "Selecionar matéria");
+  const discBtn = collectNodes(discBar).find(n => n.tagName === "BUTTON" && textOf(n) !== "Todas");
+  discBtn.click();
   findButton(filterSheet, "FGV").click();
   findButton(filterSheet, "Iniciar Até Errar").click();
   await new Promise(setImmediate);
@@ -643,7 +648,7 @@ test("Hub, foco, pausa, timeout com reenvio e navegação para o gabarito", asyn
     await answerInvicta("Certa");
     findButton(unbeatenHost, "Próxima questão").click();
   }
-  findButton(unbeatenHost, "Sair").click();
+  unbeatenHost.querySelector(".pg-circle-btn").click();
   const exitDialog = collectNodes(body).find(n => n.tagName === "DIALOG" && n.open);
   assert.ok(exitDialog);
   findButton(exitDialog, "Sair da corrida").click();
@@ -681,7 +686,7 @@ test("Hub, foco, pausa, timeout com reenvio e navegação para o gabarito", asyn
   assert.equal(ctx.Papiragram.shell.getActiveTab(), "treinar");
   assert.deepEqual(unbeatenStarts.at(-1), { disciplineId: "d-1", banca: "FGV" });
   assert.equal(dock.hidden, true);
-  findButton(unbeatenHost, "Sair").click();
+  unbeatenHost.querySelector(".pg-circle-btn").click();
   await new Promise(setImmediate);
   assert.equal(dock.hidden, false);
   assert.equal(trainBtn.classList.contains("is-active"), true);
@@ -701,6 +706,11 @@ test("Hub, foco, pausa, timeout com reenvio e navegação para o gabarito", asyn
   ctx.Papiragram.shell.syncDock();
   assert.equal(dock.hidden, true);
   body.classList.remove("is-unbeaten-executing");
+
+  body.classList.add("is-recovery-executing");
+  ctx.Papiragram.shell.syncDock();
+  assert.equal(dock.hidden, true);
+  body.classList.remove("is-recovery-executing");
 
   body.classList.add("is-answer-modal-open");
   ctx.Papiragram.shell.syncDock();
@@ -725,10 +735,12 @@ test("Hub, foco, pausa, timeout com reenvio e navegação para o gabarito", asyn
   ctx.Papiragram.shell.syncDock();
   assert.equal(dock.hidden, false);
 
-  // Confirma CSS sem FAB e dock em grid de 5 colunas
+  // Confirma CSS sem FAB, sem .pg-dock-lbl e dock cápsula flutuante em grid de 5 colunas
   const shellCss = read("styles/papiragram-shell.css");
-  assert.match(shellCss, /\.pg-dock-inner\s*\{[^}]*repeat\(5,\s*minmax\(0,\s*1fr\)\)[^}]*max-width:\s*var\(--pg-reels-max-width\)/);
-  assert.match(shellCss, /\.pg-sim-view\s*\{[^}]*padding:\s*0 0 calc\(74px \+ env\(safe-area-inset-bottom, 0px\)\)/);
+  assert.match(shellCss, /\.pg-dock\s*\{[^}]*border-radius:\s*999px[^}]*\}/);
+  assert.match(shellCss, /\.pg-dock-inner\s*\{[^}]*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(shellCss, /\.pg-sim-view\s*\{[^}]*padding:\s*0 0 calc\(88px \+ env\(safe-area-inset-bottom, 0px\)\)/);
+  assert.equal(/\.pg-dock-lbl\b/.test(shellCss), false, "Não deve restar nenhuma regra .pg-dock-lbl no CSS");
   assert.equal(/\.pg-fab-/.test(shellCss), false, "Não deve restar nenhuma regra .pg-fab-* no CSS");
 });
 
@@ -867,13 +879,13 @@ test("Etapa 2: Busca blindada, Cadernos neutros/atualizados, Matérias sem soma 
   // 1. Itens removidos, nomenclatura e estado neutro dos Cadernos (nunca "Em dia" nem página de 50)
   const initialText = textOf(trainHub);
   assert.equal(/Sprint 60s|Revisão Espaçada|Revisões Rápidas|Caderno de Ouro|Caderno Cirúrgico/i.test(initialText), false);
-  const cadernos = trainHub.querySelector(".pg-train-cadernos-grid");
+  const cadernos = trainHub.querySelector(".pg-train-cadernos-list");
   assert.ok(cadernos);
   assert.match(textOf(trainHub), /Até Errar/);
   assert.match(textOf(cadernos), /Caderno de Erros/);
   assert.match(textOf(cadernos), /Salvos/);
-  const errorsCard = cadernos.querySelectorAll(".pg-train-caderno-card").find(c => c.classList.contains("is-errors"));
-  const errorsSvg = errorsCard?.querySelector(".pg-train-caderno-ico")?.querySelector("svg");
+  const errorsRow = cadernos.querySelectorAll(".pg-native-row").find(c => textOf(c).includes("Caderno de Erros"));
+  const errorsSvg = errorsRow?.querySelector(".pg-native-row-ico")?.querySelector("svg");
   assert.ok(errorsSvg, "Caderno de Erros deve renderizar ícone SVG inline visível");
   assert.equal(errorsSvg.getAttribute("width"), "20");
   assert.equal(errorsSvg.getAttribute("height"), "20");
@@ -887,11 +899,12 @@ test("Etapa 2: Busca blindada, Cadernos neutros/atualizados, Matérias sem soma 
   assert.match(textOf(materiasSec), /Direito Constitucional/);
   assert.match(textOf(materiasSec), /3 assuntos/);
   assert.equal(/questão|questões/.test(textOf(materiasSec.querySelector(".pg-train-materia-toggle"))), false);
-  materiasSec.querySelector(".pg-train-materia-toggle").click();
+  const firstMateria = materiasSec.querySelector(".pg-train-materia-item");
+  firstMateria.open = true;
   assert.match(textOf(materiasSec), /Direitos Fundamentais/);
   assert.match(textOf(materiasSec), /Tópico Zerado/);
   assert.match(textOf(materiasSec), /Pro/);
-  materiasSec.querySelector(".pg-search-topic-row").click();
+  materiasSec.querySelector(".pg-train-materia-panel").querySelector(".pg-native-row").click();
   assert.equal(paywallTriggers.at(-1), "filter");
 
   // 3. Atualização de snapshot e saved_count + atualização local sem sobrescrever outros usuários
@@ -899,12 +912,12 @@ test("Etapa 2: Busca blindada, Cadernos neutros/atualizados, Matérias sem soma 
   profile = { user_id: "u-pro", display_name: "Pro", is_pro: true, access: { freemium: true, saved_count: 4 } };
   ctx.dispatchEvent(new ctx.CustomEvent("papiragram:analytics-updated"));
   await new Promise(setImmediate);
-  assert.match(textOf(trainHub.querySelector(".pg-train-cadernos-grid")), /3 pendentes/);
-  assert.match(textOf(trainHub.querySelector(".pg-train-cadernos-grid")), /4 salvos/);
+  assert.match(textOf(trainHub.querySelector(".pg-train-cadernos-list")), /3 pendentes/);
+  assert.match(textOf(trainHub.querySelector(".pg-train-cadernos-list")), /4 salvos/);
 
   profile.access.saved_count = 3;
   ctx.dispatchEvent(new ctx.CustomEvent("papiragram:saved-count-updated", { detail: { userId: "u-pro", savedCount: 3 } }));
-  assert.match(textOf(trainHub.querySelector(".pg-train-cadernos-grid")), /3 salvos/);
+  assert.match(textOf(trainHub.querySelector(".pg-train-cadernos-list")), /3 salvos/);
 
   // 4. Com usuário Pro e RPC válida, Matérias NÃO soma filhos (2 + 2) no pai, exibe contagem só nos assuntos-folha e oculta 0 questões
   countsResponse = {
@@ -927,8 +940,9 @@ test("Etapa 2: Busca blindada, Cadernos neutros/atualizados, Matérias sem soma 
   assert.equal(/Tópico Zerado/.test(proMateriasText), false, "Assunto com 0 questões deve ficar oculto após carga válida");
 
   // Entrar em Modo Foco por matéria/assunto preserva state.page do Feed Personalizado
-  trainHub.querySelector(".pg-train-materia-toggle").click();
-  const topicBtns = trainHub.querySelectorAll(".pg-search-topic-row");
+  const proMateria = trainHub.querySelector(".pg-train-materia-item");
+  proMateria.open = true;
+  const topicBtns = trainHub.querySelector(".pg-train-materia-panel").querySelectorAll(".pg-native-row");
   topicBtns[1].click();
   assert.equal(focusCalls.at(-1).nodeId, "n-1");
   assert.deepEqual(feedState.page.disciplineIds, ["d-1"]);

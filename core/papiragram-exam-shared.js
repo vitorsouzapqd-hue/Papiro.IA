@@ -168,9 +168,11 @@
           }
         }
       });
+      const linkHead = el("div", null, "pg-section-head");
+      linkHead.append(el("h2", "Gerar link com os filtros atuais"));
       sheet.body.append(
         el("div", null, "pg-section-divider"),
-        el("h2", "Gerar link com os filtros atuais", "pg-exam-block-title"),
+        linkHead,
         chips, generate, shareStatus, published
       );
     }
