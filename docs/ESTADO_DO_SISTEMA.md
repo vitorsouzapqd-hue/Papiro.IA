@@ -5,7 +5,7 @@
 - O Papiro IA é o acervo offline-first (`index.html`, `bateria.html`, `mapa.html`, `caderno-erros.html`, `simulado.html`, `painel.html`, `guia.html`). O Papiragram acrescenta feed mobile, treino, simulado, progresso e studio (`reels.html`, `progresso.html`, `loja.html`, `ligas.html`, `studio.html`), tudo em HTML, CSS e JS puros sem transpilação.
 - `core/brand.js` centraliza marca, slogan (`Dopamina que aprova.`) e assinatura.
 - A Vercel serve `dist/` e mantém os endpoints em `api/` (`create-checkout.js`, `desafio.js`, `payment-webhook.js`) e `server/papiragram-billing.js`.
-- `node tools/build-public.cjs` aplica hashes de publicação, gera `dist/` e grava o manifesto em `dist/sw.js` e `dist/core/pwa.js` (prefixo vigente em `sw.js`: `papiro-ia-shell-v18-`).
+- `node tools/build-public.cjs` aplica hashes de publicação, gera `dist/` e grava o manifesto em `dist/sw.js` e `dist/core/pwa.js` (prefixo vigente em `sw.js`: `papiro-ia-shell-v19-`).
 - `core/pwa.js` e `styles/pwa-viewport.css` gerenciam offline, barra do sistema e adaptação de teclado em modais.
 - O projeto Supabase `Papiro.IA` usa PostgreSQL 17 (`us-east-1`). A sincronização do acervo usa `user_state` (`mh-estudos-*`). A Fábrica local usa `factory/scripts/*.cjs` com `@supabase/supabase-js`.
 - `package.json` exige Node >= 22.13; o CI roda em Node 24 e Python 3.12.
@@ -54,7 +54,7 @@
 
 ## 5. Últimas Atualizações
 
-- **14/12/2026 (Manaus), Toasts de Sequência de Acertos (Hit Streak).** Corrigido o posicionamento de `.ig-combo-banner` (`position: fixed`, `z-index: 72`, `pointer-events: none`) em `styles/papiragram.css` para não desaparecer com o scroll do Feed Contínuo. Centralizado o tracker e a criação dinâmica do banner em `core/papiragram-celebrations.js`, com disparo imediato/otimista e anti-duplicata em `core/papiragram-feed.js`, `core/papiragram-official.js` e `core/papiragram-unbeaten.js` (cobrindo Feed, Treinar, Caderno de Erros, Salvos e Até Errar). Testes em `tests/hit-streak-toast.test.cjs` e cache `papiro-ia-shell-v18-` em `sw.js`.
+- **14/12/2026 (Manaus), Toasts de Sequência de Acertos (Hit Streak) e Catálogo de 115 Mensagens.** Corrigido o posicionamento de `.ig-combo-banner` (`position: fixed`, `z-index: 72`, `pointer-events: none`) em `styles/papiragram.css` para não desaparecer com o scroll do Feed Contínuo. Centralizado o tracker, a criação dinâmica do banner e o catálogo `HIT_STREAK_POOLS` (115 mensagens em `3, 5, 8, 10, 15, 20, 25+`) com sorteio em baralho (Fisher-Yates) persistido em `mh-estudos-papiragram-hit-streak-bags-v1` em `core/papiragram-celebrations.js`. Disparo imediato/otimista e anti-duplicata em `core/papiragram-feed.js`, `core/papiragram-official.js`, `core/papiragram-unbeaten.js` e `core/papiragram-acervo.js` (cobrindo Feed, Treinar, Caderno de Erros, Salvos, Até Errar e Acervo). Testes em `tests/hit-streak-toast.test.cjs` e cache `papiro-ia-shell-v19-` em `sw.js`.
 
 - **14/12/2026 (Manaus), Ligas Semanais (Documentação).** Criada a especificação oficial em `docs/LIGAS.md` (separando estado atual, Fase 1 semanal com 6 elos e Fase 2) e atualizada a seção 7.3 de `docs/ESPECIFICACAO-COMPLETA-PAPIRAGRAM.md`.
 

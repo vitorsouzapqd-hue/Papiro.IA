@@ -29,14 +29,6 @@
     const MAX_FETCH_ATTEMPTS = 3;
     let streakAccount = streakAccountInit;
     let answerStreak = 0;
-    const streakMessages = root.Papiragram?.celebrations?.HIT_STREAK_MESSAGES || {
-      3: "3 seguidas. A banca já abriu recurso.",
-      5: "5 seguidas. O Zuckerberg quer comprar seu gabarito.",
-      8: "8 seguidas. O concorrente ainda tá escolhendo a caneta.",
-      10: "10 seguidas. A banca pediu vista do seu gabarito.",
-      15: "15 seguidas. O algoritmo do Zuck recomenda: siga esse concurseiro.",
-      20: "20 seguidas. A banca vai ter que estudar pra te pegar."
-    };
     const notifyCombo = msg => {
       if (!msg) return;
       if (typeof ctx.showCombo === "function") ctx.showCombo(msg);
@@ -51,7 +43,9 @@
               answerStreak = 0;
             }
             answerStreak = correct === true ? answerStreak + 1 : 0;
-            const msg = Object.hasOwn(streakMessages, answerStreak) ? streakMessages[answerStreak] : null;
+            const fallbackMap = root.Papiragram?.celebrations?.HIT_STREAK_MESSAGES;
+            const raw = fallbackMap && Object.hasOwn(fallbackMap, answerStreak) ? fallbackMap[answerStreak] : null;
+            const msg = typeof raw === "string" ? raw : null;
             if (msg) notifyCombo(msg);
             return { streak: answerStreak, milestone: msg };
           },

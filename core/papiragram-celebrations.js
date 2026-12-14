@@ -5,6 +5,7 @@
   const PROFICIENCY_LEVELS = contracts.PROFICIENCY_LEVELS || ["novo", "descoberta", "consolidacao", "dominado", "perito"];
   const SOUND_KEY = "mh-estudos-papiragram-sound-v1";
   const GOAL_KEY = "mh-estudos-papiragram-daily-goal-v1";
+  const HIT_STREAK_BAGS_KEY = "mh-estudos-papiragram-hit-streak-bags-v1";
   const ALLOWED_TARGETS = [5, 10, 15, 25, 30];
 
   let audioCtx = null;
@@ -551,20 +552,228 @@
   }
 
   let comboBannerTimer = null;
+  let hitStreakBags = null;
+
+  const HIT_STREAK_POOLS = Object.freeze({
+    "3": Object.freeze([
+      "3 seguidas! Olha quem resolveu ler o enunciado hoje.",
+      "3 acertos. O café finalmente bateu no cérebro.",
+      "3 seguidas! Calma, respira, ainda não é a nomeação.",
+      "3 seguidas. A banca piscou e você passou reto.",
+      "3 de 3. Até que o estudo de ontem não evaporou.",
+      "3 seguidas! Isso foi estudo ou chute com estilo?",
+      "3 acertos. Começou a aquecer o motor do edital.",
+      "3 seguidas! Hoje a pegadinha ficou falando sozinha.",
+      "3 no bolso. Já dá pra fechar a aba das redes sociais e focar.",
+      "3 seguidas. Seu eu do futuro acabou de sorrir.",
+      "3 acertos! Olha o perigo: começou a gostar de estudar.",
+      "3 seguidas. Não deixa o ego subir, a próxima pode ser da FGV.",
+      "3 no placar! A preguiça perdeu feio nessa.",
+      "3 seguidas. Tá vendo como ler com calma funciona?",
+      "3 acertos! A banca achou que ia ser fácil te derrubar.",
+      "3 seguidas! Milagre ou finalmente leu até o ponto final?",
+      "3 acertos. Cuidado, desse jeito vai acabar aprendendo a matéria.",
+      "3 seguidas! A procrastinação acabou de perder o argumento.",
+      "3 no placar. Quem diria que prestar atenção ajudava, né?",
+      "3 seguidas! Já tá se achando aprovado por causa de três?",
+      "3 acertos. Se continuar assim, até o PDF atrasado chora de emoção.",
+      "3 seguidas! O chute hoje veio com certificado de qualidade.",
+      "3 de 3. Hoje o celular não ganhou de você ainda.",
+      "3 seguidas! Tá fácil demais ou você realmente estudou isso?",
+      "3 acertos. Calma que a banca ainda nem usou o \"exceto\"."
+    ]),
+    "5": Object.freeze([
+      "5 seguidas! A banca já tá revisando o gabarito de raiva.",
+      "5 acertos. Já pode colocar \"quase servidor\" na bio?",
+      "5 seguidas! Nem a pegadinha mais safada te pegou.",
+      "5 no bolso. O examinador começou a suar frio.",
+      "5 seguidas! Quem é você e o que fez com o seu cansaço?",
+      "5 acertos. Esse nível de foco dá até medo.",
+      "5 seguidas! Se continuar assim, o churrasco da posse sai.",
+      "5 de 5. O algoritmo tá sem saber o que jogar pra te travar.",
+      "5 seguidas! Leu a lei seca escondido, confessa.",
+      "5 acertos. Tá passando por cima da matéria sem dó.",
+      "5 seguidas! O RH do tribunal já começou a digitar seu nome.",
+      "5 no placar. A distração tentou te chamar e levou vácuo.",
+      "5 seguidas! Hoje nem enunciado de 20 linhas te assusta.",
+      "5 acertos. O sono olhou esse ritmo e foi embora.",
+      "5 seguidas! Cuidado pra não assustar a concorrência.",
+      "5 seguidas! Já dá pra fingir que domina o edital no almoço de família.",
+      "5 acertos. A banca tá jurando que isso aí é sorte de principiante.",
+      "5 seguidas! Olha o milagre: leu o \"incorreta\" no enunciado.",
+      "5 no bolso. O examinador já tá editando a próxima pra te quebrar.",
+      "5 seguidas! Sem cair no \"sempre\" e no \"nunca\"? Evolução bonita."
+    ]),
+    "8": Object.freeze([
+      "8 seguidas! Alguém avisa a banca que o jogo virou.",
+      "8 acertos. Já pode ir escolhendo a caneca da repartição.",
+      "8 seguidas! Tá colando do Vade Mecum ou virou gênio mesmo?",
+      "8 de 8. O examinador acabou de pedir café duplo.",
+      "8 seguidas! A FGV tá procurando uma pegadinha nova pra você.",
+      "8 acertos. Se cair na prova hoje, o fiscal pede autógrafo.",
+      "8 seguidas! Esse cérebro hoje tá rodando liso demais.",
+      "8 no bolso. Já dá pra sentir o cheiro do contracheque.",
+      "8 seguidas! A concorrência que lute pra acompanhar isso.",
+      "8 acertos. Nem o distrator mais maldoso teve chance.",
+      "8 seguidas! O Diário Oficial deu uma piscadinha ali.",
+      "8 de 8. Para de humilhar as alternativas erradas.",
+      "8 seguidas! Ritmo de quem quer sair da lista de espera.",
+      "8 acertos. A banca tá jurando que você já viu essa prova.",
+      "8 seguidas! Hoje a única coisa errada são as opções da banca."
+    ]),
+    "10": Object.freeze([
+      "10 seguidas! Dois dígitos. A banca pediu tempo técnico.",
+      "10 acertos! Já pode ir separando a roupa da posse.",
+      "10 seguidas! O examinador fechou o Word e foi chorar no banho.",
+      "10 de 10! Isso aí já é humilhação com a concorrência.",
+      "10 seguidas! O Diário Oficial acabou de reservar seu espaço.",
+      "10 seguidas! Já pode dar palestra não solicitada no grupo de estudos.",
+      "10 acertos! A banca colocou pegadinha e você passou rindo.",
+      "10 seguidas! Confessa: você abriu a lei seca na outra aba.",
+      "10 no placar! Nesse ritmo a concorrência vai pedir recurso no STJ.",
+      "10 seguidas! Tá acertando tanto que o gabarito ficou com vergonha."
+    ]),
+    "15": Object.freeze([
+      "15 seguidas! Suspeito... foi você que escreveu essa lei?",
+      "15 acertos! A banca vai anular a prova só por despeito.",
+      "15 seguidas! Desse jeito vão te chamar pra corrigir o edital.",
+      "15 de 15! Pode parar de fingir, você decorou o código todo.",
+      "15 seguidas! O gabarito oficial tá te pedindo revisão.",
+      "15 seguidas! Alguém avisa a banca que o gabarito vazou na sua cabeça.",
+      "15 acertos! Tá estudando sério ou só humilhando o algoritmo mesmo?",
+      "15 seguidas! Se cair desse jeito na prova, você entrega a folha em 20 minutos."
+    ]),
+    "20": Object.freeze([
+      "20 seguidas! Já pode assinar o termo de posse e pegar o crachá.",
+      "20 acertos! A banca desistiu e foi fazer outro concurso.",
+      "20 seguidas! Isso não é estudo, é aula particular pro examinador.",
+      "20 de 20! Se você errar agora, o erro é do gabarito.",
+      "20 seguidas! Já reservaram sua mesa perto do ar-condicionado.",
+      "20 seguidas! A banca tá pensando em cancelar o concurso só pra não te dar posse.",
+      "20 acertos! Já pode parar de estudar hoje e ir escolher o modelo do crachá."
+    ]),
+    "25+": Object.freeze([
+      "{n} seguidas! Desliga essa pessoa antes que acabe o banco de questões.",
+      "{n} acertos seguidos! A banca já tá te oferecendo vaga na equipe.",
+      "{n} seguidas! Tá estudando pro concurso ou quer comprar o órgão?",
+      "{n} no placar! Nesse ritmo você toma posse antes do edital sair.",
+      "{n} seguidas! Vai beber uma água, você já zerou a matéria hoje.",
+      "{n} acertos! Alguém confere se você não hackeou o gabarito.",
+      "{n} seguidas! O servidor do app tá suando pra acompanhar esse ritmo.",
+      "{n} no bolso! A concorrência acabou de trancar o cursinho.",
+      "{n} seguidas! Calma, deixa um pouco de vaga pros outros candidatos.",
+      "{n} acertos! Nem o autor da lei sabe tanto quanto você hoje.",
+      "{n} seguidas! Você tá respondendo ou psicografando o gabarito?",
+      "{n} no placar! O auxílio-alimentação já tá quase caindo na conta.",
+      "{n} seguidas! A banca vai ter que inventar jurisprudência nova pra te parar.",
+      "{n} acertos! Pisca um pouco, só pra gente saber que você não é um robô.",
+      "{n} seguidas! Nesse nível, o estágio probatório já veio aprovado.",
+      "{n} no bolso! O examinador pediu transferência de setor depois dessa.",
+      "{n} seguidas! Tá na hora de cobrar consultoria da própria banca.",
+      "{n} acertos! Seu cérebro hoje tá rodando liso sem travar um segundo.",
+      "{n} seguidas! Já pode escolher o ramal e a senha do ponto eletrônico.",
+      "{n} no placar! A pegadinha tentou entrar na tela e deu meia-volta.",
+      "{n} seguidas! Desse jeito vão colocar seu nome no edital como bibliografia.",
+      "{n} acertos! A banca olhou seu histórico e marcou reunião de emergência.",
+      "{n} seguidas! Isso aí já virou passeio no parque do funcionalismo.",
+      "{n} no bolso! Até as alternativas corretas tão com medo de você.",
+      "{n} seguidas! Alguém chama o cartório pra registrar esse fenômeno.",
+      "{n} acertos! Com essa sequência, o concurso é que presta prova pra você.",
+      "{n} seguidas! Você almoçou o Vade Mecum ou baixou uma atualização nova?",
+      "{n} no placar! A lista de aprovados vai abrir com o seu nome em negrito.",
+      "{n} seguidas! O algoritmo desistiu de te testar e agora só tá aplaudindo.",
+      "{n} acertos! Pode ir escolhendo a cor do carimbo da sua mesa."
+    ])
+  });
 
   const HIT_STREAK_MESSAGES = Object.freeze({
-    3: "3 seguidas. A banca já abriu recurso.",
-    5: "5 seguidas. O Zuckerberg quer comprar seu gabarito.",
-    8: "8 seguidas. O concorrente ainda tá escolhendo a caneta.",
-    10: "10 seguidas. A banca pediu vista do seu gabarito.",
-    15: "15 seguidas. O algoritmo do Zuck recomenda: siga esse concurseiro.",
-    20: "20 seguidas. A banca vai ter que estudar pra te pegar."
+    3: HIT_STREAK_POOLS["3"][0],
+    5: HIT_STREAK_POOLS["5"][0],
+    8: HIT_STREAK_POOLS["8"][0],
+    10: HIT_STREAK_POOLS["10"][0],
+    15: HIT_STREAK_POOLS["15"][0],
+    20: HIT_STREAK_POOLS["20"][0]
   });
+
+  function shuffleIndices(length) {
+    const arr = Array.from({ length }, (_, i) => i);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
+
+  function hydrateHitStreakBags() {
+    if (hitStreakBags) return hitStreakBags;
+    const bags = {};
+    let parsed = null;
+    try {
+      const raw = root.localStorage?.getItem(HIT_STREAK_BAGS_KEY);
+      if (raw) parsed = JSON.parse(raw);
+    } catch (_) {
+      parsed = null;
+    }
+    for (const key of Object.keys(HIT_STREAK_POOLS)) {
+      const poolLen = HIT_STREAK_POOLS[key].length;
+      const saved = parsed && typeof parsed === "object" ? parsed[key] : null;
+      const seen = new Set();
+      const queue = Array.isArray(saved?.queue)
+        ? saved.queue.filter(idx => {
+            if (!Number.isInteger(idx) || idx < 0 || idx >= poolLen || seen.has(idx)) return false;
+            seen.add(idx);
+            return true;
+          })
+        : [];
+      const last = Number.isInteger(saved?.last) && saved.last >= 0 && saved.last < poolLen
+        ? saved.last
+        : null;
+      bags[key] = { queue, last };
+    }
+    hitStreakBags = bags;
+    return hitStreakBags;
+  }
+
+  function persistHitStreakBags() {
+    if (!hitStreakBags) return;
+    try {
+      root.localStorage?.setItem(HIT_STREAK_BAGS_KEY, JSON.stringify(hitStreakBags));
+    } catch (_) {}
+  }
+
+  function drawFromStreakPool(key) {
+    const pool = HIT_STREAK_POOLS[key];
+    if (!pool || !pool.length) return null;
+    const bags = hydrateHitStreakBags();
+    const bag = bags[key] || (bags[key] = { queue: [], last: null });
+    if (bag.queue.length === 0) {
+      bag.queue = shuffleIndices(pool.length);
+      if (pool.length > 1 && bag.queue[bag.queue.length - 1] === bag.last) {
+        const swapIdx = 0;
+        const lastPos = bag.queue.length - 1;
+        const tmp = bag.queue[lastPos];
+        bag.queue[lastPos] = bag.queue[swapIdx];
+        bag.queue[swapIdx] = tmp;
+      }
+    }
+    const idx = bag.queue.pop();
+    bag.last = idx;
+    persistHitStreakBags();
+    return pool[idx];
+  }
 
   function getHitStreakMessage(streak) {
     const count = Number(streak) || 0;
-    if (Object.hasOwn(HIT_STREAK_MESSAGES, count)) return HIT_STREAK_MESSAGES[count];
-    if (count > 20 && count % 5 === 0) return count + " seguidas. Já pode pedir a posse.";
+    if (count >= 25 && count % 5 === 0) {
+      const template = drawFromStreakPool("25+");
+      return template ? template.replace(/\{n\}/g, String(count)) : null;
+    }
+    const key = String(count);
+    if (Object.hasOwn(HIT_STREAK_POOLS, key) && key !== "25+") {
+      return drawFromStreakPool(key);
+    }
     return null;
   }
 
@@ -667,6 +876,7 @@
     getDailyGoalState,
     setDailyGoalTarget,
     recordDailyGoalProgress,
+    HIT_STREAK_POOLS,
     HIT_STREAK_MESSAGES,
     getHitStreakMessage,
     ensureComboBanner,

@@ -471,11 +471,12 @@
       var comboTimer = null;
       function triggerComboBanner(streak) {
         if (!elComboBanner) return;
-        var msg = "";
-        if (streak === 3) msg = "Combo 3x · Tá fácil hoje, hein?";
-        else if (streak === 5) msg = "Combo 5x · A banca já tá suando frio";
-        else if (streak === 10) msg = "Combo 10x · Tá impossível, só falta a posse";
-        else if (streak > 10 && streak % 5 === 0) msg = "Combo " + streak + "x · Já pode pedir o distintivo";
+        var getMsg = window.Papiragram && window.Papiragram.celebrations && window.Papiragram.celebrations.getHitStreakMessage;
+        var msg = typeof getMsg === "function"
+          ? getMsg(streak)
+          : ((streak === 3 || streak === 5 || streak === 8 || streak === 10 || streak === 15 || streak === 20 || (streak >= 25 && streak % 5 === 0))
+            ? streak + " seguidas!"
+            : "");
         if (!msg) return;
 
         elComboBanner.textContent = msg;
