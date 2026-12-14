@@ -1008,9 +1008,12 @@ body.is-guest-challenge .pg-feed-dropdown,
 }
 
 /* Primitivos .pg-native-*, .pg-chip-bar, .pg-btn e .pg-sheet vivem em styles/papiragram.css */
-.pg-explore-view > .pg-native-search,
-.pg-train-hub > .pg-native-search {
+.pg-explore-view > .pg-native-search {
   margin-bottom: 0;
+}
+
+.pg-train-hub > .pg-native-search {
+  margin-block-end: var(--space-4);
 }
 
 .pg-explore-view > .pg-native-results-list:empty,
