@@ -748,5 +748,23 @@ test("Studio Editorial com as migrations versionadas no Postgres local", { skip:
       assert.equal(goldItem.ponto_chave, fullTip);
       assert.equal(goldItem.gabarito, "A");
     });
+
+    await t.test("studio_edit_and_approve_factory_card preserva p_reason_note quando original = amended sem duplicar decisão", async () => {
+      await db.exec("reset role");
+      await db.exec(migration("20261214140000_studio_preserve_note_on_noop_edit"));
+      const cardNoop = draft("Noop edit com nota", "fgv");
+      await act("", "service_role");
+      await stage([cardNoop]);
+      await act(admin);
+      const q = await cardInQueue(cardNoop.id);
+      await one("select public.studio_edit_and_approve_factory_card($1,$2,$3,$4,$5) value", [
+        q.id, q.card_version_token, { enunciado: q.content_payload.enunciado }, true, "  Aprovado sem edição, ótimo exemplo.  "
+      ]);
+      const rows = await decisions(q.id);
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].decision, "approved");
+      assert.equal(rows[0].is_gold_example, true);
+      assert.equal(rows[0].reason_note, "Aprovado sem edição, ótimo exemplo.");
+    });
   });
 });

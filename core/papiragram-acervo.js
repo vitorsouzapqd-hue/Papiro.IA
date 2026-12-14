@@ -470,8 +470,8 @@
 
       var comboTimer = null;
       function triggerComboBanner(streak) {
-        if (!elComboBanner) return;
-        var getMsg = window.Papiragram && window.Papiragram.celebrations && window.Papiragram.celebrations.getHitStreakMessage;
+        var celebrations = window.Papiragram && window.Papiragram.celebrations;
+        var getMsg = celebrations && celebrations.getHitStreakMessage;
         var msg = typeof getMsg === "function"
           ? getMsg(streak)
           : ((streak === 3 || streak === 5 || streak === 8 || streak === 10 || streak === 15 || streak === 20 || (streak >= 25 && streak % 5 === 0))
@@ -479,18 +479,24 @@
             : "");
         if (!msg) return;
 
-        elComboBanner.textContent = msg;
-        elComboBanner.classList.remove("is-show");
-        void elComboBanner.offsetWidth;
-        elComboBanner.classList.add("is-show");
         haptic([14, 30, 18]);
         if (window.mhMotion && window.mhMotion.pop) {
           window.mhMotion.pop(elSessionPill, "success");
         }
+        if (celebrations && typeof celebrations.showComboToast === "function") {
+          celebrations.showComboToast(msg);
+          return;
+        }
+        if (!elComboBanner) return;
+        elComboBanner.textContent = msg;
+        elComboBanner.classList.remove("is-show");
+        void elComboBanner.offsetWidth;
+        elComboBanner.classList.add("is-show");
         clearTimeout(comboTimer);
         comboTimer = setTimeout(function () {
           elComboBanner.classList.remove("is-show");
-        }, 2100);
+          elComboBanner.textContent = "";
+        }, 3800);
       }
 
       function syncThemeUi() {

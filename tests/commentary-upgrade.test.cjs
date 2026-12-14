@@ -89,6 +89,25 @@ test("domain-rules rejeita comentário curto, inchado, falta de ponto_chave e di
     /texto simples, sem marcação \*\*/
   );
 
+  for (const invalidTip of [
+    "Regra com *italico* não é permitida no macete curto.",
+    "Regra com _sublinhado_ não é permitida no macete curto.",
+    "Regra com `codigo` inline não é permitida no macete."
+  ]) {
+    assert.throws(
+      () => makeQuestionCard({ style: "cebraspe" }, { ponto_chave: invalidTip }),
+      /texto simples, sem marcação \*\*/
+    );
+  }
+
+  for (const validTechTip of [
+    "Use SELECT * FROM usuarios apenas quando todas as colunas forem necessárias.",
+    "Prefira identificadores em snake_case nas tabelas do banco relacional."
+  ]) {
+    const okCard = makeQuestionCard({ style: "cebraspe" }, { ponto_chave: validTechTip });
+    assert.equal(okCard.content_payload.ponto_chave, validTechTip);
+  }
+
   // Rejeita texto inchado acima do teto (C/E > 560 e ME > 960)
   assert.throws(
     () => makeQuestionCard({ style: "cebraspe" }, {

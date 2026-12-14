@@ -2,7 +2,7 @@
 
 - **Última calibração:** 14/12/2026 (versão inicial consolidada)
 - **Fonte:** padrões validados da Fábrica v2 e calibrados via `npm run factory:editorial-digest`
-- **Teto obrigatório:** manter entre **15 e 20 regras consolidadas** (máximo absoluto: 20) e **5 a 8 exemplos curtos Antes vs. Depois** (máximo absoluto: 8). Ao calibrar, promova padrões recorrentes e pode regras redundantes ou já absorvidas.
+- **Teto obrigatório:** manter **até 20 regras consolidadas** (limite máximo: 20) e **até 8 exemplos curtos Antes vs. Depois** (limite máximo: 8). Ao calibrar, promova padrões recorrentes e pode regras redundantes ou já absorvidas.
 
 ## Regras Consolidadas (12/20)
 

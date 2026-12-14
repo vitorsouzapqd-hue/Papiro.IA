@@ -5,7 +5,7 @@
 - O Papiro IA é o acervo offline-first (`index.html`, `bateria.html`, `mapa.html`, `caderno-erros.html`, `simulado.html`, `painel.html`, `guia.html`). O Papiragram acrescenta feed mobile, treino, simulado, progresso e studio (`reels.html`, `progresso.html`, `loja.html`, `ligas.html`, `studio.html`), tudo em HTML, CSS e JS puros sem transpilação.
 - `core/brand.js` centraliza marca, slogan (`Dopamina que aprova.`) e assinatura.
 - A Vercel serve `dist/` e mantém os endpoints em `api/` (`create-checkout.js`, `desafio.js`, `payment-webhook.js`) e `server/papiragram-billing.js`.
-- `node tools/build-public.cjs` aplica hashes de publicação, gera `dist/` e grava o manifesto em `dist/sw.js` e `dist/core/pwa.js` (precache `3,95 MiB`; prefixo vigente em `sw.js`: `papiro-ia-shell-v26-`).
+- `node tools/build-public.cjs` aplica hashes de publicação, gera `dist/` e grava o manifesto em `dist/sw.js` e `dist/core/pwa.js` (precache `3,95 MiB`; prefixo vigente em `sw.js`: `papiro-ia-shell-v27-`).
 - `core/pwa.js` e `styles/pwa-viewport.css` gerenciam offline, barra do sistema e adaptação de teclado em modais.
 - O projeto Supabase `Papiro.IA` usa PostgreSQL 17 (`us-east-1`). A sincronização do acervo usa `user_state` (`mh-estudos-*`). A Fábrica local usa `factory/scripts/*.cjs` com `@supabase/supabase-js`.
 - `package.json` exige Node >= 22.13; o CI roda em Node 24 e Python 3.12.
@@ -35,7 +35,7 @@
 - **Política de acesso vigente (`papiragram_private.access_policy`):**
   - `objective_questions_only = true`, `factory_v2_catalog_only = false`, `enforce_freemium = true` (15 cards/dia no Grátis).
   - Recursos Pro sob `enforce_freemium = true`: filtros/busca em `get_explore_feed`, `search_focus_cards`, `get_focus_catalog_counts`, `get_error_notebook`, `get_papiragram_mock_exams`, revisão de Salvos e **Simulados Compartilhados** (`create_shared_mock_exam` / `submit_shared_mock_exam`).
-- **Migrations de referência:** `20261214120000` (`20261214144116`) e `20261214130000_editorial_continuous_learning.sql` (`20261214172552`). Nenhuma migration pendente.
+- **Migrations de referência:** `20261214130000` (`20261214172552`) e `20261214140000_studio_preserve_note_on_noop_edit.sql` (`20261214183531`). Nenhuma migration pendente.
 
 ## 4. Contratos, Fábrica e Decisões Fechadas
 
@@ -49,6 +49,7 @@
 
 Histórico anterior consolidado em `docs/arquivo/HISTORICO_ATUALIZACOES.md`.
 
-- **14/12/2026, Aprendizado Contínuo Editorial e Precache `3,95 MiB`:** Migration `20261214130000` (`20261214172552`) em `get_mrp_editorial_memory`, `studio_edit_and_approve_factory_card` e `editorial_review_decisions`; atualizados Studio, `factory:editorial-digest`, skills `03`/`04`, `build-public.cjs` (ícones/KaTeX sob demanda, `3,95 MiB`) e `sw.js` (`v26`).
+- **14/12/2026, Fechamento de Auditoria:** `20261214140000` (`20261214183531`) preserva `p_reason_note` em no-op edit; `domain-rules.cjs` bloqueia Markdown em `ponto_chave` sem falso positivo técnico; tetos de estilo (`<=20`/`<=8`); `triggerComboBanner` delega para `showComboToast`; limpeza de `hit-streak-bags-v1` no `signOut()`; `sw.js` (`v27`).
+- **14/12/2026, Aprendizado Contínuo Editorial e Precache `3,95 MiB`:** Migration `20261214130000` (`20261214172552`) em `get_mrp_editorial_memory`, `studio_edit_and_approve_factory_card` e `editorial_review_decisions`; atualizados Studio, `factory:editorial-digest`, skills `03`/`04`, `build-public.cjs` (`3,95 MiB`) e `sw.js` (`v26`).
 - **14/12/2026, Ativação Comercial Freemium (15/dia) e Paywall:** Aplicada `20261214120000` (`20261214144116`) com `enforce_freemium = true` e gatilhos de simulado; alinhado gating, Paywall (`PRO`, `2 MESES GRÁTIS`), `sw.js` (`v25`) e deploy (`dpl_5n2Msi6bdfVQdCSxFfp7ttcnNyw1`).
 - **14/12/2026, Precache < 5 MiB e Motores:** Excluídos não-offline (`4,96 MiB`), `v24` em `sw.js`, aplicada `20261214110000` (`20261214142842`) após `20261214100000` (`20261214142308`), deploy `dpl_CzxW52g6GjhYgBfNV7xyh9dep5cq`.

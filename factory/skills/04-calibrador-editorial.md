@@ -21,7 +21,7 @@ Execute este protocolo após revisar lotes no Studio para consolidar o aprendiza
 1. **Promover padrões recorrentes:** transforme correções repetidas (2 ou mais ocorrências, ou falha crítica de banca/clareza) em regra clara e acionável.
 2. **Atualizar exemplos Antes vs. Depois:** substitua exemplos genéricos ou já superados por pares reais e curtos extraídos do digest (mantendo anonimização e redação limpa).
 3. **Respeitar o teto estrito:**
-   - **Regras consolidadas:** manter estritamente entre **15 e 20 regras** (nunca ultrapassar 20; pode regras redundantes, fundindo regras próximas ou removendo as que já viraram hábito consistente com baixa ocorrência recente).
-   - **Exemplos Antes vs. Depois:** manter estritamente entre **5 e 8 exemplos curtos** (nunca ultrapassar 8; substitua o exemplo menos informativo ao incluir um novo).
+   - **Regras consolidadas:** manter **até 20 regras** (limite máximo: 20; pode regras redundantes, fundindo regras próximas ou removendo as que já viraram hábito consistente com baixa ocorrência recente).
+   - **Exemplos Antes vs. Depois:** manter **até 8 exemplos curtos** (limite máximo: 8; substitua o exemplo menos informativo ao incluir um novo).
 4. **Atualizar o cabeçalho:** registre a data atual da calibração (formato `dd/mm/aaaa`) e as contagens atuais (`X/20` regras e `Y/8` exemplos).
 5. **Higiene e segurança:** aplique o [Filtro Anti-IA](../../docs/BRAND_AND_VOICE.md#6-filtro-anti-ia-fala-de-gente-vs-fala-de-robô), escreva em PT-BR escaneável, sem travessões (em-dash), e nunca copie chaves de API, dados pessoais ou trechos protegidos de `fontes/`.

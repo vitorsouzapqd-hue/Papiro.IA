@@ -221,7 +221,8 @@
       "mh-estudos-papiragram-report-outbox-v1",
       "mh-estudos-papiragram-curator-summary-v1",
       "mh-estudos-papiragram-mock-exam-v1",
-      "mh-estudos-papiragram-sprint-best-v1"
+      "mh-estudos-papiragram-sprint-best-v1",
+      "mh-estudos-papiragram-hit-streak-bags-v1"
     ].forEach(function (k) { ldel(k); });
     try {
       var globalPrefixes = [

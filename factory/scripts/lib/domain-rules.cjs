@@ -120,8 +120,13 @@ function validateQuestion(card, cardPayload, facts, conflicts, order) {
   check(length(commentary.trap_alert.trim()) >= 40, "commentary.trap_alert deve ter pelo menos 40 caracteres.");
   check(text(ponto_chave) && length(ponto_chave.trim()) >= 30 && length(ponto_chave.trim()) <= 130,
     "content_payload.ponto_chave é obrigatório e deve ter entre 30 e 130 caracteres.");
-  check(!ponto_chave.includes("**"),
-    "content_payload.ponto_chave deve ser texto simples, sem marcação **.");
+  const hasPontoChaveMarkdown =
+    /\*\*[^\s*](?:[^*\n]*?[^\s*])?\*\*/.test(ponto_chave) ||
+    /(?<!\*)\*(?!\*|\s)[^*\n]+?(?<!\s)\*(?!\*)/.test(ponto_chave) ||
+    /(?<![\p{L}\p{N}_])_[^\s_](?:[^_\n]*?[^\s_])?_(?![\p{L}\p{N}_])/u.test(ponto_chave) ||
+    /`[^`\n]+`/.test(ponto_chave);
+  check(!hasPontoChaveMarkdown,
+    "content_payload.ponto_chave deve ser texto simples, sem marcação ** ou Markdown (*, _, `).");
 
   const distractorsNote = formato === "multipla_escolha" ? formatDistractorsNote(commentary.distractors_note) : "";
   if (formato === "multipla_escolha") {

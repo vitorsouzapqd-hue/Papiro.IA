@@ -255,9 +255,10 @@ test("getHitStreakMessage substitui {n} em 25, 30, 35 e retorna null fora dos ma
   }
 });
 
-test("core/papiragram-acervo.js integra getHitStreakMessage para marcos 8, 15 e 20 usando textContent", () => {
+test("core/papiragram-acervo.js delega para showComboToast e limpa textContent no fallback", () => {
   const src = read("core/papiragram-acervo.js");
   assert.match(src, /getHitStreakMessage/);
+  assert.match(src, /showComboToast/);
   assert.doesNotMatch(src, /Combo 3x · Tá fácil hoje/);
 
   const fnMatch = src.match(/function triggerComboBanner\(streak\)\s*\{[\s\S]*?\n\s{6}\}/);
@@ -265,6 +266,14 @@ test("core/papiragram-acervo.js integra getHitStreakMessage para marcos 8, 15 e 
   assert.doesNotMatch(fnMatch[0], /innerHTML/);
 
   const { celebrations } = loadCelebrations({ localStorage: createMemoryStorage() });
+  const toasted = [];
+  const delegatedCelebrations = {
+    ...celebrations,
+    showComboToast: msg => {
+      toasted.push(msg);
+      return true;
+    }
+  };
   const elComboBanner = {
     textContent: "",
     classList: {
@@ -274,22 +283,41 @@ test("core/papiragram-acervo.js integra getHitStreakMessage para marcos 8, 15 e 
       remove(c) { this.removed.push(c); }
     }
   };
-  const sandbox = {
+  const delegatedSandbox = {
     elComboBanner,
     elSessionPill: {},
     comboTimer: null,
     haptic: () => {},
-    setTimeout: fn => 1,
+    setTimeout: () => 1,
     clearTimeout: () => {},
-    window: { Papiragram: { celebrations } }
+    window: { Papiragram: { celebrations: delegatedCelebrations } }
   };
-  vm.runInNewContext(`${fnMatch[0]}; this.triggerComboBanner = triggerComboBanner;`, sandbox);
+  vm.runInNewContext(`${fnMatch[0]}; this.triggerComboBanner = triggerComboBanner;`, delegatedSandbox);
 
   for (const streak of [8, 15, 20]) {
-    sandbox.triggerComboBanner(streak);
+    delegatedSandbox.triggerComboBanner(streak);
     assert.ok(
-      celebrations.HIT_STREAK_POOLS[String(streak)].includes(elComboBanner.textContent),
-      `Acervo deve exibir mensagem de HIT_STREAK_POOLS para streak ${streak}`
+      celebrations.HIT_STREAK_POOLS[String(streak)].includes(toasted.at(-1)),
+      `Acervo deve delegar mensagem de HIT_STREAK_POOLS para showComboToast no streak ${streak}`
     );
   }
+  assert.equal(elComboBanner.textContent, "", "Quando showComboToast existe, não deve usar elComboBanner");
+
+  const fallbackTimers = [];
+  const fallbackSandbox = {
+    elComboBanner,
+    elSessionPill: {},
+    comboTimer: null,
+    haptic: () => {},
+    setTimeout: (fn, ms) => { fallbackTimers.push({ fn, ms }); return fallbackTimers.length; },
+    clearTimeout: () => {},
+    window: {}
+  };
+  vm.runInNewContext(`${fnMatch[0]}; this.triggerComboBanner = triggerComboBanner;`, fallbackSandbox);
+
+  fallbackSandbox.triggerComboBanner(8);
+  assert.equal(elComboBanner.textContent, "8 seguidas!");
+  assert.equal(fallbackTimers.at(-1).ms, 3800);
+  fallbackTimers.at(-1).fn();
+  assert.equal(elComboBanner.textContent, "", "Fallback deve limpar textContent ao ocultar o banner");
 });

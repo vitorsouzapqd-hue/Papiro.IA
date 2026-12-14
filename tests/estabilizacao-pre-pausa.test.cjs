@@ -713,7 +713,8 @@ test("P1.4 · signOut() limpa chaves globais de localStorage sem vazar entre con
     "mh-estudos-papiragram-report-outbox-v1",
     "mh-estudos-papiragram-curator-summary-v1",
     "mh-estudos-papiragram-mock-exam-v1",
-    "mh-estudos-papiragram-sprint-best-v1"
+    "mh-estudos-papiragram-sprint-best-v1",
+    "mh-estudos-papiragram-hit-streak-bags-v1"
   ];
   for (const k of globalKeys) localStorage.setItem(k, "valor");
   localStorage.setItem("mh-estudos-theme", "dark");
