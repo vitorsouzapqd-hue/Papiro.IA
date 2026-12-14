@@ -70,9 +70,34 @@
       return base;
     }
     if (prof === "dominado" || prof === "perito") {
-      return level === 1 ? 6 : 14;
+      if (level === 1) return 4;
+      const tier = String(card?.difficulty_tier || "").trim().toLowerCase();
+      if (level === 3 || tier === "fgv") return 18;
+      if (tier === "fcc_outras") return 16;
+      if (tier === "cebraspe") return 15;
+      return 14;
     }
     return 0;
+  }
+
+  function resolveConsolidationCounts(nodeId, consolidationStats, snapshot) {
+    const sessionStat = consolidationStats?.get(nodeId);
+    const recent = snapshot?.client_context?.topics?.[nodeId]?.recent;
+    if (!Array.isArray(recent) || !recent.length) return sessionStat || null;
+    const counts = {
+      1: Number(sessionStat?.counts?.[1] || 0),
+      2: Number(sessionStat?.counts?.[2] || 0),
+      3: Number(sessionStat?.counts?.[3] || 0)
+    };
+    let total = Number(sessionStat?.total || 0);
+    for (const row of recent) {
+      const lvl = Number(row?.difficulty);
+      if (lvl === 1 || lvl === 2 || lvl === 3) {
+        counts[lvl]++;
+        total++;
+      }
+    }
+    return total >= 1 ? { total, counts } : null;
   }
 
   function normalizeBoardName(value) {
@@ -85,7 +110,7 @@
 
   function scoreCard(card, { topic, blindRank, nextLevelProgress = 0, unseen = false, recent = false,
     sameDiscipline = false, validation = false, deferred = false, consolidationCounts = null,
-    preferredBoards = null } = {}) {
+    preferredBoards = null, recentErrorConcept = false } = {}) {
     const tier = priorities[topic?.priority_tier] || 1;
     let score = tier - 1;
     let reason = null;
@@ -95,6 +120,7 @@
     }
     if (topic?.needs_review) {
       score += 38 + 10 * tier;
+      if (recentErrorConcept) score += 12;
       reason ||= "review";
     }
     if (Number.isInteger(blindRank)) {
@@ -214,7 +240,7 @@
   function rankCards(entries, { snapshot, nextLevelProgress = () => 0, seen = new Set(),
     recentViews = new Map(), now = 0, lastDisciplines = [], validationFor = () => null,
     consolidationStats = null, activeDisciplineIds = null, reportedIds = null,
-    excludeIds = null, preferredBoards = null,
+    excludeIds = null, preferredBoards = null, recentErrorConcepts = null,
     focusActive = false, focusNodeId = null, focusQuery = "", topicMap = null } = {}) {
     const inFocus = Boolean(focusActive || focusNodeId || String(focusQuery || "").trim());
     const activeSet = activeDisciplineIds
@@ -258,14 +284,18 @@
       const topic = topics.get(nodeId);
       const history = snapshot?.client_context?.topics?.[nodeId]?.seen_ids;
       const last = Math.max(recentViews.get(card.id) || 0, Date.parse(card.last_answered_at) || 0);
+      const recentConceptSet = recentErrorConcepts?.get?.(nodeId)
+        || (Array.isArray(snapshot?.client_context?.recent_error_concepts?.[nodeId])
+          ? new Set(snapshot.client_context.recent_error_concepts[nodeId]) : null);
       const result = scoreCard(card, {
         topic, blindRank: blind.get(nodeId), nextLevelProgress: topic ? nextLevelProgress(topic) : 0,
         unseen: !last && Boolean(history && !history.includes(card.id)),
         recent: last > 0 && last <= now && now - last < cooldown,
         sameDiscipline: Boolean(repeat && card.discipline_id === repeat),
         validation: validation?.ready, deferred: Boolean(validation && !validation.ready),
-        consolidationCounts: consolidationStats?.get(nodeId) || null,
-        preferredBoards: boardSet
+        consolidationCounts: resolveConsolidationCounts(nodeId, consolidationStats, snapshot),
+        preferredBoards: boardSet,
+        recentErrorConcept: Boolean(card.concept_key && recentConceptSet?.has?.(card.concept_key))
       });
       const quotaCapped = !freePractice && !validation?.ready && topicCapped(snapshot, topic, now);
       return [{ entry, index, ...result, quotaCapped,

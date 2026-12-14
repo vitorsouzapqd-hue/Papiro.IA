@@ -231,7 +231,7 @@
         items.push(btn);
       };
 
-      addChip("Personalizado", "", false, guestMode ? guestNotice : openCycle, true, null, ICONS.stories());
+      addChip("Personalizado", "", false, guestMode ? guestNotice : openCycle, true, null, (ICONS.sparkles || ICONS.stories)());
 
       addChip("Mistura", "ALL", !guestMode && state.feedSource === "for_you", guestMode ? guestNotice : () => {
         if (state.feedSource !== "for_you") switchFeed("for_you");

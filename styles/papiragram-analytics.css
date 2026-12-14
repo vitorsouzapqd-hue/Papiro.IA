@@ -1503,7 +1503,7 @@ dialog.pg-exam-map-sheet {
   .pg-exam {
     min-inline-size: 0;
   }
-  .ig-frame > :not(.ig-topbar) :is(button:not(.pg-chip):not(.pg-circle-btn):not(.pg-nf-help):not(.pg-exam-step-btn):not(.pg-exam-doubt-btn):not(.pg-native-search-clear):not(.pg-saved-remove-btn), a[class], select),
+  .ig-frame > :not(.ig-topbar) :is(button:not(.pg-chip):not(.pg-circle-btn):not(.pg-nf-help):not(.pg-exam-step-btn):not(.pg-exam-doubt-btn):not(.pg-native-search-clear):not(.pg-saved-remove-btn):not(.pg-explore-strip-btn), a[class], select),
   .pg-subpage-frame :is(button:not(.pg-chip):not(.pg-circle-btn):not(.pg-nf-help):not(.pg-native-search-clear), a[class], select),
   .pg-sheet-backdrop :is(button:not(.pg-chip):not(.pg-circle-btn):not(.pg-nf-help):not(.pg-native-search-clear), a[class]),
   .pg-paywall :is(button:not(.pg-chip):not(.pg-circle-btn), a[class]),

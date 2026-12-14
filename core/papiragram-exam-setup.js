@@ -117,6 +117,69 @@
       };
     }
 
+    const EXAM_TITLES_KEY = "mh-estudos-papiragram-mock-exam-titles-v1";
+
+    function readExamTitles() {
+      try {
+        const raw = root.localStorage?.getItem(EXAM_TITLES_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function getExamTitle(examId, fallback) {
+      if (!examId) return fallback;
+      const custom = readExamTitles()[examId];
+      return typeof custom === "string" && custom.trim() ? custom.trim() : fallback;
+    }
+
+    function setExamTitle(examId, nextTitle) {
+      if (!examId) return;
+      const titles = readExamTitles();
+      const cleaned = String(nextTitle || "").trim();
+      if (cleaned) titles[examId] = cleaned;
+      else delete titles[examId];
+      try {
+        root.localStorage?.setItem(EXAM_TITLES_KEY, JSON.stringify(titles));
+      } catch (_) {}
+    }
+
+    function openRenameModal(item, defaultTitle, titleEl) {
+      const modal = uiKit.bottomSheet({
+        title: "Renomear simulado",
+        subtitle: "Deixe em branco para usar o nome padrão."
+      });
+      const searchBox = el("div", null, "pg-native-search");
+      const input = el("input", null, "pg-native-search-input");
+      input.type = "text";
+      input.maxLength = 60;
+      input.placeholder = defaultTitle;
+      input.value = getExamTitle(item.id, "") || "";
+      input.setAttribute("aria-label", "Nome do simulado");
+      searchBox.append(input);
+      modal.body.append(searchBox);
+
+      const submit = () => {
+        setExamTitle(item.id, input.value);
+        titleEl.textContent = getExamTitle(item.id, defaultTitle);
+        modal.close();
+      };
+      input.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          submit();
+        }
+      });
+
+      const cancelBtn = uiKit.actionButton({ label: "Cancelar", variant: "text", onClick: () => modal.close() });
+      const saveBtn = uiKit.actionButton({ label: "Salvar", variant: "primary", className: "pg-nf-apply", onClick: submit });
+      modal.footer.append(cancelBtn, saveBtn);
+      modal.open();
+      setTimeout(() => { input.focus?.(); input.select?.(); }, 40);
+    }
+
     function updateHistory(history) {
       if (!historyPanel) return;
       if (!Array.isArray(history) || !history.length) {
@@ -130,10 +193,11 @@
         const row = el("article", null, "pg-native-row pg-exam-history-row");
         const copy = el("div", null, "pg-native-row-copy");
         const total = Number(item.total);
-        const title = Number.isInteger(total) && total > 0
+        const defaultTitle = Number.isInteger(total) && total > 0
           ? "Simulado de " + number(total) + (total === 1 ? " questão" : " questões")
           : "Simulado concluído";
-        copy.append(el("strong", title));
+        const titleEl = el("strong", getExamTitle(item.id, defaultTitle));
+        copy.append(titleEl);
         const facts = [];
         const finished = new Date(item.finished_at);
         if (item.finished_at && Number.isFinite(finished.getTime())) {
@@ -147,6 +211,13 @@
           right.append(el("strong", charts.percent(item.utilization_pct), "pg-native-row-val pg-exam-history-score"));
         }
         const actions = el("div", null, "pg-exam-row-actions");
+        if (item.id) {
+          actions.append(uiKit.actionButton({
+            label: "Renomear",
+            variant: "text",
+            onClick: () => openRenameModal(item, defaultTitle, titleEl)
+          }));
+        }
         for (const [label, section] of [["Resultado", "summary"], ["Gabarito", "answerKey"]]) {
           actions.append(uiKit.actionButton({
             label, variant: "text", onClick: () => onOpenReport(item.id, section)

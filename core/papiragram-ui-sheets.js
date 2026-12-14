@@ -82,7 +82,7 @@
     const list = element("div", null, "pg-nf-disc-list");
     const clear = actionButton({ label: "Limpar", variant: "text", disabled: true, onClick: () => select([]) });
     const save = actionButton({
-      label: "Salvar ciclo",
+      label: "Salvar Feed",
       variant: "primary",
       className: "pg-nf-apply",
       disabled: true,

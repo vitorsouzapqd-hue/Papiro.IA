@@ -17,7 +17,8 @@
   var PAPIRAGRAM_REVIEW_KEY = "mh-estudos-papiragram-review";
   var PAPIRAGRAM_SAVED_KEY = "mh-estudos-papiragram-saved";
   var PAPIRAGRAM_META_KEY = "mh-estudos-papiragram-meta";
-  var PAPIRAGRAM_KEYS = [PAPIRAGRAM_REVIEW_KEY, PAPIRAGRAM_SAVED_KEY, PAPIRAGRAM_META_KEY];
+  var PAPIRAGRAM_EXAM_TITLES_KEY = "mh-estudos-papiragram-mock-exam-titles-v1";
+  var PAPIRAGRAM_KEYS = [PAPIRAGRAM_REVIEW_KEY, PAPIRAGRAM_SAVED_KEY, PAPIRAGRAM_META_KEY, PAPIRAGRAM_EXAM_TITLES_KEY];
 
   var SYNC_KEYS = [
     "mh-estudos-library",

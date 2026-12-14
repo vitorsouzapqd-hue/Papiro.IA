@@ -868,7 +868,7 @@
             }] : [];
           }));
           blocks.push(expanded.mount(achSec, {
-            legacy, legacyCalculated: data.achievements.filter(item => item.unlocked || item.id === "unbeaten_10"),
+            legacy, legacyCalculated: data.achievements.filter(item => item.unlocked && item.id !== "first_step" && item.id !== "unbeaten_10"),
             initial: window.Papiragram.achievementClient.cached(profile.user_id), userId: profile.user_id, streak
           }));
         } else {
