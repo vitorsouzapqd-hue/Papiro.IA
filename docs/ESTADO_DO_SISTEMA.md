@@ -5,7 +5,7 @@
 - O Papiro IA é o acervo offline-first (`index.html`, `bateria.html`, `mapa.html`, `caderno-erros.html`, `simulado.html`, `painel.html`, `guia.html`). O Papiragram acrescenta feed mobile, treino, simulado, progresso e studio (`reels.html`, `progresso.html`, `loja.html`, `ligas.html`, `studio.html`), tudo em HTML, CSS e JS puros sem transpilação.
 - `core/brand.js` centraliza marca, slogan (`Dopamina que aprova.`) e assinatura.
 - A Vercel serve `dist/` e mantém os endpoints em `api/` (`create-checkout.js`, `desafio.js`, `payment-webhook.js`) e `server/papiragram-billing.js`.
-- `node tools/build-public.cjs` aplica hashes de publicação, gera `dist/` e grava o manifesto em `dist/sw.js` e `dist/core/pwa.js` (precache `3,95 MiB`; prefixo vigente em `sw.js`: `papiro-ia-shell-v28-`).
+- `node tools/build-public.cjs` aplica hashes de publicação, gera `dist/` e grava o manifesto em `dist/sw.js` e `dist/core/pwa.js` (precache `3,95 MiB`; prefixo vigente em `sw.js`: `papiro-ia-shell-v31-`).
 - `core/pwa.js` e `styles/pwa-viewport.css` gerenciam offline, barra do sistema e adaptação de teclado em modais.
 - O projeto Supabase `Papiro.IA` usa PostgreSQL 17 (`us-east-1`). A sincronização do acervo usa `user_state` (`mh-estudos-*`). A Fábrica local usa `factory/scripts/*.cjs` com `@supabase/supabase-js`.
 - `package.json` exige Node >= 22.13; o CI roda em Node 24 e Python 3.12.
@@ -49,7 +49,7 @@
 
 Histórico anterior consolidado em `docs/arquivo/HISTORICO_ATUALIZACOES.md`.
 
+- **14/12/2026, Redesign UX do Studio Editorial (Etapas 1, 2 e Fluxo):** Shell de linha única, botões `.pg-btn*`, Fila WYSIWYG em 3 colunas com edição ao vivo (`Ctrl+Enter`), atalhos `1..9` + `←`/`→` (mantendo `↑`/`↓` para rolagem), auto-avanço, filtro Só pendentes, reload silencioso e seletor `--quantity` no MRP (`sw.js` `v31`).
 - **14/12/2026, Sistema de Níveis 1 a 100 (12 Faixas · 230.000 XP):** Substituída a curva antiga por `XP_PHASES` (12 faixas, teto em `230.000 XP` / Nível 100, `isMaxLevel`, zero travessões) em `core/papiragram-core.js` e `core/papiragram-gamification.js`; atualizados Perfil, aba XP e Níveis, celebrações, Share Cards 9:16, `docs/NIVEIS.md` e `sw.js` (`v28`).
 - **14/12/2026, Fechamento de Auditoria:** `20261214140000` (`20261214183531`) preserva `p_reason_note` em no-op edit; `domain-rules.cjs` bloqueia Markdown em `ponto_chave` sem falso positivo técnico; tetos de estilo (`<=20`/`<=8`); `triggerComboBanner` delega para `showComboToast`; limpeza de `hit-streak-bags-v1` no `signOut()`; `sw.js` (`v27`).
 - **14/12/2026, Aprendizado Contínuo Editorial e Precache `3,95 MiB`:** Migration `20261214130000` (`20261214172552`) em `get_mrp_editorial_memory`, `studio_edit_and_approve_factory_card` e `editorial_review_decisions`; atualizados Studio, `factory:editorial-digest`, skills `03`/`04`, `build-public.cjs` (`3,95 MiB`) e `sw.js` (`v26`).
-- **14/12/2026, Ativação Comercial Freemium (15/dia) e Paywall:** Aplicada `20261214120000` (`20261214144116`) com `enforce_freemium = true` e gatilhos de simulado; alinhado gating, Paywall (`PRO`, `2 MESES GRÁTIS`), `sw.js` (`v25`) e deploy (`dpl_5n2Msi6bdfVQdCSxFfp7ttcnNyw1`).

@@ -4,6 +4,87 @@
   const pg = root.Papiragram;
   const contracts = root.mhPapiragramContracts;
 
+  function buildPreviewCard(card, nodeName) {
+    const isFlashcard = Boolean(contracts?.isFlashcard?.(card) || card?.content_payload?.formato === "flashcard");
+    const previewCard = {
+      ...card,
+      card_type: isFlashcard ? "flashcard" : card.card_type,
+      _topicName: card._topicName || card.topic_name || (card.primary_node_id && nodeName?.(card.primary_node_id)) || "",
+      _disciplineName: card._disciplineName || card.discipline_name || ""
+    };
+    if (previewCard.cognitive_tier && previewCard.card_type === "question") {
+      previewCard.content_payload = { ...previewCard.content_payload, cognitive_tier: previewCard.cognitive_tier };
+    }
+    return previewCard;
+  }
+
+  function buildPreviewItem(card, postAnswer) {
+    if (!postAnswer) {
+      return { card, resolved: false, chosen: null, correct: null, result: null, slide: 0 };
+    }
+    if (card.card_type === "flashcard") {
+      return { card, resolved: true, flashcardRevealed: true, chosen: "lembrei", correct: true, result: null, slide: 0 };
+    }
+    if (card.card_type === "question") {
+      return {
+        card,
+        resolved: true,
+        chosen: card.content_payload?.gabarito ?? null,
+        correct: true,
+        commentOpen: true,
+        result: null,
+        slide: 0
+      };
+    }
+    if (card.card_type === "poll") {
+      const choice = card.content_payload?.gabarito ?? card.content_payload?.opcoes?.[0]?.id ?? null;
+      return { card, resolved: true, chosen: choice, correct: true, result: null, slide: 0 };
+    }
+    return { card, resolved: true, chosen: null, correct: null, result: null, slide: 0 };
+  }
+
+  function renderMobilePreview(container, card, { el, nodeName, postAnswer = false, frameClass = "" } = {}) {
+    const createEl = el || pg.uiKit.element;
+    const previewCard = buildPreviewCard(card, nodeName);
+    const app = createEl("div", null, "ig-app pg-studio-preview-app");
+    const frame = createEl("div", null, ("ig-frame pg-studio-preview-frame " + frameClass).trim());
+    const stage = createEl("div", null, "ig-stage pg-official-stage pg-studio-preview-stage");
+    const item = buildPreviewItem(previewCard, postAnswer);
+    const renderer = pg.cards.createCardRenderer({
+      api: null,
+      study: {
+        node: id => ({
+          id,
+          name: (id && nodeName?.(id)) || (id === previewCard.primary_node_id ? previewCard._topicName : previewCard._disciplineName) || ""
+        })
+      },
+      achEngine: null,
+      network: "",
+      getProfile: () => ({ is_pro: true, trial_questions_limit: 10 }),
+      getFeedSource: () => "for_you",
+      getCurrent: () => item,
+      hasPending: () => false,
+      isBusy: () => false,
+      setBusy: () => {},
+      showStatus: () => {},
+      onComplete: optionId => {
+        if (item.resolved) return;
+        const isQuestion = previewCard.card_type === "question";
+        item.resolved = true;
+        item.chosen = optionId;
+        item.correct = isQuestion ? optionId === previewCard.content_payload?.gabarito : null;
+        item.result = { xp_awarded: 0 };
+        item.syncUI?.();
+      },
+      onAdvance: () => {}
+    });
+    stage.append(renderer.renderCard(item));
+    frame.append(stage);
+    app.append(frame);
+    container.replaceChildren(app);
+    return app;
+  }
+
   function init(ui) {
     const { control, el, button, client, toast, number, types, refreshCatalog, nodeName, notice } = ui;
     const input = control("json-input");
@@ -26,35 +107,7 @@
       const head = el("div", null, "pg-studio-preview-head");
       head.append(el("h3", "Prévia mobile"), button("Reiniciar prévia", () => renderPreview(card)));
       const meta = el("p", [types[card.card_type], card.concept_key, card.legal_refs?.join(", ")].filter(Boolean).join(" · "), "pg-subpage-sub");
-      const app = el("div", null, "ig-app pg-studio-preview-app");
-      const frame = el("div", null, "ig-frame pg-studio-preview-frame");
-      const stage = el("div", null, "ig-stage pg-official-stage pg-studio-preview-stage");
-      const item = { card, resolved: false, chosen: null, correct: null, result: null, slide: 0 };
-      const renderer = pg.cards.createCardRenderer({
-        api: null,
-        study: { node: id => ({ id, name: nodeName(id) || "" }) },
-        achEngine: null, network: "",
-        getProfile: () => ({ is_pro: true, trial_questions_limit: 10 }),
-        getFeedSource: () => "for_you",
-        getCurrent: () => item,
-        hasPending: () => false,
-        isBusy: () => false,
-        setBusy: () => {},
-        showStatus: () => {},
-        onComplete: optionId => {
-          if (item.resolved) return;
-          const isQuestion = card.card_type === "question";
-          item.resolved = true;
-          item.chosen = optionId;
-          item.correct = isQuestion ? optionId === card.content_payload?.gabarito : null;
-          item.result = { xp_awarded: 0 };
-          item.syncUI?.();
-        },
-        onAdvance: () => {}
-      });
-      stage.append(renderer.renderCard(item));
-      frame.append(stage);
-      app.append(frame);
+      const app = renderMobilePreview(el("div"), card, { el, nodeName, postAnswer: false });
       preview.replaceChildren(head, meta, app);
     }
 
@@ -108,14 +161,29 @@
       }
 
       validated = items;
-      const list = el("div", null, "pg-studio-actions");
+      const list = el("div", null, "pg-studio-import-list");
+      const rowsEls = [];
+      const cardSnippet = card => {
+        const payload = card.content_payload || {};
+        return payload.enunciado || payload.title || payload.pergunta || payload.front || payload.texto ||
+          payload.titulo || card.concept_key || "";
+      };
       for (const [index, { card }] of items.entries()) {
-        list.append(button(number(index + 1) + " · " + (types[card.card_type] || card.card_type), () => {
+        const rowEl = el("div", null, "pg-studio-import-row");
+        const pick = button(number(index + 1) + " · " + (types[card.card_type] || card.card_type), () => {
+          rowsEls.forEach(item => {
+            const active = item === rowEl;
+            item.classList?.[active ? "add" : "remove"]("is-active");
+            item.setAttribute("aria-current", active ? "true" : "false");
+          });
           try { renderPreview(card); }
           catch (err) { notice(preview, "Não deu pra montar a prévia. " + err.message); }
-        }));
+        }, "pg-studio-link pg-studio-import-pick");
+        rowEl.append(pick, el("span", cardSnippet(card), "pg-studio-import-snippet"));
+        rowsEls.push(rowEl);
+        list.append(rowEl);
       }
-      report.replaceChildren(el("p", number(items.length) + " cards válidos. Escolha um para abrir a prévia."), list);
+      report.replaceChildren(el("p", number(items.length) + " cards válidos. Selecione um item abaixo:", "pg-subpage-sub"), list);
       save.disabled = false;
     }
 
@@ -175,5 +243,5 @@
     save.addEventListener("click", saveBatch);
   }
 
-  pg.studioImport = { init };
+  pg.studioImport = { init, renderMobilePreview };
 })(window);

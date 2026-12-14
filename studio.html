@@ -55,21 +55,16 @@
   <div class="pg-studio-wrap" id="pg-studio" hidden>
     <div class="pg-studio-chrome">
       <header class="pg-native-header pg-studio-head">
-        <div>
-          <h1>Studio Editorial <span class="pg-studio-badge">Admin</span></h1>
-          <p id="studio-sync-status" role="status">Carregando acervo…</p>
+        <div class="pg-studio-brand">
+          <a class="pg-circle-btn pg-studio-back" href="/reels.html" aria-label="Voltar ao feed" title="Voltar ao feed">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </a>
+          <h1>Studio Editorial</h1>
+          <span class="pg-studio-badge">Admin</span>
+          <span class="pg-studio-badge" id="studio-sync-status" role="status">Carregando…</span>
         </div>
-        <div class="pg-studio-actions">
-          <button type="button" class="pg-pill-btn" id="studio-export" disabled>
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5"/></svg>
-            Exportar Catálogo (CSV)
-          </button>
-          <button type="button" class="pg-pill-btn" id="studio-copy" disabled>
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></svg>
-            <span id="studio-copy-label">Copiar lacunas do Catálogo (MD)</span>
-          </button>
-          <button type="button" class="pg-pill-btn" id="studio-theme">Tema claro</button>
-          <a class="pg-studio-link" href="/reels.html">Voltar ao feed</a>
+        <div class="pg-studio-actions pg-studio-head-actions">
+          <button type="button" class="pg-btn pg-btn--secondary" id="studio-theme">Tema claro</button>
         </div>
       </header>
       <nav class="pg-studio-tabs" role="tablist" aria-label="Áreas do Studio">
@@ -121,28 +116,41 @@
           </label>
           <label class="pg-studio-check-label"><input class="pg-studio-check" type="checkbox" id="studio-incomplete"> Só incompletos</label>
           <div class="pg-studio-actions">
-            <button type="button" class="pg-studio-link" id="studio-expand">Expandir todas</button>
-            <button type="button" class="pg-studio-link" id="studio-collapse">Recolher todas</button>
+            <button type="button" class="pg-btn pg-btn--text pg-studio-link" id="studio-expand">Expandir todas</button>
+            <button type="button" class="pg-btn pg-btn--text pg-studio-link" id="studio-collapse">Recolher todas</button>
+            <button type="button" class="pg-btn pg-btn--secondary" id="studio-export" disabled>Exportar CSV</button>
+            <button type="button" class="pg-btn pg-btn--secondary" id="studio-copy" disabled>
+              <span id="studio-copy-label">Copiar lacunas (MD)</span>
+            </button>
           </div>
         </div>
-        <div class="pg-subpage-sub pg-studio-legend">
-          <p>O estoque por origem acompanha os filtros. A Fábrica v2 reúne os cards com dossiê. O legado reúne os demais, incluindo importações avulsas.</p>
-          <p>O déficit é a meta menos o total filtrado, com mínimo de zero. Só assuntos finais ativos têm meta.</p>
-          <p>A saúde do mix avalia os aprovados de cada assunto. Com 10 ou mais questões de Certo/Errado, alerta se a proporção de gabaritos Certo ficar fora de 40% a 60%. Com 15 ou mais cards aprovados, alerta se faltar uma questão de nível 3.</p>
-        </div>
+        <details class="pg-studio-help">
+          <summary class="pg-studio-link">Como ler o catálogo e a saúde do mix</summary>
+          <div class="pg-subpage-sub pg-studio-legend">
+            <p>O estoque por origem acompanha os filtros. A Fábrica v2 reúne os cards com dossiê. O legado reúne os demais, incluindo importações avulsas.</p>
+            <p>O déficit é a meta menos o total filtrado, com mínimo de zero. Só assuntos finais ativos têm meta.</p>
+            <p>A saúde do mix avalia os aprovados de cada assunto. Com 10 ou mais questões de Certo/Errado, alerta se a proporção de gabaritos Certo ficar fora de 40% a 60%. Com 15 ou mais cards aprovados, alerta se faltar uma questão de nível 3.</p>
+          </div>
+        </details>
         <div id="studio-catalog-host"></div>
       </section>
 
       <section class="pg-studio-panel" id="studio-panel-matrix" role="tabpanel" aria-labelledby="studio-tab-matrix" hidden>
-        <h2 class="pg-studio-section-title">Cobertura exigida por edital (P1, P2 e P3)</h2>
-        <p class="pg-subpage-sub">A régua do edital indica a meta de questões objetivas, carrosséis e posts curtos, nessa ordem. P1 exige 12/4/2, P2 exige 9/3/2 e P3 exige 6/2/1.</p>
-        <p class="pg-subpage-sub">A tabela segue a prioridade do edital, do menor número ao maior. A ordem da árvore de assuntos desempata prioridades iguais.</p>
+        <div class="pg-studio-panel-head">
+          <h2 class="pg-studio-section-title">Cobertura por edital (P1, P2 e P3)</h2>
+          <p class="pg-subpage-sub">Metas (questões, carrosséis e posts): P1 12/4/2, P2 9/3/2 e P3 6/2/1, ordenadas pela prioridade do edital.</p>
+        </div>
         <div class="pg-studio-toolbar">
           <label class="pg-studio-field">Edital
             <select id="studio-exam-select" class="pg-studio-select"></select>
           </label>
-          <button type="button" class="pg-pill-btn" id="studio-refresh-matrix">Atualizar matriz</button>
+          <button type="button" class="pg-btn pg-btn--secondary" id="studio-refresh-matrix">Atualizar matriz</button>
         </div>
+        <dl class="pg-studio-summary-strip" id="studio-matrix-summary" aria-label="Resumo do edital" hidden>
+          <div><dt>Meta batida</dt><dd data-matrix-stat="ok">0</dd></div>
+          <div><dt>Piso P3</dt><dd data-matrix-stat="p3">0</dd></div>
+          <div><dt>Incompleto</dt><dd data-matrix-stat="incomplete">0</dd></div>
+        </dl>
         <div id="studio-matrix-host"></div>
       </section>
 
@@ -159,27 +167,59 @@
               <option value="need">Maior lacuna / prioridade</option>
             </select>
           </label>
-          <button type="submit" class="pg-pill-btn">Buscar assuntos</button>
+          <label class="pg-studio-field">Tamanho CLI
+            <select class="pg-studio-select" id="studio-mrp-qty">
+              <option value="20" selected>20 questões</option>
+              <option value="10">10 (piloto)</option>
+              <option value="25">25 questões</option>
+            </select>
+          </label>
+          <button type="submit" class="pg-btn pg-btn--secondary">Buscar assuntos</button>
         </form>
         <div id="studio-mrp-host"></div>
       </section>
 
       <section class="pg-studio-panel" id="studio-panel-review" role="tabpanel" aria-labelledby="studio-tab-review" hidden>
-        <div class="pg-studio-toolbar">
-          <label class="pg-studio-field pg-studio-search-field">Lote
-            <select class="pg-studio-select" id="studio-review-batch"><option value="">Todos os lotes</option></select>
-          </label>
-          <button type="button" class="pg-pill-btn" id="studio-review-refresh">Atualizar fila</button>
-          <button type="button" class="pg-pill-btn pg-studio-primary" id="studio-review-publish" disabled>Publicar aprovados</button>
+        <div class="pg-studio-review-topbar">
+          <div class="pg-studio-toolbar">
+            <label class="pg-studio-field pg-studio-search-field">Lote
+              <select class="pg-studio-select" id="studio-review-batch"><option value="">Todos os lotes</option></select>
+            </label>
+            <button type="button" class="pg-btn pg-btn--secondary" id="studio-review-pending-only" aria-pressed="false">Só pendentes</button>
+            <label class="pg-studio-check-label"><input class="pg-studio-check" type="checkbox" id="studio-review-auto-advance" checked> Auto-avançar</label>
+            <button type="button" class="pg-btn pg-btn--secondary" id="studio-review-refresh">Atualizar fila</button>
+            <button type="button" class="pg-btn pg-btn--primary pg-btn--brand" id="studio-review-publish" disabled>Publicar aprovados</button>
+          </div>
+          <div class="pg-studio-review-status-row">
+            <dl class="pg-studio-review-stats" id="studio-review-stats" aria-label="Resumo da fila">
+              <div><dt>Aprovados</dt><dd data-review-stat="approved">0</dd></div>
+              <div><dt>Pendentes</dt><dd data-review-stat="pending">0</dd></div>
+              <div><dt>Reprovados</dt><dd data-review-stat="rejected">0</dd></div>
+              <div><dt>Padrão ouro</dt><dd data-review-stat="gold">0</dd></div>
+            </dl>
+            <div class="pg-studio-actions">
+              <p class="pg-subpage-sub pg-studio-publish-note" id="studio-review-publish-note" hidden></p>
+              <a class="pg-btn pg-btn--secondary" id="studio-review-feed-link" href="/reels.html" hidden>Conferir no feed →</a>
+            </div>
+          </div>
+          <p class="pg-studio-kbd-bar" aria-label="Atalhos da fila">
+            <span><kbd>1</kbd> Aprovar</span>
+            <span><kbd>2</kbd> Editar</span>
+            <span><kbd>3</kbd> Reprovar</span>
+            <span><kbd>4</kbd> Padrão ouro</span>
+            <span><kbd>5</kbd> Próxima</span>
+            <span><kbd>←</kbd> <kbd>→</kbd> Questões</span>
+            <span><kbd>↑</kbd> <kbd>↓</kbd> Rolar página</span>
+            <span><kbd>Esc</kbd> Voltar</span>
+          </p>
         </div>
-        <p class="pg-subpage-sub">Atalhos da fila. A aprova, E edita, R reprova, G alterna o padrão ouro e as setas navegam.</p>
         <div id="studio-review-host"></div>
       </section>
 
       <section class="pg-studio-panel" id="studio-panel-import" role="tabpanel" aria-labelledby="studio-tab-import" hidden>
-        <p class="pg-studio-notice">Use o Importador JSON apenas para importações administrativas excepcionais. Os cards ficam fora da Fábrica v2, sem dossiê, fila de revisão ou contagem de reposição.</p>
+        <p class="pg-subpage-sub">Importação excepcional fora da Fábrica v2 (sem dossiê ou fila de revisão).</p>
         <div class="pg-studio-split">
-          <div>
+          <div class="pg-studio-import-col">
             <div class="pg-studio-toolbar">
               <label class="pg-studio-field">ID do lote
                 <input id="studio-batch-id" class="pg-studio-input" type="text" placeholder="Ex. lote-09-adm">
@@ -194,13 +234,13 @@
             <label class="pg-studio-field">Arquivo JSON
               <input id="studio-json-file" class="pg-studio-input" type="file" accept=".json,application/json">
             </label>
+            <div class="pg-studio-actions pg-studio-import-actions">
+              <button type="button" class="pg-btn pg-btn--secondary" id="studio-validate-btn">Validar JSON</button>
+              <button type="button" class="pg-btn pg-btn--primary pg-btn--brand" id="studio-save-batch-btn" disabled>Salvar como rascunho</button>
+            </div>
             <label class="pg-studio-field">Conteúdo do lote
               <textarea id="studio-json-input" class="pg-studio-textarea" spellcheck="false" placeholder="Cole aqui o array JSON de cards"></textarea>
             </label>
-            <div class="pg-studio-actions">
-              <button type="button" class="pg-pill-btn" id="studio-validate-btn">Validar JSON</button>
-              <button type="button" class="pg-pill-btn pg-studio-primary" id="studio-save-batch-btn" disabled>Salvar como rascunho</button>
-            </div>
           </div>
           <div>
             <div id="studio-import-report" aria-live="polite"></div>
@@ -212,33 +252,40 @@
       </section>
 
       <section class="pg-studio-panel" id="studio-panel-curate" role="tabpanel" aria-labelledby="studio-tab-curate" hidden>
-        <form class="pg-studio-toolbar" id="studio-curate-form" role="search">
-          <label class="pg-studio-field">Status
-            <select id="studio-curate-status" class="pg-studio-select"><option value="">Todos</option></select>
-          </label>
-          <label class="pg-studio-field pg-studio-search-field">Busca
-            <input id="studio-curate-ref" class="pg-studio-input" type="search" inputmode="search" enterkeyhint="search" placeholder="Chave do conceito ou referência legal">
-          </label>
-          <label class="pg-studio-field">UUID do card
-            <input id="studio-curate-card" class="pg-studio-input" type="search" inputmode="search" enterkeyhint="search" pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" placeholder="UUID completo">
-          </label>
-          <label class="pg-studio-field">Assunto
-            <input id="studio-curate-subject" class="pg-studio-input" type="search" inputmode="search" enterkeyhint="search" placeholder="Nome ou UUID do assunto">
-          </label>
-          <label class="pg-studio-field">Lote
-            <input id="studio-curate-lot" class="pg-studio-input" type="search" inputmode="search" enterkeyhint="search" placeholder="Dossiê ou ID do lote">
-          </label>
-          <button type="submit" class="pg-pill-btn">Buscar cards</button>
-          <button type="button" class="pg-pill-btn" id="studio-curate-reports" aria-pressed="false">Denúncias</button>
-          <button type="button" class="pg-pill-btn" id="studio-curate-all-drafts" disabled>Aprovar rascunhos avulsos</button>
+        <form class="pg-studio-curate-search" id="studio-curate-form" role="search">
+          <div class="pg-studio-toolbar">
+            <label class="pg-studio-field">Status
+              <select id="studio-curate-status" class="pg-studio-select"><option value="">Todos</option></select>
+            </label>
+            <label class="pg-studio-field pg-studio-search-field">Busca
+              <input id="studio-curate-ref" class="pg-studio-input" type="search" inputmode="search" enterkeyhint="search" placeholder="Conceito ou referência legal">
+            </label>
+            <label class="pg-studio-field">Assunto
+              <input id="studio-curate-subject" class="pg-studio-input" type="search" inputmode="search" enterkeyhint="search" placeholder="Nome ou ID do assunto">
+            </label>
+            <button type="submit" class="pg-btn pg-btn--secondary">Buscar cards</button>
+            <button type="button" class="pg-btn pg-btn--secondary" id="studio-curate-reports" aria-pressed="false">Denúncias</button>
+            <button type="button" class="pg-btn pg-btn--secondary" id="studio-curate-all-drafts" disabled>Aprovar rascunhos avulsos</button>
+          </div>
+          <details class="pg-studio-help" id="studio-curate-advanced">
+            <summary class="pg-studio-link">Filtros técnicos (UUID e lote)</summary>
+            <div class="pg-studio-toolbar">
+              <label class="pg-studio-field pg-studio-search-field">UUID do card
+                <input id="studio-curate-card" class="pg-studio-input" type="search" inputmode="search" enterkeyhint="search" pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" placeholder="UUID completo">
+              </label>
+              <label class="pg-studio-field pg-studio-search-field">Lote
+                <input id="studio-curate-lot" class="pg-studio-input" type="search" inputmode="search" enterkeyhint="search" placeholder="Dossiê ou ID do lote">
+              </label>
+            </div>
+          </details>
         </form>
         <div id="studio-curate-host"></div>
         <div class="pg-studio-batch" id="studio-curate-batch" hidden>
           <strong id="studio-curate-selection" aria-live="polite"></strong>
           <div class="pg-studio-actions">
-            <button type="button" class="pg-pill-btn pg-studio-primary" id="studio-curate-approve-selected">Aprovar selecionados</button>
-            <button type="button" class="pg-pill-btn" id="studio-curate-archive-selected">Arquivar selecionados</button>
-            <button type="button" class="pg-studio-link" id="studio-curate-clear">Limpar seleção</button>
+            <button type="button" class="pg-btn pg-btn--primary pg-btn--brand" id="studio-curate-approve-selected">Aprovar selecionados</button>
+            <button type="button" class="pg-btn pg-btn--secondary" id="studio-curate-archive-selected">Arquivar selecionados</button>
+            <button type="button" class="pg-btn pg-btn--text pg-studio-link" id="studio-curate-clear">Limpar seleção</button>
           </div>
         </div>
       </section>
@@ -275,8 +322,8 @@
       <div id="studio-edit-basis" hidden></div>
       <p id="studio-edit-validation" class="pg-studio-validation" role="status"></p>
       <div class="pg-studio-dialog-foot">
-        <button type="button" class="pg-pill-btn" id="studio-edit-cancel">Voltar</button>
-        <button type="submit" class="pg-pill-btn pg-studio-primary" id="studio-edit-save">Salvar alterações</button>
+        <button type="button" class="pg-btn pg-btn--secondary" id="studio-edit-cancel">Voltar</button>
+        <button type="submit" class="pg-btn pg-btn--primary pg-btn--brand" id="studio-edit-save">Salvar alterações</button>
       </div>
     </form>
   </dialog>
@@ -288,8 +335,8 @@
       <div id="studio-factory-fields" class="pg-studio-dialog-grid"></div>
       <p id="studio-factory-error" class="pg-studio-validation is-error" role="alert"></p>
       <div class="pg-studio-dialog-foot">
-        <button type="button" class="pg-pill-btn" id="studio-factory-cancel">Voltar</button>
-        <button type="submit" class="pg-pill-btn pg-studio-primary" id="studio-factory-submit"></button>
+        <button type="button" class="pg-btn pg-btn--secondary" id="studio-factory-cancel">Voltar</button>
+        <button type="submit" class="pg-btn pg-btn--primary pg-btn--brand" id="studio-factory-submit"></button>
       </div>
     </form>
   </dialog>
@@ -299,8 +346,8 @@
       <h2 id="studio-confirm-title"></h2>
       <p id="studio-confirm-copy"></p>
       <div class="pg-studio-dialog-foot">
-        <button class="pg-pill-btn" value="cancel" autofocus>Voltar</button>
-        <button class="pg-pill-btn pg-studio-primary" value="accept" id="studio-confirm-accept"></button>
+        <button class="pg-btn pg-btn--secondary" value="cancel" autofocus>Voltar</button>
+        <button class="pg-btn pg-btn--primary pg-btn--brand" value="accept" id="studio-confirm-accept"></button>
       </div>
     </form>
   </dialog>

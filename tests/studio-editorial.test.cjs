@@ -185,41 +185,58 @@ test("Fila faz triagem individual por tecla e clique e publica somente o total p
   const { control } = fixture.ui;
   const host = control("review-host");
   const publish = control("review-publish");
-  const fields = control("factory-fields");
+  const listItems = () => descendants(host).filter(item => item.tag === "button" && item.className === "pg-studio-review-item");
+  const inlineForm = () => descendants(host).find(item => item.tag === "form");
+  const inlineError = () => descendants(inlineForm()).find(item => String(item.className || "").includes("pg-studio-validation"));
   const key = (value, input = false) => document.events.keydown({ key: value, preventDefault() {},
     target: { closest: () => input } });
-  const submit = () => control("factory-form").events.submit({ preventDefault() {} });
+  const submit = () => inlineForm().events.submit({ preventDefault() {} });
   control("review-batch").value = "lote-id";
   fixture.pg.studioFactory.init(fixture.ui);
   await fixture.pg.studioFactory.loadReview();
   assert.equal(labeled(host, "Pendente").length, 2);
+  assert.equal(listItems()[0].dataset.active, "true");
+  assert.equal(listItems()[0].getAttribute("aria-current"), "true");
   assert.equal(publish.disabled, true);
   await key("a", true);
   assert.deepEqual(actions, []);
   await key("a");
   assert.equal(labeled(host, "Aprovado").length, 1);
-  assert.equal(publish.textContent, "Publicar 1 aprovado (1 pendente segue em rascunho)");
+  assert.equal(publish.textContent, "Publicar aprovados (1/2)");
+  assert.equal(publish.title, "1 aprovado (1 pendente segue em rascunho)");
   assert.equal(publish.disabled, false);
   await key("g");
   assert.equal(labeled(host, "Padrão ouro").filter(item => item.tag === "span").length, 1);
   key("ArrowDown");
-  assert.equal(host.children[1].open, true);
+  assert.equal(listItems()[0].dataset.active, "true", "ArrowDown rola a página sem trocar o card ativo");
+  key("ArrowRight");
+  assert.equal(listItems()[1].dataset.active, "true");
+  assert.equal(listItems()[1].getAttribute("aria-current"), "true");
+  assert.equal(listItems()[0].dataset.active, "false");
+  key("ArrowLeft");
+  assert.equal(listItems()[0].dataset.active, "true");
+  key("5");
+  assert.equal(listItems()[1].dataset.active, "true");
+  key("2");
+  assert.ok(inlineForm(), "Atalho 2 abre formulário de edição inline na coluna direita");
+  key("Escape");
+  assert.equal(inlineForm(), undefined, "Escape fecha o formulário inline");
   key("e");
-  labeled(fields, "Alternativa B")[0].children[0].value = "Opção revista";
-  const editNote = labeled(fields, "Observação opcional")[0].children[0];
+  labeled(inlineForm(), "Alternativa B")[0].children[0].value = "Opção revista";
+  const editNote = labeled(inlineForm(), "Observação opcional")[0].children[0];
   assert.equal(editNote.maxLength, 2000);
   editNote.value = "  Melhorar clareza da opção. ";
   await submit();
   assert.equal(labeled(host, "Editado e aprovado").length, 1);
-  labeled(host, "Reprovar")[1].events.click();
+  labeled(host, "Reprovar")[0].events.click();
   await submit();
-  assert.match(control("factory-error").textContent, /Escolha um motivo/);
-  assert.equal(labeled(fields, "Comentário circular").length, 1);
-  assert.equal(labeled(fields, "Explicação rasa de distrator").length, 1);
-  assert.equal(labeled(fields, "Macete fraco").length, 1);
-  assert.equal(labeled(fields, "Comentário longo").length, 1);
-  labeled(fields, "Gabarito ambíguo")[0].events.click();
-  labeled(fields, "Observação opcional")[0].children[0].value = "  Ajuste a opção. ";
+  assert.match(inlineError().textContent, /Escolha um motivo/);
+  assert.equal(labeled(inlineForm(), "Comentário circular").length, 1);
+  assert.equal(labeled(inlineForm(), "Explicação rasa de distrator").length, 1);
+  assert.equal(labeled(inlineForm(), "Macete fraco").length, 1);
+  assert.equal(labeled(inlineForm(), "Comentário longo").length, 1);
+  labeled(inlineForm(), "Gabarito ambíguo")[0].events.click();
+  labeled(inlineForm(), "Observação opcional")[0].children[0].value = "  Ajuste a opção. ";
   await submit();
   assert.equal(labeled(host, "Reprovado").length, 1);
   await publish.events.click();
@@ -229,6 +246,56 @@ test("Fila faz triagem individual por tecla e clique e publica somente o total p
     ["edit", "enquete", { opcoes: { B: "Opção revista" } }, "Melhorar clareza da opção."],
     ["reject", "enquete", "ambiguidade_gabarito", "Ajuste a opção."], ["publish", "lote-id"]
   ]);
+});
+
+test("Preview compartilhado abre questão pós-resposta, flashcard revelado e aplica patch ao vivo", () => {
+  const rendered = [];
+  const window = {
+    Papiragram: {
+      uiKit: { element: node },
+      cards: {
+        createCardRenderer: () => ({
+          renderCard(item) {
+            rendered.push(item);
+            return node("article");
+          }
+        })
+      }
+    },
+    mhPapiragramContracts: { isFlashcard: card => card?.content_payload?.formato === "flashcard" }
+  };
+  runInNewContext(readFileSync(join(__dirname, "../core/papiragram-studio-import.js"), "utf8"), { window });
+  runInNewContext(readFileSync(join(__dirname, "../core/papiragram-studio-factory-form.js"), "utf8"), { window });
+
+  const qCard = {
+    id: "q1", card_type: "question", primary_node_id: "n1",
+    content_payload: {
+      formato: "certo_errado", enunciado: "Original", gabarito: "C",
+      alternativas: [{ id: "C", texto: "Certo" }, { id: "E", texto: "Errado" }],
+      commentary: { verdict: "V1", legal_anchor: "A1", trap_alert: "T1" },
+      comentario: "V1\n\nA1\n\nT1"
+    }
+  };
+  const patched = window.Papiragram.studioFactoryForm.applyPreviewPatch(qCard, {
+    enunciado: "Editado", commentary: { verdict: "V2" }
+  });
+  assert.equal(patched.content_payload.enunciado, "Editado");
+  assert.equal(patched.content_payload.comentario, "V2\n\nA1\n\nT1");
+
+  window.Papiragram.studioImport.renderMobilePreview(node("div"), patched, { el: node, postAnswer: true });
+  assert.equal(rendered[0].resolved, true);
+  assert.equal(rendered[0].chosen, "C");
+  assert.equal(rendered[0].correct, true);
+  assert.equal(rendered[0].commentOpen, true);
+
+  const fcCard = {
+    id: "f1", card_type: "question",
+    content_payload: { formato: "flashcard", front: "Frente", back: "Verso" }
+  };
+  window.Papiragram.studioImport.renderMobilePreview(node("div"), fcCard, { el: node, postAnswer: true });
+  assert.equal(rendered[1].card.card_type, "flashcard");
+  assert.equal(rendered[1].resolved, true);
+  assert.equal(rendered[1].flashcardRevealed, true);
 });
 
 test("MRP grava a memória dos estilos planejados e mantém o arquivo idêntico na retomada", async t => {

@@ -94,7 +94,7 @@
   const scopes = new Map();
   let busy = false;
 
-  function button(label, action, cls = "pg-pill-btn") {
+  function button(label, action, cls = "pg-btn pg-btn--secondary") {
     const btn = el("button", label, cls);
     btn.type = "button";
     btn.addEventListener("click", action);
@@ -220,7 +220,7 @@
         control("reports-count").textContent = number(n);
         control("reports-count").hidden = n === 0;
         control("curate-reports").textContent = "Denúncias (" + number(n) + ")";
-        control("sync-status").textContent = number(snapshot.metrics.total) + " cards no acervo";
+        control("sync-status").textContent = number(snapshot.metrics.total) + " cards";
         exportButton.disabled = copyButton.disabled = false;
         renderCatalog(undefined, true);
       } catch (err) {
@@ -244,6 +244,8 @@
   let exams;
   async function loadMatrix(refreshLegacy = false) {
     const revision = ++matrixRevision;
+    const summaryEl = control("matrix-summary");
+    if (summaryEl) summaryEl.hidden = true;
     notice(matrix, "Carregando matriz editorial…");
     try {
       if (!exams) {
@@ -269,19 +271,39 @@
       }
       if (revision !== matrixRevision) return;
       if (!rows.length) return notice(matrix, "Esse edital ainda não tem assuntos cadastrados.");
+      const counts = { ok: 0, p3: 0, incomplete: 0 };
       const body = el("tbody");
       for (const row of rows) {
         const { questions: q, carousels: c, posts: p } = row;
         const tier = TIER_TARGETS[row.editorial_tier] ? row.editorial_tier : "P2";
         const target = TIER_TARGETS[tier];
         const state = q == null ? "Indisponível" : evaluateCoverage(tier, { question: q, carousel: c, short_post: p });
+        if (state === "Meta batida") counts.ok++;
+        else if (state === "Piso P3") counts.p3++;
+        else if (state === "Incompleto") counts.incomplete++;
         const tr = body.insertRow();
+        const subject = el("td");
+        subject.append(el("strong", row.topic_name || row.node_id));
+        if (row.node_id) {
+          const links = el("div", null, "pg-studio-actions pg-studio-row-links");
+          links.append(
+            studioLink("catalog", "Catálogo", { node: row.node_id }),
+            studioLink("mrp", "MRP Editorial", { node: row.node_id })
+          );
+          subject.append(links);
+        }
         const status = el("td");
         status.append(pill(state, state === "Meta batida" ? "is-success" : "is-warning"));
         const count = (value, goal) => (q == null ? "?" : number(value)) + " / " + goal;
         tr.append(el("td", number(row.priority_order ?? 100)), el("td", row.discipline_name || "Sem disciplina"),
-          el("td", row.topic_name || row.node_id), el("td", tier),
+          subject, el("td", tier),
           el("td", count(q, target.q)), el("td", count(c, target.c)), el("td", count(p, target.t)), status);
+      }
+      if (summaryEl) {
+        summaryEl.hidden = false;
+        for (const node of summaryEl.querySelectorAll("[data-matrix-stat]")) {
+          node.textContent = number(counts[node.dataset.matrixStat] ?? 0);
+        }
       }
       matrix.replaceChildren(...(fallback ? [el("p", fallback, "pg-studio-notice")] : []),
         table(["Prioridade no edital", "Disciplina", "Assunto", "Régua", "Questões", "Carrosséis", "Posts curtos", "Cobertura"], body, "Cobertura por edital"));
@@ -391,7 +413,7 @@
       await copy(makeMarkdown(catalogGroups(snapshot.topics, current), current));
       control("copy-label").textContent = "Copiado ✓";
       root.clearTimeout(copyTimer);
-      copyTimer = root.setTimeout(() => { control("copy-label").textContent = "Copiar lacunas do Catálogo (MD)"; }, 2000);
+      copyTimer = root.setTimeout(() => { control("copy-label").textContent = "Copiar lacunas (MD)"; }, 2000);
       toast("Lacunas copiadas.");
     } catch (_) { toast("O navegador bloqueou a cópia. Libere a área de transferência e tente de novo."); }
   });
@@ -412,12 +434,12 @@
       }
       client = api.createStudioClient(userId);
       const shared = { el, control, button, table, notice, toast, pill, confirm, number, client, draftApprovalCopy, studioLink, saveScope,
-        refreshCatalog: refreshAfterMutation,
+        copy, refreshCatalog: refreshAfterMutation, renderMobilePreview: pg.studioImport?.renderMobilePreview,
         types: TYPES, statuses: STATUSES, tiers: TIERS, addOptions, curatePageSize: CURATE_PAGE_SIZE,
         nodeName: id => snapshot?.topics.find(topic => topic.node_id === id)?.topic_name };
       pg.studioCurate.init(shared);
       pg.studioImport.init(shared);
-      pg.studioFactory.init({ ...shared, copy });
+      pg.studioFactory.init(shared);
       access.hidden = true;
       host.hidden = false;
       doc.addEventListener("mh-auth-changed", () => {

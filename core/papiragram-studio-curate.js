@@ -12,7 +12,7 @@
 
   function init(ui) {
     const { control, el, button, table, notice, toast, confirm, number, client, draftApprovalCopy, refreshCatalog,
-      types, statuses, tiers, addOptions, curatePageSize, saveScope } = ui;
+      types, statuses, tiers, addOptions, curatePageSize, saveScope, pill, copy } = ui;
     const host = control("curate-host");
     const batch = control("curate-batch");
     const search = control("curate-ref");
@@ -227,8 +227,19 @@
           else selected.delete(card.id);
           updateSelection();
         });
-        identity.append(checkbox, " ", el("strong", card.concept_key || "Sem chave"),
-          el("small", card.id, "pg-studio-factory-meta"));
+        const payload = card.content_payload || {};
+        const snippet = payload.enunciado || payload.title || payload.pergunta || payload.front || payload.texto || payload.titulo || "";
+        identity.append(checkbox, " ", el("strong", card.concept_key || "Sem chave"));
+        if (snippet) identity.append(el("small", snippet, "pg-studio-curate-snippet"));
+        if (copy) {
+          const copyBtn = button("Copiar ID", async () => {
+            try { await copy(card.id); toast("ID do card copiado."); }
+            catch (_) { toast("Não deu pra copiar o ID."); }
+          }, "pg-studio-link");
+          copyBtn.title = "ID: " + card.id;
+          identity.append(el("div", null, "pg-studio-row-links"));
+          identity.lastChild.append(copyBtn);
+        }
         const actions = el("td");
         const row = el("div", null, "pg-studio-actions");
         if (canEdit(card)) row.append(button("Editar", () => openEdit(card)));
@@ -236,8 +247,13 @@
         if (canArchive(card)) row.append(button("Arquivar", () => setStatus([card.id], "archived")));
         actions.append(row);
         const kind = contracts.isFlashcard(card) ? "flashcard" : card.content_payload?.formato;
+        const statusLabel = statuses[card.status] || card.status;
+        const statusTone = card.status === "aprovado" ? "is-success"
+          : (card.status === "gerado_ia" || card.status === "revisao" || card.status === "desatualizado") ? "is-warning" : "";
+        const statusCell = el("td");
+        statusCell.append(pill ? pill(statusLabel, statusTone) : el("span", statusLabel));
         tr.append(identity, el("td", types[kind] || types[card.card_type] || card.card_type),
-          el("td", statuses[card.status] || card.status), el("td", (card.legal_refs || []).join(", ") || "—"),
+          statusCell, el("td", (card.legal_refs || []).join(", ") || "—"),
           reportCell(card), actions);
       }
 
@@ -303,6 +319,8 @@
       cardFilter.value = scope.card || "";
       subject.value = scope.node || "";
       lot.value = scope.lot || "";
+      const adv = control("curate-advanced");
+      if (adv && (scope.card || scope.lot)) adv.open = true;
       status.value = search.value = "";
       reports.setAttribute("aria-pressed", "false");
       filters = undefined;

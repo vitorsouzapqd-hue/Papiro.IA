@@ -232,22 +232,21 @@
           const title = el("th", t.topic_name, "pg-studio-topic");
           title.scope = "row";
           if (t.is_active === false || t.discipline_is_active === false) title.append(pill("Inativo", "is-warning"));
-          const cid = button(null, async () => {
+          const links = el("div", null, "pg-studio-actions pg-studio-row-links");
+          const copyId = button("Copiar ID", async () => {
             try { await copy(t.node_id); toast("ID do assunto copiado."); }
-            catch (_) { toast("Não deu pra copiar. Você pode selecionar o ID do assunto."); }
-          }, "pg-studio-id");
-          cid.append(el("code", t.node_id), ICONS.clipboard());
-          cid.title = "Copiar node_id";
-          cid.setAttribute("aria-label", "Copiar node_id " + t.node_id);
-          title.append(cid);
+            catch (_) { toast("Não deu pra copiar o ID do assunto."); }
+          }, "pg-studio-link");
+          copyId.title = "ID: " + t.node_id;
+          copyId.setAttribute("aria-label", "Copiar ID de " + t.topic_name);
+          links.append(copyId);
           if (studioLink) {
-            const links = el("div", null, "pg-studio-actions pg-studio-row-links");
             if (t.is_topic && t.is_active !== false && t.discipline_is_active !== false) {
               links.append(studioLink("mrp", "MRP Editorial", { node: t.node_id }));
             }
             links.append(studioLink("curate", "Radar", { node: t.node_id }));
-            title.append(links);
           }
+          title.append(links);
           line.append(title);
           countCells(line, row.counts, t.draft_count, row.missing, hasCatalogGoal(t));
           const health = el("td");
