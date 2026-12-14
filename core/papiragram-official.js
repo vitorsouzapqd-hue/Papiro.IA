@@ -214,6 +214,10 @@
   }
 
   function showCombo(text) {
+    if (pg.celebrations?.showComboToast) {
+      return pg.celebrations.showComboToast(text, { banner: comboBanner });
+    }
+    if (!comboBanner || !text) return false;
     clearTimeout(comboTimer);
     comboBanner.textContent = text;
     comboBanner.classList.add("is-show");
@@ -221,6 +225,7 @@
       comboBanner.classList.remove("is-show");
       comboBanner.textContent = "";
     }, 3800);
+    return true;
   }
 
   function showToast(message, tone = "info", duration = 3600) {
@@ -1153,7 +1158,8 @@
       pg.shell?.refreshTrainView?.();
     },
     onPaywall: trigger => openPaywall(trigger),
-    onQuotaUpdate: () => updateHUD()
+    onQuotaUpdate: () => updateHUD(),
+    onCombo: showCombo
   }) : null;
 
   function openExam(options = {}) {

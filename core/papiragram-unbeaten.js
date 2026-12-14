@@ -1,7 +1,7 @@
 (function (root) {
   "use strict";
 
-  function create({ host, api, ui, richText, getProfile, getDisciplines, onScreenChange, onRecordsChange, onPaywall, onQuotaUpdate }) {
+  function create({ host, api, ui, richText, getProfile, getDisciplines, onScreenChange, onRecordsChange, onPaywall, onQuotaUpdate, onCombo }) {
     const { element: el, button } = ui;
     const uiKit = root.Papiragram?.uiKit;
     const number = uiKit?.number || (v => String(v ?? 0));
@@ -561,6 +561,17 @@
           renderEndScreen();
           return;
         }
+
+        const celebs = root.Papiragram?.celebrations;
+        const notifyCombo = msg => {
+          if (!msg) return;
+          if (typeof onCombo === "function") onCombo(msg);
+          else celebs?.showComboToast?.(msg);
+        };
+        if (!session._streakTracker && celebs?.createHitStreakTracker) {
+          session._streakTracker = celebs.createHitStreakTracker({ onMilestone: (_s, msg) => notifyCombo(msg) });
+        }
+        session._streakTracker?.syncExternal(session.currentStreak, { itemKey: currentCard.id });
 
         feedback = {
           is_correct: true,

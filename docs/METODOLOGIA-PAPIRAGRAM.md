@@ -78,17 +78,17 @@ Usa a coluna **`total_xp`** de `papiragram_profiles`, que **nunca zera**.
   - **Fase de Domínio (Nível 31+):** a cada **1.500 XP** (patamar de longo prazo).
 - **Onde aparece:** no cabeçalho do feed (`reels.html`), no modal de Nível e Conquistas, nos cards de conquista do Hub `/progresso` e ao lado do nome na `league_leaderboard`.
 
-### 2. Divisões das Ligas (Ranking por Ciclo)
+### 2. Divisões das Ligas (Ranking Semanal)
 
-Mede o **ritmo atual** no ciclo vigente e alimenta a view **`league_leaderboard`**.
+Mede o **ritmo atual** no ciclo semanal vigente (segunda `00h00` a domingo `23h59`, horário de Brasília) e alimenta a view **`league_leaderboard`**. A especificação completa da feature (incluindo estado atual legado no código, Fase 1 e Fase 2) está em [Ligas](LIGAS.md).
 
-- **Pontuação:** considera apenas o XP acumulado dentro do ciclo vigente (reiniciando a cada fechamento de período mensal).
-- **6 Divisões:** `1. Bronze` (porta de entrada), `2. Prata`, `3. Ouro`, `4. Platina`, `5. Diamante`, `6. Mestre / Elite`.
-- **Movimentação no fechamento do ciclo:**
-  - **Zona de Promoção (Top 20%):** sobe para a divisão seguinte e recebe bônus em moedas.
-  - **Zona de Manutenção (meio da tabela):** permanece na mesma divisão.
-  - **Zona de Rebaixamento (últimos 15%):** desce uma divisão (exceto na **Bronze**).
-- **Integração com a Loja:** projeta o **Nível de XP**, a **moldura de avatar** e o **título/selo** equipados.
+- **Pontuação:** considera apenas o XP válido acumulado dentro da semana vigente (`weekly_xp` / `league_xp`), com pesos por esforço cognitivo, rendimento decrescente diário no Feed, filtro contra cliques mecânicos (`< 3s`) e isolamento do boost `double_xp_15m`.
+- **6 Elos (sem subdivisões):** `1. Bronze` (porta de entrada universal), `2. Prata`, `3. Ouro`, `4. Platina`, `5. Diamante`, `6. Desafiante` (topo).
+- **Movimentação no fechamento semanal:**
+  - **Zona de Promoção:** sobe para o elo seguinte e recebe bônus em moedas e cosméticos para o Top 3. Para entrar no **Desafiante**, o aluno precisa fechar na zona de promoção do **Diamante** e concluir o **Desafio de Fim de Semana** com aproveitamento `>= 70%`.
+  - **Zona de Manutenção:** permanece no mesmo elo e recebe bônus menor de consistência.
+  - **Zona de Rebaixamento:** desce um elo (exceto na **Bronze**, que é isenta de rebaixamento).
+- **Integração com a Loja e Modo Foco:** projeta o **Nível de XP**, a **moldura de avatar** e o **título/selo** equipados, com opção de **Modo Foco** (`is_league_private`) efetivada na virada da semana seguinte.
 
 ### 3. Níveis Técnicos do Algoritmo (Questões e Domínio do Edital)
 

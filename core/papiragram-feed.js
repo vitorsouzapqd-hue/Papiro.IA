@@ -29,7 +29,7 @@
     const MAX_FETCH_ATTEMPTS = 3;
     let streakAccount = streakAccountInit;
     let answerStreak = 0;
-    const streakMessages = {
+    const streakMessages = root.Papiragram?.celebrations?.HIT_STREAK_MESSAGES || {
       3: "3 seguidas. A banca já abriu recurso.",
       5: "5 seguidas. O Zuckerberg quer comprar seu gabarito.",
       8: "8 seguidas. O concorrente ainda tá escolhendo a caneta.",
@@ -37,6 +37,27 @@
       15: "15 seguidas. O algoritmo do Zuck recomenda: siga esse concurseiro.",
       20: "20 seguidas. A banca vai ter que estudar pra te pegar."
     };
+    const notifyCombo = msg => {
+      if (!msg) return;
+      if (typeof ctx.showCombo === "function") ctx.showCombo(msg);
+      else root.Papiragram?.celebrations?.showComboToast?.(msg);
+    };
+    const hitTracker = root.Papiragram?.celebrations?.createHitStreakTracker
+      ? root.Papiragram.celebrations.createHitStreakTracker({ onMilestone: (_s, msg) => notifyCombo(msg) })
+      : {
+          record(correct, { account } = {}) {
+            if (account !== undefined && account !== streakAccount) {
+              streakAccount = account;
+              answerStreak = 0;
+            }
+            answerStreak = correct === true ? answerStreak + 1 : 0;
+            const msg = Object.hasOwn(streakMessages, answerStreak) ? streakMessages[answerStreak] : null;
+            if (msg) notifyCombo(msg);
+            return { streak: answerStreak, milestone: msg };
+          },
+          setStreak(val) { answerStreak = Math.max(0, Number(val) || 0); },
+          getStreak() { return answerStreak; }
+        };
     const flashcardRhythm = { lastWasFlashcard: false, objectiveRun: 0 };
     let focusCountsCache = null;
     const quotaProbes = new Set();
@@ -1860,6 +1881,13 @@
       item.correct = isCorrect;
       item.result = { xp_awarded: item.visitorChallenge ? 0 : optimisticXp };
       item.syncUI?.();
+      const streakAccountKey = profile?.user_id || "guest";
+      let prevHitStreak = null;
+      if (question && !flashcard && !item._streakRecorded) {
+        item._streakRecorded = true;
+        prevHitStreak = hitTracker.getStreak();
+        hitTracker.record(Boolean(isCorrect), { account: streakAccountKey });
+      }
       if (item.visitorChallenge || !profile) {
         if (question) {
           ctx.onGuestAnswer?.(item, isCorrect);
@@ -1937,11 +1965,19 @@
         if (typeof reconcile === "function") reconcile(Boolean(result?.success), afterCarousel, result);
         if (result?.success && typeof result.is_correct === "boolean" && result.is_correct !== item.correct) {
           item.correct = result.is_correct;
+          if (question && !flashcard && prevHitStreak !== null && !result.idempotent_replay) {
+            hitTracker.setStreak(prevHitStreak);
+            hitTracker.record(result.is_correct, { account: streakAccountKey });
+          }
           item.syncUI?.();
         }
         if (error || (!result?.success && result?.code !== "DUPLICATE_SUBMISSION")) {
           item.resolved = false;
           item.chosen = item.correct = item.result = null;
+          if (question && !flashcard && prevHitStreak !== null) {
+            item._streakRecorded = false;
+            hitTracker.setStreak(prevHitStreak);
+          }
           item.syncUI?.();
         }
         if (error) {
@@ -1997,14 +2033,6 @@
         item.result = result.idempotent_replay ? { ...result, xp_awarded: 0 } : result;
         item.trialCompleted = Boolean(result.trial_completed);
         if (!result.idempotent_replay && profile.user_id === ctx.getProfile()?.user_id) {
-          if (streakAccount !== profile.user_id) {
-            streakAccount = profile.user_id;
-            answerStreak = 0;
-          }
-          if (question && !flashcard) {
-            answerStreak = isCorrect ? answerStreak + 1 : 0;
-            if (Object.hasOwn(streakMessages, answerStreak)) ctx.showCombo(streakMessages[answerStreak]);
-          }
           const goal = root.Papiragram?.celebrations?.recordDailyGoalProgress(1);
           if (goal?.justReached) ctx.showToast("Meta do dia batida! " + number(goal.state.count) + " cards concluídos.", "success");
         }

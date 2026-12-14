@@ -5,7 +5,7 @@
 - O Papiro IA é o acervo offline-first (`index.html`, `bateria.html`, `mapa.html`, `caderno-erros.html`, `simulado.html`, `painel.html`, `guia.html`). O Papiragram acrescenta feed mobile, treino, simulado, progresso e studio (`reels.html`, `progresso.html`, `loja.html`, `ligas.html`, `studio.html`), tudo em HTML, CSS e JS puros sem transpilação.
 - `core/brand.js` centraliza marca, slogan (`Dopamina que aprova.`) e assinatura.
 - A Vercel serve `dist/` e mantém os endpoints em `api/` (`create-checkout.js`, `desafio.js`, `payment-webhook.js`) e `server/papiragram-billing.js`.
-- `node tools/build-public.cjs` aplica hashes de publicação, gera `dist/` e grava o manifesto em `dist/sw.js` e `dist/core/pwa.js` (prefixo vigente em `sw.js`: `papiro-ia-shell-v16-`).
+- `node tools/build-public.cjs` aplica hashes de publicação, gera `dist/` e grava o manifesto em `dist/sw.js` e `dist/core/pwa.js` (prefixo vigente em `sw.js`: `papiro-ia-shell-v18-`).
 - `core/pwa.js` e `styles/pwa-viewport.css` gerenciam offline, barra do sistema e adaptação de teclado em modais.
 - O projeto Supabase `Papiro.IA` usa PostgreSQL 17 (`us-east-1`). A sincronização do acervo usa `user_state` (`mh-estudos-*`). A Fábrica local usa `factory/scripts/*.cjs` com `@supabase/supabase-js`.
 - `package.json` exige Node >= 22.13; o CI roda em Node 24 e Python 3.12.
@@ -20,7 +20,7 @@
 | Sessão e dados | `core/sync-config.js`, `core/sync.js`, `core/papiragram-api.js`, `core/papiragram-auth.js`, `core/papiragram-sync.js`, `core/papiragram-guest.js`, `core/papiragram-offline-queue.js` | Sessão, REST/RPC, modo visitante, fila offline e limpeza global no `signOut()`. |
 | Cards e UI | `core/papiragram-contracts.js`, `core/papiragram-cards.js`, `core/papiragram-carousel.js`, `core/papiragram-flashcard.js`, `core/papiragram-ui-kit.js`, `core/papiragram-ui-sheets.js` | Normalização, renderização, parser rico (`appendRichText`/`appendInlineBold`) e kit canônico (`chipBar`, `nativeHeader`, `bottomSheet`, `actionButton`). |
 | Progresso e provas | `progresso.html`, `core/papiragram-progresso.js`, `core/papiragram-proficiency.js`, `core/papiragram-analytics.js`, `core/papiragram-notebook.js`, `core/papiragram-saved.js`, `core/papiragram-exam*.js`, `core/papiragram-unbeaten.js` | Proficiência por assunto, Caderno de Erros, Salvos nativo, Simulados (próprio e compartilhado `?simulado=<token>`) com cronômetro fiel à prova real e Até Errar (`?modo=invicta`). |
-| Economia e Studio | `loja.html`, `ligas.html`, `studio.html`, `core/papiragram-economy.js`, `core/papiragram-leagues.js`, `core/papiragram-checkout.js`, `core/papiragram-studio*.js` | Loja, ligas, checkout Asaas e painel editorial/MRP/revisão. |
+| Economia e Studio | `loja.html`, `ligas.html`, `studio.html`, `core/papiragram-economy.js`, `core/papiragram-leagues.js`, `core/papiragram-checkout.js`, `core/papiragram-studio*.js` | Loja, ligas (especificação em `docs/LIGAS.md`), checkout Asaas e painel editorial/MRP/revisão. |
 | Fábrica e build | `factory/scripts/{mrp,ingest,validate,push}.cjs`, `tools/build-public.cjs`, `tools/gen-code-map.cjs`, `sw.js`, `api/*.js`, `server/papiragram-billing.js` | Produção de conteúdo, publicação estática e geração do mapa de funções/RPCs. |
 
 ## 3. Banco de Dados e Políticas Vigentes (Supabase)
@@ -53,6 +53,10 @@
 - **Monetização e marca:** planos R$ 19,90/mês e R$ 199,90/ano; teto de 15 cards/dia no Grátis quando `enforce_freemium = true`; IDs internos de paywall (`filter`, `virada_de_chave`, `caderno_cirurgico`, `daily_limit`, `simulado`) preservados.
 
 ## 5. Últimas Atualizações
+
+- **14/12/2026 (Manaus), Toasts de Sequência de Acertos (Hit Streak).** Corrigido o posicionamento de `.ig-combo-banner` (`position: fixed`, `z-index: 72`, `pointer-events: none`) em `styles/papiragram.css` para não desaparecer com o scroll do Feed Contínuo. Centralizado o tracker e a criação dinâmica do banner em `core/papiragram-celebrations.js`, com disparo imediato/otimista e anti-duplicata em `core/papiragram-feed.js`, `core/papiragram-official.js` e `core/papiragram-unbeaten.js` (cobrindo Feed, Treinar, Caderno de Erros, Salvos e Até Errar). Testes em `tests/hit-streak-toast.test.cjs` e cache `papiro-ia-shell-v18-` em `sw.js`.
+
+- **14/12/2026 (Manaus), Ligas Semanais (Documentação).** Criada a especificação oficial em `docs/LIGAS.md` (separando estado atual, Fase 1 semanal com 6 elos e Fase 2) e atualizada a seção 7.3 de `docs/ESPECIFICACAO-COMPLETA-PAPIRAGRAM.md`.
 
 - **14/12/2026 (Manaus), Treinar e Simulado.** Treinar usa os retratos de Progresso nos acordeões, abre o treino por assunto e dá destaque ao Até Errar. No histórico, o Simulado se identifica pela quantidade de questões. Referências: `core/papiragram-shell.js`, `core/papiragram-ui-kit.js` e `core/papiragram-exam-setup.js`.
 

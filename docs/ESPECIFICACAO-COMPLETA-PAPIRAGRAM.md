@@ -245,11 +245,13 @@ Sempre que o aluno erra uma `question` no modo **Para Você** (ou quando o toggl
 
 ### 7.3 Ligas com Ranking e Desafio de Fim de Semana
 
-* **Ligas (`/ligas`):** Consome `league_leaderboard` exibindo avatar, `equipped_frame`, `equipped_title`, `equipped_badge` e `weekly_xp` (coluna acumuladora de XP do ciclo da liga no banco). Na interface e comunicação comercial, apresentar como **Ligas Mensais com Ranking** (fechamento do ciclo no último dia do mês).
+> A especificação oficial da feature está em [Ligas](LIGAS.md), separando estado atual do repositório e do banco, Fase 1 e Fase 2.
+
+* **Ligas Semanais (`/ligas`):** Consome `league_leaderboard` exibindo avatar, `equipped_frame`, `equipped_title`, `equipped_badge` e `weekly_xp`. O modelo aprovado para a Fase 1 adota **Ligas Semanais com 6 elos** (`Bronze`, `Prata`, `Ouro`, `Platina`, `Diamante` e `Desafiante`), ciclo de segunda `00h00` a domingo `23h59` (Brasília), economia anti-"farm", Modo Foco (`is_league_private`) e fechamento semanal idempotente. Como registro histórico, a implementação atual de `core/papiragram-leagues.js` ainda opera no formato mensal legado até a execução da Fase 1.
 * **Desafio de Fim de Semana:** Ativo de **Sexta 18h00 a Domingo 22h00** (`feed_source = 'weekend_challenge'`).
   * **Modo Cebraspe:** 10 itens Certo/Errado (1 erro anula 1 acerto).
   * **Modo FGV:** 10 questões de múltipla escolha com cronômetro de 90s/questão.
-  * Saldo positivo concede `+100 XP` + Troféu da Banca.
+  * Na especificação da Fase 1 em [Ligas](LIGAS.md), atua como prova oficial ranqueada com bônus de `+150 XP` (`>= 60%` de acurácia) e requisito (`>= 70%` + zona de promoção do Diamante) para acesso ao elo **Desafiante** (registro legado atual: saldo positivo concede `+100 XP` + Troféu da Banca).
 
 ---
 

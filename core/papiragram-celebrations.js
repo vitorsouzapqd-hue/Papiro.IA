@@ -550,6 +550,98 @@
     return { justReached, state };
   }
 
+  let comboBannerTimer = null;
+
+  const HIT_STREAK_MESSAGES = Object.freeze({
+    3: "3 seguidas. A banca já abriu recurso.",
+    5: "5 seguidas. O Zuckerberg quer comprar seu gabarito.",
+    8: "8 seguidas. O concorrente ainda tá escolhendo a caneta.",
+    10: "10 seguidas. A banca pediu vista do seu gabarito.",
+    15: "15 seguidas. O algoritmo do Zuck recomenda: siga esse concurseiro.",
+    20: "20 seguidas. A banca vai ter que estudar pra te pegar."
+  });
+
+  function getHitStreakMessage(streak) {
+    const count = Number(streak) || 0;
+    if (Object.hasOwn(HIT_STREAK_MESSAGES, count)) return HIT_STREAK_MESSAGES[count];
+    if (count > 20 && count % 5 === 0) return count + " seguidas. Já pode pedir a posse.";
+    return null;
+  }
+
+  function ensureComboBanner(bannerId = "pg-official-combo") {
+    const d = root.document;
+    if (!d) return null;
+    let banner = typeof d.getElementById === "function" ? d.getElementById(bannerId) : null;
+    if (!banner && typeof d.createElement === "function") {
+      banner = d.createElement("div");
+      banner.id = bannerId;
+      banner.className = "ig-combo-banner";
+      banner.setAttribute("aria-live", "polite");
+      const host = d.body || d.documentElement;
+      host?.append?.(banner);
+    } else if (banner && d.body && banner.parentNode && banner.parentNode !== d.body) {
+      d.body.append?.(banner);
+    }
+    return banner;
+  }
+
+  function showComboToast(text, { banner = null, bannerId = "pg-official-combo", duration = 3800 } = {}) {
+    if (!text) return false;
+    const target = banner || ensureComboBanner(bannerId);
+    if (!target) return false;
+    const d = root.document;
+    if (target.parentNode && d?.body && target.parentNode !== d.body) {
+      d.body.append?.(target);
+    }
+    root.clearTimeout?.(comboBannerTimer);
+    target.textContent = text;
+    target.classList?.add("is-show");
+    comboBannerTimer = (root.setTimeout || setTimeout)(() => {
+      target.classList?.remove("is-show");
+      target.textContent = "";
+    }, duration);
+    return true;
+  }
+
+  function createHitStreakTracker({ onMilestone = null } = {}) {
+    let streak = 0;
+    let accountKey;
+    const seen = new Set();
+
+    function maybeNotify() {
+      const msg = getHitStreakMessage(streak);
+      if (msg) onMilestone?.(streak, msg);
+      return msg;
+    }
+
+    return {
+      record(isCorrect, { itemKey = null, account } = {}) {
+        if (account !== undefined && account !== accountKey) {
+          accountKey = account;
+          streak = 0;
+          seen.clear();
+        }
+        if (itemKey != null) {
+          if (seen.has(itemKey)) return { streak, milestone: null, duplicate: true };
+          seen.add(itemKey);
+        }
+        streak = isCorrect === true ? streak + 1 : 0;
+        return { streak, milestone: isCorrect === true ? maybeNotify() : null, duplicate: false };
+      },
+      syncExternal(nextStreak, { itemKey = null } = {}) {
+        if (itemKey != null) {
+          if (seen.has(itemKey)) return { streak, milestone: null, duplicate: true };
+          seen.add(itemKey);
+        }
+        streak = Math.max(0, Number(nextStreak) || 0);
+        return { streak, milestone: streak > 0 ? maybeNotify() : null, duplicate: false };
+      },
+      setStreak(val) { streak = Math.max(0, Number(val) || 0); },
+      getStreak() { return streak; },
+      reset() { streak = 0; seen.clear(); }
+    };
+  }
+
   const celebrations = Object.freeze({
     ALLOWED_TARGETS,
     isSoundEnabled,
@@ -574,7 +666,12 @@
     celebrateLevelUp,
     getDailyGoalState,
     setDailyGoalTarget,
-    recordDailyGoalProgress
+    recordDailyGoalProgress,
+    HIT_STREAK_MESSAGES,
+    getHitStreakMessage,
+    ensureComboBanner,
+    showComboToast,
+    createHitStreakTracker
   });
 
   if (typeof module === "object" && module.exports) {
