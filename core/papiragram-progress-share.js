@@ -22,6 +22,7 @@
     [lineColor]: "ig-border",
     [trackColor]: "ig-surface",
     [green]: "pg-hm-4",
+    "pg-share-text": "ig-text",
     "pg-trail-obsidian": "pg-native-divider",
     "pg-levelup-enamel-mid": "pg-native-bg"
   });
@@ -141,7 +142,7 @@
     }
     text(card, title, left, 275, 52, 800);
     text(card, caption, left, 339, 31, 500, muted);
-    drawStorySignature(card);
+    drawStorySignature(card, 24, pg.brand.BRAND_SLOGAN);
     return card;
   }
 

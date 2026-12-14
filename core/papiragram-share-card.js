@@ -150,6 +150,7 @@
   function drawStorySignature(card, size = 30, signature = BRAND_SHARE_SIGNATURE) {
     drawWordmark(card);
     card.ctx.save();
+    card.ctx.textAlign = "center";
     textStyle(card, size, 700, "pg-share-text");
     card.ctx.letterSpacing = "0.6px";
     card.ctx.fillText(signature, center, 1742, 840);

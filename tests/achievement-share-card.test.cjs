@@ -181,7 +181,9 @@ test("quatro Stories de progresso exportam os dados do dia selecionado e do perf
       const cardContext = canvas.getContext("2d");
       assert.notDeepEqual(cardContext.getImageData(176, 187, 1, 1).data, cardContext.getImageData(152, 163, 1, 1).data);
       const brand = labels.find(entry => entry.text === "Papiragram");
-      assert.ok(labels.some(entry => entry.text === "PAPIRAGRAM • Dopamina que aprova." && entry.x === 540));
+      const slogan = labels.find(entry => entry.text === "Dopamina que aprova.");
+      assert.ok(slogan && slogan.x === 540 && slogan.align === "center");
+      assert.equal(slogan.color.toLowerCase(), scope === light ? token("--ig-text", "light").toLowerCase() : token("--pg-share-text", "dark").toLowerCase());
       assert.equal(brand.align, "center");
       assert.equal(brand.x, 540);
       const background = canvas.getContext("2d").getImageData(0, 1919, 1, 1).data;
