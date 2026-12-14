@@ -202,7 +202,7 @@
         try {
           await root.navigator.share({
             title: "Desafio de Simulado no Papiragram",
-            text: "Resolva este simulado de " + res.question_count + " questões comigo no Papiragram.",
+            text: "Resolva este simulado de " + res.question_count + " questões comigo.\n\n" + root.Papiragram.brand.BRAND_SIGNATURE,
             url: shareUrl
           });
           setStatus?.("Compartilhado.");

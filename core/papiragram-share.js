@@ -1015,10 +1015,10 @@
       senderHit,
       ticket
     });
-    const text = buildChallengeShareText({ disciplineName, senderHit, scoreboardText });
+    const text = buildChallengeShareText({ disciplineName, senderHit, scoreboardText }) + "\n\n" + BRAND_SIGNATURE;
     if (root.navigator?.share) {
       try {
-        await root.navigator.share({ title: "Desafio · Papiragram", text, url });
+        await root.navigator.share({ title: "Desafio · " + BRAND_NAME, text, url });
         if (showStatus) showStatus("Desafio enviado!");
         return { shared: true, mode: "native", url };
       } catch (err) {
@@ -1136,6 +1136,12 @@
       switchRow.append(switchMeta, switchInput, switchTrack);
       preview.append(switchRow);
     }
+    const signature = el("footer", null, "pg-brand-lockup");
+    signature.append(
+      el("span", BRAND_NAME, "ig-wordmark-font pg-auth-wordmark"),
+      el("p", BRAND_SLOGAN, "pg-brand-slogan")
+    );
+    preview.append(signature);
     body.append(preview);
 
     // 2. Botao Principal Vibrante "Desafiar um amigo"

@@ -1,9 +1,11 @@
 "use strict";
 
+const { BRAND_NAME, BRAND_SIGNATURE } = require("../core/brand.js");
+
 const SUPABASE_URL = process.env.SUPABASE_URL || "https://nihjxbanrzihdkffnluu.supabase.co";
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_yPoWtRSbNX570lNXwO9MMw_e0ojJRxg";
 const CARD_COLUMNS = "id,card_type,discipline_id,node_id:primary_node_id,content_payload";
-const PREVIEW_ICON = "/icons/og-share-256.png";
+const PREVIEW_IMAGE = "/assets/brand/papiragram-social.png";
 const PRODUCTION_HOST = "papiragram.vercel.app";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FULL_SLUG_RE = /(?:^|-)([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:-(a|e))?$/i;
@@ -167,7 +169,7 @@ module.exports = async function handler(req, res) {
   const proto = String(req.headers?.["x-forwarded-proto"] || "https").split(",")[0].trim();
   const host = String(req.headers?.["x-forwarded-host"] || req.headers?.host || PRODUCTION_HOST).split(",")[0].trim();
   const baseOrigin = `${proto}://${host}`;
-  const ogImage = baseOrigin + PREVIEW_ICON;
+  const ogImage = baseOrigin + PREVIEW_IMAGE;
   const ogUrl = rawSlug
     ? `${baseOrigin}/desafio/${encodeURIComponent(rawSlug)}`
     : `${baseOrigin}${resolvedUuid ? "/d/" + encodeURIComponent(resolvedUuid) : "/reels.html"}${senderHit !== null ? "?sender_hit=" + senderHit : ""}`;
@@ -179,15 +181,16 @@ module.exports = async function handler(req, res) {
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Papiragram · Papiro IA">
+  <meta property="og:site_name" content="${escapeHtml(BRAND_NAME)}">
   <meta property="og:title" content="${escapeHtml(title)}">
   <meta property="og:description" content="${escapeHtml(description)}">
   <meta property="og:image" content="${escapeHtml(ogImage)}">
   <meta property="og:image:type" content="image/png">
-  <meta property="og:image:width" content="256">
-  <meta property="og:image:height" content="256">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${escapeHtml(BRAND_SIGNATURE)}">
   <meta property="og:url" content="${escapeHtml(ogUrl)}">
-  <meta name="twitter:card" content="summary">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtml(title)}">
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${escapeHtml(ogImage)}">

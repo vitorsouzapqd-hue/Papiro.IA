@@ -307,9 +307,12 @@ test("Onda 3B · Cliente: Shared Mock Exam (persistência, fluxo visitante bloqu
   assert.equal(pubResult.shareUrl, "https://papiroia.vercel.app/reels.html?simulado=xy98zt76");
   assert.equal(copiedUrls[0], "https://papiroia.vercel.app/reels.html?simulado=xy98zt76");
   assert.equal(lastStatus, "Link copiado.");
-  win.navigator.share = async () => {};
+  vm.runInContext(read("core/brand.js"), win);
+  let sharedText = "";
+  win.navigator.share = async payload => { sharedText = payload.text; };
   await shared.publishAndCopyLink(api, { quantity: 5 }, { setStatus: value => { lastStatus = value; } });
   assert.equal(lastStatus, "Compartilhado.");
+  assert.ok(sharedText.endsWith(win.Papiragram.brand.BRAND_SIGNATURE));
   win.navigator.share = async () => { throw Object.assign(new Error(), { name: "AbortError" }); };
   await shared.publishAndCopyLink(api, { quantity: 5 }, { setStatus: value => { lastStatus = value; } });
   assert.match(lastStatus, /cancelado/);

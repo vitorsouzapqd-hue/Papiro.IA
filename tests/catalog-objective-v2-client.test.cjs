@@ -236,6 +236,8 @@ test("Entrega 1C · api/desafio.js resolve desafio publicado arquivado com aviso
       }
     );
     assert.ok(body.includes("Desafio encerrado"));
+    assert.match(body, /og:image" content="https:\/\/papiragram\.vercel\.app\/assets\/brand\/papiragram-social\.png"/);
+    assert.match(body, /og:image:alt" content="Papiragram · Dopamina que aprova\."/);
   } finally {
     global.fetch = originalFetch;
   }
