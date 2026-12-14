@@ -1793,11 +1793,16 @@
 
       if (state.onboarding) return;
       adaptive.answer(correct);
-      if (!correct && !adaptive.reinforceFromMemory(state.pending, item.card)) {
-        const revision = feedRevision;
-        const candidate = await adaptive.fetchReinforcement(item.card);
-        if (revision === feedRevision && adaptive.withinReinforcementWindow(item.adaptivePosition)) {
-          adaptive.inject(state.pending, item.card, candidate);
+      if (!correct) {
+        if (adaptive.isObjectiveOnly?.()) {
+          adaptive.scheduleDirectValidation?.(item.card);
+          await adaptive.fetchReinforcement(item.card);
+        } else if (!adaptive.reinforceFromMemory(state.pending, item.card)) {
+          const revision = feedRevision;
+          const candidate = await adaptive.fetchReinforcement(item.card);
+          if (revision === feedRevision && adaptive.withinReinforcementWindow(item.adaptivePosition)) {
+            adaptive.inject(state.pending, item.card, candidate);
+          }
         }
       }
       if (ctx.isContinuousMode?.()) {

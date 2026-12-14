@@ -5,7 +5,7 @@
 - O Papiro IA é o acervo offline-first (`index.html`, `bateria.html`, `mapa.html`, `caderno-erros.html`, `simulado.html`, `painel.html`, `guia.html`). O Papiragram acrescenta feed mobile, treino, simulado, progresso e studio (`reels.html`, `progresso.html`, `loja.html`, `ligas.html`, `studio.html`), tudo em HTML, CSS e JS puros sem transpilação.
 - `core/brand.js` centraliza marca, slogan (`Dopamina que aprova.`) e assinatura.
 - A Vercel serve `dist/` e mantém os endpoints em `api/` (`create-checkout.js`, `desafio.js`, `payment-webhook.js`) e `server/papiragram-billing.js`.
-- `node tools/build-public.cjs` aplica hashes de publicação, gera `dist/` e grava o manifesto em `dist/sw.js` e `dist/core/pwa.js` (prefixo vigente em `sw.js`: `papiro-ia-shell-v19-`).
+- `node tools/build-public.cjs` aplica hashes de publicação, gera `dist/` e grava o manifesto em `dist/sw.js` e `dist/core/pwa.js` (prefixo vigente em `sw.js`: `papiro-ia-shell-v23-`).
 - `core/pwa.js` e `styles/pwa-viewport.css` gerenciam offline, barra do sistema e adaptação de teclado em modais.
 - O projeto Supabase `Papiro.IA` usa PostgreSQL 17 (`us-east-1`). A sincronização do acervo usa `user_state` (`mh-estudos-*`). A Fábrica local usa `factory/scripts/*.cjs` com `@supabase/supabase-js`.
 - `package.json` exige Node >= 22.13; o CI roda em Node 24 e Python 3.12.
@@ -38,7 +38,7 @@
   - **Exceção de produto:** **Simulados Compartilhados** (`create_shared_mock_exam` e `submit_shared_mock_exam`) permanecem exclusivos **Pro** mesmo com `enforce_freemium = false`.
 - **Migrations de referência:**
   - Última aplicada no remoto: `20261213250000_factory_patch_legal_anchor.sql` (aplicada).
-  - Pendente de aplicação remota: `20261214100000_fix_motores_fsrs_proficiency_feed.sql` (apenas local; aguardando autorização).
+  - Pendentes de aplicação remota: `20261214100000_fix_motores_fsrs_proficiency_feed.sql` e `20261214110000_focus4_e_sanduiche_direto.sql` (apenas locais; aguardando autorização).
 
 ## 4. Contratos, Fábrica e Decisões Fechadas
 
@@ -52,7 +52,7 @@
 
 Histórico anterior consolidado em `docs/arquivo/HISTORICO_ATUALIZACOES.md`.
 
+- **14/12/2026 (Manaus), Foco de 4 Assuntos no Servidor e Sanduíche Direto:** Criada a migration local `20261214110000_focus4_e_sanduiche_direto.sql` (pendente no remoto) mantendo até 4 assuntos `active` em `get_for_you_queue` com giro automático em Consolidação/esgotamento e alimentação contínua via `escape_cards` ao saturar 12/dia, além de coerência de `sandwich_total`/`sandwich_recovered` em `submit_card_answer`. Em `core/papiragram-feed-engine.js` e `core/papiragram-feed.js`, erros com `objectiveOnly = true` agendam validação direta (`+180`, 2 posições à frente) sem conflito com `-350`. Cobertura em `tests/focus4-sanduiche-direto.test.cjs` e cache `papiro-ia-shell-v23-` em `sw.js`.
 - **14/12/2026 (Manaus), Correção dos Motores (FSRS, Proficiência e Feed):** Criada a migration local `20261214100000_fix_motores_fsrs_proficiency_feed.sql` (pendente no remoto) e alinhado `core/papiragram-feed-engine.js` para penalizar FSRS sem inflar Proficiência em erros pós-12ª tentativa/dia, re-respostas de `caderno_erros`/`salvos` e repetições na janela de 20, além de filtrar `get_for_you_queue` pelo template ativo e priorizar `concept_key` com erro recente. Cobertura em `tests/fix-motores-fsrs-proficiency-feed.test.cjs`.
 - **14/12/2026 (Manaus), Toasts de Sequência de Acertos (Hit Streak):** Corrigido `.ig-combo-banner` fixo em `styles/papiragram.css` e centralizado o catálogo de 115 mensagens com baralho Fisher-Yates (`mh-estudos-papiragram-hit-streak-bags-v1`) em `core/papiragram-celebrations.js`, com disparo imediato e anti-duplicata no Feed, Treinar, Caderno de Erros, Salvos, Até Errar e Acervo. Cobertura em `tests/hit-streak-toast.test.cjs` e cache `papiro-ia-shell-v19-` em `sw.js`.
 - **14/12/2026 (Manaus), Ligas Semanais (Documentação):** Especificação oficial registrada em `docs/LIGAS.md` (estado atual, Fase 1 semanal com 6 elos e Fase 2) e seção 7.3 de `docs/ESPECIFICACAO-COMPLETA-PAPIRAGRAM.md` atualizada.
-- **14/12/2026 (Manaus), Treinar e Simulado:** `Treinar` passou a exibir retratos de Progresso nos acordeões, abrir treino por assunto e destacar o `Até Errar`; o histórico de `Simulado` passou a se identificar pela quantidade de questões (`core/papiragram-shell.js`, `core/papiragram-ui-kit.js`, `core/papiragram-exam-setup.js`).

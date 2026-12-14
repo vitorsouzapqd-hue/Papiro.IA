@@ -540,9 +540,11 @@
           ? extraOptions.recentDisciplines : lastDisciplines);
       const paced = objectiveOnly || hasValidation || needsBreak()
         ? candidates : editorialCadence(candidates, previousCard, objectiveCount);
-      const chosen = selectNextWithCadence(paced, {
-        lastComplexity, recentLights, forceLight: objectiveOnly ? false : needsBreak(), recentDisciplines
-      });
+      const chosen = hasValidation
+        ? { selected: ranked.find(row => row.reason === "validation") || ranked[0], adaptiveReason: "validation" }
+        : selectNextWithCadence(paced, {
+            lastComplexity, recentLights, forceLight: objectiveOnly ? false : needsBreak(), recentDisciplines
+          });
       if (!chosen?.selected) return null;
       chosen.selected.entry.adaptiveReason = chosen.adaptiveReason;
       return chosen.selected.entry;
@@ -579,12 +581,37 @@
         [...pending.map(entry => entry.card), ...catalog.values()], unavailable), seen);
     }
 
+    function scheduleDirectValidation(origin) {
+      if (!objectiveOnly || !origin?.id) return false;
+      const key = origin.concept_key || origin.primary_node_id;
+      if (!key) return false;
+      validations.set(key, { origin, at: position + 2 });
+      return true;
+    }
+
     async function fetchReinforcement(origin) {
       const key = context;
       const pair = await api.getSandwichPair?.({ cardId: origin.id, excludeIds: [...seen] }).catch(() => null);
       if (key !== context) return null;
       if (pair?.success) remember([pair.reinforcement, pair.validation]);
-      if (objectiveOnly) return null;
+      if (objectiveOnly) {
+        const rule = { origin };
+        const hasCandidate = [...catalog.values()].some(card => !seen.has(card.id) && validationMatches(card, rule));
+        if (!hasCandidate && origin.primary_node_id && typeof api.listApprovedCards === "function") {
+          const exact = origin.concept_key
+            ? await api.listApprovedCards({ nodeId: origin.primary_node_id, cardType: "question", conceptKey: origin.concept_key }).catch(() => [])
+            : [];
+          if (key !== context) return null;
+          remember(exact);
+          const hasExact = [...catalog.values()].some(card => !seen.has(card.id) && validationMatches(card, rule));
+          if (!hasExact) {
+            const topicCards = await api.listApprovedCards({ nodeId: origin.primary_node_id, cardType: "question" }).catch(() => []);
+            if (key !== context) return null;
+            remember(topicCards);
+          }
+        }
+        return null;
+      }
       const match = findReinforcement(origin, [pair?.reinforcement], seen);
       if (match) return match;
       if (!origin.primary_node_id) return null;
@@ -634,9 +661,9 @@
       objectiveOnly = value !== false;
     }
 
-    return { setContext, setActiveDisciplines, setPreferredBoards, getPreferredBoards: () => [...preferredBoards], setFocusFilter, setObjectiveOnly, getFocusFilter: () => focusFilter, seen, shown, answer, resetCadence, prepare, pick, addBreather,
+    return { setContext, setActiveDisciplines, setPreferredBoards, getPreferredBoards: () => [...preferredBoards], setFocusFilter, setObjectiveOnly, isObjectiveOnly: () => objectiveOnly, getFocusFilter: () => focusFilter, seen, shown, answer, resetCadence, prepare, pick, addBreather,
       withinReinforcementWindow: shownAt => position - shownAt <= 1,
-      reinforceFromMemory, fetchReinforcement, readReinforcement,
+      reinforceFromMemory, fetchReinforcement, readReinforcement, scheduleDirectValidation,
       inject: (pending, origin, candidate) => injectReinforcement(pending, origin, candidate, seen) };
   }
 
