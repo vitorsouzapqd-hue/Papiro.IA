@@ -21,9 +21,28 @@ Em `content_payload` use `formato` (`certo_errado` ou `multipla_escolha`), `enun
 
 Use IDs `C` e `E` no binário, com 40% a 60% de cada gabarito quando a quantidade permitir. FGV e FCC exigem exatamente `A`, `B`, `C`, `D` e `E`. Com pelo menos 10 questões de múltipla escolha, cada letra pode responder por até 40% dos gabaritos desse formato no lote.
 
-Faça da explicação comentada o centro do feedback. Organize a regra em `commentary.verdict`, o raciocínio com a referência ou exemplo em `legal_anchor` e a pegadinha em `trap_alert`. Use bullets quando ajudarem a escanear o raciocínio e preencha `distractors_note` na múltipla escolha.
+Faça da explicação comentada o centro do feedback. O validador monta `comentario` na ordem de leitura unindo os microblocos com `\n\n`, e `content_payload.ponto_chave` fecha o card.
 
-Desenvolva questões complexas em quantos blocos forem necessários. O validador monta `comentario` na ordem de leitura. Feche com o macete em `content_payload.ponto_chave`.
+## Rubrica obrigatória de revisão ativa (toda questão objetiva)
+
+- **Regra Anti-Redundância (obrigatória):** cada bloco do comentário deve acrescentar informação nova. É proibido repetir a mesma regra, tese ou frase entre `verdict`, `legal_anchor`, `trap_alert` e `ponto_chave`.
+- **Proibido comentário circular ou telegráfico:** jamais abra com fórmulas vazias (*"Item correto/errado pois..."*, *"Conforme a legislação..."*). O comentário precisa ensinar e relembrar o instituto antes de julgar o caso.
+- **`commentary.verdict` (1 frase objetiva; alvo 45–150 chars, piso 40):** resposta objetiva + tese central que resolve a questão. **Não envolva o texto inteiro em `**...**`**; use `**negrito**` apenas em 1 ou 2 termos-chave.
+- **`commentary.legal_anchor` (1 a 2 parágrafos curtos; alvo 120–260 chars, piso 110):** relembra o instituto, requisitos ou exceção da matéria aplicados ao caso, sem repetir o `verdict`.
+- **`commentary.trap_alert` (1 frase curta; alvo 45–140 chars, piso 40):** aponta o contraste ou pegadinha exata da banca sem parafrasear o `verdict`.
+- **`commentary.distractors_note` (obrigatório em TODA `multipla_escolha`, tanto FGV quanto FCC, e em qualquer disciplina, não apenas Direito; piso 120 chars):** lista em bullets (`• **A:** ...`, `• **B:** ...`, etc., um por linha), **1 linha seca por alternativa incorreta** (`45–95` chars por alternativa) com o motivo específico do erro.
+- **`content_payload.ponto_chave` (obrigatório em todas as questões objetivas):** regra de bolso ultra-enxuta (`35–120` chars; aceito de `30` a `130` chars) para fixação rápida, sem repetir o primeiro parágrafo.
+- **`normative_basis`:** regra estrita de veracidade literal: preencha sempre que o dossiê/fonte trouxer o dispositivo exato; omita apenas quando a questão não tiver base normativa literal no material ingerido.
+- **Faixas-alvo de extensão do `comentario` montado:**
+  - `certo_errado`: **300 a 500 caracteres** (validador aceita `280` a `560`).
+  - `multipla_escolha`: **450 a 850 caracteres** para 4 ou 5 alternativas (validador aceita `430` a `960`).
+
+## Tom de Voz e Fluidez Didática
+
+1. **Voz de professor direto (sem tom de acórdão ou bula):** escreva como um mentor experiente explicando a matéria logo após o aluno resolver a questão. Seja claro, natural e didático, falando direto com "você" quando ajudar, sem clichês motivacionais nem frieza jurídica.
+2. **Tradução imediata do termo técnico:** sempre que usar uma expressão típica de banca (ex.: *dilação probatória*, *efeito ex tunc*, *preclusão*, *competência delegável*), explique logo em seguida, em linguagem simples e entre parênteses ou na mesma frase, o que aquilo significa na prática.
+3. **Costura orgânica entre `verdict`, `legal_anchor` e `trap_alert`:** conecte os parágrafos com transições naturais (*"Na prática..."*, *"Isso acontece porque..."*, *"O cuidado aqui é..."*) para que o comentário montado flua como um raciocínio único, e não como três frases soltas coladas.
+4. **Aberturas variadas e diretas em `distractors_note`:** nos bullets das alternativas incorretas (`• **A:** ...`), proíba repetir a muleta mecânica *"erra ao..."* ou *"incorreta pois..."* no início de cada linha. Vá direto ao ponto específico que invalida aquela opção.
 
 ## FGV em questões jurídicas
 
@@ -67,6 +86,57 @@ A explicação e o macete sustentam o feedback. Use `content_payload.normative_b
 
 Em RLM e Exatas, registre a resolução em `content_payload.scratchpad_math` antes de definir o gabarito. Use `$...$` para fórmulas inline e `$$...$$` para fórmulas em bloco.
 
+- **Valores monetários no padrão de prova (`R$ 5.000,00`):** escreva valores monetários normalmente no formato oficial de banca (`R$ 5.000,00`, `US$ 100,00`), sem precisar escrever por extenso. O parser do aplicativo ignora indicadores monetários e preserva `$...$` apenas para fórmulas KaTeX.
+- **`ponto_chave` em texto simples (sem Markdown):** proibido usar marcações Markdown (`**`, `*`, `_`, `` ` ``) dentro de `content_payload.ponto_chave`, pois esse campo é exibido como texto plano na linha `"Macete: ..."` e imprimiria asteriscos literais na tela.
+
 Use até duas frases por bloco, uma ideia por bloco, até dois termos em caixa alta e listas com `•` ou `1.`. Escreva sem travessões.
 
 Aplique o [Filtro Anti-IA](../../docs/BRAND_AND_VOICE.md#6-filtro-anti-ia-fala-de-gente-vs-fala-de-robô) ao comentário e ao macete. Use termos da matéria e explique a pegadinha com a precisão de uma banca.
+
+## Contraste de Estilo e Exemplos Calibrados
+
+### Contraste rápido de tom
+- **Evitar (tom duro e mecânico):**
+  - `verdict`: `"O mandado de segurança exige **prova pré-constituída** e observância do prazo decadencial de 120 dias."`
+  - `distractors_note`: `"• **A:** erra ao admitir oitiva de testemunhas.\n• **B:** erra ao fixar prazo de 180 dias."`
+- **Preferir (tom de professor claro e fluido):**
+  - `verdict`: `"Para impetrar **mandado de segurança**, você precisa de **prova pré-constituída** e deve respeitar o prazo de **120 dias**."`
+  - `distractors_note`: `"• **A:** Não cabe ouvir testemunhas no MS; toda prova deve ser documental desde o início.\n• **B:** O prazo é de 120 dias (não 180) e o rito não comporta perícia técnica."`
+
+### Exemplo 1: `certo_errado` (Direito Administrativo)
+```json
+{
+  "commentary": {
+    "verdict": "Estatais exploradoras de atividade econômica respondem de forma **subjetiva**, e o regresso contra o agente exige **dolo ou culpa**.",
+    "legal_anchor": "A responsabilidade objetiva do art. 37, § 6º, da CF alcança apenas as estatais prestadoras de serviço público. Quem atua explorando atividade econômica segue a regra privada comum, na qual a vítima precisa provar culpa ou dolo da empresa.",
+    "trap_alert": "A banca mistura os dois regimes e ainda tenta limitar a ação regressiva apenas ao dolo, apagando a culpa em sentido estrito."
+  },
+  "ponto_chave": "Estatal econômica responde subjetivamente; regresso contra o agente vale para dolo ou culpa."
+}
+```
+
+### Exemplo 2: `multipla_escolha` (Direito Constitucional, 5 alternativas, gabarito `C`)
+```json
+{
+  "commentary": {
+    "verdict": "Para impetrar **mandado de segurança**, você precisa de **prova pré-constituída** e deve respeitar o prazo de **120 dias**.",
+    "legal_anchor": "Como esse remédio protege direito líquido e certo (art. 5º, **LXIX**, da CF), o rito é sumário e não admite **dilação probatória** (não cabe pedir perícia nem ouvir testemunhas no processo). A demonstração do direito precisa vir pronta nos documentos iniciais.",
+    "trap_alert": "O enunciado tenta confundir você ao juntar documentos suficientes com um pedido descabido de prova testemunhal.",
+    "distractors_note": "• **A:** Não cabe ouvir testemunhas no MS; toda prova deve ser documental desde o início.\n• **B:** O prazo é de 120 dias (não 180) e o rito não comporta perícia técnica.\n• **D:** Por ser decadencial, o prazo de 120 dias não se suspende nem se interrompe.\n• **E:** Não é preciso esgotar a via administrativa antes de acionar o Judiciário."
+  },
+  "ponto_chave": "Mandado de segurança: 120 dias (decadencial), prova documental de cara e zero testemunha ou perícia."
+}
+```
+
+### Exemplo 3: `multipla_escolha` (Língua Portuguesa, 5 alternativas, gabarito `D`)
+```json
+{
+  "commentary": {
+    "verdict": "Não ocorre **crase** antes de verbos no infinitivo, pois verbos não admitem artigo definido feminino.",
+    "legal_anchor": "A crase é a fusão da preposição **a** com o artigo feminino **a(s)** (ou com o **a** inicial de pronomes demonstrativos). Como verbos nunca vêm acompanhados de artigo, o **a** que antecede infinitivos funciona apenas como preposição simples.",
+    "trap_alert": "A banca coloca um verbo transitivo que exige preposição (como começar ou passar) para induzir você a colocar o acento grave.",
+    "distractors_note": "• **A:** Pronomes pessoais retos (ela, nós) repelem artigo definido, inviabilizando a fusão.\n• **B:** Palavras masculinas no singular não aceitam artigo feminino, mesmo havendo preposição.\n• **C:** Termos no plural precedidos de **a** no singular indicam preposição isolada, sem artigo.\n• **E:** Pronomes indefinidos (toda, qualquer) dispensam artigo definido antes de si."
+  },
+  "ponto_chave": "Antes de verbo, palavra masculina e pronome indefinido, o 'a' é só preposição: zero crase."
+}
+```

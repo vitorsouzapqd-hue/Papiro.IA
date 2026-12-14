@@ -82,7 +82,7 @@ Gerado automaticamente por `node tools/gen-code-map.cjs`. Consulte este índice 
   - Funções: examStorageKey() (L9), normalizeSelectedBancas() (L13), computeAutoScoringRule() (L24), computeExamTimerSeconds() (L29), isMultipleChoiceQuestion() (L50), score() (L58), createRun() (L78), pause() (L125), resume() (L131), go() (L135), choose() (L143), toggleStrike() (L160), isStruck() (L182), toggleDoubt() (L186), isDoubt() (L196), questionState() (L200), getQuestionElapsed() (L209), elapsed() (L215), remainingMs() (L220), isTimeExpired() (L227), submission() (L232), beginDelivery() (L253), failDelivery() (L260), exportState() (L264), saveExamState() (L310), loadExamState() (L322), clearExamState() (L335), computeLostTimeRadar() (L343), filterReportQuestions() (L368), reportQuestionOutcome() (L376), reportDisciplineScores() (L383), formatTime() (L397)
 - **`core/papiragram-exam-picker.js`** (219 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.examPicker`
   - Funções: openTopicPicker() (L4), renderList() (L52), preserveFocus() (L55), updateFooter() (L204)
-- **`core/papiragram-exam-report.js`** (473 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.examReport`
+- **`core/papiragram-exam-report.js`** (481 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.examReport`
   - Funções: buildReportModule() (L11), makeHeader() (L16), makeMetric() (L23), renderLockedSharedPreview() (L32), render() (L102), renderSummary() (L149), metricRow() (L222), appendSaveControl() (L324), renderAnswerKey() (L347)
 - **`core/papiragram-exam-run-view.js`** (306 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.examRunView`
   - Funções: create() (L4), openQuestionMap() (L10), textBlock() (L56), render() (L62), syncMapStates() (L145), choose() (L162), confirmFinish() (L250)
@@ -138,12 +138,12 @@ Gerado automaticamente por `node tools/gen-code-map.cjs`. Consulte este índice 
   - Funções: deficit() (L14), summarize() (L18), healthAlerts() (L35), catalogGroups() (L46), makeCsv() (L89), markdownText() (L112), scopeLabels() (L116), makeMarkdown() (L128), createRenderer() (L164), countCells() (L166), sortButton() (L190), renderCatalog() (L200)
 - **`core/papiragram-studio-curate.js`** (380 linhas)
   - Funções: init() (L13), openEdit() (L53), validateEdit() (L67), setStatus() (L94), updateSelection() (L106), check() (L126), reportCell() (L133), loadReports() (L147), render() (L195), fetchPage() (L256), applyFilters() (L281), load() (L311)
-- **`core/papiragram-studio-factory-form.js`** (85 linhas) · Namespace: `window.Papiragram.studioFactoryForm`
+- **`core/papiragram-studio-factory-form.js`** (86 linhas) · Namespace: `window.Papiragram.studioFactoryForm`
   - Funções: createEditForm() (L16), add() (L21)
 - **`core/papiragram-studio-factory.js`** (496 linhas)
   - Funções: init() (L22), pagination() (L45), openDialog() (L57), field() (L68), select() (L74), configureTarget() (L81), archiveBlock() (L108), previewArchive() (L118), mrpDetails() (L149), mrpTable() (L165), loadMrp() (L231), reviewAction() (L252), rejectDraft() (L271), editDraft() (L300), renderDraft() (L309), activateCard() (L389), renderQueue() (L395), loadReview() (L415), reviewKey() (L444)
-- **`core/papiragram-studio-import.js`** (177 linhas)
-  - Funções: init() (L7), renderPreview() (L25), invalidate() (L61), validateBatch() (L69), saveBatch() (L119)
+- **`core/papiragram-studio-import.js`** (180 linhas)
+  - Funções: init() (L7), renderPreview() (L25), invalidate() (L61), validateBatch() (L69), saveBatch() (L122)
 - **`core/papiragram-studio.js`** (440 linhas)
   - Funções: tabUrl() (L13), matrixFallback() (L23), draftApprovalCopy() (L50), evaluateCoverage() (L57), button() (L97), table() (L104), notice() (L125), toast() (L132), copy() (L140), mutationError() (L144), confirm() (L151), filters() (L174), pill() (L183), renderCatalog() (L193), allPages() (L201), refreshCatalog() (L210), pendingLoad() (L213), refreshAfterMutation() (L239), loadMatrix() (L245), saveScope() (L293), studioLink() (L300), selectTab() (L311), addOptions() (L347), start() (L406)
 - **`core/papiragram-study.js`** (227 linhas) · Namespace: `window.mhPapiragramStudy`
@@ -157,7 +157,7 @@ Gerado automaticamente por `node tools/gen-code-map.cjs`. Consulte este índice 
 - **`core/papiragram-ui.js`** (95 linhas) · Namespace: `window.mhPapiragramUi`
   - Funções: element() (L4), button() (L11), httpsUrl() (L18), localDate() (L26), dialog() (L34), bindSubpageChrome() (L43), icon() (L48), sync() (L66), computeLevel() (L87)
 - **`core/papiragram-unbeaten.js`** (756 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.unbeaten`
-  - Funções: create() (L4), endCopy() (L37), formatOptionText() (L58), loadRecords() (L67), makeHeader() (L84), returnToTrain() (L97), changeFilters() (L109), exitRun() (L117), requestExit() (L129), shareStory() (L148), recordRow() (L163), closeFilterSheet() (L169), openFilters() (L177), refreshSheet() (L254), startRun() (L293), renderQuestion() (L369), syncProfileAccess() (L470), submitAnswer() (L488), renderEndScreen() (L571), open() (L712), close() (L733)
+  - Funções: create() (L4), appendFeedbackExtras() (L30), endCopy() (L62), formatOptionText() (L83), loadRecords() (L92), makeHeader() (L109), returnToTrain() (L122), changeFilters() (L134), exitRun() (L142), requestExit() (L154), shareStory() (L173), recordRow() (L188), closeFilterSheet() (L194), openFilters() (L202), refreshSheet() (L279), startRun() (L318), renderQuestion() (L394), syncProfileAccess() (L483), submitAnswer() (L501), renderEndScreen() (L584), open() (L712), close() (L733)
 - **`core/pwa.js`** (403 linhas)
   - Funções: claimReloadSlot() (L9), initMobileSurface() (L26), watchOverlays() (L50), tabStops() (L61), focusOverlay() (L66), syncOverlays() (L75), canScroll() (L113), onTouchMove() (L131), onWheel() (L141), outsideDialog() (L170), watchKeyboard() (L199), queueReload() (L267), activateWaiting() (L282), observeInstall() (L288), controllerVersion() (L297), checkUpdate() (L313), inFlight() (L317), renderInstall() (L341), boot() (L379)
 - **`core/sync-config.js`** (13 linhas)
@@ -206,7 +206,7 @@ Gerado automaticamente por `node tools/gen-code-map.cjs`. Consulte este índice 
 | `papiragram_private.factory_lock_draft` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L173 |
 | `papiragram_private.factory_matches_version` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L87 |
 | `papiragram_private.factory_memory_excerpt` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L611 |
-| `papiragram_private.factory_patch_card` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L278 |
+| `papiragram_private.factory_patch_card` | `supabase/migrations/20261213250000_factory_patch_legal_anchor.sql` | L3 |
 | `papiragram_private.factory_publish_locked` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L546 |
 | `papiragram_private.factory_record_decision` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L188 |
 | `papiragram_private.factory_require_reviewer` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L72 |

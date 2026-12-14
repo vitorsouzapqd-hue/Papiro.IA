@@ -26,6 +26,31 @@
     let filterSheetRefresh = null;
 
     const scopeKey = (discId = selectedDisciplineId) => discId || "ALL";
+
+    function appendFeedbackExtras(target, payload) {
+      if (!payload) return;
+      if (payload.normative_basis && typeof root.Papiragram?.normativeBasisBlock === "function") {
+        const basis = root.Papiragram.normativeBasisBlock(payload.normative_basis);
+        if (basis) target.append(basis);
+      } else if (payload.normative_basis?.excerpt) {
+        const basis = el("div", null, "pg-exam-review-basis");
+        if (payload.normative_basis.ref) basis.append(el("strong", payload.normative_basis.ref));
+        const ex = el("div", null, "pg-exam-text");
+        richText(ex, payload.normative_basis.excerpt);
+        basis.append(ex);
+        target.append(basis);
+      }
+      if (payload.ponto_chave) {
+        const cleanTip = String(payload.ponto_chave).trim();
+        if (cleanTip) {
+          const tipText = /^macete\s*:/i.test(cleanTip) ? cleanTip : "Macete: " + cleanTip;
+          const tip = el("p", null, "ig-comment__tip");
+          if (typeof uiKit?.appendHighlightedText === "function") uiKit.appendHighlightedText(tip, tipText);
+          else richText(tip, tipText);
+          target.append(tip);
+        }
+      }
+    }
     const scopeRecord = (discId = selectedDisciplineId) => records.find(r => r.scope_key === scopeKey(discId));
     const scopeLabel = (discId = selectedDisciplineId) => {
       if (!discId) return "Todas as matérias";
@@ -424,19 +449,7 @@
         const comm = el("div", null, "pg-exam-text");
         richText(comm, feedback.comentario || "Sem comentário.");
         fbBox.append(comm);
-        if (feedback.normative_basis?.excerpt) {
-          const basis = el("div", null, "pg-exam-review-basis");
-          if (feedback.normative_basis.ref) basis.append(el("strong", feedback.normative_basis.ref));
-          const ex = el("div", null, "pg-exam-text");
-          richText(ex, feedback.normative_basis.excerpt);
-          basis.append(ex);
-          fbBox.append(basis);
-        }
-        if (feedback.ponto_chave) {
-          const tip = el("div", null, "ig-comment__tip");
-          richText(tip, feedback.ponto_chave);
-          fbBox.append(tip);
-        }
+        appendFeedbackExtras(fbBox, feedback);
         stage.append(fbBox);
       }
 
@@ -650,20 +663,7 @@
             cBlock.append(cText);
             review.append(cBlock);
           }
-          if (fb.normative_basis?.excerpt) {
-            const bBlock = el("div", null, "pg-unbeaten-review-block");
-            const bTitle = fb.normative_basis.ref ? "Fundamento · " + fb.normative_basis.ref : "Fundamento";
-            bBlock.append(el("strong", bTitle, "pg-unbeaten-review-label"));
-            const bText = el("div", null, "pg-exam-text");
-            richText(bText, fb.normative_basis.excerpt);
-            bBlock.append(bText);
-            review.append(bBlock);
-          }
-          if (fb.ponto_chave) {
-            const tip = el("div", null, "ig-comment__tip");
-            richText(tip, fb.ponto_chave);
-            review.append(tip);
-          }
+          appendFeedbackExtras(review, fb);
         }
         body.append(review);
       }

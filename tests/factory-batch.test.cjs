@@ -58,8 +58,13 @@ function checkpoints(node, batch, distribution) {
             enunciado: "O ato observa o art. 4º.", formato: ce ? "certo_errado" : "multipla_escolha",
             cognitive_tier: tierByLevel[level], alternativas: Array.from(ce ? "CE" : "ABCDE", id => ({ id, texto: "Opção " + id })),
             gabarito: ce ? "CE"[binary++ % 2] : "ABCDE"[multiple++ % 5],
-            commentary: { verdict: "A regra se aplica.", legal_anchor: "Conforme o art. 4º.",
-              trap_alert: "O prazo começa na publicação.", distractors_note: "As demais opções alteram o prazo." }
+            ponto_chave: "O prazo conta da publicação oficial do ato administrativo.",
+            commentary: {
+              verdict: "A tese central confirma que o ato exige **publicação** para produzir efeitos.",
+              legal_anchor: "Pela regra da matéria, o art. 4º determina que a contagem do prazo inicia com a divulgação oficial, garantindo publicidade e segurança jurídica aos interessados.",
+              trap_alert: "A banca costuma trocar publicação oficial por assinatura interna do agente.",
+              distractors_note: "• **A:** erra ao citar assinatura.\n• **B:** erra ao citar protocolo.\n• **C:** erra ao citar ciência.\n• **D:** erra ao citar arquivo.\n• **E:** erra ao citar remessa."
+            }
           } });
       }
     }

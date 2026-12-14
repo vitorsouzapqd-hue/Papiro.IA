@@ -41,7 +41,7 @@ Regras do conserto:
 
 ## Checklist antes de entregar conteúdo novo
 
-- [ ] Nenhum campo de texto (`explanation`, `trap`, `law`, `tip`, `whySteps`) com mais de ~220 caracteres sem quebra de linha.
+- [ ] Nenhum **parágrafo individual** (em `explanation`, `trap`, `law`, `tip`, `whySteps` ou bloco de comentário) com mais de ~220 caracteres sem quebra de linha (esse teto aplica-se a cada parágrafo isolado para manter escaneabilidade no mobile, nunca ao comentário completo da questão).
 - [ ] Toda enumeração está em lista, nunca em frase corrida com `(1)...; (2)...;`.
 - [ ] Itens de lista começam por rótulo seguido de `:`.
 - [ ] Cada bloco tem uma única ideia e cabe numa olhada.

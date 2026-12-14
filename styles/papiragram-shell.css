@@ -1062,14 +1062,6 @@ body.is-guest-challenge .pg-feed-dropdown,
   flex: 0 0 auto;
 }
 
-.pg-train-suggestions {
-  padding: var(--space-2) var(--space-4) var(--space-3);
-}
-
-.pg-train-suggestions[hidden] {
-  display: none;
-}
-
 .pg-train-hub > .pg-native-results-list {
   padding: var(--space-2) var(--space-4) var(--space-4);
   display: grid;

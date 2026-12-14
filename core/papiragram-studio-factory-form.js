@@ -38,6 +38,7 @@
       add(["cognitive_tier"], "Nível cognitivo", root.mhPapiragramContracts.COGNITIVE_TIERS);
       if (payload.commentary) {
         add(["commentary", "verdict"], "Veredito");
+        add(["commentary", "legal_anchor"], "Fundamento / Regra da matéria");
         add(["commentary", "trap_alert"], "Pegadinha");
         if (payload.formato === "multipla_escolha") add(["commentary", "distractors_note"], "Distratores");
       } else add(["comentario"], "Comentário");

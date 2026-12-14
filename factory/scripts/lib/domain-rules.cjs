@@ -47,6 +47,7 @@ function validateMath(value) {
   let opening;
   for (const token of tokens) {
     if (!token[1]) continue;
+    if (token[1] === "$" && /\b(?:R|US)$/.test(value.slice(0, token.index))) continue;
     if (!opening) { opening = token; continue; }
     check(token[1] === opening[1], "Delimitadores KaTeX incompatíveis.");
     const formula = value.slice(opening.index + opening[1].length, token.index);
@@ -79,8 +80,24 @@ function validateText(value) {
   }
 }
 
+function formatDistractorsNote(note) {
+  return String(note ?? "")
+    .trim()
+    .replace(/\r?\n+/g, "\n")
+    .replace(/([^\n])\s+(?=[•\-*]\s)/g, "$1\n")
+    .trim();
+}
+
+function hasDistractorRefutation(note, letter) {
+  const pattern = new RegExp(
+    `(?:\\*\\*${letter}(?:\\*\\*)?\\s*[:\\)\\-]|\\b${letter}\\s*(?:\\)|\\s+-)|\\b(?:alternativa|letra)\\s+${letter}\\b)`,
+    "i"
+  );
+  return pattern.test(note);
+}
+
 function validateQuestion(card, cardPayload, facts, conflicts, order) {
-  const { enunciado, alternativas, formato, gabarito, commentary, scratchpad_math } = cardPayload;
+  const { enunciado, alternativas, formato, gabarito, commentary, scratchpad_math, ponto_chave } = cardPayload;
   check(formato === "certo_errado" || formato === "multipla_escolha", "Formato de questão inválido.");
   check(Array.isArray(alternativas) && text(enunciado) && alternativas.every(item => text(item?.texto)) &&
     traps.includes(card.trap_type), "Enunciado, alternativas ou trap_type inválidos.");
@@ -98,8 +115,34 @@ function validateQuestion(card, cardPayload, facts, conflicts, order) {
   check(binaryStyle === (formato === "certo_errado"), binaryStyle ? banca + " exige Certo/Errado." : banca + " exige múltipla escolha.");
   check(text(commentary?.verdict) && text(commentary.legal_anchor) && text(commentary.trap_alert) &&
     (formato === "certo_errado" || text(commentary.distractors_note)), "Complete os blocos do comentário.");
-  const comentario = ["**" + commentary.verdict + "**", commentary.legal_anchor, commentary.trap_alert,
-    ...(formato === "multipla_escolha" ? [commentary.distractors_note] : [])].join("\n");
+  check(length(commentary.verdict.trim()) >= 40, "commentary.verdict deve ter pelo menos 40 caracteres.");
+  check(length(commentary.legal_anchor.trim()) >= 110, "commentary.legal_anchor deve ter pelo menos 110 caracteres.");
+  check(length(commentary.trap_alert.trim()) >= 40, "commentary.trap_alert deve ter pelo menos 40 caracteres.");
+  check(text(ponto_chave) && length(ponto_chave.trim()) >= 30 && length(ponto_chave.trim()) <= 130,
+    "content_payload.ponto_chave é obrigatório e deve ter entre 30 e 130 caracteres.");
+  check(!ponto_chave.includes("**"),
+    "content_payload.ponto_chave deve ser texto simples, sem marcação **.");
+
+  const distractorsNote = formato === "multipla_escolha" ? formatDistractorsNote(commentary.distractors_note) : "";
+  if (formato === "multipla_escolha") {
+    check(length(distractorsNote) >= 120, "commentary.distractors_note deve ter pelo menos 120 caracteres.");
+    const missing = alternativas
+      .map(item => item.id)
+      .filter(id => id !== gabarito && !hasDistractorRefutation(distractorsNote, id));
+    check(missing.length === 0,
+      "commentary.distractors_note deve refutar explicitamente todas as alternativas incorretas (faltando: " + missing.join(", ") + ").");
+  }
+
+  const comentario = [
+    commentary.verdict.trim(),
+    commentary.legal_anchor.trim(),
+    commentary.trap_alert.trim(),
+    ...(formato === "multipla_escolha" ? [distractorsNote] : [])
+  ].filter(Boolean).join("\n\n");
+  const [minTotal, maxTotal] = formato === "certo_errado" ? [280, 560] : [430, 960];
+  const totalLen = length(comentario);
+  check(totalLen >= minTotal && totalLen <= maxTotal,
+    "Comentário montado fora da faixa (" + totalLen + " caracteres; esperado " + minTotal + " a " + maxTotal + ").");
   const divergent = facts.some(fact => fact.is_divergent);
   check(!divergent || card.style !== "papiragram", "Papiragram não pode cobrar fato divergente.");
   if (divergent) check(/\b(?:segundo|conforme|para|de acordo com|nos termos d[ao])\s+\p{L}/iu.test(enunciado),
@@ -116,7 +159,7 @@ function validateQuestion(card, cardPayload, facts, conflicts, order) {
     check(text(scratchpad_math) && /\$/.test(scratchpad_math), "Registre a resolução KaTeX em scratchpad_math.");
   }
   [enunciado, comentario, ...alternativas.map(item => item.texto), scratchpad_math ?? ""].forEach(validateMath);
-  return { ...cardPayload, banca, gabarito, comentario };
+  return { ...cardPayload, banca, gabarito, comentario, ponto_chave: ponto_chave.trim() };
 }
 
 function validateRetention(type, payload, flags) {

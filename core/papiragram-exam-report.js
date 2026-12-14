@@ -441,7 +441,10 @@
           const commBody = el("div", null, "pg-exam-text");
           richText(commBody, q.comentario || "Comentário indisponível.");
           comment.append(commBody);
-          if (q.normative_basis?.excerpt) {
+          if (q.normative_basis && typeof root.Papiragram?.normativeBasisBlock === "function") {
+            const basis = root.Papiragram.normativeBasisBlock(q.normative_basis);
+            if (basis) comment.append(basis);
+          } else if (q.normative_basis?.excerpt) {
             const basis = el("div", null, "pg-exam-review-basis");
             if (q.normative_basis.ref) basis.append(el("strong", q.normative_basis.ref));
             const ex = el("div", null, "pg-exam-text");
@@ -450,9 +453,14 @@
             comment.append(basis);
           }
           if (q.ponto_chave) {
-            const tip = el("div", null, "ig-comment__tip");
-            richText(tip, q.ponto_chave);
-            comment.append(tip);
+            const cleanTip = String(q.ponto_chave).trim();
+            if (cleanTip) {
+              const tipText = /^macete\s*:/i.test(cleanTip) ? cleanTip : "Macete: " + cleanTip;
+              const tip = el("p", null, "ig-comment__tip");
+              if (typeof uiKit?.appendHighlightedText === "function") uiKit.appendHighlightedText(tip, tipText);
+              else richText(tip, tipText);
+              comment.append(tip);
+            }
           }
           if (q.comentario || q.normative_basis?.excerpt || q.ponto_chave) body.append(comment);
           appendSaveControl(item, body, q);

@@ -17,7 +17,7 @@ const question = {
   alternativas: [{ id: "C", texto: "Certo" }, { id: "E", texto: "Errado" }],
   gabarito: "C",
   comentario: "O excesso é punível.",
-  ponto_chave: "Atenção ao excesso."
+  ponto_chave: "Atenção ao excesso doloso ou culposo nas excludentes."
 };
 
 function validateFactory(payload, { style = "cebraspe", difficulty = 1 } = {}) {
@@ -28,10 +28,10 @@ function validateFactory(payload, { style = "cebraspe", difficulty = 1 } = {}) {
       cognitive_tier: contracts.COGNITIVE_TIERS[difficulty - 1],
       ...payload,
       commentary: {
-        verdict: "A assertiva está correta.",
-        legal_anchor: "A regra também alcança o excesso culposo. ".repeat(14).trim(),
-        trap_alert: "Confira se a assertiva abrange apenas o dolo.",
-        distractors_note: "As alternativas incorretas restringem a responsabilidade."
+        verdict: "A assertiva está **correta** ao punir qualquer forma de excesso na excludente.",
+        legal_anchor: "Pela regra do art. 23, parágrafo único, do Código Penal, o agente que ultrapassa os limites da excludente responde tanto pelo excesso doloso quanto pelo excesso culposo.",
+        trap_alert: "A banca tenta limitar a punição apenas ao excesso doloso para induzir erro.",
+        distractors_note: "• **B:** restringe a punição apenas ao excesso doloso na conduta.\n• **C:** afasta a responsabilidade culposa no excesso.\n• **D:** exige reincidência específica do agente.\n• **E:** isenta o agente de qualquer responsabilidade penal."
       }
     }
   };

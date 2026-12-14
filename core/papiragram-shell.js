@@ -149,7 +149,7 @@
 
   const pg = root.Papiragram || (root.Papiragram = {});
   const uiKit = pg.uiKit || {};
-  const { element, ICONS, number, nativeHeader, bottomSheet, chipBar, actionButton } = uiKit;
+  const { element, ICONS, number, nativeHeader, bottomSheet, actionButton } = uiKit;
 
   if (!element || !ICONS) return;
 
@@ -171,7 +171,6 @@
   const savedCountByUser = new Map();
   const expandedTrainDiscs = new Set();
   const focusCountsByUser = new Map();
-  const TRAIN_SEARCH_TIPS = ["Lei 14.133", "CF/88", "8.112"];
   const CARD_TYPE_LABELS = {
     question: "Questão",
     carousel: "Carrossel",
@@ -643,13 +642,12 @@
 
   function renderTrainSearchResults(layout) {
     if (!layout) return;
-    const { clearBtn, suggestionsWrap, resultsSlot, modesWrap } = layout;
+    const { clearBtn, resultsSlot, modesWrap } = layout;
     const br = bridge();
     const profile = br?.getProfile?.();
     const uid = profile?.user_id || "";
     const clean = trainSearchState.query.trim();
     clearBtn.hidden = !clean;
-    if (suggestionsWrap) suggestionsWrap.hidden = Boolean(clean);
     resultsSlot.replaceChildren();
     modesWrap.hidden = Boolean(clean);
     if (!clean) return;
@@ -847,25 +845,12 @@
       clearBtn.hidden = true;
       searchBox.append(searchIco, input, clearBtn);
 
-      const suggestionsWrap = chipBar({
-        items: TRAIN_SEARCH_TIPS.map(term => ({ id: term, label: term })),
-        ariaLabel: "Sugestões de busca",
-        className: "pg-train-suggestions",
-        flush: true,
-        onSelect: term => {
-          clearTimeout(trainSearchState.debounceTimer);
-          input.value = term;
-          executeTrainSearch(term);
-        }
-      });
-
       const resultsSlot = element("div", null, "pg-native-results-list");
       const modesWrap = element("div");
 
       input.addEventListener("input", () => {
         trainSearchState.query = input.value;
         clearBtn.hidden = !input.value.trim();
-        suggestionsWrap.hidden = Boolean(input.value.trim());
         clearTimeout(trainSearchState.debounceTimer);
         if (!input.value.trim()) {
           executeTrainSearch("");
@@ -880,8 +865,8 @@
         input.focus?.();
       });
 
-      trainLayout = { header, searchBox, input, clearBtn, suggestionsWrap, resultsSlot, modesWrap, materiasWrap: null };
-      trainHub.replaceChildren(header, searchBox, suggestionsWrap, resultsSlot, modesWrap);
+      trainLayout = { header, searchBox, input, clearBtn, resultsSlot, modesWrap, materiasWrap: null };
+      trainHub.replaceChildren(header, searchBox, resultsSlot, modesWrap);
     }
 
     if (trainLayout.input.value !== trainSearchState.query) {

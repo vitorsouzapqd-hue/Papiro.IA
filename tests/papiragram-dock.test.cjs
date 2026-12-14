@@ -954,9 +954,7 @@ test("Etapa 2: Busca blindada, Cadernos neutros/atualizados, Matérias sem soma 
 
   // 5. Busca preservada em analytics-updated, descarte de resposta fora de ordem e contador exato (10 vs 15)
   const searchInput = trainHub.querySelector(".pg-native-search-input");
-  const suggestions = trainHub.querySelector(".pg-train-suggestions");
-  assert.equal(suggestions.hidden, false);
-  assert.match(textOf(suggestions), /Lei 14\.133/);
+  assert.equal(trainHub.querySelector(".pg-train-suggestions"), null);
 
   searchInput.value = "antiga";
   searchInput.dispatch("input");

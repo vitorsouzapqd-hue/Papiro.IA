@@ -89,6 +89,9 @@
               ? { ...raw.content_payload, formato: "flashcard" } : raw.content_payload
           };
           const card = contracts.normalizeApprovedCard(shaped);
+          if (card.card_type === "question" && (card.content_payload.comentario || "").trim().length < 80) {
+            throw new Error("Comentário da questão deve ter pelo menos 80 caracteres.");
+          }
           if (ids.has(card.id.toLowerCase())) throw new Error("ID repetido no lote.");
           ids.add(card.id.toLowerCase());
           if (card.cognitive_tier && card.card_type === "question") card.content_payload.cognitive_tier = card.cognitive_tier;

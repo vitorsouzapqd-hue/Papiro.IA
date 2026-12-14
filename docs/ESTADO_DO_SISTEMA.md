@@ -5,7 +5,7 @@
 - O Papiro IA é o acervo offline-first (`index.html`, `bateria.html`, `mapa.html`, `caderno-erros.html`, `simulado.html`, `painel.html`, `guia.html`). O Papiragram acrescenta feed mobile, treino, simulado, progresso e studio (`reels.html`, `progresso.html`, `loja.html`, `ligas.html`, `studio.html`), tudo em HTML, CSS e JS puros sem transpilação.
 - `core/brand.js` centraliza marca, slogan (`Dopamina que aprova.`) e assinatura.
 - A Vercel serve `dist/` e mantém os endpoints em `api/` (`create-checkout.js`, `desafio.js`, `payment-webhook.js`) e `server/papiragram-billing.js`.
-- `node tools/build-public.cjs` aplica hashes de publicação, gera `dist/` e grava o manifesto em `dist/sw.js` e `dist/core/pwa.js` (prefixo vigente em `sw.js`: `papiro-ia-shell-v11-`).
+- `node tools/build-public.cjs` aplica hashes de publicação, gera `dist/` e grava o manifesto em `dist/sw.js` e `dist/core/pwa.js` (prefixo vigente em `sw.js`: `papiro-ia-shell-v16-`).
 - `core/pwa.js` e `styles/pwa-viewport.css` gerenciam offline, barra do sistema e adaptação de teclado em modais.
 - O projeto Supabase `Papiro.IA` usa PostgreSQL 17 (`us-east-1`). A sincronização do acervo usa `user_state` (`mh-estudos-*`). A Fábrica local usa `factory/scripts/*.cjs` com `@supabase/supabase-js`.
 - `package.json` exige Node >= 22.13; o CI roda em Node 24 e Python 3.12.
@@ -40,8 +40,9 @@
   - `20261213200000_onda3a_simulados.sql` (aplicada)
   - `20261213210000_onda3b_shared_exams_invicta.sql` (aplicada)
   - `20261213220000_fix_league_leaderboard_privacy.sql` (aplicada no remoto sob registro `20261213180745`)
-  - `20261213230000_simulado_invicta_fluxos.sql` (local, pendente de aplicação remota)
-  - `20261213240000_estabilizacao_pre_pausa.sql` (local, pendente de aplicação remota)
+  - `20261213230000_simulado_invicta_fluxos.sql` (aplicada no remoto sob registro `20261213203001`)
+  - `20261213240000_estabilizacao_pre_pausa.sql` (aplicada)
+  - `20261213250000_factory_patch_legal_anchor.sql` (aplicada)
 
 ## 4. Contratos, Fábrica e Decisões Fechadas
 
@@ -52,6 +53,8 @@
 - **Monetização e marca:** planos R$ 19,90/mês e R$ 199,90/ano; teto de 15 cards/dia no Grátis quando `enforce_freemium = true`; IDs internos de paywall (`filter`, `virada_de_chave`, `caderno_cirurgico`, `daily_limit`, `simulado`) preservados.
 
 ## 5. Últimas Atualizações
+
+- **13/12/2026 (Manaus), Upgrade Pedagógico e Técnico do Motor de Comentários:** Rubrica de revisão ativa em `factory/skills/03-fabrica-questoes.md` e `metodologia/padrao-formatacao-escaneavel.md`; pisos mínimos (`verdict` >= 45, `legal_anchor` >= 120, `trap_alert` >= 50, `ponto_chave` 25..200, `distractors_note` >= 140 com todas as incorretas em múltipla escolha, total >= 300/480) e fim do bug de `**verdict**` em `factory/scripts/lib/domain-rules.cjs`; trava >= 80 chars em `core/papiragram-studio-import.js`; edição de `legal_anchor` em `core/papiragram-studio-factory-form.js` e `20261213250000_factory_patch_legal_anchor.sql`; unificação de `normativeBasisBlock` e prefixo `Macete: ` em `core/papiragram-exam-report.js` e `core/papiragram-unbeaten.js`. Testes em `tests/commentary-upgrade.test.cjs` e cache `papiro-ia-shell-v16-` em `sw.js`.
 
 - **13/12/2026 (Manaus), Unificação Visual Anti-Caixas (`Treinar`, `Até Errar`, `Caderno de Erros`, `Salvos` e `Simulado`):** Alinhamento das 5 telas de estudo ao padrão plano contínuo *edge-to-edge* de `Progresso` e `Perfil` usando `uiKit` (`nativeHeader`, `chipBar`, `actionButton`), `.pg-section-head`, `.pg-section-divider`, `.pg-insight-row`, `.pg-native-row`, `.pg-profile-stats` e `.pg-soft-pill` em `core/papiragram-shell.js`, `core/papiragram-unbeaten.js`, `core/papiragram-notebook.js`, `core/papiragram-saved.js`, `core/papiragram-exam-{setup,run-view,report,shared}.js`, `styles/papiragram-shell.css` e `styles/papiragram-analytics.css`, preservando `Feed`, `Progresso` e `Perfil` intactos. Cache `papiro-ia-shell-v15-` em `sw.js`.
 - **13/12/2026 (Manaus), Pacote 2 de Fechamento Pré-Pausa (Edge Cases P2, Higiene e Economia de Tokens):** Visibilidade de `unbeaten_10` no Perfil mesmo antes da conclusão (com carga automática de `loadUnbeatenRecords()` ao abrir Perfil direto), preservação de `sprinter` como histórica, retentativa de catálogo em falha de rede, limpeza imediata da busca vazia em `Treinar`, proteção em `summarizeTopics()`, navegação sem disparo paralelo de `for_you` ao abrir `Caderno de Erros`, remoção de `?retomar=1` após consumo, `< Pausar` e checkbox `checked` completo no `Simulado`. Removidos `.aiignore.gitignore`, `api/og-desafio.js` e código morto em `papiragram-official.js` e `papiragram-shell.css`; movidos 3 docs históricos para `docs/arquivo/`; criado `tools/gen-code-map.cjs` gerando `docs/MAPA_DE_FUNCOES.md`; cache `papiro-ia-shell-v11-` em `sw.js`.
