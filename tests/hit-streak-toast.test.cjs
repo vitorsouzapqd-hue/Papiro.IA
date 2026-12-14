@@ -174,6 +174,8 @@ test("CSS de .ig-combo-banner usa position: fixed, pointer-events: none e z-inde
   assert.ok(zCombo > zDock, `z-index do combo (${zCombo}) deve ser maior que o da dock (${zDock})`);
   assert.match(css, /@keyframes\s+pg-combo-enter/, "Animação de entrada @keyframes pg-combo-enter deve existir");
   assert.match(css, /\.ig-combo-banner\.is-show[\s\S]*?animation:\s*pg-combo-enter/, ".ig-combo-banner.is-show deve aplicar pg-combo-enter");
+  assert.match(comboMatch[1], /-webkit-line-clamp:\s*2/, ".ig-combo-banner deve limitar texto a no máximo 2 linhas");
+  assert.match(comboMatch[1], /--surface-strong/, ".ig-combo-banner deve usar contraste invertido (--surface-strong)");
 });
 
 test("HIT_STREAK_POOLS tem 115 mensagens exatas, zero travessões e zero duplicatas", () => {
