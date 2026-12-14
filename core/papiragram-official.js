@@ -348,7 +348,9 @@
     const totalXp = Number(lvlInfo?.xp || 0);
     const remaining = Number(lvlInfo?.remaining || 0);
     const pct = Math.max(0, Math.min(100, Number(lvlInfo?.pct || 0)));
-    const title = "Nível " + number(lvl) + " · " + number(totalXp) + " XP · Faltam " + number(remaining) + " XP para o Nível " + number(lvl + 1) + " · Abrir XP e Níveis";
+    const title = lvlInfo?.isMaxLevel
+      ? "Nível " + number(lvl) + " · " + number(totalXp) + " XP · Nível máximo · Abrir XP e Níveis"
+      : "Nível " + number(lvl) + " · " + number(totalXp) + " XP · Faltam " + number(remaining) + " XP para o Nível " + number(lvl + 1) + " · Abrir XP e Níveis";
 
     const pill = element("button", null, "ig-daily-count is-xp pg-hud-stat pg-xp-mini");
     pill.type = "button";
@@ -480,7 +482,7 @@
     } else {
       if (progressBar) progressBar.hidden = true;
       const totalXp = Number(profile.total_xp || 0);
-      const lvlInfo = pg.levelFromXp ? pg.levelFromXp(totalXp) : { level: 1, phase: "Fase de Entrada", xp: totalXp, pct: 0, remaining: 150 };
+      const lvlInfo = pg.levelFromXp ? pg.levelFromXp(totalXp) : { level: 1, phase: "Turista de Edital", xp: totalXp, pct: 0, remaining: 150, isMaxLevel: false, maxLevel: 100 };
       const xpChip = makeXpChip(lvlInfo);
       if (lastRenderedXp !== null && totalXp > lastRenderedXp) {
         xpChip.classList.add("is-pulsing");

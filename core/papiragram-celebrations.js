@@ -321,7 +321,7 @@
     return medallion;
   }
 
-  function openLevelUpDialog({ level, phaseName, totalXp, progressPercent, message, onClose, icon }, ui) {
+  function openLevelUpDialog({ level, phaseName, phaseTagline, totalXp, progressPercent, isMaxLevel, message, onClose, icon }, ui) {
     const title = "Subiu de nível!";
     root.document.querySelector("dialog.pg-levelup-dialog[open]")?.close();
     const { root: dialog, close } = ui.dialog("pg-levelup-dialog", title);
@@ -335,14 +335,19 @@
     }
     status.append(element("span", phaseName + " • " + fmtXp(totalXp) + " XP acumulados"));
 
-    const nextLevel = fmtXp(level + 1);
+    const maxReached = Boolean(isMaxLevel || Number(level) >= 100);
+    const nextLevel = fmtXp(Number(level) + 1);
     const progress = element("div", null, "pg-levelup-transition");
     const labels = element("div", null, "pg-levelup-transition-labels");
-    labels.append(element("span", "Nv. " + fmtXp(level)), element("span", "Nv. " + nextLevel));
+    if (maxReached) {
+      labels.append(element("span", "Nv. " + fmtXp(level)), element("span", "Nv. 100 · Máximo"));
+    } else {
+      labels.append(element("span", "Nv. " + fmtXp(level)), element("span", "Nv. " + nextLevel));
+    }
     const track = element("div", null, "pg-levelup-track");
-    const pct = Math.min(100, Math.max(0, Number(progressPercent) || 0));
+    const pct = maxReached ? 100 : Math.min(100, Math.max(0, Number(progressPercent) || 0));
     track.setAttribute("role", "progressbar");
-    track.setAttribute("aria-label", "Progresso rumo ao nível " + nextLevel);
+    track.setAttribute("aria-label", maxReached ? "Nível máximo atingido" : "Progresso rumo ao nível " + nextLevel);
     track.setAttribute("aria-valuenow", String(pct));
     const fill = element("div", null, "pg-levelup-fill");
     fill.style.width = pct + "%";
@@ -351,12 +356,14 @@
 
     close.textContent = "Continuar papirando";
     close.className = "pg-levelup-close";
-    panel.append(medallion, element("h2", title, "pg-levelup-heading"), status, progress,
-      element("p", message, "pg-levelup-message"), close);
+    const taglineNode = phaseTagline ? element("p", phaseTagline, "pg-levelup-tagline") : null;
+    panel.append(medallion, element("h2", title, "pg-levelup-heading"), status);
+    if (taglineNode) panel.append(taglineNode);
+    panel.append(progress, element("p", message, "pg-levelup-message"), close);
     const share = root.Papiragram?.shareCard;
     if (share) {
       panel.append(share.createShareButton(
-        () => share.generateLevelUpShareCard({ level, phaseName, totalXp, progressPercent: pct, message }),
+        () => share.generateLevelUpShareCard({ level, phaseName, phaseTagline, totalXp, progressPercent: pct, isMaxLevel: maxReached, message }),
         { filename: "papiragram-nivel-" + level + ".png", title, text: "Cheguei ao nível " + fmtXp(level) + "." }
       ));
     }
@@ -380,15 +387,18 @@
     if (icon) mark.append(icon);
     mark.setAttribute("aria-hidden", "true");
 
+    const maxReached = Boolean(current.isMaxLevel || Number(current.level) >= 100);
     const heading = element("strong", "Nível " + fmtXp(current.level) + " alcançado", "pg-levelup-title");
     const top = element("div", null, "pg-levelup-line");
     const stats = element("div", null, "pg-levelup-stats");
-    stats.append(element("span", fmtXp(current.xp) + " XP no total"),
-      element("span", "Faltam " + fmtXp(current.remaining) + " XP para o nível " + fmtXp(current.level + 1)));
+    stats.append(
+      element("span", fmtXp(current.xp) + " XP no total"),
+      element("span", maxReached ? "Nível máximo atingido" : "Faltam " + fmtXp(current.remaining) + " XP para o nível " + fmtXp(current.level + 1))
+    );
     const bar = element("progress", null, "pg-levelup-progress");
     bar.max = 100;
-    bar.value = current.pct;
-    bar.setAttribute("aria-label", "Progresso rumo ao nível " + fmtXp(current.level + 1));
+    bar.value = maxReached ? 100 : current.pct;
+    bar.setAttribute("aria-label", maxReached ? "Nível máximo atingido" : "Progresso rumo ao nível " + fmtXp(current.level + 1));
     const copy = element("div", null, "pg-levelup-body");
     copy.append(heading, stats, bar);
     top.append(mark, copy);
@@ -425,8 +435,10 @@
     const mark = major ? openLevelUpDialog({
       level: current.level,
       phaseName: current.phase,
+      phaseTagline: current.phaseTagline,
       totalXp: current.xp,
       progressPercent: current.pct,
+      isMaxLevel: Boolean(current.isMaxLevel || Number(current.level) >= 100),
       message,
       icon,
       onClose: () => {

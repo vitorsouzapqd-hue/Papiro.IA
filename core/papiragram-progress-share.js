@@ -327,9 +327,10 @@
     const card = start("Meu perfil de estudos", "Atualizado em " + shortDate.format(model.date) + "/" + model.date.getUTCFullYear(), blue, scope, model.identity);
     text(card, "Nível " + fill(model.levelInfo.level), left, 502, 136, 830);
     text(card, fill(model.xp) + " XP acumulados", left, 622, 45, 650);
+    const isMax = Boolean(model.levelInfo.isMaxLevel || Number(model.levelInfo.level) >= 100);
     rect(card, left, 690, 800, 17, 9, trackColor);
-    rect(card, left, 690, 800 * (model.levelInfo.pct || 0) / 100, 17, 9, blue);
-    text(card, fill(model.levelInfo.remaining) + " XP para o nível " + fill(model.levelInfo.level + 1), left, 755, 32, 550, muted);
+    rect(card, left, 690, 800 * (isMax ? 100 : (model.levelInfo.pct || 0)) / 100, 17, 9, blue);
+    text(card, isMax ? "Nv. 100 · Máximo" : fill(model.levelInfo.remaining) + " XP para o nível " + fill(model.levelInfo.level + 1), left, 755, 32, 550, muted);
     divider(card, 811);
     const items = [
       ["Prática acumulada", model.total == null ? "Indisponível" : fill(model.total) + " questões", hitsLabel(model.hits) + (model.accuracy == null ? "" : " · " + pct(model.accuracy))],

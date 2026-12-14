@@ -3924,6 +3924,14 @@ html, body {
   height: 14px;
   color: var(--pg-levelup-blue);
 }
+.pg-levelup-tagline {
+  max-width: 30ch;
+  margin: 8px auto 0;
+  color: var(--pg-levelup-muted);
+  font-size: .8125rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
 .pg-levelup-transition { margin-block: var(--space-5) var(--space-4); }
 .pg-levelup-transition-labels {
   display: flex;
@@ -5462,6 +5470,42 @@ html, body {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.pg-gam-phase-row.is-locked {
+  opacity: 0.62;
+}
+
+.pg-gam-phase-row.is-current {
+  background: var(--ig-surface);
+}
+
+.pg-gam-phase-tagline {
+  display: block;
+  margin-top: 2px;
+  color: var(--ig-text);
+  font-weight: 500;
+}
+
+.pg-gam-phase-state {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--ig-surface);
+  color: var(--ig-text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pg-gam-phase-row.is-done .pg-gam-phase-state {
+  background: var(--surface-success);
+  color: var(--text-success);
+}
+
+.pg-gam-phase-row.is-current .pg-gam-phase-state {
+  background: var(--surface-info);
+  color: var(--text-info);
 }
 
 .pg-gam-prof-list {

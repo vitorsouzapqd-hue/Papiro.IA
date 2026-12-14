@@ -87,7 +87,7 @@
   function computeLevel(totalXp) {
     if (window.Papiragram?.levelFromXp) return window.Papiragram.levelFromXp(totalXp);
     const xp = Math.max(0, Math.floor(Number(totalXp) || 0));
-    return { level: 1, xp, currentXp: xp, nextLevelXp: 150, nextXp: 150, floorXp: 0, remaining: Math.max(0, 150 - xp), stepXp: 150, pct: 0, phase: "Fase de Entrada", phaseDesc: "", phases: [] };
+    return { level: 1, xp, currentXp: xp, nextLevelXp: 150, nextXp: 150, floorXp: 0, remaining: Math.max(0, 150 - xp), stepXp: 150, pct: 0, phase: "Turista de Edital", phaseIndex: 1, phaseTagline: "Abriu o edital por curiosidade e resolveu ficar.", phaseDesc: "", isMaxLevel: false, maxLevel: 100, phases: [] };
   }
 
   window.mhPapiragramUi = Object.freeze({ element, button, httpsUrl, localDate, dialog, bindSubpageChrome, computeLevel });

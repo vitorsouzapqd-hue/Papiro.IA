@@ -9,7 +9,7 @@
     if (window.Papiragram?.levelFromXp) return window.Papiragram.levelFromXp(xp);
     if (window.mhPapiragramUi?.computeLevel) return window.mhPapiragramUi.computeLevel(xp);
     const val = Math.max(0, Math.floor(Number(xp) || 0));
-    return { level: 1, xp: val, currentXp: val, nextLevelXp: 150, floorXp: 0, nextXp: 150, remaining: Math.max(0, 150 - val), stepXp: 150, pct: 0, phase: "Fase de Entrada", phaseDesc: "", phases: [] };
+    return { level: 1, xp: val, currentXp: val, nextLevelXp: 150, floorXp: 0, nextXp: 150, remaining: Math.max(0, 150 - val), stepXp: 150, pct: 0, phase: "Turista de Edital", phaseIndex: 1, phaseTagline: "Abriu o edital por curiosidade e resolveu ficar.", phaseDesc: "", isMaxLevel: false, maxLevel: 100, phases: [] };
   }
 
   function svgFromPaths(paths, { width = 18, height = 18, fill = "none" } = {}) {
@@ -604,13 +604,14 @@
 
       if (activeTab === "xp") {
         const lvl = data.levelInfo;
+        const isMaxLevel = Boolean(lvl.isMaxLevel || Number(lvl.level) >= 100);
         const hero = domEl("section", null, "pg-gam-flat-hero pg-gam-level");
         hero.setAttribute("aria-label", "Patamar atual de XP");
         const top = domEl("div", null, "pg-gam-hero-top");
         const left = domEl("div", null, "pg-gam-hero-left");
         const level = domEl("div", null, "pg-native-row-copy");
         level.append(domEl("h3", "Nível " + fmt(lvl.level), "pg-gam-lvl-title"),
-          domEl("span", lvl.phase || "Fase de Entrada", "pg-gam-phase-lbl"));
+          domEl("span", lvl.phase || "Turista de Edital", "pg-gam-phase-lbl"));
         const icon = window.Papiragram?.shell?.renderAccountAvatar(profile, "pg-gam-level-icon") ||
           domEl("span", (profile?.display_name?.trim().slice(0, 2) || "PG").toUpperCase(), "pg-gam-level-icon");
         icon.setAttribute("aria-hidden", "true");
@@ -621,21 +622,63 @@
 
         const track = domEl("div", null, "pg-profile-xp-track-thin");
         track.setAttribute("role", "progressbar");
-        track.setAttribute("aria-label", "Progresso no nível atual");
+        track.setAttribute("aria-label", isMaxLevel ? "Nível máximo atingido" : "Progresso no nível atual");
         track.setAttribute("aria-valuemin", "0");
         track.setAttribute("aria-valuemax", "100");
-        track.setAttribute("aria-valuenow", String(lvl.pct));
+        track.setAttribute("aria-valuenow", String(isMaxLevel ? 100 : lvl.pct));
         const fill = domEl("span", null, "pg-profile-xp-fill-thin");
-        fill.style.width = lvl.pct + "%";
+        fill.style.width = (isMaxLevel ? 100 : lvl.pct) + "%";
         track.append(fill);
 
         const legendRow = domEl("div", null, "pg-profile-xp-legend");
-        legendRow.append(
-          domEl("span", "Próximo nível · " + fmt(data.nextLevelTarget)),
-          domEl("span", "Faltam " + fmt(data.nextLevelRemaining) + " XP")
-        );
+        if (isMaxLevel) {
+          legendRow.append(
+            domEl("span", "Nível máximo atingido"),
+            domEl("span", lvl.phase || "Lenda do Papiro")
+          );
+        } else {
+          legendRow.append(
+            domEl("span", "Próximo nível · " + fmt(data.nextLevelTarget)),
+            domEl("span", "Faltam " + fmt(data.nextLevelRemaining) + " XP")
+          );
+        }
         hero.append(top, legendRow, track);
         blocks.push(hero);
+
+        const phases = window.Papiragram?.XP_PHASES || lvl.phases || [];
+        if (phases.length) {
+          const divPhases = domEl("div", null, "pg-section-divider");
+          divPhases.setAttribute("aria-hidden", "true");
+          blocks.push(divPhases);
+
+          const phasesSec = domEl("section", null, "pg-gam-flat-sec");
+          const phasesHead = domEl("div", null, "pg-section-head");
+          phasesHead.append(
+            domEl("h3", "Trilha das 12 faixas", "pg-gam-sec-title"),
+            domEl("span", "Faixa " + fmt(lvl.phaseIndex || 1) + " de " + fmt(phases.length), "pg-gam-hm-meta")
+          );
+          const phasesList = domEl("div", null, "pg-gam-flat-list");
+          phases.forEach((phase, idx) => {
+            const pNum = phase.index || (idx + 1);
+            const pDone = lvl.level > phase.maxLevel;
+            const pCurrent = lvl.level >= phase.minLevel && lvl.level <= phase.maxLevel;
+            const stateClass = pCurrent ? "is-current" : pDone ? "is-done" : "is-locked";
+            const row = domEl("div", null, "pg-native-row pg-gam-phase-row " + stateClass);
+            const copy = domEl("span", null, "pg-native-row-copy");
+            copy.append(
+              domEl("strong", pNum + ". " + phase.name),
+              domEl("small", "Nv. " + fmt(phase.minLevel) + " a " + fmt(phase.maxLevel) + " · " + fmt(phase.entryXp) + " XP")
+            );
+            if (pCurrent && phase.tagline) {
+              copy.append(domEl("small", phase.tagline, "pg-gam-phase-tagline"));
+            }
+            const stateLabel = pCurrent ? "Atual" : pDone ? "Concluída" : "Bloqueada";
+            row.append(copy, domEl("span", stateLabel, "pg-gam-phase-state"));
+            phasesList.append(row);
+          });
+          phasesSec.append(phasesHead, phasesList);
+          blocks.push(phasesSec);
+        }
 
         const div1 = domEl("div", null, "pg-section-divider");
         div1.setAttribute("aria-hidden", "true");

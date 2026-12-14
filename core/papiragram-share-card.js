@@ -199,7 +199,7 @@
     }
   }
 
-  async function generateLevelUpShareCard({ level, phaseName, totalXp, progressPercent, message }) {
+  async function generateLevelUpShareCard({ level, phaseName, phaseTagline, totalXp, progressPercent, isMaxLevel, message }) {
     await pg.share.ensureBrandFontLoaded();
     await root.document.fonts?.ready;
     const card = createCard(undefined, SCALE);
@@ -228,19 +228,27 @@
 
     textStyle(card, 60, 800, "pg-share-text");
     ctx.fillText("SUBIU DE NÍVEL!", center, 916, 744);
-    pill(card, "⚡ " + phaseName + " • " + format.format(totalXp) + " XP acumulados", 1032, {
+    pill(card, "⚡ " + phaseName + " • " + format.format(totalXp) + " XP acumulados", 1024, {
       fill: "pg-levelup-enamel-dark", border: "pg-share-card-border", color: "pg-share-text"
     });
+    if (phaseTagline) {
+      textBlock(card, phaseTagline, 1102, { size: 30, weight: 600, color: "pg-share-text", maxLines: 2 });
+    }
+    const maxReached = Boolean(isMaxLevel || Number(level) >= 100);
+    const barLabelY = phaseTagline ? 1202 : 1170;
+    const barY = phaseTagline ? 1244 : 1212;
+    const msgY = phaseTagline ? 1360 : 1332;
     textStyle(card, 30, 700, "pg-share-text-muted");
     ctx.textAlign = "left";
-    ctx.fillText("Nv. " + format.format(level), 184, 1170);
+    ctx.fillText("Nv. " + format.format(level), 184, barLabelY);
     ctx.textAlign = "right";
-    ctx.fillText("Nv. " + format.format(Number(level) + 1), 896, 1170);
+    ctx.fillText(maxReached ? "Nv. 100 · Máximo" : "Nv. " + format.format(Number(level) + 1), 896, barLabelY);
     ctx.textAlign = "center";
-    box(ctx, 184, 1212, 712, 18, 9, token("pg-share-card-border"));
-    const filled = Math.round(712 * Math.max(0, Math.min(100, Number(progressPercent) || 0)) / 100);
-    if (filled) box(ctx, 184, 1212, filled, 18, Math.min(filled / 2, 9), accent);
-    textBlock(card, message, 1332, { size: 34, weight: 500, color: "pg-share-text-muted", maxLines: 4 });
+    box(ctx, 184, barY, 712, 18, 9, token("pg-share-card-border"));
+    const pct = maxReached ? 100 : Math.max(0, Math.min(100, Number(progressPercent) || 0));
+    const filled = Math.round(712 * pct / 100);
+    if (filled) box(ctx, 184, barY, filled, 18, Math.min(filled / 2, 9), accent);
+    textBlock(card, message, msgY, { size: 34, weight: 500, color: "pg-share-text-muted", maxLines: 4 });
     drawStorySignature(card, 24);
     return exportCelebration(card);
   }

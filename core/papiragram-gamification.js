@@ -2,34 +2,61 @@
   "use strict";
 
   const pg = root.Papiragram || {};
+  const MAX_LEVEL = 100;
+  const MAX_LEVEL_XP = 230000;
   const XP_PHASES = Object.freeze([
-    { maxLevel: 5, step: 150, name: "Fase de Entrada", desc: "A cada 150 XP (Níveis 1 a 5)" },
-    { maxLevel: 15, step: 400, name: "Fase de Ritmo", desc: "A cada 400 XP (Níveis 6 a 15)" },
-    { maxLevel: 30, step: 800, name: "Fase de Consistência", desc: "A cada 800 XP (Níveis 16 a 30)" },
-    { maxLevel: Infinity, step: 1500, name: "Fase de Domínio", desc: "A cada 1.500 XP (Nível 31+)" }
+    Object.freeze({ index: 1, name: "Turista de Edital", minLevel: 1, maxLevel: 5, xpPerLevel: 150, step: 150, entryXp: 0, tagline: "Abriu o edital por curiosidade e resolveu ficar.", desc: "A cada 150 XP (Níveis 1 a 5)" }),
+    Object.freeze({ index: 2, name: "Chutador Técnico", minLevel: 6, maxLevel: 10, xpPerLevel: 350, step: 350, entryXp: 750, tagline: "Ainda elimina no instinto, mas já acerta com estilo.", desc: "A cada 350 XP (Níveis 6 a 10)" }),
+    Object.freeze({ index: 3, name: "Grifador de PDF", minLevel: 11, maxLevel: 18, xpPerLevel: 550, step: 550, entryXp: 2500, tagline: "Descobriu que só pintar a página de amarelo não aprova.", desc: "A cada 550 XP (Níveis 11 a 18)" }),
+    Object.freeze({ index: 4, name: "Sobrevivente da Lei", minLevel: 19, maxLevel: 26, xpPerLevel: 850, step: 850, entryXp: 6900, tagline: "Lê artigo seco sem chorar e já entende as exceções.", desc: "A cada 850 XP (Níveis 19 a 26)" }),
+    Object.freeze({ index: 5, name: "Anti-Pegadinha", minLevel: 27, maxLevel: 35, xpPerLevel: 1200, step: 1200, entryXp: 13700, tagline: "O \"exceto\" e o \"incorreta\" não passam mais batido.", desc: "A cada 1.200 XP (Níveis 27 a 35)" }),
+    Object.freeze({ index: 6, name: "Inimigo do Sono", minLevel: 36, maxLevel: 44, xpPerLevel: 1600, step: 1600, entryXp: 24500, tagline: "O café acabou e o ritmo continua intacto.", desc: "A cada 1.600 XP (Níveis 36 a 44)" }),
+    Object.freeze({ index: 7, name: "Viciado em Gabarito", minLevel: 45, maxLevel: 53, xpPerLevel: 2050, step: 2050, entryXp: 38900, tagline: "Vê questão nova e já caça o erro da alternativa.", desc: "A cada 2.050 XP (Níveis 45 a 53)" }),
+    Object.freeze({ index: 8, name: "Pesadelo da Banca", minLevel: 54, maxLevel: 62, xpPerLevel: 2550, step: 2550, entryXp: 57350, tagline: "O examinador precisa trabalhar dobrado pra te derrubar.", desc: "A cada 2.550 XP (Níveis 54 a 62)" }),
+    Object.freeze({ index: 9, name: "Quase Servidor", minLevel: 63, maxLevel: 71, xpPerLevel: 3100, step: 3100, entryXp: 80300, tagline: "Já pode ir escolhendo a caneca da repartição.", desc: "A cada 3.100 XP (Níveis 63 a 71)" }),
+    Object.freeze({ index: 10, name: "Cheiro de Posse", minLevel: 72, maxLevel: 80, xpPerLevel: 3700, step: 3700, entryXp: 108200, tagline: "A concorrência olhou seu histórico e pediu recurso.", desc: "A cada 3.700 XP (Níveis 72 a 80)" }),
+    Object.freeze({ index: 11, name: "Diário Oficial", minLevel: 81, maxLevel: 90, xpPerLevel: 4350, step: 4350, entryXp: 141500, tagline: "Seu nome já tá esquentando vaga na primeira página.", desc: "A cada 4.350 XP (Níveis 81 a 90)" }),
+    Object.freeze({ index: 12, name: "Lenda do Papiro", minLevel: 91, maxLevel: 100, xpPerLevel: 5000, step: 5000, entryXp: 185000, tagline: "Se errar agora, é porque o gabarito oficial veio errado.", desc: "A cada 5.000 XP (Níveis 91 a 100)" })
   ]);
 
   function levelFromXp(totalXp) {
     if (typeof pg.levelFromXp === "function") return pg.levelFromXp(totalXp);
     const xp = Math.max(0, Math.floor(Number(totalXp) || 0));
-    let level = 1;
-    let floor = 0;
+    if (xp >= MAX_LEVEL_XP) {
+      const topPhase = XP_PHASES[XP_PHASES.length - 1];
+      return {
+        level: MAX_LEVEL,
+        currentXp: topPhase.xpPerLevel,
+        nextLevelXp: topPhase.xpPerLevel,
+        pct: 100,
+        xp,
+        phase: topPhase.name,
+        phaseIndex: topPhase.index,
+        phaseTagline: topPhase.tagline,
+        phaseDesc: topPhase.desc,
+        floorXp: MAX_LEVEL_XP,
+        nextXp: MAX_LEVEL_XP,
+        remaining: 0,
+        stepXp: topPhase.xpPerLevel,
+        isMaxLevel: true,
+        maxLevel: MAX_LEVEL,
+        phases: XP_PHASES
+      };
+    }
+
     let phase = XP_PHASES[0];
-    for (const p of XP_PHASES) {
-      const levelsInPhase = p.maxLevel === Infinity ? Infinity : (p.maxLevel - level + 1);
-      const spanVal = levelsInPhase === Infinity ? Infinity : levelsInPhase * p.step;
-      if (xp < floor + spanVal) {
-        const offset = Math.floor((xp - floor) / p.step);
-        level += offset;
-        floor += offset * p.step;
-        phase = p;
+    for (let i = XP_PHASES.length - 1; i >= 0; i--) {
+      if (xp >= XP_PHASES[i].entryXp) {
+        phase = XP_PHASES[i];
         break;
       }
-      level += levelsInPhase;
-      floor += spanVal;
     }
+
+    const offset = Math.floor((xp - phase.entryXp) / phase.xpPerLevel);
+    const level = Math.min(MAX_LEVEL - 1, phase.minLevel + offset);
+    const floor = phase.entryXp + offset * phase.xpPerLevel;
     const currentXp = xp - floor;
-    const nextLevelXp = phase.step;
+    const nextLevelXp = phase.xpPerLevel;
     const nextXp = floor + nextLevelXp;
     const pct = Math.min(100, Math.max(0, Math.round((currentXp / nextLevelXp) * 100)));
     return {
@@ -39,11 +66,15 @@
       pct,
       xp,
       phase: phase.name,
+      phaseIndex: phase.index,
+      phaseTagline: phase.tagline,
       phaseDesc: phase.desc,
       floorXp: floor,
       nextXp,
       remaining: Math.max(0, nextXp - xp),
       stepXp: nextLevelXp,
+      isMaxLevel: false,
+      maxLevel: MAX_LEVEL,
       phases: XP_PHASES
     };
   }

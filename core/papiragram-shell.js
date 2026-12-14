@@ -895,7 +895,7 @@
     const br = bridge();
     const profile = br?.getProfile?.();
     const totalXp = Number(profile?.total_xp || 0);
-    const lvlInfo = pg.levelFromXp ? pg.levelFromXp(totalXp) : { level: 1, xp: totalXp, pct: 0, remaining: 150, phase: "Fase de Entrada" };
+    const lvlInfo = pg.levelFromXp ? pg.levelFromXp(totalXp) : { level: 1, xp: totalXp, pct: 0, remaining: 150, phase: "Turista de Edital", isMaxLevel: false, maxLevel: 100 };
     const streak = br?.getStreakCount?.() || Number(profile?.streak_count || 0);
 
     const hasSession = !root.PAPIRAGRAM_LOCAL_ONBOARDING && Boolean(root.mhSync?.getSessionUserId?.());
@@ -983,13 +983,22 @@
 
     const xpWrap = element("div", null, "pg-profile-xp-wrap");
     const xpLegend = element("div", null, "pg-profile-xp-legend");
-    xpLegend.append(
-      element("span", "Nível " + number(lvlInfo.level) + " → Nível " + number(lvlInfo.level + 1)),
-      element("span", "Faltam " + number(lvlInfo.remaining) + " XP")
-    );
+    const isMaxLevel = Boolean(lvlInfo.isMaxLevel || lvlInfo.level >= 100);
+    if (isMaxLevel) {
+      xpLegend.append(
+        element("span", "Nível máximo"),
+        element("span", lvlInfo.phase || "Lenda do Papiro")
+      );
+    } else {
+      xpLegend.append(
+        element("span", "Nível " + number(lvlInfo.level) + " → Nível " + number(lvlInfo.level + 1)),
+        element("span", "Faltam " + number(lvlInfo.remaining) + " XP")
+      );
+    }
     const xpTrack = element("div", null, "pg-profile-xp-track-thin");
     const xpFill = element("span", null, "pg-profile-xp-fill-thin");
-    xpFill.style.width = (lvlInfo.pct === 0 ? 0 : Math.max(4, lvlInfo.pct)) + "%";
+    const xpPct = isMaxLevel ? 100 : (lvlInfo.pct === 0 ? 0 : Math.max(4, lvlInfo.pct));
+    xpFill.style.width = xpPct + "%";
     xpTrack.append(xpFill);
     xpWrap.append(xpLegend, xpTrack);
 
