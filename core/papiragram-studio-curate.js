@@ -229,19 +229,24 @@
         });
         const payload = card.content_payload || {};
         const snippet = payload.enunciado || payload.title || payload.pergunta || payload.front || payload.texto || payload.titulo || "";
-        identity.append(checkbox, " ", el("strong", card.concept_key || "Sem chave"));
-        if (snippet) identity.append(el("small", snippet, "pg-studio-curate-snippet"));
+        const idWrap = el("div", null, "pg-studio-curate-id");
+        const idBody = el("div", null, "pg-studio-curate-id-body");
+        const idHead = el("div", null, "pg-studio-curate-id-head");
+        idHead.append(el("strong", card.concept_key || "Sem chave"));
         if (copy) {
           const copyBtn = button("Copiar ID", async () => {
             try { await copy(card.id); toast("ID do card copiado."); }
             catch (_) { toast("Não deu pra copiar o ID."); }
           }, "pg-studio-link");
           copyBtn.title = "ID: " + card.id;
-          identity.append(el("div", null, "pg-studio-row-links"));
-          identity.lastChild.append(copyBtn);
+          idHead.append(copyBtn);
         }
+        idBody.append(idHead);
+        if (snippet) idBody.append(el("small", snippet, "pg-studio-curate-snippet"));
+        idWrap.append(checkbox, idBody);
+        identity.append(idWrap);
         const actions = el("td");
-        const row = el("div", null, "pg-studio-actions");
+        const row = el("div", null, "pg-studio-actions pg-studio-curate-actions");
         if (canEdit(card)) row.append(button("Editar", () => openEdit(card)));
         if (canApprove(card)) row.append(button("Aprovar", () => setStatus([card.id], "approved")));
         if (canArchive(card)) row.append(button("Arquivar", () => setStatus([card.id], "archived")));

@@ -193,7 +193,7 @@
       el("h3", "Reprovar e devolver", "pg-studio-review-inline-title"),
       el("p", "Escolha um motivo para orientar a correção do card.", "pg-subpage-sub")
     );
-    const reasons = el("div", null, "mh-chips pg-studio-review-form-wide");
+    const reasons = el("div", null, "pg-studio-reason-chips pg-studio-review-form-wide");
     reasons.setAttribute("role", "group");
     reasons.setAttribute("aria-label", "Motivo da devolução");
     let category;
@@ -204,7 +204,7 @@
         category = key;
         chips.forEach(choice => choice.setAttribute("aria-pressed", String(choice === chip)));
         errorEl.textContent = "";
-      }, "mh-chip");
+      }, "pg-chip");
       chip.setAttribute("aria-pressed", "false");
       return chip;
     });

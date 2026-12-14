@@ -81,89 +81,87 @@
 
     <main>
       <section class="pg-studio-panel" id="studio-panel-catalog" role="tabpanel" aria-labelledby="studio-tab-catalog">
-        <h2 class="pg-studio-section-title">Estoque atual no acervo (legado e Fábrica v2)</h2>
-        <dl class="pg-studio-metrics">
-          <div><dt>Total no acervo</dt><dd data-metric="total">—</dd></div>
+        <dl class="pg-studio-summary-strip pg-studio-catalog-strip" aria-label="Resumo do acervo">
+          <div><dt>Total</dt><dd data-metric="total">—</dd></div>
           <div><dt>Aprovados</dt><dd data-metric="approved">—</dd></div>
           <div><dt>Rascunhos</dt><dd data-metric="drafts">—</dd></div>
           <div><dt>Disciplinas</dt><dd data-metric="disciplines">—</dd></div>
-          <div><dt>Assuntos cobertos</dt><dd data-metric="covered">—</dd></div>
-          <div><dt>Assuntos zerados</dt><dd data-metric="empty">—</dd></div>
+          <div><dt>Cobertos</dt><dd data-metric="covered">—</dd></div>
+          <div><dt>Zerados</dt><dd data-metric="empty">—</dd></div>
         </dl>
-        <div class="pg-studio-toolbar" id="studio-catalog-filters" role="group" aria-label="Filtros do catálogo">
+        <div class="pg-studio-toolbar pg-studio-catalog-bar" id="studio-catalog-filters" role="group" aria-label="Filtros do catálogo">
           <label class="pg-studio-field pg-studio-search-field">Busca
-            <input class="pg-studio-input" id="studio-search" type="search" inputmode="search" enterkeyhint="search" placeholder="Disciplina, assunto ou node_id">
+            <input class="pg-studio-input" id="studio-search" type="search" inputmode="search" enterkeyhint="search" placeholder="Disciplina ou assunto">
           </label>
           <label class="pg-studio-field">Status
             <select class="pg-studio-select" id="studio-status-filter"><option value="">Todos</option></select>
           </label>
-          <label class="pg-studio-field">Formato ou banca/estilo
-            <select class="pg-studio-select" id="studio-kind"><option value="">Todos</option></select>
-          </label>
-          <label class="pg-studio-field">Nível cognitivo
-            <select class="pg-studio-select" id="studio-level">
-              <option value="">Todas</option><option value="1">Nível 1</option><option value="2">Nível 2</option><option value="3">Nível 3</option>
-            </select>
-          </label>
-          <label class="pg-studio-field">Meta por assunto
-            <input class="pg-studio-input" id="studio-goal" type="number" min="0" step="1" value="50">
-          </label>
-          <label class="pg-studio-field">Ordenar por
-            <select class="pg-studio-select" id="studio-sort">
-              <option value="catalog">Ordem do catálogo</option><option value="deficit">Maior déficit</option>
-              <option value="total">Menor total</option><option value="drafts">Mais rascunhos</option>
-            </select>
-          </label>
           <label class="pg-studio-check-label"><input class="pg-studio-check" type="checkbox" id="studio-incomplete"> Só incompletos</label>
           <div class="pg-studio-actions">
-            <button type="button" class="pg-btn pg-btn--text pg-studio-link" id="studio-expand">Expandir todas</button>
-            <button type="button" class="pg-btn pg-btn--text pg-studio-link" id="studio-collapse">Recolher todas</button>
             <button type="button" class="pg-btn pg-btn--secondary" id="studio-export" disabled>Exportar CSV</button>
             <button type="button" class="pg-btn pg-btn--secondary" id="studio-copy" disabled>
               <span id="studio-copy-label">Copiar lacunas (MD)</span>
             </button>
           </div>
+          <details class="pg-studio-help pg-studio-catalog-more">
+            <summary class="pg-btn pg-btn--text pg-studio-link">Mais filtros e ajuda</summary>
+            <div class="pg-studio-toolbar">
+              <label class="pg-studio-field">Formato ou banca/estilo
+                <select class="pg-studio-select" id="studio-kind"><option value="">Todos</option></select>
+              </label>
+              <label class="pg-studio-field">Nível cognitivo
+                <select class="pg-studio-select" id="studio-level">
+                  <option value="">Todas</option><option value="1">Nível 1</option><option value="2">Nível 2</option><option value="3">Nível 3</option>
+                </select>
+              </label>
+              <label class="pg-studio-field">Meta por assunto
+                <input class="pg-studio-input" id="studio-goal" type="number" min="0" step="1" value="50">
+              </label>
+              <label class="pg-studio-field">Ordenar por
+                <select class="pg-studio-select" id="studio-sort">
+                  <option value="catalog">Ordem do catálogo</option><option value="deficit">Maior déficit</option>
+                  <option value="total">Menor total</option><option value="drafts">Mais rascunhos</option>
+                </select>
+              </label>
+              <div class="pg-studio-actions">
+                <button type="button" class="pg-btn pg-btn--text pg-studio-link" id="studio-expand">Expandir todas</button>
+                <button type="button" class="pg-btn pg-btn--text pg-studio-link" id="studio-collapse">Recolher todas</button>
+              </div>
+            </div>
+            <div class="pg-subpage-sub pg-studio-legend">
+              <p>O estoque por origem acompanha os filtros (Fábrica v2 com dossiê vs. legado). O déficit é a meta menos o total filtrado.</p>
+              <p>A saúde do mix avalia aprovados: com 10+ questões C/E, alerta se o gabarito Certo sair de 40% a 60%; com 15+ cards, alerta se faltar nível 3.</p>
+            </div>
+          </details>
         </div>
-        <details class="pg-studio-help">
-          <summary class="pg-studio-link">Como ler o catálogo e a saúde do mix</summary>
-          <div class="pg-subpage-sub pg-studio-legend">
-            <p>O estoque por origem acompanha os filtros. A Fábrica v2 reúne os cards com dossiê. O legado reúne os demais, incluindo importações avulsas.</p>
-            <p>O déficit é a meta menos o total filtrado, com mínimo de zero. Só assuntos finais ativos têm meta.</p>
-            <p>A saúde do mix avalia os aprovados de cada assunto. Com 10 ou mais questões de Certo/Errado, alerta se a proporção de gabaritos Certo ficar fora de 40% a 60%. Com 15 ou mais cards aprovados, alerta se faltar uma questão de nível 3.</p>
-          </div>
-        </details>
         <div id="studio-catalog-host"></div>
       </section>
 
       <section class="pg-studio-panel" id="studio-panel-matrix" role="tabpanel" aria-labelledby="studio-tab-matrix" hidden>
-        <div class="pg-studio-panel-head">
-          <h2 class="pg-studio-section-title">Cobertura por edital (P1, P2 e P3)</h2>
-          <p class="pg-subpage-sub">Metas (questões, carrosséis e posts): P1 12/4/2, P2 9/3/2 e P3 6/2/1, ordenadas pela prioridade do edital.</p>
-        </div>
-        <div class="pg-studio-toolbar">
-          <label class="pg-studio-field">Edital
+        <div class="pg-studio-toolbar pg-studio-matrix-bar">
+          <label class="pg-studio-field pg-studio-search-field">Edital
             <select id="studio-exam-select" class="pg-studio-select"></select>
           </label>
-          <button type="button" class="pg-btn pg-btn--secondary" id="studio-refresh-matrix">Atualizar matriz</button>
+          <button type="button" class="pg-btn pg-btn--secondary" id="studio-refresh-matrix">Atualizar</button>
+          <div class="pg-chip-bar" id="studio-matrix-filter" role="group" aria-label="Filtrar cobertura" hidden>
+            <button type="button" class="pg-chip" data-matrix-filter="" aria-pressed="true">Todos</button>
+            <button type="button" class="pg-chip" data-matrix-filter="ok" aria-pressed="false">Meta batida (<span data-matrix-stat="ok">0</span>)</button>
+            <button type="button" class="pg-chip" data-matrix-filter="p3" aria-pressed="false">Piso P3 (<span data-matrix-stat="p3">0</span>)</button>
+            <button type="button" class="pg-chip" data-matrix-filter="incomplete" aria-pressed="false">Incompleto (<span data-matrix-stat="incomplete">0</span>)</button>
+          </div>
+          <p class="pg-subpage-sub pg-studio-matrix-hint">Metas P1 12/4/2 · P2 9/3/2 · P3 6/2/1 (questões / carrosséis / posts).</p>
         </div>
-        <dl class="pg-studio-summary-strip" id="studio-matrix-summary" aria-label="Resumo do edital" hidden>
-          <div><dt>Meta batida</dt><dd data-matrix-stat="ok">0</dd></div>
-          <div><dt>Piso P3</dt><dd data-matrix-stat="p3">0</dd></div>
-          <div><dt>Incompleto</dt><dd data-matrix-stat="incomplete">0</dd></div>
-        </dl>
         <div id="studio-matrix-host"></div>
       </section>
 
       <section class="pg-studio-panel" id="studio-panel-mrp" role="tabpanel" aria-labelledby="studio-tab-mrp" hidden>
-        <h2 class="pg-studio-section-title">Plano de produção e reposição da Fábrica v2</h2>
-        <p class="pg-subpage-sub">P1, P2 e P3 indicam a prioridade de produção. A lacuna líquida desconta da meta os cards da Fábrica v2 já aprovados ou em revisão.</p>
-        <form class="pg-studio-toolbar" id="studio-mrp-form" role="search">
+        <form class="pg-studio-toolbar pg-studio-mrp-bar" id="studio-mrp-form" role="search">
           <label class="pg-studio-field pg-studio-search-field">Assunto
             <input type="search" inputmode="search" enterkeyhint="search" class="pg-studio-input" id="studio-mrp-search" placeholder="Disciplina, assunto ou UUID">
           </label>
           <label class="pg-studio-field">Ordenação
             <select class="pg-studio-select" id="studio-mrp-sort">
-              <option value="canonical">Ordem canônica da árvore</option>
+              <option value="canonical">Ordem da árvore</option>
               <option value="need">Maior lacuna / prioridade</option>
             </select>
           </label>
@@ -174,7 +172,7 @@
               <option value="25">25 questões</option>
             </select>
           </label>
-          <button type="submit" class="pg-btn pg-btn--secondary">Buscar assuntos</button>
+          <button type="submit" class="pg-btn pg-btn--secondary">Buscar</button>
         </form>
         <div id="studio-mrp-host"></div>
       </section>
@@ -185,10 +183,14 @@
             <label class="pg-studio-field pg-studio-search-field">Lote
               <select class="pg-studio-select" id="studio-review-batch"><option value="">Todos os lotes</option></select>
             </label>
-            <button type="button" class="pg-btn pg-btn--secondary" id="studio-review-pending-only" aria-pressed="false">Só pendentes</button>
-            <label class="pg-studio-check-label"><input class="pg-studio-check" type="checkbox" id="studio-review-auto-advance" checked> Auto-avançar</label>
-            <button type="button" class="pg-btn pg-btn--secondary" id="studio-review-refresh">Atualizar fila</button>
-            <button type="button" class="pg-btn pg-btn--primary pg-btn--brand" id="studio-review-publish" disabled>Publicar aprovados</button>
+            <div class="pg-studio-actions pg-studio-review-toggles">
+              <button type="button" class="pg-btn pg-btn--secondary" id="studio-review-pending-only" aria-pressed="false">Só pendentes</button>
+              <label class="pg-studio-check-label"><input class="pg-studio-check" type="checkbox" id="studio-review-auto-advance" checked> Auto-avançar</label>
+            </div>
+            <div class="pg-studio-actions">
+              <button type="button" class="pg-btn pg-btn--secondary" id="studio-review-refresh">Atualizar fila</button>
+              <button type="button" class="pg-btn pg-btn--primary pg-btn--brand" id="studio-review-publish" disabled>Publicar aprovados</button>
+            </div>
           </div>
           <div class="pg-studio-review-status-row">
             <dl class="pg-studio-review-stats" id="studio-review-stats" aria-label="Resumo da fila">

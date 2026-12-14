@@ -12,7 +12,7 @@ Gerado automaticamente por `node tools/gen-code-map.cjs`. Consulte este índice 
 | `loja.html` | 107 | Loja · Papiragram |
 | `progresso.html` | 194 | Progresso por Assunto · Papiragram |
 | `reels.html` | 284 | Papiragram · Dopamina que aprova. |
-| `studio.html` | 356 | Studio Editorial · Papiragram |
+| `studio.html` | 358 | Studio Editorial · Papiragram |
 
 ### Acervo Offline (Papiro IA)
 
@@ -134,18 +134,18 @@ Gerado automaticamente por `node tools/gen-code-map.cjs`. Consulte este índice 
   - Funções: normalizeTab() (L10), resolveTabFromUrl() (L14), buildTabUrl() (L27), shouldHideShell() (L50), readActiveMockExamSummary() (L54), shouldHideDock() (L77), readThemePreference() (L81), writeThemePreference() (L90), readSoundPreference() (L97), writeSoundPreference() (L105), userInitials() (L112), photoAccount() (L198), readLocalPhoto() (L207), readPhoto() (L214), applyAccountPhoto() (L218), refreshAccountPhoto() (L227), saveAccountPhoto() (L243), profileAvatar() (L253), cropPhoto() (L265), isShellHidden() (L288), normSearch() (L296), makeNativeHeader() (L302), buildNativeRow() (L306), buildNativeToggleRow() (L336), formatInvictaBadge() (L358), updateInvictaBadge() (L363), trainCardSnippet() (L370), ensureTrainFocusCounts() (L383), renderTrainMaterias() (L432), renderTrainModes() (L530), renderTrainSearchResults() (L642), executeTrainSearch() (L756), renderExplore() (L813), renderProfile() (L893), ensureShellViews() (L1168), setTrainUnbeatenScreen() (L1195), setTrainSavedScreen() (L1210), refreshTrainView() (L1223), ensureDock() (L1229), hasOpenAnswerModal() (L1289), isExamViewActive() (L1296), renderSimuladoHub() (L1306), refreshSimuladoHub() (L1336), syncDockActive() (L1343), syncDock() (L1397), syncViews() (L1409), navigate() (L1451), sync() (L1488)
 - **`core/papiragram-story-templates.js`** (410 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.storyTemplates`
   - Funções: time() (L10), model() (L15), extractExam() (L34), extractTopic() (L55), extractWeekly() (L75), iconUrl() (L94), renderExamStoryCard() (L104), openExamPreview() (L228), unbeatenStoryPhrase() (L259), renderUnbeatenStoryCard() (L267), openUnbeatenPreview() (L366), share() (L394)
-- **`core/papiragram-studio-catalog.js`** (289 linhas)
-  - Funções: deficit() (L14), summarize() (L18), healthAlerts() (L35), catalogGroups() (L46), makeCsv() (L89), markdownText() (L112), scopeLabels() (L116), makeMarkdown() (L128), createRenderer() (L164), countCells() (L166), sortButton() (L190), renderCatalog() (L200)
-- **`core/papiragram-studio-curate.js`** (398 linhas)
-  - Funções: init() (L13), openEdit() (L53), validateEdit() (L67), setStatus() (L94), updateSelection() (L106), check() (L126), reportCell() (L133), loadReports() (L147), render() (L195), fetchPage() (L272), applyFilters() (L297), load() (L329)
+- **`core/papiragram-studio-catalog.js`** (312 linhas)
+  - Funções: deficit() (L14), summarize() (L18), healthAlerts() (L35), catalogGroups() (L46), makeCsv() (L89), markdownText() (L112), scopeLabels() (L116), makeMarkdown() (L128), createRenderer() (L164), countCells() (L166), sortButton() (L206), renderCatalog() (L216)
+- **`core/papiragram-studio-curate.js`** (403 linhas)
+  - Funções: init() (L13), openEdit() (L53), validateEdit() (L67), setStatus() (L94), updateSelection() (L106), check() (L126), reportCell() (L133), loadReports() (L147), render() (L195), fetchPage() (L277), applyFilters() (L302), load() (L334)
 - **`core/papiragram-studio-factory-form.js`** (299 linhas) · Namespace: `window.Papiragram.studioFactoryForm`
   - Funções: createEditForm() (L16), add() (L21), applyPreviewPatch() (L90), cardTitle() (L132), shortBatchRef() (L138), renderPreviewFallback() (L144), buildInlineRejectForm() (L190), buildInlineEditForm() (L241)
-- **`core/papiragram-studio-factory.js`** (707 linhas)
-  - Funções: init() (L24), pagination() (L62), openDialog() (L74), field() (L85), select() (L91), configureTarget() (L98), archiveBlock() (L125), previewArchive() (L135), mrpDetails() (L166), mrpTable() (L182), loadMrp() (L263), nextIndexAfterDecision() (L284), reviewAction() (L293), formatBatchOption() (L321), renderPreviewPane() (L326), closeInlineForm() (L338), openInlineReject() (L346), openInlineEdit() (L362), stepCard() (L379), cardShortcuts() (L387), renderDecisionPane() (L411), renderListItem() (L489), activateCard() (L507), updateReviewStats() (L528), togglePendingOnly() (L542), renderQueue() (L548), loadReview() (L608), reviewKey() (L640)
+- **`core/papiragram-studio-factory.js`** (747 linhas)
+  - Funções: init() (L24), pagination() (L62), openDialog() (L74), field() (L85), select() (L91), configureTarget() (L98), archiveBlock() (L125), previewArchive() (L135), mrpDetails() (L166), mrpList() (L186), loadMrp() (L287), nextIndexAfterDecision() (L308), reviewAction() (L317), formatBatchOption() (L345), renderPreviewPane() (L350), closeInlineForm() (L362), openInlineReject() (L370), openInlineEdit() (L386), stepCard() (L403), cardShortcuts() (L411), renderDecisionPane() (L435), renderListItem() (L512), activateCard() (L532), updateReviewStats() (L553), togglePendingOnly() (L567), renderQueue() (L573), loadReview() (L633), scrollPreview() (L665), reviewKey() (L674)
 - **`core/papiragram-studio-import.js`** (248 linhas)
   - Funções: buildPreviewCard() (L7), buildPreviewItem() (L21), renderMobilePreview() (L46), init() (L88), renderPreview() (L106), invalidate() (L114), validateBatch() (L122), saveBatch() (L190)
-- **`core/papiragram-studio.js`** (462 linhas)
-  - Funções: tabUrl() (L13), matrixFallback() (L23), draftApprovalCopy() (L50), evaluateCoverage() (L57), button() (L97), table() (L104), notice() (L125), toast() (L132), copy() (L140), mutationError() (L144), confirm() (L151), filters() (L174), pill() (L183), renderCatalog() (L193), allPages() (L201), refreshCatalog() (L210), pendingLoad() (L213), refreshAfterMutation() (L239), loadMatrix() (L245), saveScope() (L315), studioLink() (L322), selectTab() (L333), addOptions() (L369), start() (L428)
+- **`core/papiragram-studio.js`** (503 linhas)
+  - Funções: tabUrl() (L13), matrixFallback() (L23), draftApprovalCopy() (L50), evaluateCoverage() (L57), button() (L97), table() (L104), notice() (L125), toast() (L132), copy() (L140), mutationError() (L144), confirm() (L151), filters() (L174), pill() (L183), renderCatalog() (L193), allPages() (L201), refreshCatalog() (L210), pendingLoad() (L213), refreshAfterMutation() (L239), renderMatrixList() (L249), loadMatrix() (L313), saveScope() (L350), studioLink() (L357), selectTab() (L368), addOptions() (L404), start() (L469)
 - **`core/papiragram-study.js`** (227 linhas) · Namespace: `window.mhPapiragramStudy`
   - Funções: all() (L9), cardRating() (L18), updateMemory() (L24), create() (L54), disciplineFor() (L64), readStudyCache() (L69), writeStudyCache() (L79), load() (L85), fillFocus() (L110), activate() (L129), nextQuestion() (L138), recordQuestion() (L170), sandwich() (L183)
 - **`core/papiragram-sync.js`** (456 linhas) · Namespace: `window.Papiragram`, `window.Papiragram.sync`

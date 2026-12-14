@@ -164,60 +164,83 @@
     }
 
     function mrpDetails(order) {
-      const detail = el("details");
-      detail.append(el("summary", "Detalhar questões"));
+      const detail = el("details", null, "pg-studio-mrp-details");
+      detail.append(el("summary", "Detalhar questões", "pg-studio-link"));
+      const grid = el("div", null, "pg-studio-mrp-details-grid");
       for (const [title, mix, gaps, labels] of [
         ["Lacunas por estilo", order.style_mix, order.style_gaps, STYLES],
         ["Lacunas por dificuldade", order.difficulty_mix, order.difficulty_gaps, {}]
       ]) {
+        const col = el("div", null, "pg-studio-mrp-details-col");
         const list = el("ul");
         for (const key of Object.keys(mix).sort((a, b) => mix[b] - mix[a])) {
           list.append(el("li", (labels[key] || key) + " (" + number(mix[key]) + "%) · " + number(gaps[key])));
         }
-        detail.append(el("p", title), list);
+        col.append(el("p", title), list);
+        grid.append(col);
       }
+      detail.append(grid);
       return detail;
     }
 
-    function mrpTable(orders) {
-      const body = el("tbody");
+    function mrpList(orders) {
+      const list = el("div", null, "pg-studio-mrp-list");
       for (const order of orders) {
-        const row = body.insertRow();
-        const subject = el("th");
-        subject.scope = "row";
-        subject.append(el("strong", order.topic_name), el("small", order.discipline_name));
+        const row = el("div", null, "pg-studio-mrp-row");
+
+        const main = el("div", null, "pg-studio-mrp-main");
+        const titleRow = el("div", null, "pg-studio-mrp-title-row");
+        titleRow.append(el("strong", order.topic_name), pill(order.density_tier + " · " + order.priority));
+        if (order.production_blocked) titleRow.append(pill("Agrupador", "is-warning"));
+        const subMeta = el("div", null, "pg-studio-mrp-subline");
+        subMeta.append(el("span", order.discipline_name, "pg-studio-mrp-sub"));
         if (studioLink) {
-          const links = el("div", null, "pg-studio-actions pg-studio-row-links");
-          links.append(studioLink("catalog", "Catálogo", { node: order.primary_node_id }),
-            studioLink("curate", "Radar", { node: order.primary_node_id }));
-          subject.append(links);
+          subMeta.append(
+            studioLink("catalog", "Catálogo", { node: order.primary_node_id }),
+            studioLink("curate", "Radar", { node: order.primary_node_id })
+          );
         }
-        const density = el("td", order.density_tier + " · " + order.priority);
-        const gap = el("td");
-        gap.append(el("strong", number(order.gap_total)));
-        if (!order.production_blocked) gap.append(mrpDetails(order));
-        row.append(subject, density, gap);
-        for (const [key, label] of Object.entries(FORMATS)) {
-          const cell = el("td");
-          if (order.production_blocked) {
-            cell.append(el("strong", "0 faltam"), el("small", number(order.published[key]) + " aprovados no acervo"));
-          } else {
-            const target = order.targets[key];
-            const published = order.replacement[key];
-            const bar = el("progress");
-            bar.max = target || 1;
-            bar.value = target ? Math.min(published, target) : 1;
-            bar.setAttribute("aria-label", label + " novos de " + order.topic_name);
-            cell.append(
-              el("strong", number(order.gaps[key]) + (order.gaps[key] === 1 ? " falta" : " faltam")),
-              el("small", number(published) + " / " + number(target) + " novos", "pg-studio-mrp-target"),
-              bar,
-              el("small", "Revisão: " + number(order.pending[key]) + " · Acervo: " + number(order.published[key]), "pg-studio-mrp-sub")
-            );
+        main.append(titleRow, subMeta);
+
+        const progressCol = el("div", null, "pg-studio-mrp-progress");
+        if (order.production_blocked) {
+          const topLine = el("div", null, "pg-studio-mrp-meter-top");
+          topLine.append(
+            el("strong", "0 faltam"),
+            el("span", number(order.published.questions || 0) + " aprovados no acervo", "pg-studio-mrp-sub")
+          );
+          progressCol.append(topLine);
+        } else {
+          const target = order.targets.questions || 0;
+          const published = order.replacement.questions || 0;
+          const gapCount = order.gaps.questions ?? 0;
+          const topLine = el("div", null, "pg-studio-mrp-meter-top");
+          topLine.append(
+            el("strong", number(gapCount) + (gapCount === 1 ? " falta" : " faltam")),
+            el("span", number(published) + " / " + number(target) + " novas", "pg-studio-mrp-target")
+          );
+          const bar = el("progress");
+          bar.max = target || 1;
+          bar.value = target ? Math.min(published, target) : 1;
+          bar.setAttribute("aria-label", "Questões novas de " + order.topic_name);
+          const metaLine = el("div", null, "pg-studio-mrp-meter-foot");
+          metaLine.append(el("span",
+            "Rev: " + number(order.pending.questions || 0) + " · Acervo: " + number(order.published.questions || 0),
+            "pg-studio-mrp-sub"));
+          progressCol.append(topLine, bar, metaLine, mrpDetails(order));
+
+          const extras = Object.entries(FORMATS).filter(([key]) =>
+            key !== "questions" && ((order.targets[key] || 0) > 0 || (order.gaps[key] || 0) > 0 || (order.pending[key] || 0) > 0));
+          if (extras.length) {
+            const extraRow = el("div", null, "pg-studio-review-flags");
+            for (const [key, label] of extras) {
+              extraRow.append(pill(label + ": " + number(order.replacement[key] || 0) + "/" + number(order.targets[key] || 0)));
+            }
+            progressCol.append(extraRow);
           }
-          row.append(cell);
         }
-        const actions = el("td");
+
+        const side = el("div", null, "pg-studio-mrp-side");
         const stack = el("div", null, "pg-studio-actions pg-studio-mrp-actions");
         if (!order.production_blocked) {
           stack.append(button("Copiar comando local", async () => {
@@ -233,8 +256,8 @@
         const archive = button("Arquivar legado do assunto", () => previewArchive(order, archive));
         archive.disabled = order.production_blocked || !order.can_archive;
         stack.append(archive);
-        actions.append(stack);
-        if (archive.disabled) actions.append(el("small", archiveBlock(order), "pg-studio-mrp-sub"));
+        side.append(stack);
+        if (archive.disabled) side.append(el("small", archiveBlock(order), "pg-studio-mrp-sub"));
         if (order.returned_cards.length) {
           const returns = el("details", null, "pg-studio-health");
           returns.append(el("summary", "Devolvidos (" + number(order.returned_cards.length) + ")", "pg-studio-badge is-warning"));
@@ -252,12 +275,13 @@
             entry.append(copyCard);
             returns.append(entry);
           }
-          actions.append(returns);
+          side.append(returns);
         }
-        row.append(actions);
+
+        row.append(main, progressCol, side);
+        list.append(row);
       }
-      return table(["Assunto", "Densidade e prioridade", "Lacuna líquida", ...Object.values(FORMATS), "Ações"], body,
-        "Cards que faltam após descontar novos aprovados e pendentes");
+      return list;
     }
 
     async function loadMrp(offset = mrpOffset) {
@@ -274,7 +298,7 @@
         mrpOffset = offset;
         if (!orders.length) return notice(mrp, "Nenhum assunto encontrado.");
         const visible = orders.slice(0, PAGE);
-        mrp.replaceChildren(mrpTable(visible),
+        mrp.replaceChildren(mrpList(visible),
           pagination(offset, number(offset + 1) + " a " + number(offset + visible.length), orders.length > PAGE, loadMrp));
       } catch (error) {
         if (!request.signal.aborted) notice(mrp, "Não deu pra carregar o MRP. " + error.message, () => loadMrp(offset));
@@ -420,7 +444,13 @@
       if (card.style && STYLES[card.style]) kindParts.push(STYLES[card.style]);
       if (card.difficulty) kindParts.push("Nível " + card.difficulty);
       const head = el("div", null, "pg-studio-review-decision-head");
-      head.append(el("strong", pos), el("span", kindParts.join(" · "), "pg-studio-review-kicker"));
+      const headMeta = el("div", null, "pg-studio-review-decision-title");
+      headMeta.append(el("strong", pos), el("span", kindParts.join(" · "), "pg-studio-review-kicker"));
+      head.append(headMeta);
+      const hasNext = index + 1 < reviewCards.length || reviewOffset + reviewCards.length < reviewTotal;
+      if (hasNext) {
+        head.append(button("Próximo →", () => stepCard(1), "pg-btn pg-btn--text pg-studio-link"));
+      }
       box.append(head);
 
       const shortcuts = cardShortcuts(card);
@@ -439,13 +469,6 @@
         );
       } else {
         box.append(el("p", [REASONS[card.reason_category], card.reason_note].filter(Boolean).join(" · "), "pg-subpage-sub"));
-      }
-      const hasNext = index + 1 < reviewCards.length || reviewOffset + reviewCards.length < reviewTotal;
-      if (hasNext) {
-        actions.append(button("Próximo →", () => {
-          if (reviewCards[index + 1]) activateCard(index + 1, true);
-          else loadReview(reviewOffset + PAGE, 0, true);
-        }));
       }
       box.append(actions);
 
@@ -492,14 +515,16 @@
       const kindParts = [types[card.card_type] || card.card_type];
       if (card.style && STYLES[card.style]) kindParts.push(STYLES[card.style]);
       if (card.difficulty) kindParts.push("N" + card.difficulty);
+      const itemHead = el("span", null, "pg-studio-review-item-head");
       const kicker = el("span", "#" + String(reviewOffset + index + 1).padStart(2, "0") + " · " + kindParts.join(" · "),
         "pg-studio-review-kicker");
-      const preview = el("span", forms().cardTitle(card), "pg-studio-review-item-title");
       const flags = el("span", null, "pg-studio-review-flags");
       flags.append(pill(...REVIEWS[card.review_status]));
       if (card.is_gold_example) flags.append(pill("Padrão ouro"));
       flags.append(...card.qa_flags.map(flag => pill(flag, "is-warning")));
-      item.append(kicker, preview, flags);
+      itemHead.append(kicker, flags);
+      const preview = el("span", forms().cardTitle(card), "pg-studio-review-item-title");
+      item.append(itemHead, preview);
       item.addEventListener("click", () => activateCard(index, true));
       return item;
     }
@@ -637,6 +662,15 @@
       }
     }
 
+    function scrollPreview(delta) {
+      const target = previewHost?.querySelector?.(".ig-post-body") ||
+        previewHost?.querySelector?.(".pg-studio-review-fallback") || previewHost;
+      if (!target) return false;
+      if (typeof target.scrollBy === "function") target.scrollBy({ top: delta, behavior: "smooth" });
+      else target.scrollTop = (target.scrollTop || 0) + delta;
+      return true;
+    }
+
     function reviewKey(event) {
       if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || dialog.open ||
           control("panel-review").hidden || reviewBusy) return;
@@ -647,6 +681,12 @@
         return;
       }
       if (inlineMode || event.target?.closest?.("input, textarea, select, [contenteditable]")) return;
+      if ((event.key === "ArrowUp" || event.key === "ArrowDown") && reviewCards.length) {
+        if (scrollPreview(event.key === "ArrowDown" ? 120 : -120)) {
+          event.preventDefault();
+        }
+        return;
+      }
       const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
       if (direction && reviewCards.length) {
         event.preventDefault();

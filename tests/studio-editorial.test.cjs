@@ -207,8 +207,13 @@ test("Fila faz triagem individual por tecla e clique e publica somente o total p
   assert.equal(publish.disabled, false);
   await key("g");
   assert.equal(labeled(host, "Padrão ouro").filter(item => item.tag === "span").length, 1);
+  const previewPane = descendants(host).find(item => item.className === "pg-studio-review-preview-host");
+  previewPane.scrollTop = 0;
   key("ArrowDown");
-  assert.equal(listItems()[0].dataset.active, "true", "ArrowDown rola a página sem trocar o card ativo");
+  assert.equal(listItems()[0].dataset.active, "true", "ArrowDown rola a questão no preview central sem trocar o card ativo");
+  assert.equal(previewPane.scrollTop, 120, "ArrowDown rola a questão na coluna do meio para baixo");
+  key("ArrowUp");
+  assert.equal(previewPane.scrollTop, 0, "ArrowUp rola a questão na coluna do meio para cima");
   key("ArrowRight");
   assert.equal(listItems()[1].dataset.active, "true");
   assert.equal(listItems()[1].getAttribute("aria-current"), "true");

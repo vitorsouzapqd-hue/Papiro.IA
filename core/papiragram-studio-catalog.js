@@ -165,13 +165,29 @@
     table, notice, rerender, number, catalogGroups, hasCatalogGoal, draftApprovalCopy, openGroups, TYPES, TIERS, studioLink }) {
     function countCells(tr, counts, drafts, missing, hasGoal) {
       tr.append(el("td", number(counts.total)));
-      tr.append(el("td", counts.originKnown ? number(counts.factory) : "Indisponível"),
-        el("td", counts.originKnown ? number(counts.legacy) : "Indisponível"));
-      for (const kind of Object.keys(TYPES)) tr.append(el("td", number(counts.types[kind])));
+      tr.append(el("td", counts.originKnown ? number(counts.factory) + " / " + number(counts.legacy) : "Indisponível"));
+      const qCe = number(counts.types.certo_errado || 0);
+      const qMe = number(counts.types.multipla_escolha || 0);
+      const qOther = counts.types.question || 0;
+      tr.append(el("td", qCe + " · " + qMe + (qOther ? " (+" + number(qOther) + ")" : "")));
+      const extraKeys = ["flashcard", "carousel", "short_post", "poll", "photo_post"];
+      const extraTotal = extraKeys.reduce((sum, key) => sum + (counts.types[key] || 0), 0);
+      const extraCell = el("td");
+      if (extraTotal) {
+        const detail = el("details", null, "pg-studio-health");
+        detail.append(el("summary", number(extraTotal) + " peças", "pg-studio-link"));
+        const items = el("ul");
+        for (const key of extraKeys) {
+          if (counts.types[key]) items.append(el("li", (TYPES[key] || key) + " · " + number(counts.types[key])));
+        }
+        detail.append(items);
+        extraCell.append(detail);
+      } else extraCell.textContent = "0";
+      tr.append(extraCell);
       const bands = el("td");
       if (Object.keys(counts.tiers).length) {
         const detail = el("details", null, "pg-studio-health");
-        detail.append(el("summary", "Ver banca/estilo", "pg-studio-link"));
+        detail.append(el("summary", "Ver", "pg-studio-link"));
         const items = el("ul");
         for (const [key, name] of Object.entries(TIERS)) {
           if (counts.tiers[key]) items.append(el("li", name + " · " + number(counts.tiers[key])));
@@ -180,7 +196,7 @@
         bands.append(detail);
       } else bands.textContent = "—";
       tr.append(bands);
-      tr.append(el("td", counts.levels.map(number).join(" / ")), el("td", number(drafts)));
+      tr.append(el("td", counts.levels.map(number).join("/")), el("td", number(drafts)));
       const cell = el("td");
       if (!hasGoal) cell.textContent = "—";
       else cell.append(missing ? el("span", "−" + number(missing), "pg-studio-deficit") : pill("Meta batida", "is-success"));
@@ -273,10 +289,17 @@
       }
       if (!bodies.length) return notice(catalog, "Nenhum assunto nesses filtros. Ajuste a busca ou a meta.");
       catalog.replaceChildren(table([
-        sortButton("Disciplina / Assunto", "catalog", current.sort), sortButton("Total", "total", current.sort),
-        "Fábrica v2", "Legado", "Certo/Errado", "Múltipla escolha", "Outras questões", "Flashcards",
-        "Carrosséis", "Posts curtos", "Enquetes", "Fotos", "Banca/estilo", "Nível cognitivo (N1/N2/N3)", sortButton("Rascunhos", "drafts", current.sort),
-        sortButton("Déficit", "deficit", current.sort), "Saúde do mix", "Ações"
+        sortButton("Disciplina / Assunto", "catalog", current.sort),
+        sortButton("Total", "total", current.sort),
+        "Fáb. / Leg.",
+        "C/E · ME",
+        "Outros",
+        "Banca",
+        "N1/N2/N3",
+        sortButton("Rascunhos", "drafts", current.sort),
+        sortButton("Déficit", "deficit", current.sort),
+        "Mix",
+        "Ações"
       ], bodies, "Catálogo por disciplina e assunto"));
       if (focus) catalog.querySelector(focus)?.focus({ preventScroll: true });
     }

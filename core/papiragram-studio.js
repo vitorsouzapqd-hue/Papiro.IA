@@ -242,10 +242,78 @@
   }
 
   let exams;
+  let matrixRowsCache = [];
+  let matrixFilterState = "";
+  let matrixFallbackCopy = null;
+
+  function renderMatrixList() {
+    const filterHost = control("matrix-filter");
+    const counts = { ok: 0, p3: 0, incomplete: 0 };
+    const enriched = matrixRowsCache.map(row => {
+      const { questions: q, carousels: c, posts: p } = row;
+      const tier = TIER_TARGETS[row.editorial_tier] ? row.editorial_tier : "P2";
+      const target = TIER_TARGETS[tier];
+      const state = q == null ? "Indisponível" : evaluateCoverage(tier, { question: q, carousel: c, short_post: p });
+      const key = state === "Meta batida" ? "ok" : state === "Piso P3" ? "p3" : state === "Incompleto" ? "incomplete" : "";
+      if (key) counts[key]++;
+      return { row, tier, target, state, key, q, c, p };
+    });
+    if (filterHost) {
+      filterHost.hidden = !enriched.length;
+      for (const node of filterHost.querySelectorAll("[data-matrix-stat]")) {
+        node.textContent = number(counts[node.dataset.matrixStat] ?? 0);
+      }
+      for (const btn of filterHost.querySelectorAll("[data-matrix-filter]")) {
+        btn.setAttribute("aria-pressed", String(btn.dataset.matrixFilter === matrixFilterState));
+      }
+    }
+    const visible = matrixFilterState ? enriched.filter(item => item.key === matrixFilterState) : enriched;
+    if (!visible.length) {
+      return notice(matrix, "Nenhum assunto nesse filtro.");
+    }
+    const list = el("div", null, "pg-studio-matrix-list");
+    for (const { row, tier, target, state, q, c, p } of visible) {
+      const item = el("div", null, "pg-studio-matrix-row");
+      const main = el("div", null, "pg-studio-matrix-main");
+      const titleRow = el("div", null, "pg-studio-matrix-title-row");
+      titleRow.append(
+        pill("#" + number(row.priority_order ?? 100) + " · " + tier),
+        el("strong", row.topic_name || row.node_id)
+      );
+      main.append(titleRow, el("span", row.discipline_name || "Sem disciplina", "pg-studio-mrp-sub"));
+
+      const progress = el("div", null, "pg-studio-matrix-progress");
+      for (const [label, value, goal] of [["Questões", q, target.q], ["Carrosséis", c, target.c], ["Posts", p, target.t]]) {
+        const meter = el("div", null, "pg-studio-matrix-meter");
+        const top = el("div", null, "pg-studio-matrix-meter-top");
+        top.append(el("span", label), el("strong", (q == null ? "?" : number(value)) + "/" + goal));
+        const bar = el("progress");
+        bar.max = goal || 1;
+        bar.value = q == null ? 0 : Math.min(value, goal);
+        meter.append(top, bar);
+        progress.append(meter);
+      }
+
+      const side = el("div", null, "pg-studio-matrix-side");
+      side.append(pill(state, state === "Meta batida" ? "is-success" : "is-warning"));
+      if (row.node_id) {
+        const links = el("div", null, "pg-studio-actions pg-studio-row-links");
+        links.append(
+          studioLink("catalog", "Catálogo", { node: row.node_id }),
+          studioLink("mrp", "MRP", { node: row.node_id })
+        );
+        side.append(links);
+      }
+      item.append(main, progress, side);
+      list.append(item);
+    }
+    matrix.replaceChildren(...(matrixFallbackCopy ? [el("p", matrixFallbackCopy, "pg-studio-notice")] : []), list);
+  }
+
   async function loadMatrix(refreshLegacy = false) {
     const revision = ++matrixRevision;
-    const summaryEl = control("matrix-summary");
-    if (summaryEl) summaryEl.hidden = true;
+    const filterHost = control("matrix-filter");
+    if (filterHost) filterHost.hidden = true;
     notice(matrix, "Carregando matriz editorial…");
     try {
       if (!exams) {
@@ -257,7 +325,7 @@
       if (!matrixSelect.value) return notice(matrix, "Nenhum edital ativo para comparar.");
       const templateId = matrixSelect.value;
       let rows;
-      let fallback;
+      let fallback = null;
       try {
         rows = await client.examCoverage(templateId);
       } catch (err) {
@@ -271,42 +339,9 @@
       }
       if (revision !== matrixRevision) return;
       if (!rows.length) return notice(matrix, "Esse edital ainda não tem assuntos cadastrados.");
-      const counts = { ok: 0, p3: 0, incomplete: 0 };
-      const body = el("tbody");
-      for (const row of rows) {
-        const { questions: q, carousels: c, posts: p } = row;
-        const tier = TIER_TARGETS[row.editorial_tier] ? row.editorial_tier : "P2";
-        const target = TIER_TARGETS[tier];
-        const state = q == null ? "Indisponível" : evaluateCoverage(tier, { question: q, carousel: c, short_post: p });
-        if (state === "Meta batida") counts.ok++;
-        else if (state === "Piso P3") counts.p3++;
-        else if (state === "Incompleto") counts.incomplete++;
-        const tr = body.insertRow();
-        const subject = el("td");
-        subject.append(el("strong", row.topic_name || row.node_id));
-        if (row.node_id) {
-          const links = el("div", null, "pg-studio-actions pg-studio-row-links");
-          links.append(
-            studioLink("catalog", "Catálogo", { node: row.node_id }),
-            studioLink("mrp", "MRP Editorial", { node: row.node_id })
-          );
-          subject.append(links);
-        }
-        const status = el("td");
-        status.append(pill(state, state === "Meta batida" ? "is-success" : "is-warning"));
-        const count = (value, goal) => (q == null ? "?" : number(value)) + " / " + goal;
-        tr.append(el("td", number(row.priority_order ?? 100)), el("td", row.discipline_name || "Sem disciplina"),
-          subject, el("td", tier),
-          el("td", count(q, target.q)), el("td", count(c, target.c)), el("td", count(p, target.t)), status);
-      }
-      if (summaryEl) {
-        summaryEl.hidden = false;
-        for (const node of summaryEl.querySelectorAll("[data-matrix-stat]")) {
-          node.textContent = number(counts[node.dataset.matrixStat] ?? 0);
-        }
-      }
-      matrix.replaceChildren(...(fallback ? [el("p", fallback, "pg-studio-notice")] : []),
-        table(["Prioridade no edital", "Disciplina", "Assunto", "Régua", "Questões", "Carrosséis", "Posts curtos", "Cobertura"], body, "Cobertura por edital"));
+      matrixRowsCache = rows;
+      matrixFallbackCopy = fallback;
+      renderMatrixList();
     } catch (err) {
       if (revision === matrixRevision) notice(matrix, "Não deu pra carregar a matriz. " + err.message, () => loadMatrix(true));
     }
@@ -390,8 +425,14 @@
     renderCatalog();
   });
   control("collapse").addEventListener("click", () => { openGroups.clear(); renderCatalog(); });
-  matrixSelect.addEventListener("change", () => loadMatrix());
+  matrixSelect.addEventListener("change", () => { matrixFilterState = ""; loadMatrix(); });
   control("refresh-matrix").addEventListener("click", () => loadMatrix(true));
+  control("matrix-filter")?.addEventListener("click", event => {
+    const btn = event.target?.closest?.("[data-matrix-filter]");
+    if (!btn) return;
+    matrixFilterState = btn.dataset.matrixFilter || "";
+    renderMatrixList();
+  });
   exportButton.addEventListener("click", () => {
     if (!snapshot) return;
     const current = filters();
