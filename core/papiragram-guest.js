@@ -148,25 +148,18 @@
         "Caderno de Erros automático com revisões",
         "Até Errar e simulados cronometrados"
       ];
-      const primaryBtn = button("Ver planos do Pro", () => {
-        const ev = new CustomEvent("papiragram:access-blocked", {
-          cancelable: true,
-          detail: {
-            code: "TRIAL_LIMIT_REACHED",
-            feedSource: "guest_challenge",
-            calibration: { total, correct: hits, reinforced: 0, recovered: 0 }
-          }
-        });
-        document.dispatchEvent(ev);
-        if (!document.querySelector("dialog.pg-paywall[open]")) {
-          window.mhSync?.openPanel?.();
-        }
+      const primaryBtn = button("Criar conta grátis", () => {
+        if (window.PAPIRAGRAM_LOCAL_ONBOARDING) renderAuthGate("signup");
+        else if (pg.auth?.openAuthModal) pg.auth.openAuthModal({ initialTab: "signup", closable: true });
+        else if (typeof renderAuthGate === "function") renderAuthGate("signup");
+        else window.mhSync?.openPanel?.();
       }, true);
       primaryBtn.classList.add("pg-guest-primary-cta");
 
       const loginBtn = button("Já tenho conta · Entrar", () => {
-        if (window.PAPIRAGRAM_LOCAL_ONBOARDING) renderAuthGate();
+        if (window.PAPIRAGRAM_LOCAL_ONBOARDING) renderAuthGate("login");
         else if (pg.auth?.openAuthModal) pg.auth.openAuthModal({ initialTab: "login", closable: true });
+        else if (typeof renderAuthGate === "function") renderAuthGate("login");
         else window.mhSync?.openPanel?.();
       });
       loginBtn.className = "pg-guest-link-btn";

@@ -44,7 +44,8 @@
   const network = "A conexão deu aquela travada igual site de inscrição no último dia. Tenta de novo.";
   const locks = {
     PRO_REQUIRED: "Escolha exatamente o que estudar hoje",
-    TRIAL_LIMIT_REACHED: "Seu diagnóstico inicial está pronto."
+    TRIAL_LIMIT_REACHED: "Seu diagnóstico inicial está pronto.",
+    OUT_OF_LIVES: "Você atingiu o limite diário"
   };
 
   let profile;
@@ -265,8 +266,8 @@
         dropdown.hidden = true;
         brandBtn.setAttribute("aria-expanded", "false");
         pg.shell?.navigate?.("feed");
-        if (source === "explore" && !profile?.is_pro && !profile?.access?.freemium) {
-          block("PRO_REQUIRED", {});
+        if (source === "explore" && profile?.access?.freemium && !profile?.is_pro) {
+          block("PRO_REQUIRED", { trigger: "filter" });
           return;
         }
         if (state.feedSource !== source || state.focus) {
@@ -588,6 +589,7 @@
         closeButton: close,
         className: "pg-paywall pg-paywall-sheet",
         bodyClassName: "pg-paywall-body",
+        footerClassName: "pg-paywall-footer",
         title: "Instalar Papiragram",
         closeLabel: "Agora não",
         onClose: pauseInstallInvite
@@ -659,15 +661,16 @@
   }
 
   function block(code, result = {}) {
-    if (code === "DAILY_LIMIT_REACHED") return openPaywall("daily_limit");
-    if (code === "PRO_REQUIRED" && profile?.access?.freemium) return openPaywall(result.trigger || "filter");
+    if (code === "DAILY_LIMIT_REACHED" || code === "OUT_OF_LIVES") return openPaywall("daily_limit");
+    if (code === "PRO_REQUIRED") return openPaywall(result.trigger || "filter");
     app.classList.remove("is-setting-up", "is-auth");
     setContinuousMode(false);
     const message = result.error || locks[code];
     const extra = [];
     const copyMap = {
       PRO_REQUIRED: "Com o Pro, você pode filtrar por matéria e assunto, revisar seus erros ou abrir os cards salvos.",
-      TRIAL_LIMIT_REACHED: "Confira seus acertos no teste inicial."
+      TRIAL_LIMIT_REACHED: "Confira seus acertos no teste inicial.",
+      OUT_OF_LIVES: "Libere o Papiragram Pro para continuar resolvendo questões hoje."
     };
     const ctaLabel = code === "TRIAL_LIMIT_REACHED" ? "Ver planos" : "Ver filtros do Pro";
     if (["explore", "errors"].includes(state.feedSource)) {
@@ -1117,7 +1120,7 @@
       }
     },
     onOpenErrors: () => {
-      if (!profile?.is_pro) return openPaywall("virada_de_chave");
+      if (profile?.access?.freemium && !profile?.is_pro) return openPaywall("virada_de_chave");
       if (examInShell()) pg.shell?.navigate?.("feed");
       return feedCtrl.switchFeed("errors");
     },
@@ -1395,7 +1398,7 @@
     onReview: () => {
       const account = profile;
       if (!account) return;
-      if (account.is_pro) {
+      if (!(account.access?.freemium && !account.is_pro)) {
         closeSavedLibrary();
         pg.shell?.navigate?.("feed");
       }
@@ -1443,7 +1446,7 @@
       return openFeed();
     },
     openErrors: ({ returnTab = null } = {}) => {
-      if (!profile?.is_pro) return block("PRO_REQUIRED", { trigger: "virada_de_chave" });
+      if (profile?.access?.freemium && !profile?.is_pro) return block("PRO_REQUIRED", { trigger: "virada_de_chave" });
       notebookReturnTab = returnTab || null;
       return feedCtrl.switchFeed("errors");
     },
@@ -1904,7 +1907,7 @@
     }
   });
 
-  function renderAuthGate() {
+  function renderAuthGate(initialTab = "signup") {
     closeNotebook();
     closeSavedLibrary();
     closeExam();
@@ -1923,7 +1926,7 @@
       state.current = null;
       const wrap = element("div", null, "ig-empty-wrap pg-auth-stage-wrap");
       const slot = element("div", null, "pg-auth-stage-slot");
-      pg.auth.renderAuthCard(slot, { initialTab: "login", closable: false });
+      pg.auth.renderAuthCard(slot, { initialTab: initialTab === "login" ? "login" : "signup", closable: false });
       wrap.append(slot);
       deck.replaceChildren(wrap);
       updateHUD();
@@ -1955,7 +1958,7 @@
       pg.uiKit?.openCycleModal?.({ api, study, analytics: pg.analytics, profile, onSave: () => openFeed() });
       return;
     }
-    renderAuthGate();
+    renderAuthGate("signup");
   }
 
   async function resolveIncomingChallenge() {

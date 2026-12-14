@@ -663,7 +663,7 @@
         }
         const isAlreadyReported = Boolean(item.reported || root.Papiragram?.reports?.isCardReported?.(item.card.id));
         if (isAlreadyReported) {
-          cFoot.append(element("span", "✓ Sinalizado para revisão", "pg-report-sent-pill"));
+          cFoot.append(element("span", "Sinalizado para revisão", "pg-report-sent-pill"));
         } else {
           const contestBtn = element("button", "Sinalizar Erro", "pg-report-link");
           contestBtn.type = "button";

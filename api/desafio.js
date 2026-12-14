@@ -128,7 +128,7 @@ function buildDescription(card) {
     excerpt = end.trimEnd() + "...";
   }
   const cta = "Responda agora e veja o comentário na lei.";
-  return excerpt ? `"${excerpt}" — ${cta}` : cta;
+  return excerpt ? `"${excerpt}" · ${cta}` : cta;
 }
 
 module.exports = async function handler(req, res) {

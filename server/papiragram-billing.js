@@ -2,7 +2,10 @@
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const safeId = value => typeof value === "string" && /^[a-z0-9_&-]{1,150}$/i.test(value) ? value : null;
-const triggers = new Set(["daily_limit", "filter", "virada_de_chave", "caderno_cirurgico", "settings"]);
+const triggers = new Set([
+  "daily_limit", "filter", "virada_de_chave", "caderno_cirurgico",
+  "settings", "simulado", "shared_mock_exam", "shared_mock_exam_result"
+]);
 const origins = {
   sandbox: { api: "https://api-sandbox.asaas.com", checkout: "https://sandbox.asaas.com" },
   production: { api: "https://api.asaas.com", checkout: "https://asaas.com" }

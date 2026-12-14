@@ -121,6 +121,7 @@
       api,
       charts,
       engine,
+      getProfile,
       onStart: (control, stock) => startExam(control, stock),
       onResumeSaved: saved => resumeSavedExam(saved),
       onDiscardSaved: () => {

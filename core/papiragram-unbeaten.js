@@ -687,10 +687,16 @@
       const actions = el("div", null, "pg-unbeaten-end-actions");
       const status = el("p", statusMsg, "pg-exam-status");
       status.setAttribute("role", "status");
+      const isDailyLimit = result.reason === "daily_limit";
       actions.append(uiKit.actionButton({
-        label: "Jogar de novo",
+        label: isDailyLimit ? "Liberar Papiragram Pro" : "Jogar de novo",
         variant: "primary",
+        brand: isDailyLimit,
         onClick: () => {
+          if (isDailyLimit) {
+            onPaywall?.("daily_limit");
+            return;
+          }
           session = currentCard = feedback = endedSummary = null;
           startRun();
         }

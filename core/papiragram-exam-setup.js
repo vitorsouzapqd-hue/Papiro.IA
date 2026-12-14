@@ -56,7 +56,7 @@
     return { disciplines: [...byDisc.values()], topicMap };
   }
 
-  function buildSetupModule({ ui, uiKit, dialog, api, charts, engine, onStart, onResumeSaved, onDiscardSaved, onOpenReport, onBackToFeed, onShareConfigLink, onOpenSharedToken, onDiscardShared }) {
+  function buildSetupModule({ ui, uiKit, dialog, api, charts, engine, getProfile, onStart, onResumeSaved, onDiscardSaved, onOpenReport, onBackToFeed, onShareConfigLink, onOpenSharedToken, onDiscardShared }) {
     const { element: el } = ui;
     const openDialog = dialog || ui?.dialog || root.mhPapiragramUi?.dialog;
     const ICONS = uiKit?.ICONS || {};
@@ -231,15 +231,27 @@
 
     function render({ host, config, catalog, savedState, sharedDrafts = [], history, starting, embedded = false }) {
       const page = el("div", null, "pg-native-page pg-exam-setup-page pg-exam-builder");
-      if (!embedded) page.append(uiKit.nativeHeader({
-        title: "Simulado",
-        rightAction: { ariaLabel: "Simulado por link", icon: ICONS.link(), onClick: () => openLinkOptions?.() },
-        leftAction: {
-          ariaLabel: "Voltar ao feed",
-          icon: ICONS.chevronLeft?.(),
-          onClick: () => onBackToFeed?.()
-        }
-      }));
+      const account = typeof getProfile === "function" ? getProfile() : null;
+      const isFreeGate = Boolean(account?.access?.freemium && !account?.is_pro);
+      if (!embedded) {
+        const linkBtn = el("button", null, "pg-circle-btn pg-sim-link-btn" + (isFreeGate ? " has-pro-tag" : ""));
+        linkBtn.type = "button";
+        linkBtn.setAttribute("aria-label", isFreeGate ? "Simulado por link (Pro)" : "Simulado por link");
+        linkBtn.title = isFreeGate ? "Simulado por link (Pro)" : "Simulado por link";
+        if (ICONS.link) linkBtn.append(ICONS.link());
+        if (isFreeGate) linkBtn.append(el("span", "Pro", "pg-profile-pro-tag"));
+        linkBtn.addEventListener("click", () => openLinkOptions?.());
+        page.append(uiKit.nativeHeader({
+          title: "Simulado",
+          className: "pg-sim-header",
+          rightNode: linkBtn,
+          leftAction: {
+            ariaLabel: "Voltar ao feed",
+            icon: ICONS.chevronLeft?.(),
+            onClick: () => onBackToFeed?.()
+          }
+        }));
+      }
       const filters = el("div", null, "pg-exam-builder-scroll");
       const scrollTop = host.querySelector(".pg-exam-builder-scroll")?.scrollTop || 0;
 
@@ -463,10 +475,14 @@
       function updatePrimaryCta() {
         const available = Math.max(0, Number(lastStock?.total || 0));
         const effective = Math.min(config.quantity, available);
+        const freeGate = Boolean((typeof getProfile === "function" ? getProfile() : null)?.access?.freemium &&
+          !(typeof getProfile === "function" ? getProfile() : null)?.is_pro);
         startBtn.disabled = Boolean(starting) || startPending || !effective;
-        startBtn.textContent = effective
+        const label = effective
           ? "Iniciar simulado (" + number(effective) + (effective === 1 ? " questão)" : " questões)")
           : "Iniciar simulado";
+        if (freeGate) startBtn.replaceChildren(el("span", label), el("span", "Pro", "pg-profile-pro-tag"));
+        else startBtn.textContent = label;
         stockStatus.textContent = !lastStock ? "Consultando questões disponíveis…"
           : lastStock.success === false ? "Não deu para consultar as questões agora."
             : number(available) + (available === 1 ? " questão disponível" : " questões disponíveis");

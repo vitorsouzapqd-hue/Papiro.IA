@@ -176,7 +176,7 @@
     return { group, input };
   }
 
-  function renderAuthCard(container, { initialTab = "login", closable = false, onClose = null, onSuccess = null } = {}) {
+  function renderAuthCard(container, { initialTab = "signup", closable = false, onClose = null, onSuccess = null } = {}) {
     if (!container) return null;
     const doc = root.document;
     let mode = initialTab === "signup" ? "signup" : (initialTab === "recover" ? "recover" : "login");
@@ -218,7 +218,7 @@
     const tabSignup = el("button", "Criar conta", "pg-auth-tab");
     tabSignup.type = "button";
     tabSignup.setAttribute("role", "tab");
-    tablist.append(tabLogin, tabSignup);
+    tablist.append(tabSignup, tabLogin);
 
     const bodySlot = el("div", null, "pg-auth-body");
     card.append(head, tablist, bodySlot);
@@ -486,7 +486,7 @@
     return card;
   }
 
-  function openAuthModal({ initialTab = "login", closable = true, onSuccess = null } = {}) {
+  function openAuthModal({ initialTab = "signup", closable = true, onSuccess = null } = {}) {
     const doc = root.document;
     if (!doc) return null;
     const prev = doc.getElementById("pg-auth-backdrop");
@@ -537,7 +537,7 @@
         hasSession = Boolean(parsed?.access_token);
       } catch (_) {}
       if (!hasSession) {
-        return openAuthModal({ initialTab: "login", closable: true });
+        return openAuthModal({ initialTab: "signup", closable: true });
       }
       return legacyOpenPanel();
     };

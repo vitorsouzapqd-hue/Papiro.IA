@@ -1945,6 +1945,24 @@ button.pg-profile-avatar-lg {
   flex-shrink: 0;
 }
 
+.pg-sim-header {
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.pg-sim-header .pg-native-header-slot:first-child {
+  justify-content: flex-start;
+}
+
+.pg-sim-header .pg-native-header-slot:last-child {
+  justify-content: flex-end;
+}
+
+.pg-sim-link-btn.has-pro-tag {
+  width: auto;
+  padding: 0 10px;
+  gap: 6px;
+}
+
 .pg-profile-email-txt {
   display: block;
   overflow-wrap: anywhere;

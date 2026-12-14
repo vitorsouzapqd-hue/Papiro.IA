@@ -383,6 +383,12 @@
   async function ensureTrainFocusCounts(profile, api, br) {
     const uid = profile?.user_id || "";
     const isPro = Boolean(profile?.is_pro);
+    const isFreeGate = Boolean(profile?.access?.freemium && !isPro);
+    if (isFreeGate) {
+      const entry = { settled: true, isPro: false, isFreeGate: true, ts: Date.now(), valid: false, byNode: new Map() };
+      focusCountsByUser.set(uid, entry);
+      return entry;
+    }
     const cached = focusCountsByUser.get(uid);
     if (cached && cached.settled && cached.valid && cached.isPro === isPro && Date.now() - cached.ts < 60_000) {
       return cached;
@@ -586,13 +592,15 @@
       : (resolvedSaved === 1 ? "1 salvo" : number(resolvedSaved) + " salvos");
 
     const cadernosList = element("div", null, "pg-train-cadernos-list");
+    const isFreeGate = Boolean(profile?.access?.freemium && !profile?.is_pro);
     const errorsRow = buildNativeRow({
       icon: ICONS.clipboard(),
       title: "Caderno de Erros",
       desc: "Revise o que já errou",
       countText: errorVal,
+      rightControl: isFreeGate ? element("span", "Pro", "pg-profile-pro-tag") : null,
       onClick: () => {
-        if (!profile?.is_pro) {
+        if (isFreeGate) {
           br?.openPaywall?.("virada_de_chave");
           return;
         }
@@ -605,7 +613,7 @@
       title: "Salvos",
       desc: "Seus cards favoritados",
       countText: savedVal,
-      rightControl: !profile?.is_pro ? element("span", "Pro", "pg-profile-pro-tag") : null,
+      rightControl: isFreeGate ? element("span", "Pro", "pg-profile-pro-tag") : null,
       onClick: () => {
         if (br?.openSavedLibrary) return br.openSavedLibrary();
         navigate("feed");
@@ -1084,7 +1092,7 @@
     accList.append(buildNativeRow({
       icon: ICONS.sparkles(),
       title: "Assinatura",
-      countText: profile?.is_pro ? "PRO" : "Gratuito",
+      countText: profile?.is_pro ? "PRO" : "Grátis",
       badgeText: profile?.is_pro ? "" : "Liberar",
       onClick: () => { if (!profile?.is_pro) br?.openPaywall?.(); }
     }));
@@ -1294,16 +1302,30 @@
     }
     const setupPanel = element("div", null, "pg-sim-tab-panel");
     setupPanel.id = "pg-sim-setup-panel";
+    const linkBtn = element("button", null, "pg-circle-btn pg-sim-link-btn");
+    linkBtn.type = "button";
+    linkBtn.addEventListener("click", () => bridge()?.openExamLinks?.());
+    const syncSimLinkBtn = () => {
+      const account = bridge()?.getProfile?.();
+      const gated = Boolean(account?.access?.freemium && !account?.is_pro);
+      linkBtn.classList.toggle("has-pro-tag", gated);
+      linkBtn.setAttribute("aria-label", gated ? "Simulado por link (Pro)" : "Simulado por link");
+      linkBtn.title = gated ? "Simulado por link (Pro)" : "Simulado por link";
+      const nodes = [];
+      const ico = ICONS.link?.();
+      if (ico) nodes.push(ico);
+      if (gated) nodes.push(element("span", "Pro", "pg-profile-pro-tag"));
+      linkBtn.replaceChildren(...nodes);
+    };
+    syncSimLinkBtn();
     const header = nativeHeader({
       title: "Simulado",
-      rightAction: {
-        ariaLabel: "Simulado por link",
-        icon: ICONS.link?.(),
-        onClick: () => bridge()?.openExamLinks?.()
-      }
+      className: "pg-sim-header",
+      rightNode: linkBtn
     });
     simuladoHub.append(header, setupPanel);
     refreshSimuladoHub = () => {
+      syncSimLinkBtn();
       if (bridge()?.getProfile?.()?.user_id) bridge()?.openExam?.({ inShell: true, fromHub: true });
     };
     refreshSimuladoHub();

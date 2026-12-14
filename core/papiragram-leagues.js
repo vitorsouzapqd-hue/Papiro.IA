@@ -215,7 +215,7 @@
         ranking.append(list);
       }
       if (list && offset === 0 && startIndex === 3 && tail.length) {
-        list.append(zoneDivider("is-promo", "▲ ZONA DE PROMOÇÃO (SOBEM PARA " + meta.next.toUpperCase() + ")"));
+        list.append(zoneDivider("is-promo", "▲ Zona de promoção (sobem para " + meta.next + ")"));
       }
       const relegThreshold = offset === 0 && rows.length >= 5
         ? (rows.length >= 7 ? rows.length - 1 : rows.length)
@@ -224,13 +224,13 @@
       tail.forEach((row, index) => {
         const pos = offset + startIndex + index + 1;
         if (relegThreshold && !relegInserted && pos >= relegThreshold) {
-          list.append(zoneDivider("is-releg", "▼ ZONA DE REBAIXAMENTO"));
+          list.append(zoneDivider("is-releg", "▼ Zona de rebaixamento"));
           relegInserted = true;
         }
         list.append(rankingRow(row, pos, rows.length, meta.isBronze));
       });
       if (offset === 0 && rows.length > 0 && rows.length <= 3) {
-        ranking.append(element("div", "▲ ZONA DE PROMOÇÃO (SOBEM PARA " + meta.next.toUpperCase() + ")", "pg-zone-divider is-promo"));
+        ranking.append(element("div", "▲ Zona de promoção (sobem para " + meta.next + ")", "pg-zone-divider is-promo"));
       }
       if (rows.length === PAGE) ranking.append(actionBtn("Mostrar mais participantes", event => {
         event.currentTarget.disabled = true;
@@ -252,7 +252,7 @@
     const open = isWeekendOpen(new Date(), profile.timezone);
     const head = element("div", null, "pg-challenge-head");
     head.append(element("h2", "Desafio de fim de semana"),
-      element("span", open ? "AO VIVO" : "ABRE SEXTA 18H", "pg-challenge-pill" + (open ? " is-open" : "")));
+      element("span", open ? "Ao vivo" : "Abre sexta 18h", "pg-challenge-pill" + (open ? " is-open" : "")));
     const modes = element("div", null, "pg-challenge-modes");
     const m1 = element("div", null, "pg-challenge-mode");
     m1.append(element("strong", "Padrão CEBRASPE"), element("span", "Certo/Errado · erro desconta 1 pt."));
@@ -264,7 +264,7 @@
       try { active = localStorage.getItem(REMINDER_KEY) === "1"; } catch {}
       const note = element("p", "Pontue em dobro no ranking entre sexta 18h e domingo 22h.", "pg-challenge-note");
       const actions = element("div", null, "pg-challenge-actions");
-      const remindBtn = element("button", active ? "Lembrete ativado ✓" : "Lembrar na sexta 18h",
+      const remindBtn = element("button", active ? "Lembrete ativado" : "Lembrar na sexta 18h",
         "pg-pill-btn" + (active ? " is-equipped" : ""));
       remindBtn.type = "button";
       remindBtn.setAttribute("aria-pressed", String(active));
@@ -274,7 +274,7 @@
           if (active) localStorage.setItem(REMINDER_KEY, "1");
           else localStorage.removeItem(REMINDER_KEY);
         } catch {}
-        remindBtn.textContent = active ? "Lembrete ativado ✓" : "Lembrar na sexta 18h";
+        remindBtn.textContent = active ? "Lembrete ativado" : "Lembrar na sexta 18h";
         remindBtn.className = "pg-pill-btn" + (active ? " is-equipped" : "");
         remindBtn.setAttribute("aria-pressed", String(active));
       });

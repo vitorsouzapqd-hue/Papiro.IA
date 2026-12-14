@@ -5,10 +5,10 @@
   const { BRAND_NAME, BRAND_SLOGAN } = window.Papiragram.brand;
   const pg = window.Papiragram;
   const benefits = [
-    ["infinity", "Feed sem trava no card 15", "Resolva quantas questões quiser ao longo do dia."],
-    ["sliders-horizontal", "Filtro livre por banca e matéria", "Escolha a banca, a matéria, o assunto e o nível."],
-    ["rotate-ccw", "Caderno de Erros", "Pratique numa fila só com as questões que você errou."],
-    ["bookmark", "Salvos ilimitados", "Salve quantos cards quiser e revise os favoritos."]
+    ["infinity", "Feed sem trava no card 15", "Role quantas questões quiser na fila, no almoço ou antes de dormir."],
+    ["sliders-horizontal", "Filtro livre por banca e matéria", "Foque direto em CEBRASPE, FGV, FCC ou nas matérias do seu edital."],
+    ["rotate-ccw", "Virada de Chave (Fila de erros)", "O app devolve no feed exatamente o que você errou até você parar de cair na mesma pegadinha."],
+    ["bookmark", "Caderno Cirúrgico ilimitado", "Salve quantos cards quiser para bater o olho sempre que pegar o celular."]
   ];
   const context = {
     daily_limit: ["15 cards feitos. Vai voltar pro Reels agora?",
@@ -53,11 +53,17 @@
         closeButton: close,
         className: "pg-paywall pg-paywall-sheet",
         bodyClassName: "pg-paywall-body",
+        footerClassName: "pg-paywall-footer",
         title: BRAND_NAME,
         subtitle: BRAND_SLOGAN,
         closeLabel: "Fechar"
       });
-      modal.titleEl?.classList?.add("ig-wordmark-font");
+      if (modal.titleEl) {
+        const brandTitle = element("span", BRAND_NAME, "ig-wordmark-font");
+        const proTag = element("span", "PRO", "pg-paywall-pro-tag");
+        modal.titleEl.classList.add("pg-paywall-brand");
+        modal.titleEl.replaceChildren(brandTitle, proTag);
+      }
       active = modal.root;
       return modal;
     }
@@ -66,11 +72,13 @@
     close.textContent = "×";
     close.setAttribute("aria-label", "Fechar");
     const identity = element("div");
-    identity.append(element("strong", BRAND_NAME, "ig-wordmark-font"), element("small", BRAND_SLOGAN));
+    const brandWrap = element("span", null, "pg-paywall-brand");
+    brandWrap.append(element("strong", BRAND_NAME, "ig-wordmark-font"), element("span", "PRO", "pg-paywall-pro-tag"));
+    identity.append(brandWrap, element("small", BRAND_SLOGAN));
     const head = element("header", null, "pg-paywall-heading");
     head.append(identity, close);
     const body = element("div", null, "pg-sheet-body pg-paywall-body");
-    const footer = element("footer", null, "pg-sheet-footer");
+    const footer = element("footer", null, "pg-sheet-footer pg-paywall-footer");
     root.append(head, body, footer);
     root.addEventListener("click", event => { if (event.target === root) root.close(); });
     root.addEventListener("close", () => opener?.focus?.({ preventScroll: true }), { once: true });
@@ -81,13 +89,41 @@
   function radioGroup(title, className, name, values, onChange) {
     const group = element("fieldset", null, className);
     group.append(element("legend", title, "pg-setup-sr"));
-    values.forEach(([value, label, price, detail], index) => {
+    const checkIcon = () => {
+      if (typeof uiKit().ICONS?.check === "function") return uiKit().ICONS.check();
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "3");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute("d", "M20 6 9 17l-5-5");
+      svg.append(path);
+      return svg;
+    };
+    values.forEach(([value, label, price, detail, badge], index) => {
       const choice = element("label", null, "pg-paywall-plan");
       const radio = element("input");
       Object.assign(radio, { type: "radio", name, value, checked: index === 0 });
       radio.addEventListener("change", () => onChange(value));
-      choice.append(radio, element("strong", label, "pg-paywall-plan__name"));
-      if (price) choice.append(element("strong", price, "pg-paywall-plan__price"));
+      choice.append(radio);
+      if (badge) choice.append(element("span", badge, "pg-paywall-plan__badge"));
+      const head = element("span", null, "pg-paywall-plan__head");
+      const check = element("span", null, "pg-paywall-plan__check");
+      check.setAttribute("aria-hidden", "true");
+      check.append(checkIcon());
+      head.append(element("strong", label, "pg-paywall-plan__name"), check);
+      choice.append(head);
+      if (price) {
+        const priceEl = element("span", null, "pg-paywall-plan__price");
+        if (Array.isArray(price)) priceEl.append(element("strong", price[0]), element("span", price[1]));
+        else priceEl.append(element("strong", price));
+        choice.append(priceEl);
+      }
       if (detail) choice.append(element("small", detail));
       group.append(choice);
     });
@@ -123,8 +159,8 @@
       ["pix", "Pix à vista"], ["card", "Cartão parcelado"]
     ], value => { method = value; });
     const planGroup = radioGroup("Escolha seu plano", "pg-paywall-plans", "pg-pro-cycle", [
-      ["annual", "Anual", "R$ 199,90/ano", "R$ 16,66/mês. Economize R$ 38,90."],
-      ["monthly", "Mensal", "R$ 19,90/mês", "Cartão. Cancele quando quiser."]
+      ["annual", "Anual", ["R$ 199,90", "/ano"], "R$ 16,66/mês. Economize R$ 38,90.", "2 MESES GRÁTIS"],
+      ["monthly", "Mensal", ["R$ 19,90", "/mês"], "Cartão. Cancele quando quiser."]
     ], value => {
       cycle = value;
       methodGroup.hidden = cycle !== "annual";
@@ -132,12 +168,33 @@
     });
     const submit = ctaButton("Assinar " + BRAND_NAME + " Pro", async () => {
       submit.disabled = true;
+      status.classList.remove("is-info");
       status.textContent = "";
       try {
         await Promise.race([recordedView, new Promise(resolve => setTimeout(resolve, 800))]);
         await window.mhPapiragramCheckout.start({ cycle, method: cycle === "monthly" ? "card" : method, trigger, view });
       }
-      catch (error) { status.textContent = error.message; }
+      catch (error) {
+        if (error?.code === "AUTH_REQUIRED" || error?.status === 401) {
+          if (typeof pg.auth?.openAuthModal === "function") {
+            modal.close();
+            pg.auth.openAuthModal({
+              initialTab: "signup",
+              closable: true,
+              onSuccess: () => open(trigger)
+            });
+            return;
+          }
+          status.classList.add("is-info");
+          status.textContent = error.message || "Crie sua conta grátis ou entre para liberar a assinatura.";
+          window.mhSync?.openPanel?.();
+          return;
+        }
+        if (error?.code === "CHECKOUT_UNCONFIGURED" || error?.status === 503) {
+          status.classList.add("is-info");
+        }
+        status.textContent = error.message;
+      }
       finally { submit.disabled = false; }
     }, "pg-paywall-cta");
     body.append(intro, list, planGroup, methodGroup);
@@ -187,9 +244,9 @@
           return;
         }
         const messages = { expired: "O checkout expirou.", canceled: "O checkout foi cancelado.",
-          reversed: "O pagamento foi revertido. Confira os detalhes no Asaas." };
+          reversed: "O pagamento foi revertido. Confira os detalhes na sua fatura ou comprovante." };
         status.textContent = messages[result?.state] ||
-          (result ? "Aguardando a confirmação do Asaas. Você pode voltar a estudar." : "Este pedido não está disponível nesta conta.");
+          (result ? "Aguardando a confirmação do pagamento. Você pode voltar a estudar." : "Este pedido não está disponível nesta conta.");
         if (["reserved", "pending", "processing"].includes(result?.state)) timer = setTimeout(check, 5000);
       } catch (error) {
         status.textContent = error.status === 401 ? "Entre na conta usada no pagamento e confira de novo."

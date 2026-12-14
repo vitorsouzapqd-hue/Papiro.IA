@@ -2316,6 +2316,26 @@ html, body {
       border-top: 1px solid var(--pg-hairline);
       background: var(--pg-native-bg);
     }
+    .pg-sheet-footer.pg-paywall-footer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: stretch;
+      gap: var(--space-2);
+    }
+    @media (max-width: 480px) {
+      .pg-sheet-footer.pg-paywall-footer {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .pg-btn--primary:not(.pg-btn--brand) .pg-profile-pro-tag {
+      background: var(--pg-pro-badge-fg);
+      color: var(--pg-pro-badge-bg);
+    }
+    .pg-btn--primary.pg-btn--brand .pg-profile-pro-tag {
+      background: var(--ig-on-grad);
+      color: var(--ig-verified);
+    }
     .pg-sheet-footer:empty,
     .pg-filter-footer:empty {
       display: none;

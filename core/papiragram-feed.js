@@ -245,7 +245,7 @@
         addChip(storyShortLabel(dName, dNode?.slug), disciplineInitials(dName), active, guestMode ? guestNotice : () => {
           if (ctx.isBusy()) return;
           const topics = study.allTopics?.() || study.topics();
-          if (!profile.is_pro) return ctx.block("PRO_REQUIRED");
+          if (profile?.access?.freemium && !profile?.is_pro) return ctx.block("PRO_REQUIRED");
           const inTempMode = state.page.mode === "saved" || state.page.mode === "light_review";
           const keepPersonalized = personalized && !inTempMode;
           const nodeIds = new Set(keepPersonalized ? state.page.nodeIds || [] : []);
@@ -774,7 +774,7 @@
       const { filterBackdrop, filterBody, filterFooter, filterCloseBtn } = ctx.dom;
       const profile = ctx.getProfile();
       if (!filterBackdrop?.hidden || !filterBody || !filterFooter || !state.planLoaded) return;
-      if (!profile?.is_pro) return ctx.block("PRO_REQUIRED");
+      if (profile?.access?.freemium && !profile?.is_pro) return ctx.block("PRO_REQUIRED");
       const opener = root.document.activeElement;
       const controller = new AbortController();
 
@@ -1206,7 +1206,7 @@
       if (source === "errors") {
         state.onboarding = false;
         state.current = null;
-        if (!ctx.getProfile()?.is_pro) return ctx.block("PRO_REQUIRED", { trigger: "virada_de_chave" });
+        if (ctx.getProfile()?.access?.freemium && !ctx.getProfile()?.is_pro) return ctx.block("PRO_REQUIRED", { trigger: "virada_de_chave" });
         ctx.openNotebook();
         return;
       }
@@ -1252,7 +1252,7 @@
       } else {
         state.onboarding = false;
         const profile = ctx.getProfile();
-        if (!profile?.is_pro && (!profile?.access?.freemium ||
+        if (profile?.access?.freemium && !profile?.is_pro && (
           !["browse", "light_review"].includes(state.page.mode) || state.page.difficultyTier ||
           state.page.bancas?.length || state.page.disciplineId || state.page.nodeId ||
           state.page.disciplineIds?.length || state.page.nodeIds?.length)) {
@@ -2175,7 +2175,7 @@
 
     function openSavedMode() {
       const profile = ctx.getProfile();
-      if (!profile?.is_pro) return ctx.block("PRO_REQUIRED", { trigger: "caderno_cirurgico" });
+      if (profile?.access?.freemium && !profile?.is_pro) return ctx.block("PRO_REQUIRED", { trigger: "caderno_cirurgico" });
       snapshotCustomPage();
       state.page = { ...state.page, mode: "saved", difficultyTier: null, bancas: [],
         disciplineId: null, nodeId: null, disciplineIds: [], nodeIds: [], offset: 0 };

@@ -59,11 +59,20 @@ function preparePublic() {
   const marker = 'const APP_VERSION = "local";';
   if (!client.includes(marker)) throw Error("Marcador da versão PWA ausente");
   files.set("core/pwa.js", Buffer.from(client.replace(marker, 'const APP_VERSION = "' + version + '";')));
-  // Ícones adaptativos servem à instalação. O shell offline mantém os ícones comuns.
+  // Ícones adaptativos, licenças, imagens OpenGraph e manifests não pertencem ao shell offline.
   // Uma página que referencia o Tailwind local ainda o adiciona ao precache com hash abaixo.
+  const nonShellPrecache = new Set([
+    "design-system/fonts/OFL.txt",
+    "design-system/vendor/katex.LICENSE",
+    "design-system/vendor/tailwindcss.min.js",
+    "assets/brand/papiragram-social.png",
+    "icons/og-share-256.png",
+    "manifest.webmanifest",
+    "papiragram.webmanifest"
+  ]);
   const precache = new Set(names.filter(name => !name.startsWith("assets/avatars/") &&
     !name.startsWith("assets/reels/") && !name.endsWith("-maskable-512.png") &&
-    name !== "design-system/vendor/tailwindcss.min.js"));
+    !nonShellPrecache.has(name)));
   const assetVersions = new Map();
 
   for (const page of pages) {

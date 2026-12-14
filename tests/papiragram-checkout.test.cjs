@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const test = require("node:test");
-const { checkoutPayload, checkoutLink, settings } = require("../server/papiragram-billing.js");
+const { checkoutPayload, checkoutLink, settings, triggers } = require("../server/papiragram-billing.js");
 const { normalize } = require("../api/payment-webhook.js");
 
 const config = settings({
@@ -56,4 +56,13 @@ test("normalização conserva somente os campos usados para conciliar", async ()
   assert.equal(refund.due,"2026-12-12");
   assert.equal(refund.cents,19990);
   assert.equal("creditCardToken" in refund,false);
+});
+
+test("billing aceita os gatilhos de simulado e compartilhamento além dos gatilhos padrão", () => {
+  for (const trigger of [
+    "daily_limit", "filter", "virada_de_chave", "caderno_cirurgico",
+    "settings", "simulado", "shared_mock_exam", "shared_mock_exam_result"
+  ]) {
+    assert.equal(triggers.has(trigger), true, "trigger ausente: " + trigger);
+  }
 });
