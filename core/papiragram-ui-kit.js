@@ -420,6 +420,15 @@
     return disciplineAvatar(key)?.initials || (words.length >= 2 ? words[0][0] + words[1][0] : name.slice(0, 2) || "PI").toUpperCase();
   }
 
+  function renderDisciplinePortrait({ name, slug, avatarUrl, hasActivity = false }) {
+    const ring = element("span", null, "pg-topic-avatar-ring" + (hasActivity ? "" : " is-idle"));
+    ring.setAttribute("aria-hidden", "true");
+    const avatar = element("span", disciplineInitials(name), "ig-avatar-inner pg-topic-avatar");
+    applyDisciplineAvatar(avatar, slug || name, name, avatarUrl);
+    ring.append(avatar);
+    return ring;
+  }
+
   function applyDisciplineAvatar(node, key, secondaryKey, avatarUrl) {
     applyAvatarStyle(node, key);
     const profile = disciplineAvatar(key) || disciplineAvatar(secondaryKey);
@@ -510,7 +519,7 @@
   const uiKit = Object.freeze({
     ICONS, element, svgEl, setupIcon, button, actionButton, chipBar, nativeHeader, bottomSheet,
     appendHighlightedText, richInto, number, hashText, applyAvatarStyle, applyDisciplineAvatar,
-    disciplineAvatar, disciplineInitials, engagementFor, haptic, playFeedbackSound, spawnXpPop,
+    disciplineAvatar, disciplineInitials, renderDisciplinePortrait, engagementFor, haptic, playFeedbackSound, spawnXpPop,
     selectionCheck, setSelectionCheck,
     openCycleModal: (...args) => sheets().openCycleModal?.(...args),
     openReportSheet: (...args) => sheets().openReportSheet?.(...args),

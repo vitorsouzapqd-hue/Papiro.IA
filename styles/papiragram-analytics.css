@@ -976,7 +976,7 @@ a.pg-topic-mastery-slot {
   display: none;
 }
 .pg-exam-hist-head {
-  padding: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4) 0;
 }
 .pg-exam-hist-empty {
   padding: 8px 16px 16px;

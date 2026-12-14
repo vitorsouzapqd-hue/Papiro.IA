@@ -129,7 +129,11 @@
       historyPanel.replaceChildren(...history.map(item => {
         const row = el("article", null, "pg-native-row pg-exam-history-row");
         const copy = el("div", null, "pg-native-row-copy");
-        copy.append(el("strong", item.title || item.template_title || "Simulado personalizado"));
+        const total = Number(item.total);
+        const title = Number.isInteger(total) && total > 0
+          ? "Simulado de " + number(total) + (total === 1 ? " questão" : " questões")
+          : "Simulado concluído";
+        copy.append(el("strong", title));
         const facts = [];
         const finished = new Date(item.finished_at);
         if (item.finished_at && Number.isFinite(finished.getTime())) {

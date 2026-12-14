@@ -402,7 +402,7 @@ test("Hub, foco, pausa, timeout com reenvio e navegação para o gabarito", asyn
         ] }
       }) : ({
         success: true,
-        items: [{ id: "previous", finished_at: "2026-12-13T14:00:00Z", utilization_pct: 75, elapsed_ms: 128000 }]
+        items: [{ id: "previous", template_title: "TJ-AM", total: 20, finished_at: "2026-12-13T14:00:00Z", utilization_pct: 75, elapsed_ms: 128000 }]
       }),
       finishMockExam: async (id, result) => {
         finishCount++;
@@ -484,7 +484,8 @@ test("Hub, foco, pausa, timeout com reenvio e navegação para o gabarito", asyn
   assert.ok(findButton(hub, "Iniciar simulado (20 questões)"), textOf(hub));
   assert.ok(textOf(hub).includes("2.119 questões disponíveis"));
   const historyCard = hub.querySelector(".pg-exam-history-row");
-  for (const value of ["13/12", "75%", "Tempo 02:08", "Resultado", "Gabarito"]) {
+  assert.doesNotMatch(textOf(historyCard), /TJ-AM/);
+  for (const value of ["Simulado de 20 questões", "13/12", "75%", "Tempo 02:08", "Resultado", "Gabarito"]) {
     assert.ok(textOf(historyCard).includes(value), value);
   }
   findButton(historyCard, "Gabarito").click();
@@ -943,7 +944,10 @@ test("Etapa 2: Busca blindada, Cadernos neutros/atualizados, Matérias sem soma 
   const proMateria = trainHub.querySelector(".pg-train-materia-item");
   proMateria.open = true;
   const topicBtns = trainHub.querySelector(".pg-train-materia-panel").querySelectorAll(".pg-native-row");
-  topicBtns[1].click();
+  assert.equal(topicBtns.length, 2);
+  assert.doesNotMatch(textOf(proMateria), /Focar em Direito Constitucional/);
+  assert.ok(proMateria.querySelector(".pg-topic-avatar"));
+  topicBtns[0].click();
   assert.equal(focusCalls.at(-1).nodeId, "n-1");
   assert.deepEqual(feedState.page.disciplineIds, ["d-1"]);
   assert.deepEqual(feedState.page.nodeIds, ["n-1"]);

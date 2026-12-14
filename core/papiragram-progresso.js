@@ -92,7 +92,7 @@
   if (!list) return;
   const pg = root.Papiragram;
   const { analytics, charts } = pg;
-  const { element: el, actionButton, number, ICONS, applyDisciplineAvatar, disciplineInitials, openCycleModal } = pg.uiKit;
+  const { element: el, actionButton, number, ICONS, renderDisciplinePortrait, openCycleModal } = pg.uiKit;
   const api = root.mhPapiragramApi;
   const summaryHost = doc.getElementById("pg-topic-summary");
   const metricMastered = doc.getElementById("pg-topic-metric-mastered");
@@ -278,11 +278,9 @@
     section.open = openIds.has(group.id);
 
     const header = el("summary", null, "pg-topic-discipline-head");
-    const ring = el("span", null, "pg-topic-avatar-ring" + (hasActivity ? "" : " is-idle"));
-    ring.setAttribute("aria-hidden", "true");
-    const avatar = el("span", disciplineInitials(group.name), "ig-avatar-inner pg-topic-avatar");
-    applyDisciplineAvatar(avatar, group.slug || group.name, group.name, group.avatar_url);
-    ring.append(avatar);
+    const ring = renderDisciplinePortrait({
+      name: group.name, slug: group.slug, avatarUrl: group.avatar_url, hasActivity
+    });
 
     const copy = el("div", null, "pg-topic-discipline-copy");
     const titleRow = el("div", null, "pg-topic-discipline-title");

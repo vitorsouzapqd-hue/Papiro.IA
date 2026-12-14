@@ -149,7 +149,7 @@
 
   const pg = root.Papiragram || (root.Papiragram = {});
   const uiKit = pg.uiKit || {};
-  const { element, ICONS, number, nativeHeader, bottomSheet, actionButton } = uiKit;
+  const { element, ICONS, number, nativeHeader, bottomSheet, actionButton, renderDisciplinePortrait } = uiKit;
 
   if (!element || !ICONS) return;
 
@@ -451,9 +451,7 @@
             return Number(c?.question_count ?? c?.card_count ?? 0) > 0;
           })
         : allTopics;
-      const discRpcRow = hasValidCounts ? countsMap.get(disc.id) : null;
-      const discRpcCount = discRpcRow ? Number(discRpcRow.question_count ?? discRpcRow.card_count ?? 0) : null;
-      if (hasValidCounts && !visibleTopics.length && !(discRpcCount > 0)) continue;
+      if (!visibleTopics.length) continue;
       visibleEntries.push({ disc, visibleTopics });
     }
 
@@ -483,21 +481,10 @@
       const chev = element("span", null, "pg-native-disclosure-chevron");
       chev.setAttribute("aria-hidden", "true");
       chev.append(ICONS.chevronDown ? ICONS.chevronDown() : ICONS.chevronRight());
-      toggle.append(copy, chev);
+      toggle.append(renderDisciplinePortrait({ name: dName, slug: disc.slug, avatarUrl: disc.avatar_url }), copy, chev);
 
       const panel = element("div", null, "pg-train-materia-panel");
       const proTag = () => element("span", "Pro", "pg-profile-pro-tag");
-      panel.append(buildNativeRow({
-        icon: ICONS.search(),
-        title: "Focar em " + dName,
-        rightControl: isFreeGate ? proTag() : null,
-        onClick: () => {
-          if (isFreeGate) return br?.openPaywall?.("filter");
-          navigate("feed");
-          br?.openFocusNode?.(disc.id, dName);
-        }
-      }));
-
       for (const topic of visibleTopics) {
         const tName = topic.displayTitle || topic.name || "Assunto";
         let countText = "";
@@ -547,10 +534,14 @@
     const invictaSection = element("section", null, "pg-train-invicta-flat");
     invictaSection.setAttribute("aria-label", "Até Errar");
     const invictaHead = element("div", null, "pg-section-head");
-    const invictaBadge = element("span", formatInvictaBadge(br?.getUnbeatenBest?.() ?? 0), "pg-soft-pill");
+    const invictaBadge = element("span", formatInvictaBadge(br?.getUnbeatenBest?.() ?? 0), "pg-soft-pill pg-train-invicta-badge");
     invictaBadge.setAttribute("data-level", "consolidacao");
-    invictaHead.append(element("h2", "Até Errar"), invictaBadge);
-    const invictaSub = element("p", "Acertou, segue. Errou uma, encerra.", "pg-train-invicta-sub");
+    const invictaTitle = element("h2");
+    const flame = ICONS.flame();
+    flame.setAttribute("aria-hidden", "true");
+    invictaTitle.append(flame, element("span", "Até Errar"));
+    invictaHead.append(invictaTitle, invictaBadge);
+    const invictaSub = element("p", "Quantas você acerta seguidas? O primeiro erro encerra a rodada.", "pg-train-invicta-sub");
     const invictaActions = element("div", null, "pg-train-invicta-actions");
     invictaActions.append(
       actionButton({
