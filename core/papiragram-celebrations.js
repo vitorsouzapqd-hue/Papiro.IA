@@ -804,6 +804,8 @@
     }
     root.clearTimeout?.(comboBannerTimer);
     target.textContent = text;
+    target.classList?.remove("is-show");
+    void target.offsetWidth;
     target.classList?.add("is-show");
     comboBannerTimer = (root.setTimeout || setTimeout)(() => {
       target.classList?.remove("is-show");

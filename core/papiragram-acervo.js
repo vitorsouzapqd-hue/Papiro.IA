@@ -480,6 +480,8 @@
         if (!msg) return;
 
         elComboBanner.textContent = msg;
+        elComboBanner.classList.remove("is-show");
+        void elComboBanner.offsetWidth;
         elComboBanner.classList.add("is-show");
         haptic([14, 30, 18]);
         if (window.mhMotion && window.mhMotion.pop) {

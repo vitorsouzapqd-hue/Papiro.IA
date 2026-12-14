@@ -276,30 +276,62 @@ html, body {
     }
 
     /* Combo flutuante de dopamina leve */
+    @keyframes pg-combo-enter {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -18px) scale(0.88);
+      }
+      65% {
+        opacity: 1;
+        transform: translate(-50%, 3px) scale(1.02);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+      }
+    }
+
     .ig-combo-banner {
       position: fixed;
       top: calc(env(safe-area-inset-top, 0px) + 64px);
       left: 50%;
-      width: max-content;
-      max-width: min(440px, calc(100vw - var(--space-8)));
-      transform: translate(-50%, -10px) scale(0.9);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      width: fit-content;
+      max-width: min(390px, calc(100vw - var(--space-8)));
+      transform: translate(-50%, -14px) scale(0.92);
       z-index: 72;
-      padding: 8px 16px;
-      border-radius: var(--radius-pill);
-      background: var(--ig-story-grad);
-      color: var(--ig-on-grad);
-      font-size: 12.5px;
-      font-weight: 800;
-      letter-spacing: 0.02em;
+      padding: 10px 16px;
+      border-radius: var(--radius-lg);
+      background: color-mix(in srgb, var(--ig-card) 88%, transparent);
+      backdrop-filter: blur(14px) saturate(1.4);
+      -webkit-backdrop-filter: blur(14px) saturate(1.4);
+      border: 1px solid color-mix(in srgb, var(--ig-accent-orange) 42%, var(--ig-border));
+      color: var(--ig-text);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
       pointer-events: none;
       opacity: 0;
-      box-shadow: var(--shadow-lg);
-      transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      text-align: center;
+      box-shadow: var(--shadow-toast);
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      text-align: left;
+    }
+    .ig-combo-banner::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-pill);
+      background: var(--ig-story-grad);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--ig-accent-orange) 55%, transparent);
+      flex-shrink: 0;
     }
     .ig-combo-banner.is-show {
       opacity: 1;
       transform: translate(-50%, 0) scale(1);
+      animation: pg-combo-enter 0.42s cubic-bezier(0.22, 1.28, 0.36, 1) both;
     }
 
     /* Roleta pull-to-refresh com dadinho */
@@ -2692,6 +2724,7 @@ html, body {
       .ig-roulette-wheel.is-rolling,
       .ig-heart-burst.is-pop,
       .ig-ach-banner.is-show .ig-ach-badge,
+      .ig-combo-banner.is-show,
       .ig-ach-banner.is-show::after {
         animation: none !important;
       }
