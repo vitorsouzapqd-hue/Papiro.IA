@@ -14,7 +14,9 @@
     enunciado_longo: "Enunciado longo", pegadinha_rasa: "Pegadinha rasa", distrator_obvio: "Distrator óbvio",
     tom_didatico_ia: "Tom didático de IA", ambiguidade_gabarito: "Gabarito ambíguo",
     desatualizado_lei: "Lei desatualizada", fora_padrao_banca: "Fora do padrão da banca",
-    duplicidade_angulo: "Ângulo repetido", outro: "Outro"
+    duplicidade_angulo: "Ângulo repetido", comentario_circular: "Comentário circular",
+    explicacao_rasa_distrator: "Explicação rasa de distrator", macete_fraco: "Macete fraco",
+    comentario_longo: "Comentário longo", outro: "Outro"
   };
   const PAGE = 20;
   let views;
@@ -301,8 +303,8 @@
       const form = pg.studioFactoryForm.createEditForm(card, { el, field, select, number });
       openDialog("Editar e aprovar", "As mudanças serão aceitas como uma nova versão do card.", form.fields,
         "Salvar e aprovar", () => {
-          const { patch, gold } = form.read();
-          return reviewAction(() => client.editAndApproveFactoryCard(card, patch, gold), "Versão aprovada.", true);
+          const { patch, gold, note } = form.read();
+          return reviewAction(() => client.editAndApproveFactoryCard(card, patch, gold, note), "Versão aprovada.", true);
         });
     }
 

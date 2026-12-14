@@ -74,10 +74,16 @@
     gold.type = "checkbox";
     gold.checked = card.is_gold_example;
     fields.push(field("Marcar como padrão ouro", gold));
+    const note = el("textarea", null, "pg-studio-textarea pg-studio-factory-reason");
+    note.maxLength = 2000;
+    note.placeholder = "Opcional: explique o ajuste no comentário, estilo ou gabarito para calibrar os próximos lotes.";
+    const noteField = field("Observação opcional", note);
+    noteField.classList?.add("pg-studio-review-form-wide");
+    fields.push(noteField);
     return { fields, read() {
       const patch = {};
       readers.forEach(read => read(patch));
-      return { patch, gold: gold.checked };
+      return { patch, gold: gold.checked, note: note.value.trim() };
     } };
   }
 

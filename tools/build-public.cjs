@@ -59,16 +59,29 @@ function preparePublic() {
   const marker = 'const APP_VERSION = "local";';
   if (!client.includes(marker)) throw Error("Marcador da versão PWA ausente");
   files.set("core/pwa.js", Buffer.from(client.replace(marker, 'const APP_VERSION = "' + version + '";')));
-  // Ícones adaptativos, licenças, imagens OpenGraph e manifests não pertencem ao shell offline.
+  // Ícones de instalação/aba, licenças, imagens OpenGraph, manifests e KaTeX (sob demanda)
+  // não pertencem ao precache inicial; KaTeX mantém checksum verificado em RELEASE.checksums.
   // Uma página que referencia o Tailwind local ainda o adiciona ao precache com hash abaixo.
+  const onDemandVerified = new Set([
+    "design-system/vendor/katex.min.js"
+  ]);
   const nonShellPrecache = new Set([
     "design-system/fonts/OFL.txt",
     "design-system/vendor/katex.LICENSE",
     "design-system/vendor/tailwindcss.min.js",
+    "assets/brand/apple-touch-icon.png",
+    "assets/brand/favicon-32.png",
     "assets/brand/papiragram-social.png",
+    "assets/brand/papiro-icon-192.png",
+    "assets/brand/papiro-icon-512.png",
+    "favicon.ico",
+    "icons/icon-180.png",
+    "icons/icon-256.png",
+    "icons/icon-512.png",
     "icons/og-share-256.png",
     "manifest.webmanifest",
-    "papiragram.webmanifest"
+    "papiragram.webmanifest",
+    ...onDemandVerified
   ]);
   const precache = new Set(names.filter(name => !name.startsWith("assets/avatars/") &&
     !name.startsWith("assets/reels/") && !name.endsWith("-maskable-512.png") &&
@@ -93,7 +106,7 @@ function preparePublic() {
         url.searchParams.set("v", fingerprint(files.get(file)));
         assetVersions.set(file, url.search);
         precache.delete(file);
-        precache.add(file + url.search);
+        if (!onDemandVerified.has(file)) precache.add(file + url.search);
         return prefix + quote + (dependencyAssets[source] || value.split(/[?#]/)[0]) + url.search + url.hash + quote;
       }));
     files.set(page, Buffer.from(output));
@@ -109,12 +122,18 @@ function preparePublic() {
     const digest = createHash("sha256").update(data).digest("hex");
     checksums[name] = digest;
   }
+  const verifiedKeys = [...precache];
+  for (const file of onDemandVerified) {
+    verifiedKeys.push(file);
+    const versionQuery = assetVersions.get(file);
+    if (versionQuery) verifiedKeys.push(file + versionQuery);
+  }
   const release = {
     id: version,
     pages,
     precache: [...precache].sort(),
-    media: names.filter(name => !precache.has(name) && /\.(webp|jpg)$/.test(name)),
-    checksums: Object.fromEntries([...precache].map(name => [name, checksums[name.split("?")[0]]]))
+    media: names.filter(name => !precache.has(name) && /\.(webp|jpg|png|ico)$/.test(name)),
+    checksums: Object.fromEntries(verifiedKeys.map(name => [name, checksums[name.split("?")[0]]]))
   };
   if (!worker.includes("const RELEASE = null;")) throw Error("Marcador do service worker ausente");
   files.set("sw.js", Buffer.from(worker.replace("const RELEASE = null;", () => "const RELEASE = " + JSON.stringify(release) + ";")));

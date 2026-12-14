@@ -4,7 +4,7 @@ Leia `02-dossier.json`, `03-angles.json` e o `01-sanitized/block-XX.md` correspo
 
 Siga `batch_plan` de `00-order.json`, com a contagem exata e a receita por estilo e nível. Nas correções, preserve `sub_angle` e trabalhe no mesmo `batch_id`.
 
-Antes de redigir, leia `editorial_memory` em `00-order.json`. Evite repetir as falhas de `top_rejection_patterns` e `recent_corrections`. Use os `gold_examples` para calibrar estilo e concisão e escreva o enunciado com base nos fatos do próprio dossiê.
+Antes de redigir qualquer lote, leia obrigatoriamente `factory/skills/estilo-editorial-aprendido.md` e `editorial_memory` em `00-order.json`. Aplique as regras consolidadas e os contrastes Antes vs. Depois do caderno vivo, evite repetir as falhas de `top_rejection_patterns` e `recent_corrections`, use os `gold_examples` (com `comentario` e `ponto_chave` completos) para calibrar estilo e concisão, e escreva o enunciado com base nos fatos do próprio dossiê.
 
 No card, use `primary_node_id`, `card_type: "question"`, `style`, `difficulty`, `sub_angle`, `cluster_id`, `concept_key`, `legal_refs` (lista) e `trap_type`. O envio atribui `status: "gerado_ia"`.
 

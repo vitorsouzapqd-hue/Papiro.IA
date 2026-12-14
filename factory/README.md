@@ -121,3 +121,16 @@ Depois da aprovação, abra `reels.html?node=<UUID_DO_ASSUNTO>&foco=1` no navega
 Responda a uma questão do lote e confira o feedback e a atualização da proficiência.
 
 O MRP inclui os novos cards aprovados e pendentes no cálculo da lacuna. **Arquivar legado do assunto** exige novos cards aprovados suficientes para cobrir as metas de todos os formatos previstos para o assunto.
+
+## 7. Digest editorial e calibração contínua
+
+Para extrair as taxas de aprovação por lote, correções recentes (comentário e ponto-chave completos, antes vs. depois), notas dos revisores e exemplos Padrão ouro diretamente de `editorial_review_decisions` sem usar chave de API externa:
+
+```powershell
+npm run factory:editorial-digest -- --days 30 --limit 20
+npm run factory:editorial-digest -- --days 90 --style fgv --out local-factory/digest-fgv.md
+```
+
+Filtros aceitos: `--days` (padrão `30`), `--limit` (padrão `20`), `--node <UUID>`, `--style <estilo>` e `--out <arquivo em local-factory/>` (opcional; sem `--out`, imprime o Markdown no terminal).
+
+Use a saída do digest junto com `factory/skills/04-calibrador-editorial.md` para atualizar `factory/skills/estilo-editorial-aprendido.md` mantendo o teto de 15 a 20 regras e 5 a 8 exemplos curtos Antes vs. Depois.

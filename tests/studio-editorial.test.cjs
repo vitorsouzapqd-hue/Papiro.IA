@@ -164,8 +164,8 @@ test("Fila faz triagem individual por tecla e clique e publica somente o total p
       },
       listMrp: async () => [],
       approveFactoryCard: async card => { actions.push(["approve", card.id]); card.review_status = "approved"; },
-      editAndApproveFactoryCard: async (card, patch) => {
-        actions.push(["edit", card.id, JSON.parse(JSON.stringify(patch))]);
+      editAndApproveFactoryCard: async (card, patch, gold, note) => {
+        actions.push(["edit", card.id, JSON.parse(JSON.stringify(patch)), note || null]);
         card.review_status = "edited_approved";
       },
       setFactoryGoldExample: async (card, gold) => { actions.push(["gold", card.id, gold]); card.is_gold_example = gold; },
@@ -206,11 +206,18 @@ test("Fila faz triagem individual por tecla e clique e publica somente o total p
   assert.equal(host.children[1].open, true);
   key("e");
   labeled(fields, "Alternativa B")[0].children[0].value = "Opção revista";
+  const editNote = labeled(fields, "Observação opcional")[0].children[0];
+  assert.equal(editNote.maxLength, 2000);
+  editNote.value = "  Melhorar clareza da opção. ";
   await submit();
   assert.equal(labeled(host, "Editado e aprovado").length, 1);
   labeled(host, "Reprovar")[1].events.click();
   await submit();
   assert.match(control("factory-error").textContent, /Escolha um motivo/);
+  assert.equal(labeled(fields, "Comentário circular").length, 1);
+  assert.equal(labeled(fields, "Explicação rasa de distrator").length, 1);
+  assert.equal(labeled(fields, "Macete fraco").length, 1);
+  assert.equal(labeled(fields, "Comentário longo").length, 1);
   labeled(fields, "Gabarito ambíguo")[0].events.click();
   labeled(fields, "Observação opcional")[0].children[0].value = "  Ajuste a opção. ";
   await submit();
@@ -219,7 +226,7 @@ test("Fila faz triagem individual por tecla e clique e publica somente o total p
   assert.equal(publish.disabled, true);
   assert.deepEqual(actions, [
     ["approve", "questao"], ["gold", "questao", true],
-    ["edit", "enquete", { opcoes: { B: "Opção revista" } }],
+    ["edit", "enquete", { opcoes: { B: "Opção revista" } }, "Melhorar clareza da opção."],
     ["reject", "enquete", "ambiguidade_gabarito", "Ajuste a opção."], ["publish", "lote-id"]
   ]);
 });

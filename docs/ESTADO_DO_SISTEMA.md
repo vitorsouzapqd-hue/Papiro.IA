@@ -5,7 +5,7 @@
 - O Papiro IA é o acervo offline-first (`index.html`, `bateria.html`, `mapa.html`, `caderno-erros.html`, `simulado.html`, `painel.html`, `guia.html`). O Papiragram acrescenta feed mobile, treino, simulado, progresso e studio (`reels.html`, `progresso.html`, `loja.html`, `ligas.html`, `studio.html`), tudo em HTML, CSS e JS puros sem transpilação.
 - `core/brand.js` centraliza marca, slogan (`Dopamina que aprova.`) e assinatura.
 - A Vercel serve `dist/` e mantém os endpoints em `api/` (`create-checkout.js`, `desafio.js`, `payment-webhook.js`) e `server/papiragram-billing.js`.
-- `node tools/build-public.cjs` aplica hashes de publicação, gera `dist/` e grava o manifesto em `dist/sw.js` e `dist/core/pwa.js` (prefixo vigente em `sw.js`: `papiro-ia-shell-v25-`).
+- `node tools/build-public.cjs` aplica hashes de publicação, gera `dist/` e grava o manifesto em `dist/sw.js` e `dist/core/pwa.js` (precache `3,95 MiB`; prefixo vigente em `sw.js`: `papiro-ia-shell-v26-`).
 - `core/pwa.js` e `styles/pwa-viewport.css` gerenciam offline, barra do sistema e adaptação de teclado em modais.
 - O projeto Supabase `Papiro.IA` usa PostgreSQL 17 (`us-east-1`). A sincronização do acervo usa `user_state` (`mh-estudos-*`). A Fábrica local usa `factory/scripts/*.cjs` com `@supabase/supabase-js`.
 - `package.json` exige Node >= 22.13; o CI roda em Node 24 e Python 3.12.
@@ -21,7 +21,7 @@
 | Cards e UI | `core/papiragram-contracts.js`, `core/papiragram-cards.js`, `core/papiragram-carousel.js`, `core/papiragram-flashcard.js`, `core/papiragram-ui-kit.js`, `core/papiragram-ui-sheets.js` | Normalização, renderização, parser rico (`appendRichText`/`appendInlineBold`) e kit canônico (`chipBar`, `nativeHeader`, `bottomSheet`, `actionButton`). |
 | Progresso e provas | `progresso.html`, `core/papiragram-progresso.js`, `core/papiragram-proficiency.js`, `core/papiragram-analytics.js`, `core/papiragram-notebook.js`, `core/papiragram-saved.js`, `core/papiragram-exam*.js`, `core/papiragram-unbeaten.js` | Proficiência por assunto, Caderno de Erros, Salvos nativo, Simulados (próprio e compartilhado `?simulado=<token>`) com cronômetro fiel à prova real e Até Errar (`?modo=invicta`). |
 | Economia e Studio | `loja.html`, `ligas.html`, `studio.html`, `core/papiragram-economy.js`, `core/papiragram-leagues.js`, `core/papiragram-checkout.js`, `core/papiragram-studio*.js` | Loja, ligas (especificação em `docs/LIGAS.md`), checkout Asaas e painel editorial/MRP/revisão. |
-| Fábrica e build | `factory/scripts/{mrp,ingest,validate,push}.cjs`, `tools/build-public.cjs`, `tools/gen-code-map.cjs`, `sw.js`, `api/*.js`, `server/papiragram-billing.js` | Produção de conteúdo, publicação estática e geração do mapa de funções/RPCs. |
+| Fábrica e build | `factory/scripts/{mrp,ingest,validate,push,editorial-digest}.cjs`, `tools/build-public.cjs`, `tools/gen-code-map.cjs`, `sw.js`, `api/*.js`, `server/papiragram-billing.js` | Produção de conteúdo, digest editorial, publicação estática e mapa de funções/RPCs. |
 
 ## 3. Banco de Dados e Políticas Vigentes (Supabase)
 
@@ -35,21 +35,20 @@
 - **Política de acesso vigente (`papiragram_private.access_policy`):**
   - `objective_questions_only = true`, `factory_v2_catalog_only = false`, `enforce_freemium = true` (15 cards/dia no Grátis).
   - Recursos Pro sob `enforce_freemium = true`: filtros/busca em `get_explore_feed`, `search_focus_cards`, `get_focus_catalog_counts`, `get_error_notebook`, `get_papiragram_mock_exams`, revisão de Salvos e **Simulados Compartilhados** (`create_shared_mock_exam` / `submit_shared_mock_exam`).
-- **Migrations de referência:**
-  - Últimas aplicadas no remoto: `20261214110000_focus4_e_sanduiche_direto.sql` (`20261214142842`) e `20261214120000_commercial_freemium_alignment.sql` (registro remoto `20261214144116`). Nenhuma migration local pendente.
+- **Migrations de referência:** `20261214120000` (`20261214144116`) e `20261214130000_editorial_continuous_learning.sql` (`20261214172552`). Nenhuma migration pendente.
 
 ## 4. Contratos, Fábrica e Decisões Fechadas
 
-- **Stack e Design System:** JS/Node puro; tokens obrigatórios de `design-system/tokens.css` (claro e escuro), parser único `Papiragram.appendRichText` / `appendInlineBold`, texto PT-BR escaneável sem travessões (`—`).
+- **Stack e Design System:** JS/Node puro; tokens obrigatórios de `design-system/tokens.css` (claro e escuro), parser único `Papiragram.appendRichText` / `appendInlineBold`, texto PT-BR escaneável sem travessões.
 - **Proficiência e Agregação O(1):** atualização incremental na escrita (`submit_card_answer`); leituras analíticas nunca varrem `user_card_interactions`. Micro-checks, enquetes e motivacionais não pontuam em proficiência nem entram no Caderno de Erros.
 - **Simulado:** cronômetro segue correndo ao abrir Mapa ou Confirmação (fiel à prova real); troca de aba no shell pausa e preserva estado local.
-- **Fábrica v2 e MRP:** metas automáticas por folha ativa P = 25, M = 50, G = 100 questões objetivas (40% N1 / 40% N2 / 20% N3); carrosséis de 8 a 10 telas com micro-check final.
+- **Fábrica v2 e MRP:** metas automáticas por folha ativa P = 25, M = 50, G = 100 questões objetivas (40% N1 / 40% N2 / 20% N3); carrosséis de 8 a 10 telas com micro-check final; memória editorial sem truncamento (`get_mrp_editorial_memory`) + caderno vivo (`estilo-editorial-aprendido.md`) calibrado por `factory:editorial-digest`.
 - **Monetização e marca:** planos R$ 19,90/mês e R$ 199,90/ano; teto de 15 cards/dia no Grátis quando `enforce_freemium = true`; IDs internos de paywall (`filter`, `virada_de_chave`, `caderno_cirurgico`, `daily_limit`, `simulado`) preservados.
 
 ## 5. Últimas Atualizações
 
 Histórico anterior consolidado em `docs/arquivo/HISTORICO_ATUALIZACOES.md`.
 
-- **14/12/2026 (Manaus), Ativação Comercial Freemium (15/dia), Gating e Paywall:** Aplicada `20261214120000_commercial_freemium_alignment.sql` (`20261214144116`) com `enforce_freemium = true` e gatilhos de simulado; alinhado gating (`official.js`, `feed.js`, `shell.js`, `exam-setup.js`, `unbeaten.js`), `Criar conta` inicial, `Criar conta grátis` no Desafio, Paywall (`PRO`, `2 MESES GRÁTIS`, `pg-paywall-footer`, fallback sem Asaas), `sw.js` (`v25`) e deploy em produção (`https://papiroia.vercel.app`, `dpl_5n2Msi6bdfVQdCSxFfp7ttcnNyw1`).
-- **14/12/2026 (Manaus), Precache < 5 MiB e Motores:** Excluídos não-offline do precache (`4,96 MiB`), `v24` em `sw.js`, aplicada `20261214110000` (`20261214142842`) após `20261214100000` (`20261214142308`), deploy `dpl_CzxW52g6GjhYgBfNV7xyh9dep5cq`.
-- **14/12/2026 (Manaus), Foco de 4 Assuntos e Sanduíche Direto:** Migration `20261214110000` (`20261214142842`) com até 4 assuntos `active` em `get_for_you_queue`, giro automático e validação direta (`+180`) em `core/papiragram-feed-engine.js` e `core/papiragram-feed.js`.
+- **14/12/2026, Aprendizado Contínuo Editorial e Precache `3,95 MiB`:** Migration `20261214130000` (`20261214172552`) em `get_mrp_editorial_memory`, `studio_edit_and_approve_factory_card` e `editorial_review_decisions`; atualizados Studio, `factory:editorial-digest`, skills `03`/`04`, `build-public.cjs` (ícones/KaTeX sob demanda, `3,95 MiB`) e `sw.js` (`v26`).
+- **14/12/2026, Ativação Comercial Freemium (15/dia) e Paywall:** Aplicada `20261214120000` (`20261214144116`) com `enforce_freemium = true` e gatilhos de simulado; alinhado gating, Paywall (`PRO`, `2 MESES GRÁTIS`), `sw.js` (`v25`) e deploy (`dpl_5n2Msi6bdfVQdCSxFfp7ttcnNyw1`).
+- **14/12/2026, Precache < 5 MiB e Motores:** Excluídos não-offline (`4,96 MiB`), `v24` em `sw.js`, aplicada `20261214110000` (`20261214142842`) após `20261214100000` (`20261214142308`), deploy `dpl_CzxW52g6GjhYgBfNV7xyh9dep5cq`.

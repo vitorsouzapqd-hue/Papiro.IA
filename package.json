@@ -6,7 +6,8 @@
     "factory:mrp": "node factory/scripts/mrp.cjs",
     "factory:ingest": "node factory/scripts/ingest.cjs",
     "factory:validate": "node factory/scripts/validate.cjs",
-    "factory:push": "node factory/scripts/push.cjs"
+    "factory:push": "node factory/scripts/push.cjs",
+    "factory:editorial-digest": "node factory/scripts/editorial-digest.cjs"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",

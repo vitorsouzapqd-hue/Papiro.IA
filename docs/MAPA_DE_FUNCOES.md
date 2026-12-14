@@ -138,10 +138,10 @@ Gerado automaticamente por `node tools/gen-code-map.cjs`. Consulte este índice 
   - Funções: deficit() (L14), summarize() (L18), healthAlerts() (L35), catalogGroups() (L46), makeCsv() (L89), markdownText() (L112), scopeLabels() (L116), makeMarkdown() (L128), createRenderer() (L164), countCells() (L166), sortButton() (L190), renderCatalog() (L200)
 - **`core/papiragram-studio-curate.js`** (380 linhas)
   - Funções: init() (L13), openEdit() (L53), validateEdit() (L67), setStatus() (L94), updateSelection() (L106), check() (L126), reportCell() (L133), loadReports() (L147), render() (L195), fetchPage() (L256), applyFilters() (L281), load() (L311)
-- **`core/papiragram-studio-factory-form.js`** (86 linhas) · Namespace: `window.Papiragram.studioFactoryForm`
+- **`core/papiragram-studio-factory-form.js`** (92 linhas) · Namespace: `window.Papiragram.studioFactoryForm`
   - Funções: createEditForm() (L16), add() (L21)
-- **`core/papiragram-studio-factory.js`** (496 linhas)
-  - Funções: init() (L22), pagination() (L45), openDialog() (L57), field() (L68), select() (L74), configureTarget() (L81), archiveBlock() (L108), previewArchive() (L118), mrpDetails() (L149), mrpTable() (L165), loadMrp() (L231), reviewAction() (L252), rejectDraft() (L271), editDraft() (L300), renderDraft() (L309), activateCard() (L389), renderQueue() (L395), loadReview() (L415), reviewKey() (L444)
+- **`core/papiragram-studio-factory.js`** (498 linhas)
+  - Funções: init() (L24), pagination() (L47), openDialog() (L59), field() (L70), select() (L76), configureTarget() (L83), archiveBlock() (L110), previewArchive() (L120), mrpDetails() (L151), mrpTable() (L167), loadMrp() (L233), reviewAction() (L254), rejectDraft() (L273), editDraft() (L302), renderDraft() (L311), activateCard() (L391), renderQueue() (L397), loadReview() (L417), reviewKey() (L446)
 - **`core/papiragram-studio-import.js`** (180 linhas)
   - Funções: init() (L7), renderPreview() (L25), invalidate() (L61), validateBatch() (L69), saveBatch() (L122)
 - **`core/papiragram-studio.js`** (440 linhas)
@@ -206,6 +206,7 @@ Gerado automaticamente por `node tools/gen-code-map.cjs`. Consulte este índice 
 | `papiragram_private.factory_lock_draft` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L173 |
 | `papiragram_private.factory_matches_version` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L87 |
 | `papiragram_private.factory_memory_excerpt` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L611 |
+| `papiragram_private.factory_memory_payload` | `supabase/migrations/20261214130000_editorial_continuous_learning.sql` | L30 |
 | `papiragram_private.factory_patch_card` | `supabase/migrations/20261213250000_factory_patch_legal_anchor.sql` | L3 |
 | `papiragram_private.factory_publish_locked` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L546 |
 | `papiragram_private.factory_record_decision` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L188 |
@@ -262,7 +263,7 @@ Gerado automaticamente por `node tools/gen-code-map.cjs`. Consulte este índice 
 | `public.get_for_you_queue` | `supabase/migrations/20261214110000_focus4_e_sanduiche_direto.sql` | L38 |
 | `public.get_guest_mini_series_questions` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L1584 |
 | `public.get_latest_card_interactions` | `supabase/migrations/20261211185838_motor_proficiencia_v2.sql` | L207 |
-| `public.get_mrp_editorial_memory` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L621 |
+| `public.get_mrp_editorial_memory` | `supabase/migrations/20261214130000_editorial_continuous_learning.sql` | L52 |
 | `public.get_mrp_production_order` | `supabase/migrations/20261213140841_factory_batch_matrix.sql` | L12 |
 | `public.get_next_challenge_question` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L1674 |
 | `public.get_onboarding_sequence` | `supabase/migrations/20261213180000_catalog_objective_v2_policy.sql` | L190 |
@@ -311,7 +312,7 @@ Gerado automaticamente por `node tools/gen-code-map.cjs`. Consulte este índice 
 | `public.studio_approve_factory_card` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L201 |
 | `public.studio_approve_filtered_drafts` | `supabase/migrations/20261212150000_studio_editorial_stage_three.sql` | L223 |
 | `public.studio_batch_update_card_status` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L586 |
-| `public.studio_edit_and_approve_factory_card` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L433 |
+| `public.studio_edit_and_approve_factory_card` | `supabase/migrations/20261214130000_editorial_continuous_learning.sql` | L116 |
 | `public.studio_matches_radar` | `supabase/migrations/20261212150000_studio_editorial_stage_three.sql` | L121 |
 | `public.studio_matches_search` | `supabase/migrations/20261211141425_studio_editorial.sql` | L123 |
 | `public.studio_publish_factory_batch` | `supabase/migrations/20261213160000_factory_individual_review.sql` | L576 |

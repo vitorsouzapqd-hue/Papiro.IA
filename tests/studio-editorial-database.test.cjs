@@ -710,5 +710,43 @@ test("Studio Editorial com as migrations versionadas no Postgres local", { skip:
       assert.equal(after.gold_examples[0].example.length, 550);
       assert.match(after.gold_examples[0].example, /^A · Ponto-chave · Ouro /);
     });
+
+    await t.test("Aprendizado contínuo expõe comentários completos e aceita p_reason_note na edição", async () => {
+      await db.exec("reset role");
+      await db.exec(migration("20261213250000_factory_patch_legal_anchor"));
+      await db.exec(migration("20261214130000_editorial_continuous_learning"));
+      const longCommentBefore = "Comentário inicial longo: " + "x".repeat(420);
+      const longCommentAfter = "Comentário revisado completo: " + "y".repeat(480);
+      const fullTip = "Regra de bolso completa sem corte para o próximo lote.";
+      const cardOne = draft("Aprendizado 1 " + "e".repeat(220), "fgv");
+      cardOne.content_payload.comentario = longCommentBefore;
+      cardOne.content_payload.ponto_chave = fullTip;
+      const cardTwo = draft("Aprendizado 2", "cebraspe");
+      await act("", "service_role");
+      await stage([cardOne, cardTwo]);
+      await act(admin);
+      const q1 = await cardInQueue(cardOne.id);
+      const q2 = await cardInQueue(cardTwo.id);
+      await one("select public.studio_edit_and_approve_factory_card($1,$2,$3,$4,$5) value", [
+        q1.id, q1.card_version_token, { comentario: longCommentAfter }, true, "  Ajuste de fluidez e clareza.  "
+      ]);
+      await reject(q2, "comentario_circular");
+      const [editedRec] = await decisions(q1.id);
+      assert.equal(editedRec.reason_note, "Ajuste de fluidez e clareza.");
+      await act(publisher);
+      await publish();
+      await act("", "service_role");
+      const mem = await memory(["fgv"]);
+      const rec = mem.recent_corrections.find(item => item.reason_note === "Ajuste de fluidez e clareza.");
+      assert.ok(rec);
+      assert.equal(rec.statement_summary.length, 180);
+      assert.equal(rec.before.comentario, longCommentBefore);
+      assert.equal(rec.after.comentario, longCommentAfter);
+      assert.equal(rec.after.ponto_chave, fullTip);
+      const goldItem = mem.gold_examples.find(item => item.comentario === longCommentAfter);
+      assert.ok(goldItem);
+      assert.equal(goldItem.ponto_chave, fullTip);
+      assert.equal(goldItem.gabarito, "A");
+    });
   });
 });
