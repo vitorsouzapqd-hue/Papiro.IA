@@ -152,12 +152,21 @@ test("heatmap lê as questões de hoje e ontem no snapshot sem duplicar o histó
   assert.equal(heatmap.totalAnswered, 11);
 });
 
-test("heatmap desenha 84 quadrados e compartilha a data anterior selecionada", () => {
-  const columns = Array.from({ length: 12 }, (_, column) =>
-    Array.from({ length: 7 }, (_, row) => ({ labelDate: column + "/" + row, isToday: column === 11 && row === 4, level: 0 })));
-  Object.assign(columns[11][3], { key: "2026-12-10", count: 12, level: 2 });
+test("heatmap inclui 84 datas, inclusive ao começar uma semana, e compartilha o dia selecionado", () => {
+  const { buildDailyActivityHeatmap } = require("../core/papiragram-gamification.js");
   const snapshot = { daily_series: [{ date: "2026-12-10", questions_answered: 12, questions_correct: 8 }] };
-  const heatmap = { columns };
+  const heatmap = buildDailyActivityHeatmap({
+    now: new Date(2026, 11, 14, 12),
+    daysMap: { "2026-09-21": 30, "2026-09-22": 3, "2026-12-15": 20 },
+    dailySeries: snapshot.daily_series
+  });
+  const days = heatmap.columns.flat().filter(day => !day.outsideRange);
+  assert.equal(heatmap.columns.length, 13);
+  assert.equal(days.length, 84);
+  assert.equal(days[0].key, "2026-09-22");
+  assert.equal(days.at(-1).key, "2026-12-14");
+  assert.equal(days.at(-1).isToday, true);
+  assert.equal(heatmap.totalAnswered, 15);
   const calls = [];
   const profile = { user_id: "share-user" };
   const { engine } = makeDom(null, { buildDailyActivityHeatmap: () => heatmap }, null, {
@@ -174,12 +183,12 @@ test("heatmap desenha 84 quadrados e compartilha a data anterior selecionada", (
   assert.equal(new Set(squares.map(({ attributes: a }) => a.x + "," + a.y)).size, 84);
   assert.ok(squares.every(({ attributes: a }) => +a.width === +a.height &&
     +a.x + +a.width < width && +a.y + +a.height < height));
-  assert.equal(+squares[7].attributes.x - +squares[0].attributes.x - +squares[0].attributes.width, 5);
+  assert.equal(+squares[6].attributes.x - +squares[0].attributes.x - +squares[0].attributes.width, 5);
   assert.equal(squares.filter(node => node.attributes.tabindex === "0").length, 1);
   const actions = section.children.find(node => node.className === "pg-progress-share-actions");
   const [share, shareProfile] = actions.children;
   assert.equal(share.disabled, true);
-  squares[11 * 7 + 3].click();
+  squares[days.findIndex(day => day.key === "2026-12-10")].click();
   assert.equal(share.disabled, false);
   share.click();
   assert.equal(calls[0][0].key, "2026-12-10");

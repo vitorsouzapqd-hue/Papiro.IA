@@ -59,7 +59,8 @@
   }
 
   function buildDailyActivityHeatmap({ daysMap = {}, dailySeries = [], weeks = 12, now = new Date() } = {}) {
-    const safeWeeks = Math.max(1, Math.min(24, Number(weeks) || 12));
+    const safeWeeks = Math.max(1, Math.min(24, Math.trunc(Number(weeks)) || 12));
+    const totalDays = safeWeeks * 7;
     const dayKey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     const monthNames = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
     const todayKey = dayKey(now);
@@ -82,48 +83,53 @@
       }
     }
 
-    const dow = (now.getDay() + 6) % 7; // 0 = Seg ... 6 = Dom
-    const startDate = new Date(now);
-    startDate.setHours(0, 0, 0, 0);
-    startDate.setDate(startDate.getDate() - dow - (safeWeeks - 1) * 7);
+    const firstDay = new Date(now);
+    firstDay.setDate(firstDay.getDate() - totalDays + 1);
+    const firstKey = dayKey(firstDay);
+    const leadingDays = (firstDay.getDay() + 6) % 7;
+    const startDate = new Date(firstDay);
+    startDate.setDate(startDate.getDate() - leadingDays);
+    const columnCount = Math.ceil((totalDays + leadingDays) / 7);
 
     const columns = [];
     const monthLabels = [];
     let lastMonth = -1;
     let totalAnswered = 0;
 
-    for (let w = 0; w < safeWeeks; w++) {
+    for (let w = 0; w < columnCount; w++) {
       const cells = [];
+      let columnMonth = lastMonth;
       const colStart = new Date(startDate);
       colStart.setDate(startDate.getDate() + w * 7);
-      const colMonth = colStart.getMonth();
-      if (colMonth !== lastMonth) {
-        monthLabels.push({ weekIndex: w, label: monthNames[colMonth] });
-        lastMonth = colMonth;
-      }
       for (let r = 0; r < 7; r++) {
         const d = new Date(colStart);
         d.setDate(colStart.getDate() + r);
         const k = dayKey(d);
-        const isFuture = k > todayKey;
-        const val = isFuture ? 0 : (countsByDay.get(k) || 0);
-        if (!isFuture) totalAnswered += val;
-        const labelDate = String(d.getDate()).padStart(2, "0") + " de " + monthNames[d.getMonth()];
+        const outsideRange = k < firstKey || k > todayKey;
+        const month = d.getMonth();
+        if (!outsideRange) columnMonth = month;
+        const val = outsideRange ? 0 : (countsByDay.get(k) || 0);
+        totalAnswered += val;
+        const labelDate = String(d.getDate()).padStart(2, "0") + " de " + monthNames[month];
         cells.push({
           key: k,
           count: val,
-          level: isFuture ? 0 : heatmapIntensity(val),
+          level: heatmapIntensity(val),
           labelDate,
           isToday: k === todayKey,
-          isFuture
+          outsideRange
         });
+      }
+      if (columnMonth !== lastMonth) {
+        monthLabels.push({ weekIndex: w, label: monthNames[columnMonth] });
+        lastMonth = columnMonth;
       }
       columns.push(cells);
     }
 
     return {
       weeks: safeWeeks,
-      totalDays: safeWeeks * 7,
+      totalDays,
       totalAnswered,
       todayKey,
       rowLabels: ["S", "", "Q", "", "S", "", "D"],

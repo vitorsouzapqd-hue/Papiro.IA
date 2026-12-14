@@ -2220,7 +2220,6 @@ button.pg-profile-avatar-lg {
 .pg-gam-hm-cell[data-level="3"] { fill: var(--pg-hm-3); }
 .pg-gam-hm-cell[data-level="4"] { fill: var(--pg-hm-4); }
 .pg-gam-hm-cell[data-level="5"] { fill: var(--pg-hm-5); }
-.pg-gam-hm-cell[data-level="future"] { fill: transparent; pointer-events: none; }
 .pg-gam-hm-cell[aria-pressed="true"], .pg-gam-hm-cell:focus-visible {
   stroke: var(--ig-text);
   stroke-width: 1.5px;

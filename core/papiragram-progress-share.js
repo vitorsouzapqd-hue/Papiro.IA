@@ -7,7 +7,6 @@
   const decimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
   const fullDate = new Intl.DateTimeFormat("pt-BR", { dateStyle: "full", timeZone: "UTC" });
   const shortDate = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
-  const month = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" });
   const dayMs = 86400000;
   const left = 140;
   const right = 940;
@@ -43,7 +42,7 @@
       if (total != null) data.set(row.date, { total, hits: hits <= total ? hits : null });
     }
     for (const cell of heatmap?.columns?.flat() || []) {
-      if (cell.isFuture || !cell.count) continue;
+      if (cell.outsideRange || !cell.count) continue;
       if (cell.count > (data.get(cell.key)?.total ?? -1)) data.set(cell.key, { total: cell.count, hits: null });
     }
     return data;
@@ -70,7 +69,7 @@
   function profileModel(profile, snapshot, gamification, collection) {
     const { heatmap, levelInfo, bestStreak, streak, xp } = gamification;
     const daily = dailyData(snapshot, heatmap);
-    const cells = heatmap.columns.flat().filter(cell => !cell.isFuture);
+    const cells = heatmap.columns.flat().filter(cell => !cell.outsideRange);
     const active = cells.filter(cell => cell.count > 0);
     const covered = active.every(cell => daily.get(cell.key)?.hits != null);
     const recentHits = covered ? active.reduce((sum, cell) => sum + daily.get(cell.key).hits, 0) : null;
@@ -281,7 +280,7 @@
     const card = start("Meu perfil de estudos", "Últimas 12 semanas · " + periodLabel(model) + "/" + model.date.getUTCFullYear(), green, scope, model.identity);
     metrics(card, [["Dias de estudo", fill(model.active)], ["Questões", fill(model.recentTotal)], ["Taxa de acerto", pct(model.recentAccuracy)]], 453);
     const { ctx } = card;
-    const pitch = 60;
+    const pitch = Math.floor(720 / model.heatmap.columns.length);
     const yStart = 597;
     const xStart = 217;
     const swatch = (x, y, size, level) => {
@@ -295,15 +294,11 @@
     };
     model.heatmap.monthLabels.forEach(({ label, weekIndex }) =>
       text(card, label, xStart + weekIndex * pitch, 563, 26, 650, muted, pitch));
-    const lastMonth = month.format(model.date).replace(".", "");
-    if (model.heatmap.monthLabels.at(-1)?.label !== lastMonth) {
-      text(card, lastMonth, xStart + (model.heatmap.columns.length - 1) * pitch, 563, 26, 650, muted, pitch);
-    }
     ["Seg", "", "Qua", "", "Sex", "", "Dom"].forEach((label, i) => {
       if (label) text(card, label, left, yStart + 20 + i * 42, 24, 550, muted, 71);
     });
     model.heatmap.columns.forEach((week, i) => week.forEach((day, j) => {
-      if (!day.isFuture) swatch(xStart + i * pitch, yStart + j * 42, 36, day.level);
+      if (!day.outsideRange) swatch(xStart + i * pitch, yStart + j * 42, 36, day.level);
     }));
     text(card, "0", left, 930, 25, 550, muted, 52);
     for (let i = 0; i <= 5; i++) swatch(left + 30 + i * 28, 918, 22, i);

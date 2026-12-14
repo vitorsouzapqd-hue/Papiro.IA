@@ -688,13 +688,13 @@
           class: "pg-gam-hm-chart", viewBox: "0 0 " + (firstX + pitch * (columns.length || 12)) + " 172",
           role: "group", "aria-label": "Calendário de atividade diária"
         });
-        const label = (text, x, y) => {
+        const label = (text, x, y, anchor = "start") => {
           if (!text) return;
-          const node = svgNode("text", { x, y, "aria-hidden": "true" });
+          const node = svgNode("text", { x, y, "text-anchor": anchor, "aria-hidden": "true" });
           node.textContent = text;
           chart.append(node);
         };
-        for (const month of hm?.monthLabels || []) label(month.label, firstX + month.weekIndex * pitch, 11);
+        for (const month of hm?.monthLabels || []) label(month.label, firstX + month.weekIndex * pitch + 8.5, 11, "middle");
         (hm?.rowLabels || []).forEach((day, row) => label(day, 1, firstY + row * pitch + 12));
 
         const cells = [];
@@ -713,12 +713,12 @@
         };
 
         columns.forEach((week, column) => week.forEach((day, row) => {
+          if (day.outsideRange) return;
           const node = svgNode("rect", {
             x: firstX + column * pitch, y: firstY + row * pitch, width: 17, height: 17, rx: 3,
-            class: "pg-gam-hm-cell", "data-level": day.isFuture ? "future" : day.level
+            class: "pg-gam-hm-cell", "data-level": day.level
           });
           chart.append(node);
-          if (day.isFuture) { node.setAttribute("aria-hidden", "true"); return; }
           const count = Number(day.count) || 0;
           const description = count === 0 ? "Nenhuma questão" : count === 1 ? "1 questão resolvida" : fmt(count) + " questões resolvidas";
           const item = { node, day, index: column * 7 + row, label: day.labelDate + " · " + description };
@@ -944,7 +944,7 @@
         }
         if (event.key === "Tab" && sheetBodyEl && sheetCloseEl) {
           const dialog = sheetBackdropEl.querySelector(".pg-sheet");
-          const focusable = [...(dialog?.querySelectorAll("summary, a[href], button:not([disabled])") || [])]
+          const focusable = [...(dialog?.querySelectorAll("summary, a[href], button:not([disabled]), .pg-gam-hm-cell[tabindex='0']") || [])]
             .filter(node => node.tabIndex >= 0 && node.getClientRects().length);
           const first = focusable[0] || sheetCloseEl;
           const last = focusable.at(-1) || first;
